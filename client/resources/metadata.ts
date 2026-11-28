@@ -1,4 +1,4 @@
-import type { MetadataDetailsViewResponse } from "@sdk/common";
+import type { FacetQuery, FacetResults, MetadataDetailsViewResponse } from "@sdk/common";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -13,6 +13,11 @@ export class MetadataClient extends BaseResource {
 		query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting,
 	): Promise<CursorPaginatedResponse<SelectFields<MetadataWithRelation, F>>> {
 		return this._get("/metadata", { query });
+	}
+
+	/** Facet counts for the supplied filters; each facet ignores its own filter. */
+	getFacets(query: MetadataFilters & FacetQuery): Promise<FacetResults> {
+		return this._get("/metadata/facets", { query });
 	}
 
 	getById<F extends string>(metadataId: string, query?: FieldsQuery<F>): Promise<SelectFields<MetadataWithRelation, F>> {
