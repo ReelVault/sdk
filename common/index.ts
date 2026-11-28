@@ -56,6 +56,7 @@ export * from "./providers";
 export * from "./realtime";
 export * from "./remote-access";
 export * from "./scheduled-tasks";
+export * from "./search";
 export * from "./season.types";
 export * from "./session.types";
 export * from "./settings";
