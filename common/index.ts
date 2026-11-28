@@ -3,6 +3,7 @@ export * from "./activity";
 export * from "./admin";
 export * from "./admin-live-activity";
 export * from "./admin-queries";
+export * from "./announcement";
 export * from "./api";
 export * from "./api-keys";
 

@@ -1,4 +1,5 @@
 import { t } from "elysia";
+import { AnnouncementSchema } from "../announcement";
 import { AuthProfileSchema, AuthUserSchema } from "../auth";
 import { ServerCapabilitiesSchema } from "../capabilities";
 import { ProfilePreferencesSchema } from "../profile-preferences.types";
@@ -77,6 +78,8 @@ export const BootstrapResponseSchema = t.Object({
 		pluginPages: t.Array(t.String()),
 	}),
 	preferences: t.Nullable(t.Object({ effective: ProfilePreferencesSchema })),
+	/** The current announcement, null when none is published; older servers omit the field. */
+	announcement: t.Optional(t.Nullable(AnnouncementSchema)),
 });
 
 export type BootstrapResponse = typeof BootstrapResponseSchema.static;

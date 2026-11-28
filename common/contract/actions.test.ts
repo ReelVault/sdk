@@ -138,4 +138,20 @@ describe("bootstrap response", () => {
 		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, preferences: { effective } })).toBe(true);
 		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, preferences: { effective: {} } })).toBe(false);
 	});
+
+	test("an announcement is additive: omitted or null when none, valid when published", () => {
+		const announcement = {
+			id: "announcement-1",
+			title: "Scheduled maintenance",
+			message: "ReelVault will be unavailable between 02:00 and 03:00 UTC.",
+			level: "warning",
+			active: true,
+			updatedAt: "2026-11-29T09:00:00.000Z",
+		};
+
+		expect(Value.Check(BootstrapResponseSchema, anonymous)).toBe(true);
+		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, announcement: null })).toBe(true);
+		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, announcement })).toBe(true);
+		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, announcement: { ...announcement, level: "notice" } })).toBe(false);
+	});
 });
