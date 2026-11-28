@@ -25,6 +25,7 @@ export const PLUGIN_CAPABILITIES = [
 	"notification",
 	"notificationChannel",
 	"httpFetch",
+	"playbackAuthorize",
 ] as const;
 
 export type PluginCapabilityName = (typeof PLUGIN_CAPABILITIES)[number];

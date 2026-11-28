@@ -1,7 +1,7 @@
 export interface PluginAccessContext {
 	userId: string;
 	profileId?: string | undefined;
-	resource: "stream";
+	resource: "stream" | "download" | "subtitle";
 	action: "play";
 	mediaFileId?: string | undefined;
 }

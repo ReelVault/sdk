@@ -477,6 +477,28 @@ export interface PluginJobDefinition<TData = unknown, TResult = unknown> {
 	schedule?: { cron?: string; data?: TData; defaultTriggers?: TaskTrigger[] } | undefined;
 }
 
+/** Context passed to a playback authorization hook before a session is allowed to continue. */
+export interface PluginPlaybackAuthorizationContext {
+	sessionId: string;
+	mediaFileId: string;
+	profileId: string;
+	userId: string;
+}
+
+export interface PluginPlaybackAuthorizationResult {
+	allowed: boolean;
+	code?: string | undefined;
+}
+
+/**
+ * Optional `playbackAuthorize` capability. A denial stops playback; `terminate`
+ * ends an already running session. Both methods are time-boxed by the host.
+ */
+export interface PluginPlaybackAuthorization {
+	authorize(context: PluginPlaybackAuthorizationContext): Promise<PluginPlaybackAuthorizationResult>;
+	terminate(sessionId: string, reason?: string): Promise<boolean>;
+}
+
 export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 	readonly logger: Logger;
 	readonly config: TConfig;
@@ -568,6 +590,8 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 		register(route: PluginHttpRoute): Promise<void>;
 	};
 	readonly access: PluginAccess;
+	/** Optional capability `playbackAuthorize`; absent for plugins that do not declare it. */
+	readonly playback?: PluginPlaybackAuthorization | undefined;
 	readonly notifications: PluginNotifications;
 	/** Register an external delivery channel — requires the "notificationChannel" capability. */
 	readonly notificationChannels: PluginNotificationChannels;

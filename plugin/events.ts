@@ -5,6 +5,17 @@ export interface PluginEventEnvelope {
 	correlationId: string;
 }
 
+/** Identifiers shared by the pause, resume and completion lifecycle signals. */
+interface PlaybackTransitionData {
+	sessionId: string;
+	mediaFileId: string;
+	profileId?: string | undefined;
+	userId?: string | undefined;
+	position?: number | undefined;
+	/** Set when the server (buffering, idle timeout, autoplay) rather than the user caused the transition. */
+	isAutomated?: boolean | undefined;
+}
+
 export interface PluginEventDataMap {
 	"plugin.enabled": { pluginId: string };
 	"plugin.disabled": { pluginId: string };
@@ -67,6 +78,9 @@ export interface PluginEventDataMap {
 		audioStreamIndex?: number | null | undefined;
 		subtitleId?: string | null | undefined;
 	};
+	"playback.paused": PlaybackTransitionData;
+	"playback.resumed": PlaybackTransitionData;
+	"playback.completed": PlaybackTransitionData;
 	"media.file.identified": { mediaFileId: string; metadataId: string; status: "matched" | "unmatched" | "ignored" };
 	"media.file.technical-data-updated": { mediaFileId: string; size: number; sourceMtimeMs: number; audioChanged: boolean };
 	"media.markers.updated": { mediaFileId: string; markerCount: number };
