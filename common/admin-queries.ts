@@ -1,0 +1,111 @@
+import { t } from "elysia";
+import { DateRangeSchema, EnumFilterSchema, FieldsQuerySchema, IdListSchema, NameListSchema, SearchQuerySchema } from "./contract/filters";
+import { PaginationQuerySchema } from "./pagination";
+import { SortQuerySchema } from "./sorting";
+
+/**
+ * Query contracts for the admin list routes (WP A4b). Each exported type is
+ * derived from its schema so the client type and the validatable contract
+ * cannot drift. They are additive: existing callers keep sending the same
+ * keys, and the new filters/sorts/projections are all optional.
+ *
+ * Shared controls come from the 1.4.0 primitives: offset paging, `fields`,
+ * `q`, `sortOrder`, ISO 8601 date bounds and bounded id/name lists.
+ */
+
+const CreatedAtBoundsSchema = t.Object({
+	createdFrom: t.Optional(t.String({ format: "date-time" })),
+	createdTo: t.Optional(t.String({ format: "date-time" })),
+});
+
+const LastActiveBoundsSchema = t.Object({
+	lastActiveFrom: t.Optional(t.String({ format: "date-time" })),
+	lastActiveTo: t.Optional(t.String({ format: "date-time" })),
+});
+
+/**
+ * Every query key is optional and accepts an explicit `undefined`, matching
+ * the signatures the client already exposes under `exactOptionalPropertyTypes`.
+ */
+type AdminQuery<T> = { [Key in keyof T]?: Exclude<T[Key], undefined> | undefined };
+
+/** `GET /admin/users` — user search, role/status filters and sorting. */
+export const AdminUsersQuerySchema = t.Composite([
+	PaginationQuerySchema,
+	FieldsQuerySchema,
+	SearchQuerySchema,
+	SortQuerySchema,
+	t.Object({
+		role: t.Optional(EnumFilterSchema(["admin", "user"])),
+		status: t.Optional(EnumFilterSchema(["active", "blocked"])),
+		sortBy: t.Optional(EnumFilterSchema(["name", "createdAt", "lastActiveAt"])),
+	}),
+	CreatedAtBoundsSchema,
+	LastActiveBoundsSchema,
+]);
+
+export type AdminUsersQuery = AdminQuery<typeof AdminUsersQuerySchema.static>;
+
+/** `GET /admin/workers/jobs` — job queue filters across all workers. */
+export const AdminWorkerJobsQuerySchema = t.Composite([
+	PaginationQuerySchema,
+	FieldsQuerySchema,
+	SearchQuerySchema,
+	SortQuerySchema,
+	t.Object({
+		workerId: t.Optional(IdListSchema),
+		status: t.Optional(EnumFilterSchema(["pending", "running", "completed", "failed", "cancelled"])),
+		sortBy: t.Optional(EnumFilterSchema(["createdAt", "updatedAt", "status"])),
+	}),
+	CreatedAtBoundsSchema,
+]);
+
+export type AdminWorkerJobsQuery = AdminQuery<typeof AdminWorkerJobsQuerySchema.static>;
+
+/** `GET /admin/audit` — audit trail filters; paging stays on this route's own query. */
+export const AdminAuditQuerySchema = t.Composite([
+	FieldsQuerySchema,
+	SearchQuerySchema,
+	DateRangeSchema,
+	SortQuerySchema,
+	t.Object({
+		action: t.Optional(EnumFilterSchema(["create", "update", "delete"])),
+		resourceType: t.Optional(t.String()),
+		actorUserId: t.Optional(IdListSchema),
+		sortBy: t.Optional(EnumFilterSchema(["createdAt"])),
+	}),
+]);
+
+export type AdminAuditQuery = AdminQuery<typeof AdminAuditQuerySchema.static>;
+
+/** `GET /admin/logs` — tail-window filters; `exclude` names levels to leave out. */
+export const AdminLogsQuerySchema = t.Composite([
+	PaginationQuerySchema,
+	FieldsQuerySchema,
+	SearchQuerySchema,
+	DateRangeSchema,
+	t.Object({
+		fileId: t.Optional(IdListSchema),
+		level: t.Optional(t.String()),
+		module: t.Optional(t.String()),
+		exclude: t.Optional(NameListSchema),
+	}),
+]);
+
+export type AdminLogsQuery = AdminQuery<typeof AdminLogsQuerySchema.static>;
+
+/** `GET /admin/downloads/jobs` — download queue filters across every profile. */
+export const AdminDownloadJobsQuerySchema = t.Composite([
+	PaginationQuerySchema,
+	FieldsQuerySchema,
+	SearchQuerySchema,
+	DateRangeSchema,
+	SortQuerySchema,
+	t.Object({
+		status: t.Optional(EnumFilterSchema(["pending", "processing", "completed", "failed", "cancelled"])),
+		profileId: t.Optional(IdListSchema),
+		sortBy: t.Optional(EnumFilterSchema(["createdAt", "updatedAt", "status"])),
+	}),
+]);
+
+export type AdminDownloadJobsQuery = AdminQuery<typeof AdminDownloadJobsQuerySchema.static>;

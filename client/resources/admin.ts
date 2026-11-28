@@ -2,6 +2,7 @@ import type {
 	AdminAnalytics,
 	AdminAuditOptions,
 	AdminAuditPage,
+	AdminAuditQuery,
 	AdminAuditSummary,
 	AdminCacheStats,
 	AdminCreateUser,
@@ -9,6 +10,7 @@ import type {
 	AdminDashboardViewResponse,
 	AdminDatabaseBackup,
 	AdminDatabaseRestoreResponse,
+	AdminDownloadJobsQuery,
 	AdminDownloadsResponse,
 	AdminEndedLiveSessionsResponse,
 	AdminFfmpegCapabilities,
@@ -16,6 +18,7 @@ import type {
 	AdminLiveActivityResponse,
 	AdminLogFileInfo,
 	AdminLogsPage,
+	AdminLogsQuery,
 	AdminProcessesResponse,
 	AdminResourcesResponse,
 	AdminSetUserPassword,
@@ -29,6 +32,8 @@ import type {
 	AdminUserProfile,
 	AdminUserSessionsPage,
 	AdminUsersPage,
+	AdminUsersQuery,
+	AdminWorkerJobsQuery,
 	ApiKey,
 	ApiKeyCreated,
 	BulkTerminateSessions,
@@ -79,13 +84,20 @@ import type {
 	WorkerSummary,
 	WorkerWatchdogState,
 } from "@sdk/common";
-import type { PaginatedResponse } from "@sdk/common/pagination";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type { ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
 import type { RemoteAccessDiagnostics } from "@sdk/common/remote-access";
 
 import { BaseResource } from "../core/base-client";
 import { NetworkError, ReelVaultError, TimeoutError } from "../core/errors";
 import { buildUrl } from "../core/utils";
+
+/** Audit keeps its legacy `page`/`limit`, `ipAddress` and `requestId` parameters alongside the shared query. */
+type AdminAuditQueryParams = AdminAuditQuery &
+	PaginationQuery & {
+		ipAddress?: string | undefined;
+		requestId?: string | undefined;
+	};
 
 export class AdminClient extends BaseResource {
 	getRemoteAccessDiagnostics(): Promise<RemoteAccessDiagnostics> {
@@ -178,12 +190,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	// ─── Worker Jobs ──────────────────────────────────────────────────────────
-	getWorkerJobs(query?: {
-		page?: number | undefined;
-		limit?: number | undefined;
-		workerId?: string | undefined;
-		status?: "pending" | "running" | "completed" | "failed" | "cancelled" | undefined;
-	}): Promise<PaginatedResponse<WorkerJob>> {
+	getWorkerJobs(query?: AdminWorkerJobsQuery): Promise<PaginatedResponse<WorkerJob>> {
 		return this._get("/admin/workers/jobs", { query });
 	}
 
@@ -237,13 +244,7 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/processes");
 	}
 
-	getUsers(query?: {
-		q?: string | undefined;
-		role?: "admin" | "user" | undefined;
-		status?: "active" | "blocked" | undefined;
-		page?: number | undefined;
-		limit?: number | undefined;
-	}): Promise<AdminUsersPage> {
+	getUsers(query?: AdminUsersQuery): Promise<AdminUsersPage> {
 		return this._get("/admin/users", { query });
 	}
 
@@ -425,17 +426,7 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/logs/files");
 	}
 
-	getLogs(query?: {
-		fileId?: string;
-		level?: string;
-		q?: string;
-		module?: string;
-		exclude?: string;
-		from?: string;
-		to?: string;
-		limit?: number;
-		page?: number;
-	}): Promise<AdminLogsPage> {
+	getLogs(query?: AdminLogsQuery): Promise<AdminLogsPage> {
 		return this._get("/admin/logs", { query });
 	}
 
@@ -453,18 +444,7 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/audit/summary", { query });
 	}
 
-	getAudit(query?: {
-		page?: number | undefined;
-		limit?: number | undefined;
-		action?: "create" | "update" | "delete" | undefined;
-		resourceType?: string | undefined;
-		actorUserId?: string | undefined;
-		ipAddress?: string | undefined;
-		requestId?: string | undefined;
-		q?: string | undefined;
-		from?: string | undefined;
-		to?: string | undefined;
-	}): Promise<AdminAuditPage> {
+	getAudit(query?: AdminAuditQueryParams): Promise<AdminAuditPage> {
 		return this._get("/admin/audit", { query });
 	}
 
@@ -727,11 +707,7 @@ export class AdminClient extends BaseResource {
 		return this._post(`/admin/plugins/${pluginId}/uninstall`, { body: undefined });
 	}
 
-	getDownloadJobs(query?: {
-		page?: number | undefined;
-		limit?: number | undefined;
-		status?: "pending" | "processing" | "completed" | "failed" | "cancelled" | undefined;
-	}): Promise<AdminDownloadsResponse> {
+	getDownloadJobs(query?: AdminDownloadJobsQuery): Promise<AdminDownloadsResponse> {
 		return this._get("/admin/downloads/jobs", { query });
 	}
 
