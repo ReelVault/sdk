@@ -90,6 +90,8 @@ export interface PlaybackDecision {
 	readonly hdrPassthrough?: boolean | undefined;
 	/** Which HDR transfer the source carries, so the filter chain can tag input correctly. */
 	readonly tonemapTransfer?: string | null | undefined;
+	/** Global FFmpeg stream index of the selected video track (drives `-map`). */
+	readonly videoStreamIndex?: number | undefined;
 	/** Global FFmpeg stream index of the selected audio track. */
 	readonly audioStreamIndex?: number | undefined;
 	readonly audioChannels?: number | undefined;

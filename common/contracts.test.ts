@@ -8,6 +8,8 @@ import { LibraryScanProgressResponseSchema, UpdateScanFindingSchema } from "./li
 import { WatchStateBulkSchema } from "./playback-progress.types";
 import { PluginValidationIssueSchema } from "./plugin-catalog";
 import { PluginBulkStateBodySchema } from "./plugins";
+import { type PlaybackDecisionContract, PlaybackDecisionSchema } from "./stream";
+import type { PlaybackDecision } from "./stream.types";
 import { WatchlistBulkBodySchema } from "./watchlist.types";
 
 /**
@@ -125,5 +127,62 @@ describe("plugin validation issues", () => {
 	test("params are optional, and severity is error or warning only", () => {
 		expect(Value.Check(PluginValidationIssueSchema, { severity: "warning", code: "plugin.x", message: "x" })).toBe(true);
 		expect(Value.Check(PluginValidationIssueSchema, { severity: "fatal", code: "plugin.x", message: "x" })).toBe(false);
+	});
+});
+
+describe("playback decision", () => {
+	const decision: PlaybackDecision = {
+		mode: "transcode",
+		videoTranscode: true,
+		audioTranscode: false,
+		videoStreamIndex: 0,
+		audioStreamIndex: 1,
+		reason: "codec",
+	};
+
+	test("the schema and the public type carry the selected video stream index", () => {
+		const fromSchema: PlaybackDecisionContract = {
+			mode: "transcode",
+			videoTranscode: true,
+			audioTranscode: false,
+			videoStreamIndex: 0,
+			reason: "codec",
+		};
+		const asInterface: PlaybackDecision = fromSchema;
+
+		expect(Value.Check(PlaybackDecisionSchema, decision)).toBe(true);
+		expect(Value.Check(PlaybackDecisionSchema, { ...decision, videoStreamIndex: 2 })).toBe(true);
+		expect(asInterface.videoStreamIndex).toBe(0);
+	});
+
+	test("a negative, fractional or non-numeric video stream index is refused", () => {
+		expect(Value.Check(PlaybackDecisionSchema, { ...decision, videoStreamIndex: -1 })).toBe(false);
+		expect(Value.Check(PlaybackDecisionSchema, { ...decision, videoStreamIndex: 1.5 })).toBe(false);
+		expect(Value.Check(PlaybackDecisionSchema, { ...decision, videoStreamIndex: "0" })).toBe(false);
+	});
+
+	test("all pre-existing decision fields keep their shape", () => {
+		const full: PlaybackDecision = {
+			mode: "direct-stream",
+			videoTranscode: false,
+			audioTranscode: false,
+			videoCodec: "h264",
+			videoBitrateKbps: 4000,
+			forceSoftware: false,
+			tonemap: true,
+			hdrPassthrough: false,
+			tonemapTransfer: "smpte2084",
+			audioStreamIndex: 3,
+			audioChannels: 6,
+			reason: "remux",
+			reasons: { video: { code: "video.remux" }, audio: { code: "audio.copy" } },
+			formatName: "matroska",
+			durationSeconds: 3600,
+			sourceFps: 23.976,
+		};
+
+		expect(Value.Check(PlaybackDecisionSchema, full)).toBe(true);
+		expect(Value.Check(PlaybackDecisionSchema, { ...full, mode: "unknown" })).toBe(false);
+		expect(Value.Check(PlaybackDecisionSchema, { ...full, reasons: { video: { code: "x" } } })).toBe(false);
 	});
 });

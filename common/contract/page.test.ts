@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { t } from "elysia";
+import { type Static, t } from "elysia";
 import { PaginatedResponseSchema } from "../api";
-import { type ListQuery, PaginationMetaSchema } from "../pagination";
+import { type MetadataFilters, MetadataFiltersSchema, type MetadataSorting, MetadataSortingSchema } from "../metadata.types";
+import { CursorQuerySchema, type ListQuery, ListQuerySchema, PaginationMetaSchema, PaginationQuerySchema } from "../pagination";
 import type { SortQuery } from "../sorting";
-import { PageResponseSchema } from "./page";
+import { FacetBucketSchema, FacetResultSchema, FacetResultsSchema, type Page, PageResponseSchema } from "./page";
 
 /** The 1.4.0 page envelope is stricter than the legacy paginated response. */
 
@@ -28,7 +29,7 @@ describe("canonical page envelope", () => {
 
 		const { nextCursor: _omitted, ...withoutCursor } = page;
 		expect(Value.Check(PageSchema, withoutCursor)).toBe(true);
-		expect(Value.Check(PageSchema, { ...page, facets: { genre: { values: [], exhaustive: true } } })).toBe(true);
+		expect(Value.Check(PageSchema, { ...page, facets: { genre: { action: { value: "action", count: 5 } } } })).toBe(true);
 	});
 
 	test("an empty last page is valid, but a missing flag, data or counter is not", () => {
@@ -40,6 +41,7 @@ describe("canonical page envelope", () => {
 		const { data: _data, ...withoutData } = page;
 		expect(Value.Check(PageSchema, withoutData)).toBe(false);
 		expect(Value.Check(PageSchema, { ...page, page: 0 })).toBe(false);
+		expect(Value.Check(PageSchema, { ...page, total: null })).toBe(false);
 	});
 
 	test("extras become required fields alongside the standard envelope", () => {
@@ -48,6 +50,47 @@ describe("canonical page envelope", () => {
 		expect(Value.Check(WithSelection, { ...page, selected: 3 })).toBe(true);
 		expect(Value.Check(WithSelection, page)).toBe(false);
 		expect(Value.Check(WithSelection, { ...page, selected: -1 })).toBe(false);
+	});
+});
+
+describe("typed facet results", () => {
+	const bucket = { value: "action", label: "Action", count: 5, exhaustive: true };
+
+	test("a bucket needs a value and a non-negative count", () => {
+		expect(Value.Check(FacetBucketSchema, bucket)).toBe(true);
+		expect(Value.Check(FacetBucketSchema, { value: "action", count: 0 })).toBe(true);
+		expect(Value.Check(FacetBucketSchema, { value: "action" })).toBe(false);
+		expect(Value.Check(FacetBucketSchema, { value: "action", count: -1 })).toBe(false);
+		expect(Value.Check(FacetBucketSchema, { value: "action", count: 1.5 })).toBe(false);
+		expect(Value.Check(FacetBucketSchema, { ...bucket, label: 7 })).toBe(false);
+		expect(Value.Check(FacetBucketSchema, { ...bucket, exhaustive: "true" })).toBe(false);
+	});
+
+	test("a facet result is a record of buckets, and a page holds a record of facet results", () => {
+		const result = { action: bucket, drama: { value: "drama", count: 2 } };
+
+		expect(Value.Check(FacetResultSchema, result)).toBe(true);
+		expect(Value.Check(FacetResultSchema, { action: { value: "action" } })).toBe(false);
+		expect(Value.Check(FacetResultSchema, { action: 3 })).toBe(false);
+
+		const facets = { genre: result };
+
+		expect(Value.Check(FacetResultsSchema, facets)).toBe(true);
+		expect(Value.Check(FacetResultsSchema, { genre: { action: { value: "action" } } })).toBe(false);
+
+		const typedPage: Page<{ id: string }, { genre: typeof result }> = { ...page, facets };
+
+		expect(typedPage.facets?.genre.action.count).toBe(5);
+	});
+
+	test("the third PageResponseSchema argument types the facets block", () => {
+		const TypedPage = PageResponseSchema(item, {}, t.Object({ genre: FacetResultSchema }));
+		const facets = { genre: { action: bucket } };
+
+		expect(Value.Check(TypedPage, { ...page, facets })).toBe(true);
+		expect(Value.Check(TypedPage, { ...page, facets: { genre: { action: { value: "action" } } } })).toBe(false);
+		expect(Value.Check(TypedPage, { ...page, facets: { year: { "2026": bucket } } })).toBe(false);
+		expect(Value.Check(TypedPage, page)).toBe(true);
 	});
 });
 
@@ -78,5 +121,59 @@ describe("list query", () => {
 
 		expect(query.cursor).toBe("opaque-cursor");
 		expect(query.facets).toBe("genre");
+	});
+
+	test("the schema validates the same controls and caps paging", () => {
+		const schema = ListQuerySchema();
+		const query = {
+			page: 1,
+			limit: 500,
+			cursor: "opaque-cursor",
+			fields: "id,title",
+			q: "blade runner",
+			include: ["state", "actions"],
+			facets: "genre",
+			sortBy: "title",
+			sortOrder: "asc",
+		};
+
+		expect(Value.Check(schema, {})).toBe(true);
+		expect(Value.Check(schema, query)).toBe(true);
+		expect(Value.Check(schema, { ...query, page: 100_000 })).toBe(true);
+		expect(Value.Check(schema, { ...query, page: 0 })).toBe(false);
+		expect(Value.Check(schema, { ...query, page: 100_001 })).toBe(false);
+		expect(Value.Check(schema, { ...query, limit: 501 })).toBe(false);
+		expect(Value.Check(schema, { ...query, fields: "x".repeat(2049) })).toBe(false);
+		expect(Value.Check(schema, { ...query, q: "x".repeat(201) })).toBe(false);
+		expect(Value.Check(schema, { ...query, facets: Array.from({ length: 11 }, (_, i) => `f-${i}`) })).toBe(false);
+		expect(Value.Check(schema, { ...query, include: Array.from({ length: 11 }, (_, i) => `i-${i}`) })).toBe(false);
+		expect(Value.Check(schema, { ...query, cursor: "x".repeat(513) })).toBe(false);
+	});
+
+	test("paging and cursor schemas carry the documented literal bounds", () => {
+		expect(Value.Check(PaginationQuerySchema, { page: 1, limit: 500 })).toBe(true);
+		expect(Value.Check(PaginationQuerySchema, { limit: 0 })).toBe(false);
+		expect(Value.Check(CursorQuerySchema, { cursor: "c" })).toBe(true);
+		expect(Value.Check(CursorQuerySchema, { cursor: "" })).toBe(false);
+	});
+
+	test("server-provided filters and sorting compose into the query schema", () => {
+		const schema = ListQuerySchema({ filters: MetadataFiltersSchema, sorting: MetadataSortingSchema });
+		const schemaValue: Static<typeof schema> = {};
+		const viaSchema: ListQuery<MetadataFilters, MetadataSorting> = schemaValue;
+		const query: ListQuery<MetadataFilters, MetadataSorting> = {
+			page: 1,
+			limit: 24,
+			genreMode: "all",
+			excludeGenreIds: "18,80",
+			sortBy: "title",
+			sortOrder: "asc",
+		};
+
+		expect(viaSchema).toEqual({});
+		expect(Value.Check(schema, query)).toBe(true);
+		expect(Value.Check(schema, { ...query, genreMode: "none" })).toBe(false);
+		expect(Value.Check(schema, { ...query, sortBy: "unknown" })).toBe(false);
+		expect(query.genreMode).toBe("all");
 	});
 });

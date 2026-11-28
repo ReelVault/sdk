@@ -1,9 +1,24 @@
-import { t } from "elysia";
+import { type Static, type TSchema, t } from "elysia";
 
 /** Repeated query keys or a comma-separated value; a filter accepts up to 50 ids. */
 export const IdListSchema = t.Union([t.String({ minLength: 1 }), t.Array(t.String({ minLength: 1 }), { maxItems: 50 })]);
 
 export type IdList = typeof IdListSchema.static;
+
+const ID_PATTERN = "[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}";
+const ID_LIST_PATTERN = `^${ID_PATTERN}(,${ID_PATTERN}){0,49}$`;
+
+/**
+ * Bounded id list for query strings: at most 50 ids, each at most 128 characters,
+ * as repeated keys (array) or one comma-separated value. Unlike the legacy
+ * `IdListSchema`, both forms are bounded so an unbounded query cannot reach SQL.
+ */
+export const IdQuerySchema = t.Union([
+	t.String({ minLength: 1, maxLength: 6449, pattern: ID_LIST_PATTERN }),
+	t.Array(t.String({ minLength: 1, maxLength: 128, pattern: `^${ID_PATTERN}$` }), { maxItems: 50 }),
+]);
+
+export type IdQuery = typeof IdQuerySchema.static;
 
 /** Query strings carry booleans as literals, so `false` cannot be lost as a missing value. */
 export const BooleanFilterSchema = t.Union([t.Boolean(), t.Literal("true"), t.Literal("false")]);
@@ -26,7 +41,118 @@ export const NumberRangeSchema = t.Object({
 
 export type NumberRange = typeof NumberRangeSchema.static;
 
-const NameListSchema = t.Union([t.String({ minLength: 1 }), t.Array(t.String({ minLength: 1 }), { maxItems: 10 })]);
+const NAME_PATTERN = "[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}";
+const NAME_LIST_PATTERN = `^${NAME_PATTERN}(,${NAME_PATTERN}){0,9}$`;
+
+/**
+ * Names used by `facets` and `include`: at most 10 entries, each at most 64
+ * characters. The comma-separated form is bounded by the same pattern, so
+ * `a,b,c` and `["a", "b", "c"]` have identical limits.
+ */
+export const NameListSchema = t.Union([
+	t.String({ minLength: 1, maxLength: 649, pattern: NAME_LIST_PATTERN }),
+	t.Array(t.String({ minLength: 1, maxLength: 64, pattern: `^${NAME_PATTERN}$` }), { maxItems: 10 }),
+]);
+
+export type NameList = typeof NameListSchema.static;
+
+/** Multi-value filters combine their values with `any` (default) or `all`. */
+export const ModeSchema = t.Union([t.Literal("any"), t.Literal("all")]);
+
+export type Mode = typeof ModeSchema.static;
+
+export const ModeQuerySchema = t.Object({
+	mode: t.Optional(ModeSchema),
+});
+
+export type ModeQuery = typeof ModeQuerySchema.static;
+
+type EnumValues = readonly [string, ...string[]];
+
+function escapeRegExp(value: string): string {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** The schema factory loses the literal tuple on `.map`; reclaim it at this boundary. */
+function assertEnumFilter<Values extends EnumValues>(
+	_schema: TSchema,
+	_witness?: Values[number],
+): asserts _schema is TSchema & { static: Values[number] } {
+	// Type-level narrowing of a runtime-built union of literals.
+}
+
+function assertEnumList<Values extends EnumValues>(
+	_schema: TSchema,
+	_witness?: Values[number],
+): asserts _schema is TSchema & { static: Values[number] | Values[number][] } {
+	// Type-level narrowing of a runtime-built union of literal/list schemas.
+}
+
+/** A single enum value. The static type is the literal union of `values`. */
+export function EnumFilterSchema<const Values extends EnumValues>(values: Values) {
+	const schema = t.Union(values.map((value) => t.Literal(value)) as TSchema[]);
+
+	assertEnumFilter<Values>(schema);
+	return schema;
+}
+
+export type EnumFilter<Values extends EnumValues> = Values[number];
+
+/** Repeated enum keys or a comma-separated enum list, with at most 10 values. */
+export function EnumListSchema<const Values extends EnumValues>(values: Values) {
+	const alternatives = values.map(escapeRegExp).join("|");
+	const pattern = `^(?:${alternatives})(?:,(?:${alternatives})){0,9}$`;
+	const longest = Math.max(...values.map((value) => value.length));
+	const schema = t.Union([
+		t.String({ minLength: 1, maxLength: 10 * longest + 9, pattern }),
+		t.Array(EnumFilterSchema(values), { maxItems: 10 }),
+	]);
+
+	assertEnumList<Values>(schema);
+	return schema;
+}
+
+export type EnumList<Values extends EnumValues> = Values[number] | Values[number][];
+
+type CapitalizeLiteral<Field extends string> = Field extends `${infer Head}${infer Tail}` ? `${Uppercase<Head>}${Tail}` : Field;
+
+export type ExcludeKey<Field extends string> = `exclude${CapitalizeLiteral<Field>}Ids`;
+
+export type ExcludeQuery<Fields extends readonly string[]> = {
+	[Field in Fields[number] as ExcludeKey<Field>]?: IdQuery | undefined;
+};
+
+/** The dynamic property names are reclaimed at this single boundary. */
+function assertExcludeQuery<Fields extends readonly string[]>(
+	_schema: TSchema,
+	_witness?: ExcludeQuery<Fields>,
+): asserts _schema is TSchema & { static: ExcludeQuery<Fields> } {
+	// Type-level narrowing of a runtime-built object with generated keys.
+}
+
+/** `exclude<Field>Ids` filters, each bounded by `IdQuerySchema`. */
+export function ExcludeQuerySchema<const Fields extends readonly string[]>(...fields: Fields) {
+	const properties = Object.fromEntries(
+		fields.map((field) => [`exclude${field.charAt(0).toUpperCase()}${field.slice(1)}Ids`, t.Optional(IdQuerySchema)]),
+	);
+	const schema = t.Object(properties);
+
+	assertExcludeQuery<Fields>(schema);
+	return schema;
+}
+
+export const ExcludeIdsQuerySchema = t.Object({
+	excludeIds: t.Optional(IdQuerySchema),
+});
+
+export type ExcludeIdsQuery = typeof ExcludeIdsQuerySchema.static;
+
+/** Projected field paths; 2048 characters is the documented 1.4.0 ceiling. */
+export const FieldsQuerySchema = t.Object({
+	fields: t.Optional(t.String({ minLength: 1, maxLength: 2048 })),
+});
+
+export type FieldsQueryContract = Static<typeof FieldsQuerySchema>;
 
 /** Facets to return counts for, at most 10; each facet excludes its own filter. */
 export const FacetQuerySchema = t.Object({

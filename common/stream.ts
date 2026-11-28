@@ -1,3 +1,4 @@
+import { Type } from "@sinclair/typebox";
 import { t } from "elysia";
 import { CatalogMediaTypeSchema } from "./providers";
 
@@ -9,6 +10,34 @@ export const PlaybackReasonSchema = t.Object({
 });
 
 export const PlaybackReasonsSchema = t.Object({ video: PlaybackReasonSchema, audio: PlaybackReasonSchema });
+
+/**
+ * Decision negotiated at session creation. Mirrors `PlaybackDecision` in
+ * `stream.types.ts`; `videoStreamIndex` is the global FFmpeg index of the
+ * selected video stream so the encoder maps the same stream the decision used.
+ */
+export const PlaybackDecisionSchema = t.Object({
+	mode: PlaybackModeSchema,
+	videoTranscode: t.Boolean(),
+	audioTranscode: t.Boolean(),
+	videoCodec: t.Optional(t.Nullable(t.String())),
+	/** Requested video bitrate cap in kbps. */
+	videoBitrateKbps: t.Optional(t.Number({ minimum: 0 })),
+	forceSoftware: t.Optional(t.Boolean()),
+	tonemap: t.Optional(t.Boolean()),
+	hdrPassthrough: t.Optional(t.Boolean()),
+	tonemapTransfer: t.Optional(t.Nullable(t.String())),
+	videoStreamIndex: t.Optional(Type.Integer({ minimum: 0 })),
+	audioStreamIndex: t.Optional(t.Integer({ minimum: 0 })),
+	audioChannels: t.Optional(t.Integer({ minimum: 0 })),
+	reason: t.String(),
+	reasons: t.Optional(PlaybackReasonsSchema),
+	formatName: t.Optional(t.Nullable(t.String())),
+	durationSeconds: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
+	sourceFps: t.Optional(t.Nullable(t.Number({ exclusiveMinimum: 0 }))),
+});
+
+export type PlaybackDecisionContract = typeof PlaybackDecisionSchema.static;
 
 export const StreamSeekResponseSchema = t.Object({
 	position: t.Number({ minimum: 0 }),
