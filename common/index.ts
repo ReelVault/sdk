@@ -9,6 +9,7 @@ export * from "./auth";
 export * from "./bulk-delete";
 export * from "./bulk-refresh";
 export * from "./capabilities";
+export * from "./catalog-options";
 export * from "./collection.types";
 export * from "./companies.types";
 export * from "./composite-views";
