@@ -60,6 +60,8 @@ export { ProfilesClient } from "./resources/profiles";
 
 export { ProvidersClient } from "./resources/providers";
 
+export { SearchClient } from "./resources/search";
+
 export { SeasonsClient } from "./resources/seasons";
 
 export { SetupClient } from "./resources/setup";
