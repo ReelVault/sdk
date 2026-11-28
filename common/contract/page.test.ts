@@ -7,7 +7,7 @@ import { CursorQuerySchema, type ListQuery, ListQuerySchema, PaginationMetaSchem
 import type { SortQuery } from "../sorting";
 import { FacetBucketSchema, FacetResultSchema, FacetResultsSchema, type Page, PageResponseSchema } from "./page";
 
-/** The 1.4.0 page envelope is stricter than the legacy paginated response. */
+/** Both 1.4.0 page envelopes share the required counters; the canonical one adds typed facets. */
 
 const item = t.Object({ id: t.String() });
 
@@ -95,12 +95,18 @@ describe("typed facet results", () => {
 });
 
 describe("legacy paginated envelope", () => {
-	test("the shared meta accepts pages with or without hasMore until the server migration lands", () => {
-		const legacyMeta = { page: 1, limit: 24, total: 1, totalPages: 1 };
+	const legacyMeta = { page: 1, limit: 24, total: 1, totalPages: 1, hasMore: false };
 
+	test("the shared meta and paginated response require the hasMore flag", () => {
 		expect(Value.Check(PaginationMetaSchema, legacyMeta)).toBe(true);
-		expect(Value.Check(PaginationMetaSchema, { ...legacyMeta, hasMore: false })).toBe(true);
 		expect(Value.Check(PaginatedResponseSchema(item), { ...legacyMeta, data: [{ id: "title-1" }] })).toBe(true);
+	});
+
+	test("a page missing hasMore is rejected", () => {
+		const { hasMore: _omitted, ...withoutFlag } = legacyMeta;
+
+		expect(Value.Check(PaginationMetaSchema, withoutFlag)).toBe(false);
+		expect(Value.Check(PaginatedResponseSchema(item), { ...withoutFlag, data: [{ id: "title-1" }] })).toBe(false);
 	});
 });
 

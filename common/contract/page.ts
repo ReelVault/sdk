@@ -50,8 +50,8 @@ function assertPageSchema<T extends TSchema, F extends TSchema>(
 }
 
 /**
- * Canonical 1.4.0 list envelope. Unlike the legacy `PaginatedResponseSchema`,
- * `hasMore` is required here and `facets` carries typed per-resource counts.
+ * Canonical 1.4.0 list envelope. `hasMore` is required on every page and
+ * `facets` carries typed per-resource counts.
  * `extras` adds resource-specific counts or state without changing the envelope.
  * Pass `facets` as the third argument to type the facet block; otherwise it
  * defaults to `FacetResultsSchema`.

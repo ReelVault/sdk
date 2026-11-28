@@ -45,8 +45,7 @@ export interface PaginatedResponse<T> {
 	total: number;
 	totalPages: number;
 	data: T[];
-	/** Optional until every server list route sends it; 1.4.0 final makes it required. */
-	hasMore?: boolean;
+	hasMore: boolean;
 	/** Opaque keyset cursor; absent on the last page. */
 	nextCursor?: string;
 }
@@ -56,16 +55,15 @@ export type CursorPaginatedResponse<T> = PaginatedResponse<T>;
 
 /**
  * Shared pagination meta object: flat list envelopes and flat admin page
- * envelopes both derive their four counter fields from this definition.
- * `hasMore` is optional while the server is still being migrated; 1.4.0 final
- * makes it required once every list endpoint sends it.
+ * envelopes both derive their counters, including the required `hasMore` flag,
+ * from this definition.
  */
 export const PaginationMetaSchema = t.Object({
 	page: t.Integer({ minimum: 1 }),
 	limit: t.Integer({ minimum: 1 }),
 	total: t.Integer({ minimum: 0 }),
 	totalPages: t.Integer({ minimum: 0 }),
-	hasMore: t.Optional(t.Boolean()),
+	hasMore: t.Boolean(),
 });
 
 export type PaginationMeta = typeof PaginationMetaSchema.static;
