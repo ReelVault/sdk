@@ -1,5 +1,6 @@
 import { t } from "elysia";
 import { BulkRefreshItemSchema } from "./bulk-refresh";
+import { ResourceActionsSchema } from "./contract/actions";
 import { PaginationMetaSchema } from "./pagination";
 
 /** Lifecycle of an offline download job. */
@@ -27,6 +28,8 @@ export const DownloadJobSchema = t.Object({
 	errorCode: t.Nullable(t.String()),
 	createdAt: t.String(),
 	updatedAt: t.String(),
+	/** Server-owned policy for this job; `status` already carries the lifecycle state. */
+	actions: t.Optional(ResourceActionsSchema),
 });
 
 export type DownloadJob = typeof DownloadJobSchema.static;

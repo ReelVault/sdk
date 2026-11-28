@@ -1,4 +1,5 @@
 import { t } from "elysia";
+import { ResourceActionsSchema } from "./contract/actions";
 
 export const PluginLifecycleStateSchema = t.Union([
 	t.Literal("discovered"),
@@ -67,6 +68,8 @@ export const PluginAdminStatusSchema = t.Object({
 	pinned: t.Optional(t.Boolean()),
 	/** An enabled catalog offers a newer version of this plugin. */
 	updateAvailable: t.Boolean(),
+	/** Server-owned policy for manage/install/rollback; `state` already carries the lifecycle state. */
+	actions: t.Optional(ResourceActionsSchema),
 });
 
 export type PluginAdminStatus = typeof PluginAdminStatusSchema.static;

@@ -1,5 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
+import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema } from "./contract/filters";
 import { CatalogMediaTypeSchema } from "./providers";
 import { EntitySchema } from "./schema-utils";
@@ -89,6 +90,8 @@ export const MediaFileWithRelationSchema = t.Composite([
 		audioStreams: t.Array(MediaFileAudioStreamSchema),
 		subtitles: t.Array(SubtitleEntitySchema),
 		library: librarySchema,
+		/** Server-owned policy for the detail view; list rows keep the lean `MediaFileSchema`. */
+		actions: t.Optional(ResourceActionsSchema),
 	}),
 ]);
 

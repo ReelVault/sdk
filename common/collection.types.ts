@@ -1,5 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
+import { ResourceActionsSchema } from "./contract/actions";
 import { ProviderSchema } from "./provider.types";
 import { EntitySchema } from "./schema-utils";
 
@@ -13,7 +14,14 @@ export const CollectionSortModeSchema = t.Union([
 export type CollectionSortMode = typeof CollectionSortModeSchema.static;
 
 export const CollectionSchema = EntitySchema(
-	t.Object({ id: t.String(), stableKey: t.String(), name: t.String(), sortMode: CollectionSortModeSchema }),
+	t.Object({
+		id: t.String(),
+		stableKey: t.String(),
+		name: t.String(),
+		sortMode: CollectionSortModeSchema,
+		/** Server-owned policy; inherited by `CollectionWithRelationsSchema` through the composite. */
+		actions: t.Optional(ResourceActionsSchema),
+	}),
 );
 
 export type Collection = typeof CollectionSchema.static;

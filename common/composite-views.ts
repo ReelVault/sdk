@@ -4,6 +4,7 @@ import { MetadataSchema, MetadataWithRelationSchema } from "@sdk/common/metadata
 import { SeasonSchema } from "@sdk/common/season.types";
 import { t } from "elysia";
 import { ProjectedResponseSchema } from "./api";
+import { ResourceActionsSchema } from "./contract/actions";
 import { MediaMarkerSchema } from "./media-markers";
 import { MetadataPlaybackProgressSchema, PlaybackProgressItemSchema, SmartPlaySuggestionSchema } from "./stream";
 import { SubtitleSchema } from "./subtitles";
@@ -35,6 +36,8 @@ export const PlaybackViewResponseSchema = t.Object({
 		maxStreamingBitrateKbps: t.Nullable(t.Integer({ minimum: 0 })),
 		hdrMode: t.Union([t.Literal("auto"), t.Literal("toneMapToSdr")]),
 	}),
+	/** Server-owned policy for the actions the player may offer; absent means no actions are offered. */
+	actions: t.Optional(ResourceActionsSchema),
 });
 
 export type PlaybackViewResponse = typeof PlaybackViewResponseSchema.static;
@@ -56,6 +59,8 @@ export const MetadataDetailsViewResponseSchema = t.Object({
 	}),
 	// Server-resolved smart play (resume/next episode) for this title.
 	smartPlay: t.Nullable(SmartPlaySuggestionSchema),
+	/** Server-owned policy for this title; `userState` already carries the facts, so state is not duplicated here. */
+	actions: t.Optional(ResourceActionsSchema),
 });
 
 export type MetadataDetailsViewResponse = typeof MetadataDetailsViewResponseSchema.static;

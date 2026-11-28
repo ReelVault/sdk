@@ -1,5 +1,6 @@
 import { t } from "elysia";
 import { PaginatedResponseSchema } from "./api";
+import { ResourceActionsSchema } from "./contract/actions";
 import { LibraryWithRelationsSchema } from "./library.types";
 import { PaginationMetaSchema } from "./pagination";
 import { ProfilePinSchema } from "./profile.types";
@@ -20,6 +21,8 @@ export const AdminUserSchema = t.Object({
 	activeSessionCount: t.Integer({ minimum: 0 }),
 	createdAt: t.String({ format: "date-time" }),
 	updatedAt: t.String({ format: "date-time" }),
+	/** Server-owned policy for what the administrator may do to this user. */
+	actions: t.Optional(ResourceActionsSchema),
 });
 
 export type AdminUser = typeof AdminUserSchema.static;
@@ -522,6 +525,8 @@ export const AdminUpdateStatusSchema = t.Object({
 	serverLastErrorCode: t.Nullable(t.String()),
 	webLastErrorCode: t.Nullable(t.String()),
 	job: t.Nullable(AdminUpdateJobStateSchema),
+	/** Server-owned policy for install/rollback/cancel; `job` already carries the lifecycle state. */
+	actions: t.Optional(ResourceActionsSchema),
 });
 
 export type AdminUpdateStatus = typeof AdminUpdateStatusSchema.static;

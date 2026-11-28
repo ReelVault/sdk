@@ -1,5 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
+import { ResourceActionsSchema } from "./contract/actions";
 import { MediaFileSchema } from "./media-file.types";
 import { EntitySchema } from "./schema-utils";
 
@@ -30,6 +31,8 @@ export const LibrarySchema = EntitySchema(
 		sidecarFlavor: SidecarFlavorSchema,
 		/** Per-library metadata language override (ISO code); null = provider default. */
 		metadataLanguage: t.Union([t.String(), t.Null()]),
+		/** Server-owned policy; inherited by `LibraryWithRelationsSchema` through the composite. */
+		actions: t.Optional(ResourceActionsSchema),
 	}),
 );
 
