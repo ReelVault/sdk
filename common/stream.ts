@@ -222,6 +222,12 @@ export const SmartPlaySuggestionSchema = t.Object({
 	mediaFileId: t.String(),
 	audioStreamIndex: t.Optional(t.Nullable(t.Integer())),
 	subtitleId: t.Optional(t.Nullable(t.String())),
+	/** Optional display metadata — series suggestions carry these so the player can label the next episode. */
+	seasonNumber: t.Optional(t.Number()),
+	episodeNumber: t.Optional(t.Number()),
+	episodeTitle: t.Optional(t.String()),
+	seriesTitle: t.Optional(t.String()),
+	year: t.Optional(t.Number()),
 });
 
 export type SmartPlaySuggestion = typeof SmartPlaySuggestionSchema.static;
