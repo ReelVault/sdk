@@ -82,6 +82,7 @@ export const AuthProfileSchema = t.Object(
 		userId: t.String(),
 		name: t.String(),
 		avatarUrl: t.Nullable(t.String()),
+		kids: t.Boolean(),
 		createdAt: t.String({ format: "date-time" }),
 		updatedAt: t.String({ format: "date-time" }),
 	},

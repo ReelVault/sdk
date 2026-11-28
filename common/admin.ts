@@ -3,7 +3,7 @@ import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";
 import { LibraryWithRelationsSchema } from "./library.types";
 import { PaginationMetaSchema } from "./pagination";
-import { ProfilePinSchema } from "./profile.types";
+import { KidsFlagSchema, ProfilePinSchema } from "./profile.types";
 import { WorkerOperationSchema } from "./workers";
 
 export const AdminUserSchema = t.Object({
@@ -33,6 +33,7 @@ export const AdminUserProfileSchema = t.Object({
 	name: t.String(),
 	avatarUrl: t.Nullable(t.String()),
 	hasPin: t.Boolean(),
+	kids: KidsFlagSchema,
 	createdAt: t.String({ format: "date-time" }),
 	updatedAt: t.String({ format: "date-time" }),
 });
@@ -88,9 +89,19 @@ export const AdminCreateUserProfileSchema = t.Object({
 	name: t.String({ minLength: 1, maxLength: 100 }),
 	avatarUrl: t.Optional(t.Nullable(t.String({ maxLength: 2048 }))),
 	pin: t.Optional(t.Nullable(ProfilePinSchema)),
+	kids: KidsFlagSchema,
 });
 
 export type AdminCreateUserProfile = typeof AdminCreateUserProfileSchema.static;
+
+export const AdminUpdateUserProfileSchema = t.Object({
+	name: t.Optional(t.String({ minLength: 1, maxLength: 100 })),
+	avatarUrl: t.Optional(t.Nullable(t.String({ maxLength: 2048 }))),
+	pin: t.Optional(t.Nullable(ProfilePinSchema)),
+	kids: KidsFlagSchema,
+});
+
+export type AdminUpdateUserProfile = typeof AdminUpdateUserProfileSchema.static;
 
 export const AdminSetUserPasswordSchema = t.Object({
 	newPassword: t.String({ minLength: 8, maxLength: 128 }),

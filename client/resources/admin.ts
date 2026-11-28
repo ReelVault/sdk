@@ -28,6 +28,7 @@ import type {
 	AdminUpdateInstallResponse,
 	AdminUpdateStatus,
 	AdminUpdateTarget,
+	AdminUpdateUserProfile,
 	AdminUser,
 	AdminUserProfile,
 	AdminUserSessionsPage,
@@ -293,11 +294,7 @@ export class AdminClient extends BaseResource {
 		return this._post(`/admin/users/${userId}/profiles`, { body });
 	}
 
-	updateUserProfile(
-		userId: string,
-		profileId: string,
-		body: { name?: string; avatarUrl?: string | null; pin?: string | null },
-	): Promise<AdminUserProfile> {
+	updateUserProfile(userId: string, profileId: string, body: AdminUpdateUserProfile): Promise<AdminUserProfile> {
 		return this._patch(`/admin/users/${userId}/profiles/${profileId}`, { body });
 	}
 

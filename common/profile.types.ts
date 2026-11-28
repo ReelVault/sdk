@@ -2,8 +2,18 @@ import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
 import { EntitySchema } from "./schema-utils";
 
+/** Kids profiles are the exception: an omitted flag (older clients and stored rows) means a regular profile. */
+export const KidsFlagSchema = t.Optional(t.Boolean({ default: false }));
+
 export const ProfileSchema = EntitySchema(
-	t.Object({ id: t.String(), userId: t.String(), name: t.String(), avatarUrl: t.Nullable(t.String()), pin: t.Nullable(t.String()) }),
+	t.Object({
+		id: t.String(),
+		userId: t.String(),
+		name: t.String(),
+		avatarUrl: t.Nullable(t.String()),
+		pin: t.Nullable(t.String()),
+		kids: KidsFlagSchema,
+	}),
 );
 
 export type Profile = typeof ProfileSchema.static;
@@ -24,6 +34,7 @@ export const CreateProfileSchema = t.Object({
 	name: t.String({ minLength: 1 }),
 	pin: t.Optional(t.Union([ProfilePinSchema, t.Undefined()])),
 	avatarUrl: t.Optional(t.Union([t.String(), t.Undefined()])),
+	kids: KidsFlagSchema,
 });
 
 export type CreateProfile = typeof CreateProfileSchema.static;
@@ -33,6 +44,7 @@ export const UpdateProfileSchema = t.Object({
 	name: t.Optional(t.String({ minLength: 1 })),
 	pin: t.Optional(t.Union([ProfilePinSchema, t.Null()])),
 	avatarUrl: t.Optional(t.Union([t.String(), t.Null()])),
+	kids: KidsFlagSchema,
 });
 
 export type UpdateProfile = typeof UpdateProfileSchema.static;

@@ -136,6 +136,36 @@ describe("bulk requests", () => {
 	});
 });
 
+describe("profile requests", () => {
+	test("creating a profile sends the kids flag unchanged", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.profiles.create({ name: "Kids", kids: true });
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/profiles`, body: { name: "Kids", kids: true } }]);
+	});
+
+	test("updating a profile sends the kids flag unchanged", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.profiles.update("p-1", { kids: false });
+
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/profiles/p-1`, body: { kids: false } }]);
+	});
+
+	test("admin profile writes send the kids flag unchanged", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.admin.createUserProfile("u-1", { name: "Kids", kids: true });
+		await client.admin.updateUserProfile("u-1", "p-1", { kids: false });
+
+		expect(sent).toEqual([
+			{ method: "POST", url: `${BASE_URL}/admin/users/u-1/profiles`, body: { name: "Kids", kids: true } },
+			{ method: "PATCH", url: `${BASE_URL}/admin/users/u-1/profiles/p-1`, body: { kids: false } },
+		]);
+	});
+});
+
 describe("library requests", () => {
 	test("scan progress reads the libraries endpoint", async () => {
 		const { client, sent } = recordingClient();
