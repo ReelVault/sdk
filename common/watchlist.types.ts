@@ -75,7 +75,9 @@ export type WatchlistFilters = typeof WatchlistFiltersSchema.static;
 export const WatchlistSortingSchema = t.Composite([
 	SortQuerySchema,
 	t.Object({
-		sortBy: t.Optional(t.Union([t.Literal("createdAt"), t.Literal("updatedAt")])),
+		sortBy: t.Optional(
+			t.Union([t.Literal("createdAt"), t.Literal("updatedAt"), t.Literal("title"), t.Literal("year"), t.Literal("releaseDate")]),
+		),
 	}),
 ]);
 

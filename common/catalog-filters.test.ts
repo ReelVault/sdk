@@ -6,7 +6,8 @@ import { MediaFileFiltersSchema, MediaFileSortingSchema } from "./media-file.typ
 import type { MetadataFilters } from "./metadata.types";
 import { MetadataFiltersSchema, MetadataSortingSchema } from "./metadata.types";
 import { WatchedHistoryFiltersSchema, WatchedHistorySortingSchema } from "./watched-history.types";
-import { WatchlistFiltersSchema } from "./watchlist.types";
+import type { WatchlistSorting } from "./watchlist.types";
+import { WatchlistFiltersSchema, WatchlistSortingSchema } from "./watchlist.types";
 
 /**
  * The 1.4.0 catalog query contract. Every new key is checked both by `Value.Check`
@@ -164,6 +165,28 @@ describe("watchlist filters added for 1.4.0", () => {
 		expect(Value.Check(WatchlistFiltersSchema, { type: "documentary" })).toBe(false);
 		expect(Value.Check(WatchlistFiltersSchema, { watched: "yes" })).toBe(false);
 		expect(Value.Check(WatchlistFiltersSchema, { q: "x".repeat(201) })).toBe(false);
+	});
+});
+
+describe("watchlist sorting added for 1.4.0", () => {
+	const allSorting: WatchlistSorting = { sortBy: "title", sortOrder: "desc" };
+
+	test("the public type and the schema carry a fully populated sorting query", () => {
+		expect(Value.Check(WatchlistSortingSchema, allSorting)).toBe(true);
+	});
+
+	test("old and new sort keys are accepted and assignable to the public type", () => {
+		for (const sortBy of ["createdAt", "updatedAt", "title", "year", "releaseDate"] as const) {
+			expect(Value.Check(WatchlistSortingSchema, { sortBy })).toBe(true);
+
+			const literal: WatchlistSorting["sortBy"] = sortBy;
+
+			expect(literal).toBe(sortBy);
+		}
+	});
+
+	test("an unknown sort key is refused", () => {
+		expect(Value.Check(WatchlistSortingSchema, { sortBy: "unknown" })).toBe(false);
 	});
 });
 
