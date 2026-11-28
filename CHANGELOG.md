@@ -144,3 +144,9 @@
 ### Features
 
 - **Discover recommendation fields** — `DiscoverResponse` gains optional `recommendedMovies` and `recommendedShows` (each `MetadataWithRelation[]`, one ranked list per type) and `recommendationReasons` (`RecommendationReason[]`: `{ metadataId, kind, label?, role?, seedId? }`). The reason carries a kind such as `collection`, `keyword`, `credit` or `seed` and the provider's labels (for a `credit`, also the provider's job name in `role`), so clients build the sentence in their own language. `recommendations` stays unchanged, so older clients keep working.
+
+# v1.3.3
+
+### Features
+
+- **Batch watch status** — `me.getWatchStatuses(metadataIds)` for `GET /me/watch-statuses` returns, for up to 500 titles, whether the active profile has watched, started or not started each one. A series counts as watched only when every episode is watched. `progressPercent` gives how far along an in-progress title is. `WatchStatusesResponseSchema` / `WatchStatusesResponse` describe the reply.

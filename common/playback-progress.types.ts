@@ -1,4 +1,9 @@
-import type { MetadataPlaybackProgressContract, PlaybackItemStatusContract, PlaybackProgressItemContract } from "@sdk/common/stream";
+import {
+	type MetadataPlaybackProgressContract,
+	type PlaybackItemStatusContract,
+	type PlaybackProgressItemContract,
+	PlaybackStatusSchema,
+} from "@sdk/common/stream";
 import { t } from "elysia";
 
 export type PlaybackProgressItem = PlaybackProgressItemContract;
@@ -53,6 +58,26 @@ export const WatchStateBulkResultSchema = t.Object({
 });
 
 export type WatchStateBulkResult = typeof WatchStateBulkResultSchema.static;
+
+/**
+ * One row of the batch watch-status check (`GET /me/watch-statuses`). A series is
+ * `watched` only when every regular episode with a file is watched. `progressPercent`
+ * (0–100) is set only while `in_progress`: the playhead of a movie, the share of
+ * watched episodes of a series.
+ */
+export const WatchStatusSchema = t.Object({
+	metadataId: t.String(),
+	status: PlaybackStatusSchema,
+	progressPercent: t.Nullable(t.Integer({ minimum: 0, maximum: 100 })),
+});
+
+export type WatchStatus = typeof WatchStatusSchema.static;
+
+export const WatchStatusesResponseSchema = t.Object({
+	statuses: t.Array(WatchStatusSchema),
+});
+
+export type WatchStatusesResponse = typeof WatchStatusesResponseSchema.static;
 
 /** Response body of `GET /me/stream-prefs/:mediaFileId`: per-title/series language preferences resolved for a media file. */
 export const StreamPrefsSchema = t.Object({
