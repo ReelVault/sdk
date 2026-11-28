@@ -25,6 +25,7 @@ export { assertValidPath } from "./core/validation";
 export { AdminClient } from "./resources/admin";
 
 export { AuthClient } from "./resources/auth";
+export { BootstrapClient } from "./resources/bootstrap";
 export { CapabilitiesClient } from "./resources/capabilities";
 export { CollectionsClient } from "./resources/collections";
 export { CompaniesClient } from "./resources/companies";

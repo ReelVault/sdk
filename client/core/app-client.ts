@@ -1,5 +1,6 @@
 import { AdminClient } from "../resources/admin";
 import { AuthClient } from "../resources/auth";
+import { BootstrapClient } from "../resources/bootstrap";
 import { CapabilitiesClient } from "../resources/capabilities";
 import { CollectionsClient } from "../resources/collections";
 import { CompaniesClient } from "../resources/companies";
@@ -69,6 +70,7 @@ export class ReelVaultClient {
 	// Utilities
 	public readonly health: HealthClient;
 	public readonly capabilities: CapabilitiesClient;
+	public readonly bootstrap: BootstrapClient;
 
 	private readonly resourceConfig: ResourceConfig;
 	private readonly http: HttpClient;
@@ -130,6 +132,7 @@ export class ReelVaultClient {
 
 		this.health = this.createResource(HealthClient);
 		this.capabilities = this.createResource(CapabilitiesClient);
+		this.bootstrap = this.createResource(BootstrapClient);
 	}
 
 	setAccessToken(token: string | undefined): void {

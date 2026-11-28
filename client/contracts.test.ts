@@ -146,6 +146,16 @@ describe("library requests", () => {
 	});
 });
 
+describe("bootstrap requests", () => {
+	test("bootstrap is a public GET, sent without configuring an access token", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.bootstrap.get();
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/bootstrap`, body: undefined }]);
+	});
+});
+
 describe("path guard", () => {
 	test("a missing identifier is refused before any request is sent", async () => {
 		const { client, sent } = recordingClient();
