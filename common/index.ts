@@ -66,5 +66,6 @@ export * from "./subtitles";
 export * from "./user.types";
 export * from "./user-ratings.types";
 export * from "./watched-history.types";
+export { type WatchedHistoryFilters, WatchedHistoryFiltersSchema } from "./watched-history.types";
 export * from "./watchlist.types";
 export * from "./workers";

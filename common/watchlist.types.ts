@@ -1,6 +1,8 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
+import { BooleanFilterSchema } from "./contract/filters";
 import { MetadataWithRelationSchema } from "./metadata.types";
+import { CatalogMediaTypeSchema } from "./providers";
 import { EntitySchema } from "./schema-utils";
 
 export const WatchlistSchema = EntitySchema(t.Object({ id: t.String(), profileId: t.String(), metadataId: t.String() }));
@@ -57,6 +59,15 @@ export type WatchlistClearResponse = typeof WatchlistClearResponseSchema.static;
 export const WatchlistFiltersSchema = t.Object({
 	profileId: t.Optional(t.String()),
 	metadataId: t.Optional(t.String()),
+
+	// 1.4.0 catalog filters; `watched` is scoped to the active profile server-side.
+	q: t.Optional(t.String({ maxLength: 200 })),
+	type: t.Optional(CatalogMediaTypeSchema),
+	libraryIds: t.Optional(t.String()),
+	genreIds: t.Optional(t.String()),
+	yearFrom: t.Optional(t.Numeric()),
+	yearTo: t.Optional(t.Numeric()),
+	watched: t.Optional(BooleanFilterSchema),
 });
 
 export type WatchlistFilters = typeof WatchlistFiltersSchema.static;

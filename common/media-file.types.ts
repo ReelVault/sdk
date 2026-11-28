@@ -1,5 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
+import { BooleanFilterSchema } from "./contract/filters";
 import { CatalogMediaTypeSchema } from "./providers";
 import { EntitySchema } from "./schema-utils";
 import { SubtitleEntitySchema } from "./subtitle.types";
@@ -132,6 +133,28 @@ export const MediaFileFiltersSchema = t.Object({
 	episodeId: t.Optional(t.String()),
 	filePath: t.Optional(t.String()),
 	fileName: t.Optional(t.String()),
+
+	// 1.4.0 catalog filters. Technical columns may not all be indexed yet, but
+	// the contract is stable so the server can add handlers without a client change.
+	q: t.Optional(t.String({ maxLength: 200 })),
+	available: t.Optional(BooleanFilterSchema),
+	sizeFrom: t.Optional(t.Numeric()),
+	sizeTo: t.Optional(t.Numeric()),
+	durationFrom: t.Optional(t.Numeric()),
+	durationTo: t.Optional(t.Numeric()),
+	bitrateFrom: t.Optional(t.Numeric()),
+	bitrateTo: t.Optional(t.Numeric()),
+	formatName: t.Optional(t.String()),
+	isDefault: t.Optional(BooleanFilterSchema),
+	isEnabled: t.Optional(BooleanFilterSchema),
+	addedFrom: t.Optional(t.String({ format: "date-time" })),
+	addedTo: t.Optional(t.String({ format: "date-time" })),
+	resolution: t.Optional(t.String()),
+	hdr: t.Optional(t.String()),
+	videoCodec: t.Optional(t.String()),
+	audioCodec: t.Optional(t.String()),
+	audioLanguage: t.Optional(t.String()),
+	subtitleLanguage: t.Optional(t.String()),
 });
 
 export type MediaFileFilters = typeof MediaFileFiltersSchema.static;
@@ -140,7 +163,16 @@ export const MediaFileSortingSchema = t.Composite([
 	SortQuerySchema,
 	t.Object({
 		sortBy: t.Optional(
-			t.Union([t.Literal("fileName"), t.Literal("filePath"), t.Literal("size"), t.Literal("createdAt"), t.Literal("updatedAt")]),
+			t.Union([
+				t.Literal("fileName"),
+				t.Literal("filePath"),
+				t.Literal("size"),
+				t.Literal("createdAt"),
+				t.Literal("updatedAt"),
+				t.Literal("duration"),
+				t.Literal("bitRate"),
+				t.Literal("resolution"),
+			]),
 		),
 	}),
 ]);

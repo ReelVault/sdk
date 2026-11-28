@@ -1,8 +1,10 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
+import { BooleanFilterSchema } from "./contract/filters";
 import { EpisodeSchema } from "./episode.types";
 import { ImageSchema } from "./image.types";
 import { MetadataSchema } from "./metadata.types";
+import { CatalogMediaTypeSchema } from "./providers";
 import { EntitySchema } from "./schema-utils";
 import { SeasonSchema } from "./season.types";
 
@@ -38,6 +40,19 @@ export const CreateWatchedHistorySchema = t.Object({
 });
 
 export type CreateWatchedHistory = typeof CreateWatchedHistorySchema.static;
+
+/** Query keys accepted by the watched-history list route; `completed` means a full watch. */
+export const WatchedHistoryFiltersSchema = t.Object({
+	q: t.Optional(t.String({ maxLength: 200 })),
+	metadataId: t.Optional(t.String()),
+	libraryId: t.Optional(t.String()),
+	type: t.Optional(CatalogMediaTypeSchema),
+	completed: t.Optional(BooleanFilterSchema),
+	watchedAtFrom: t.Optional(t.String({ format: "date-time" })),
+	watchedAtTo: t.Optional(t.String({ format: "date-time" })),
+});
+
+export type WatchedHistoryFilters = typeof WatchedHistoryFiltersSchema.static;
 
 export const WatchedHistorySortingSchema = t.Composite([
 	SortQuerySchema,

@@ -2,6 +2,7 @@ import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
 import { CollectionSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
+import { BooleanFilterSchema } from "./contract/filters";
 import { GenreSchema } from "./genre.types";
 import { ImageSchema } from "./image.types";
 import { KeywordSchema } from "./keyword.types";
@@ -150,6 +151,28 @@ export const MetadataFiltersSchema = t.Object({
 	crewIds: t.Optional(t.String()),
 	personIds: t.Optional(t.String()),
 	fileIds: t.Optional(t.String()),
+
+	// 1.4.0 catalog filters. Booleans use the shared query primitive so `false`
+	// survives parsing; dates are ISO 8601 and either range side may be open.
+	q: t.Optional(t.String({ maxLength: 200 })),
+	decade: t.Optional(t.Integer()),
+	releaseDateFrom: t.Optional(t.String({ format: "date-time" })),
+	releaseDateTo: t.Optional(t.String({ format: "date-time" })),
+	addedFrom: t.Optional(t.String({ format: "date-time" })),
+	addedTo: t.Optional(t.String({ format: "date-time" })),
+	hasPoster: t.Optional(BooleanFilterSchema),
+	available: t.Optional(BooleanFilterSchema),
+	watchlist: t.Optional(BooleanFilterSchema),
+	originCountry: t.Optional(t.String()),
+	statuses: t.Optional(t.String()),
+	genreMode: t.Optional(t.Union([t.Literal("any"), t.Literal("all")])),
+	excludeGenreIds: t.Optional(t.String()),
+	ratingFrom: t.Optional(t.Numeric()),
+	ratingTo: t.Optional(t.Numeric()),
+	runtimeFrom: t.Optional(t.Numeric()),
+	runtimeTo: t.Optional(t.Numeric()),
+	lastWatchedFrom: t.Optional(t.String({ format: "date-time" })),
+	lastWatchedTo: t.Optional(t.String({ format: "date-time" })),
 });
 
 export type MetadataFilters = typeof MetadataFiltersSchema.static;
@@ -173,6 +196,10 @@ export const MetadataSortingSchema = t.Composite([
 				}),
 				t.Literal("collectionOrder", { description: "Order by the manual position within a single collection." }),
 				t.Literal("castOrder", { description: "Order by role prominence of the actor in the cast." }),
+				t.Literal("rating", { description: "Order by the denormalized average rating." }),
+				t.Literal("runtime", { description: "Order by the denormalized runtime." }),
+				t.Literal("addedAt", { description: "Order by when the title was added." }),
+				t.Literal("lastWatchedAt", { description: "Order by the caller's most recent watch." }),
 			]),
 		),
 	}),
