@@ -7,6 +7,7 @@ import { ProjectedResponseSchema } from "./api";
 import type { CollectionWithRelations } from "./collection.types";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { SelectFields } from "./fields";
+import { MediaChapterListSchema, SegmentDecisionSchema, SegmentModesSchema, SubtitleDelayMsSchema } from "./media-chapters";
 import { MediaMarkerSchema } from "./media-markers";
 import { MetadataPlaybackProgressSchema, PlaybackProgressItemSchema, SmartPlaySuggestionSchema } from "./stream";
 import { SubtitleSchema } from "./subtitles";
@@ -40,6 +41,13 @@ export const PlaybackViewResponseSchema = t.Object({
 	}),
 	/** Server-owned policy for the actions the player may offer; absent means no actions are offered. */
 	actions: t.Optional(ResourceActionsSchema),
+	/** Container chapters, absent when the file has none. */
+	chapters: t.Optional(MediaChapterListSchema),
+	/** Saved subtitle shift in milliseconds; the player applies it on start. */
+	subtitleDelayMs: t.Optional(SubtitleDelayMsSchema),
+	/** Segment skip decisions and the profile's per-type modes. */
+	segments: t.Optional(t.Array(SegmentDecisionSchema)),
+	segmentModes: t.Optional(SegmentModesSchema),
 });
 
 export type PlaybackViewResponse = typeof PlaybackViewResponseSchema.static;

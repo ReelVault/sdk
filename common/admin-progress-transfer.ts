@@ -1,0 +1,56 @@
+import { t } from "elysia";
+
+export const SeriesProgressTransferModeSchema = t.Union([t.Literal("copy"), t.Literal("move")]);
+
+export type SeriesProgressTransferMode = typeof SeriesProgressTransferModeSchema.static;
+
+export const SeriesProgressTransferBodySchema = t.Object({
+	sourceProfileId: t.String({ minLength: 1 }),
+	targetProfileId: t.String({ minLength: 1 }),
+	metadataId: t.String({ minLength: 1 }),
+	mode: SeriesProgressTransferModeSchema,
+});
+
+export type SeriesProgressTransferBody = typeof SeriesProgressTransferBodySchema.static;
+
+export const ProgressTransferCountsSchema = t.Object({
+	progressCopied: t.Integer(),
+	progressUpdated: t.Integer(),
+	progressSkipped: t.Integer(),
+	historyCopied: t.Integer(),
+	historyUpdated: t.Integer(),
+	historySkipped: t.Integer(),
+	sourceProgressDeleted: t.Integer(),
+	sourceHistoryDeleted: t.Integer(),
+});
+
+export type ProgressTransferCounts = typeof ProgressTransferCountsSchema.static;
+
+/** Collisions are settled by newest watched date; equal dates keep the target. */
+export const ProgressTransferCollisionRuleSchema = t.Literal("newest_watched_at_wins");
+
+export type ProgressTransferCollisionRule = typeof ProgressTransferCollisionRuleSchema.static;
+
+export const SeriesProgressTransferPreviewSchema = t.Object({
+	sourceProfileId: t.String(),
+	targetProfileId: t.String(),
+	metadataId: t.String(),
+	mode: SeriesProgressTransferModeSchema,
+	collisionRule: ProgressTransferCollisionRuleSchema,
+	dryRun: t.Literal(true),
+	counts: ProgressTransferCountsSchema,
+});
+
+export type SeriesProgressTransferPreview = typeof SeriesProgressTransferPreviewSchema.static;
+
+export const SeriesProgressTransferResultSchema = t.Object({
+	sourceProfileId: t.String(),
+	targetProfileId: t.String(),
+	metadataId: t.String(),
+	mode: SeriesProgressTransferModeSchema,
+	collisionRule: ProgressTransferCollisionRuleSchema,
+	applied: t.Literal(true),
+	counts: ProgressTransferCountsSchema,
+});
+
+export type SeriesProgressTransferResult = typeof SeriesProgressTransferResultSchema.static;

@@ -1,46 +1,40 @@
-import type { DownloadJob, DownloadSeasonQueueResult, MyDownloadsResponse, PrepareDownload, QueueSeasonDownload } from "@sdk/common";
+import type {
+	AutoDeletePreview,
+	BulkDownloadsResponse,
+	DownloadJob,
+	DownloadSeasonQueueResult,
+	DownloadsListQuery,
+	DownloadsListResponse,
+	PinDownloadResult,
+	PrepareDownload,
+	QueueSeasonDownload,
+	SmartDownloadBody,
+	SmartDownloadLimitQuery,
+	SmartDownloadPlan,
+	SmartDownloadQueueResponse,
+} from "@sdk/common";
 import { BaseResource } from "../core/base-client";
+
+export type {
+	AutoDeletePreview as DownloadAutoDeletePreview,
+	BulkDownloadsResponse as DownloadBulkResult,
+	BulkRefreshItem as DownloadItemResult,
+	DownloadsListItem,
+	DownloadsListQuery,
+	DownloadsListResponse,
+	PinDownloadResult,
+	SmartDownloadBody,
+	SmartDownloadEpisode,
+	SmartDownloadLimitQuery,
+	SmartDownloadPlan,
+	SmartDownloadQueueResponse as SmartDownloadResult,
+} from "@sdk/common";
 
 export type DownloadBulkAction = "cancel" | "retry" | "delete";
 
-export interface DownloadItemResult {
-	id: string;
-	ok: boolean;
-	code?: string | undefined;
-}
-
-export interface DownloadBulkResult {
-	results: DownloadItemResult[];
-}
-
-/** The bounded FIFO window of a series' remaining episodes. */
-export interface SmartDownloadPlan {
-	metadataId: string;
-	total: number;
-	downloaded: number;
-	remaining: number;
-	progress: string;
-	queue: Array<{
-		episodeId: string;
-		mediaFileId: string;
-		seasonNumber: number;
-		episodeNumber: number;
-	}>;
-}
-
-export interface SmartDownloadResult {
-	plan: SmartDownloadPlan;
-	results: DownloadItemResult[];
-}
-
-export interface DownloadAutoDeletePreview {
-	count: number;
-	retentionDays: number;
-}
-
 export class DownloadsClient extends BaseResource {
-	list(): Promise<MyDownloadsResponse> {
-		return this._get("/downloads");
+	list(query?: DownloadsListQuery): Promise<DownloadsListResponse> {
+		return this._get("/downloads", { query });
 	}
 
 	prepare(body: PrepareDownload): Promise<DownloadJob> {
@@ -88,26 +82,26 @@ export class DownloadsClient extends BaseResource {
 	}
 
 	/** Applies one action to up to 50 of the active profile's jobs; each job reports its own outcome. */
-	bulk(body: { action: DownloadBulkAction; jobIds: string[] }): Promise<DownloadBulkResult> {
+	bulk(body: { action: DownloadBulkAction; jobIds: string[] }): Promise<BulkDownloadsResponse> {
 		return this._post("/downloads/bulk", { body });
 	}
 
 	/** Previews the smart-download queue of a series without enqueuing anything. */
-	getSmartPlan(metadataId: string, query?: { limit?: number | undefined }): Promise<SmartDownloadPlan> {
+	getSmartPlan(metadataId: string, query?: SmartDownloadLimitQuery): Promise<SmartDownloadPlan> {
 		return this._get(`/downloads/smart/${encodeURIComponent(metadataId)}/plan`, { query });
 	}
 
 	/** Queues a bounded FIFO window of a series' remaining episodes. */
-	queueSmart(body: { metadataId: string; quality?: string | undefined; limit?: number | undefined }): Promise<SmartDownloadResult> {
+	queueSmart(body: SmartDownloadBody): Promise<SmartDownloadQueueResponse> {
 		return this._post("/downloads/smart", { body });
 	}
 
 	/** Pinned downloads survive the daily watched-retention sweep. */
-	pin(jobId: string, pinned: boolean): Promise<{ success: boolean; pinned: boolean }> {
+	pin(jobId: string, pinned: boolean): Promise<PinDownloadResult> {
 		return this._put(`/downloads/${encodeURIComponent(jobId)}/pin`, { body: { pinned } });
 	}
 
-	getAutoDeletePreview(): Promise<DownloadAutoDeletePreview> {
+	getAutoDeletePreview(): Promise<AutoDeletePreview> {
 		return this._get("/downloads/auto-delete/preview");
 	}
 }

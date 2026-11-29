@@ -1,7 +1,12 @@
 export * from "./activity";
 
 export * from "./admin";
+export * from "./admin-backup-targets";
+export * from "./admin-curation";
+export * from "./admin-database";
 export * from "./admin-live-activity";
+export * from "./admin-merge-split";
+export * from "./admin-progress-transfer";
 export * from "./admin-queries";
 export * from "./announcement";
 export type { ApiProblemError } from "./api";
@@ -22,6 +27,7 @@ export * from "./contract/page";
 export * from "./discover.types";
 export * from "./downloads";
 export * from "./episode.types";
+export * from "./episode-navigation";
 export * from "./ffmpeg-capabilities";
 export * from "./fields";
 export * from "./genre.types";
@@ -37,6 +43,7 @@ export * from "./library.types";
 export * from "./library-scan";
 export type * from "./logger";
 export type * from "./media";
+export * from "./media-chapters";
 export * from "./media-file.types";
 export * from "./media-markers";
 export * from "./metadata";

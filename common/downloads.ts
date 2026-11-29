@@ -46,6 +46,114 @@ export const MyDownloadsResponseSchema = t.Object({ data: t.Array(DownloadJobSch
 
 export type MyDownloadsResponse = typeof MyDownloadsResponseSchema.static;
 
+/** `GET /downloads` composes the job with its pin and display fields. */
+export const DownloadsListItemSchema = t.Composite([
+	DownloadJobSchema,
+	t.Object({
+		pinned: t.Boolean(),
+		type: t.Union([t.Literal("movie"), t.Literal("series")]),
+		mediaType: t.Union([t.Literal("movie"), t.Literal("tv_show"), t.Null()]),
+		title: t.String(),
+		seasonNumber: t.Union([t.Integer(), t.Null()]),
+		episodeNumber: t.Union([t.Integer(), t.Null()]),
+		episodeTitle: t.Union([t.String(), t.Null()]),
+	}),
+]);
+
+export type DownloadsListItem = typeof DownloadsListItemSchema.static;
+
+export const DownloadsListQuerySchema = t.Object({
+	page: t.Optional(t.Integer({ minimum: 1 })),
+	limit: t.Optional(t.Integer({ minimum: 1 })),
+	status: t.Optional(DownloadStatusSchema),
+	type: t.Optional(t.Union([t.Literal("movie"), t.Literal("series")])),
+	/** `fileName` is kept as an alias for the downloads manager's name-sort key. */
+	sortBy: t.Optional(t.Union([t.Literal("createdAt"), t.Literal("title"), t.Literal("size"), t.Literal("status"), t.Literal("fileName")])),
+	sortOrder: t.Optional(t.Union([t.Literal("asc"), t.Literal("desc")])),
+	q: t.Optional(t.String({ minLength: 1, maxLength: 200 })),
+});
+
+export type DownloadsListQuery = typeof DownloadsListQuerySchema.static;
+
+/** Server-paged list with the profile's storage quota; the browser never slices it locally. */
+export const DownloadsListResponseSchema = t.Object({
+	page: t.Integer({ minimum: 1 }),
+	limit: t.Integer({ minimum: 1, maximum: 100 }),
+	total: t.Integer({ minimum: 0 }),
+	totalPages: t.Integer({ minimum: 0 }),
+	hasMore: t.Boolean(),
+	data: t.Array(DownloadsListItemSchema),
+	quota: DownloadQuotaSchema,
+});
+
+export type DownloadsListResponse = typeof DownloadsListResponseSchema.static;
+
+export const AutoDeletePreviewSchema = t.Object({
+	count: t.Integer({ minimum: 0 }),
+	retentionDays: t.Integer({ minimum: 0, maximum: 365 }),
+});
+
+export type AutoDeletePreview = typeof AutoDeletePreviewSchema.static;
+
+/** `POST /downloads/bulk` — one bounded action over up to 50 of the profile's jobs. */
+export const BulkDownloadsBodySchema = t.Object({
+	action: t.String({ minLength: 1, maxLength: 32 }),
+	jobIds: t.Array(t.String({ minLength: 1, maxLength: 64 })),
+});
+
+export type BulkDownloadsBody = typeof BulkDownloadsBodySchema.static;
+
+export const BulkDownloadsResponseSchema = t.Object({ results: t.Array(BulkRefreshItemSchema) });
+
+export type BulkDownloadsResponse = typeof BulkDownloadsResponseSchema.static;
+
+export const PinDownloadBodySchema = t.Object({ pinned: t.Boolean() });
+
+export type PinDownloadBody = typeof PinDownloadBodySchema.static;
+
+export const PinDownloadResultSchema = t.Object({ success: t.Literal(true), pinned: t.Boolean() });
+
+export type PinDownloadResult = typeof PinDownloadResultSchema.static;
+
+export const SmartDownloadEpisodeSchema = t.Object({
+	episodeId: t.String(),
+	mediaFileId: t.String(),
+	seasonNumber: t.Integer(),
+	episodeNumber: t.Integer(),
+});
+
+export type SmartDownloadEpisode = typeof SmartDownloadEpisodeSchema.static;
+
+export const SmartDownloadPlanSchema = t.Object({
+	metadataId: t.String(),
+	total: t.Integer({ minimum: 0 }),
+	downloaded: t.Integer({ minimum: 0 }),
+	remaining: t.Integer({ minimum: 0 }),
+	progress: t.String(),
+	queue: t.Array(SmartDownloadEpisodeSchema),
+});
+
+export type SmartDownloadPlan = typeof SmartDownloadPlanSchema.static;
+
+export const SmartDownloadQueueResponseSchema = t.Object({
+	plan: SmartDownloadPlanSchema,
+	results: t.Array(BulkRefreshItemSchema),
+});
+
+export type SmartDownloadQueueResponse = typeof SmartDownloadQueueResponseSchema.static;
+
+export const SmartDownloadLimitQuerySchema = t.Object({ limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })) });
+
+export type SmartDownloadLimitQuery = typeof SmartDownloadLimitQuerySchema.static;
+
+export const SmartDownloadBodySchema = t.Object({
+	metadataId: t.String({ minLength: 1, maxLength: 64 }),
+	quality: t.Optional(t.String()),
+	limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })),
+});
+
+export type SmartDownloadBody = typeof SmartDownloadBodySchema.static;
+
 export const PrepareDownloadSchema = t.Object({
 	mediaFileId: t.String({ minLength: 1 }),
 	quality: t.Optional(t.String()),
