@@ -41,7 +41,7 @@ export { ImagesClient } from "./resources/images";
 export { KeywordsClient } from "./resources/keywords";
 
 export { LibrariesClient } from "./resources/libraries";
-
+export type { HistoryExport, HistoryExportFormat, HistoryExportQuery } from "./resources/me";
 export { MeClient } from "./resources/me";
 
 export { MediaFileClient } from "./resources/media";

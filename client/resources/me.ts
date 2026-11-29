@@ -32,6 +32,23 @@ import type {
 } from "@sdk/common/watchlist.types";
 import { BaseResource } from "../core/base-client";
 
+/** Formats the export route can stream. */
+export type HistoryExportFormat = "csv" | "json";
+
+/** Optional filters of the watch-history export; omitted bounds mean the whole history. */
+export interface HistoryExportQuery {
+	format?: HistoryExportFormat | undefined;
+	from?: string | undefined;
+	to?: string | undefined;
+}
+
+/** Raw download: the SDK returns bytes and headers, never parses CSV or JSON. */
+export interface HistoryExport {
+	data: Uint8Array;
+	contentType: string;
+	filename: string;
+}
+
 export class MeClient extends BaseResource {
 	// Account & Session
 	get(): Promise<SessionResponse> {
@@ -153,6 +170,18 @@ export class MeClient extends BaseResource {
 		return this._delete("/me/watched-history");
 	}
 
+	/** Streams the active profile's history as raw bytes with the download's headers. */
+	async exportHistory(query?: HistoryExportQuery): Promise<HistoryExport> {
+		const response = await this._requestRaw("/me/history/export", { query });
+		const format = query?.format ?? "csv";
+
+		return {
+			data: new Uint8Array(await response.arrayBuffer()),
+			contentType: response.headers.get("content-type") ?? "",
+			filename: parseDownloadFilename(response.headers.get("content-disposition")) ?? `watch-history.${format}`,
+		};
+	}
+
 	// User Ratings
 	getRatings<F extends string = string>(
 		query?: PaginationQuery & FieldsQuery<F> & UserRatingFilters & UserRatingSorting,
@@ -166,5 +195,46 @@ export class MeClient extends BaseResource {
 
 	deleteRating(metadataId: string): Promise<{ success: boolean }> {
 		return this._delete(`/me/ratings/${metadataId}`);
+	}
+}
+
+/** Reads `filename*` (RFC 5987) first, then the plain `filename` of a Content-Disposition header. */
+function parseDownloadFilename(disposition: string | null): string | undefined {
+	if (!disposition) return undefined;
+
+	let plain: string | undefined;
+	let extended: string | undefined;
+	for (const directive of disposition.split(";").slice(1)) {
+		const separator = directive.indexOf("=");
+		if (separator < 0) continue;
+
+		const name = directive.slice(0, separator).trim().toLowerCase();
+		const value = directive.slice(separator + 1).trim();
+		if (name === "filename" && plain === undefined) {
+			plain = unquote(value);
+		} else if (name === "filename*" && extended === undefined) {
+			extended = decodeExtendedFilename(value);
+		}
+	}
+
+	return extended ?? plain;
+}
+
+function unquote(value: string): string | undefined {
+	const unquoted = value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
+
+	return unquoted || undefined;
+}
+
+function decodeExtendedFilename(value: string): string | undefined {
+	const parts = value.split("'");
+	if (parts.length < 3) return undefined;
+
+	try {
+		const decoded = decodeURIComponent(parts.slice(2).join("'"));
+
+		return decoded || undefined;
+	} catch {
+		return undefined;
 	}
 }
