@@ -499,6 +499,112 @@ export interface PluginPlaybackAuthorization {
 	terminate(sessionId: string, reason?: string): Promise<boolean>;
 }
 
+/**
+ * Allow-list of metadata fields a plugin may write. Ids, provider identities,
+ * relations and locked-field flags are deliberately absent: the server rejects
+ * every other key, including keys injected at runtime. `null` clears a nullable
+ * field; an omitted key leaves that field unchanged.
+ */
+export interface PluginMetadataPatch {
+	title?: string | undefined;
+	originalTitle?: string | null | undefined;
+	overview?: string | null | undefined;
+	tagline?: string | null | undefined;
+	releaseDate?: string | undefined;
+	contentRating?: string | null | undefined;
+}
+
+export interface PluginUserRatingUpdate {
+	metadataId: string;
+	profileId: string;
+	/**
+	 * Server-defined scale (0–10 by default, or the deployment's configured
+	 * like/dislike scale); `null` clears the profile's rating.
+	 */
+	rating: number | null;
+}
+
+export interface PluginWatchedUpdate {
+	metadataId: string;
+	profileId: string;
+	watched: boolean;
+	/** ISO 8601 timestamp of the watch; omitted means the server's current time. */
+	watchedAt?: string | undefined;
+}
+
+/**
+ * Optional capability `metadataWrite`; absent for plugins that do not declare it.
+ *
+ * Every call is audited with the calling plugin's id and validated again on the
+ * server (field allow-list, rating range, profile ownership, tag-content rules).
+ * A plugin cannot grant itself access to ids, relations or another profile's data.
+ */
+export interface PluginMetadataWrite {
+	update(metadataId: string, patch: PluginMetadataPatch): Promise<MetadataItem>;
+	setUserRating(update: PluginUserRatingUpdate): Promise<void>;
+	/** Replaces the complete tag set for the title with the given tag names. */
+	setTags(metadataId: string, tags: string[]): Promise<void>;
+	setWatched(update: PluginWatchedUpdate): Promise<void>;
+}
+
+export interface PluginMediaDeleteOptions {
+	/** Also remove the file from disk; defaults to false (library record only). */
+	deleteFile?: boolean | undefined;
+}
+
+export interface PluginMediaDeleteResult {
+	readonly success: true;
+}
+
+/**
+ * Optional capability `mediaWrite`; absent for plugins that do not declare it.
+ *
+ * Every path is resolved and confined to a configured library root by the host:
+ * absolute paths, `..` traversal and symlinks (including symlinked parent
+ * directories) are refused. `rename` accepts a plain file name, never a path.
+ * Writes are audited with the calling plugin's id and re-validated server-side.
+ */
+export interface PluginMediaWrite {
+	move(mediaFileId: string, targetDirectory: string): Promise<PluginMediaFile>;
+	rename(mediaFileId: string, fileName: string): Promise<PluginMediaFile>;
+	delete(mediaFileId: string, options?: PluginMediaDeleteOptions): Promise<PluginMediaDeleteResult>;
+}
+
+export interface PluginAuthInput {
+	username: string;
+	password: string;
+}
+
+export interface PluginAuthResult {
+	/** Stable id in the provider's namespace; the server maps it to a ReelVault user. */
+	externalId: string;
+	username?: string | undefined;
+	displayName?: string | undefined;
+	/** Verified address, when the provider supplies one. */
+	email?: string | undefined;
+}
+
+/**
+ * An external authentication source contributed by a plugin. Return `null` for
+ * bad credentials or unknown users; the host never receives the raw password
+ * outside the `authenticate` call.
+ */
+export interface PluginAuthProvider {
+	readonly id: string;
+	readonly displayName: string;
+	authenticate(input: PluginAuthInput): Promise<PluginAuthResult | null>;
+}
+
+export interface PluginAuthProviders {
+	/**
+	 * Optional capability `authProvider`. Registration requires explicit admin
+	 * consent (manifest `permissions`). On success the server maps or creates the
+	 * user from `externalId` and issues the ReelVault session itself — plugins
+	 * never mint tokens or write to the auth tables.
+	 */
+	register(provider: PluginAuthProvider): Promise<void>;
+}
+
 export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 	readonly logger: Logger;
 	readonly config: TConfig;
@@ -511,6 +617,8 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 		listAllMediaFiles(options?: { limit?: number; offset?: number }): Promise<PluginMediaFileInfo[]>;
 		registerAnalyzer(analyzer: MediaAnalyzer): Promise<void>;
 	};
+	/** Optional capability `mediaWrite`; absent for plugins that do not declare it. */
+	readonly mediaWrite?: PluginMediaWrite | undefined;
 	readonly metadata: {
 		get(metadataId: string): Promise<MetadataItem | null>;
 		/** Library title linked to a provider's external id, with file availability. */
@@ -518,6 +626,8 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 		/** Batch form of {@link PluginHost.metadata.findByExternalId} (one lookup per id is a table scan). */
 		findManyByExternalIds(providerId: string, externalIds: readonly string[], type: ProviderMediaType): Promise<MetadataAvailability[]>;
 	};
+	/** Optional capability `metadataWrite`; absent for plugins that do not declare it. */
+	readonly metadataWrite?: PluginMetadataWrite | undefined;
 	readonly artifacts: {
 		list(mediaFileId: string): Promise<PlaybackArtifact[]>;
 		write(artifact: PlaybackArtifactWrite): Promise<PlaybackArtifact>;
@@ -570,6 +680,8 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 		/** Genre catalogue from a provider (defaults to the highest-priority one that exposes it). */
 		getGenres(type: ProviderMediaType, providerId?: string): Promise<ProviderResultGenre[]>;
 	};
+	/** Optional capability `authProvider`; requires explicit administrator consent. */
+	readonly authProviders?: PluginAuthProviders | undefined;
 	readonly subtitles: {
 		register(provider: SubtitleProvider): Promise<void>;
 	};

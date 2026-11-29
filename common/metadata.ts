@@ -60,6 +60,8 @@ export interface MetadataItem {
 	tagline?: string | undefined;
 	releaseDate: string;
 	status?: string | undefined;
+	/** Content/advisory rating (e.g. `TV-MA`); writable through `host.metadataWrite.update` when the host supports it. */
+	contentRating?: string | undefined;
 	externalIds: ExternalIdentity[];
 }
 

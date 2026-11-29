@@ -12,7 +12,9 @@ export const PLUGIN_CAPABILITIES = [
 	"subtitleProvider",
 	"mediaAnalyzer",
 	"mediaRead",
+	"mediaWrite",
 	"metadataRead",
+	"metadataWrite",
 	"artifactsRead",
 	"artifactsWrite",
 	"ffmpegRun",
@@ -26,6 +28,7 @@ export const PLUGIN_CAPABILITIES = [
 	"notificationChannel",
 	"httpFetch",
 	"playbackAuthorize",
+	"authProvider",
 ] as const;
 
 export type PluginCapabilityName = (typeof PLUGIN_CAPABILITIES)[number];

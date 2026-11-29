@@ -88,6 +88,10 @@ export type {
 	MetadataAvailability,
 	MetadataProvider,
 	MetadataProviderContext,
+	PluginAuthInput,
+	PluginAuthProvider,
+	PluginAuthProviders,
+	PluginAuthResult,
 	PluginEnqueueOptions,
 	PluginEpisodeMediaFile,
 	PluginFetch,
@@ -98,7 +102,12 @@ export type {
 	PluginJobOptions,
 	PluginLifecycleState,
 	PluginLoadPhase,
+	PluginMediaDeleteOptions,
+	PluginMediaDeleteResult,
 	PluginMediaRevision,
+	PluginMediaWrite,
+	PluginMetadataPatch,
+	PluginMetadataWrite,
 	PluginModule,
 	PluginPlaybackAuthorization,
 	PluginPlaybackAuthorizationContext,
@@ -106,6 +115,8 @@ export type {
 	PluginRuntime,
 	PluginScheduledTaskDefinition,
 	PluginStatus,
+	PluginUserRatingUpdate,
+	PluginWatchedUpdate,
 	ProviderDiscoveryCategory,
 	ProviderDiscoveryPage,
 	ProviderDiscoveryRequest,
@@ -204,3 +215,15 @@ export {
 	PLUGIN_SLOT_NAMES,
 	PLUGIN_TAB_HOST_NAMES,
 } from "./vocabulary";
+
+export type {
+	CreateWebhookVerifierOptions,
+	WebhookBody,
+	WebhookHeaderSource,
+	WebhookVerificationResult,
+	WebhookVerifier,
+	WebhookVerifyErrorCode,
+	WebhookVerifyInput,
+} from "./webhook";
+
+export { createWebhookVerifier, WEBHOOK_REPLAY_CACHE_LIMIT } from "./webhook";
