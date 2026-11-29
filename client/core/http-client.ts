@@ -52,7 +52,7 @@ interface ResolvedSpec {
  * type `T`; the transport cannot verify that mapping at runtime, so decoded
  * values cross this single, documented boundary.
  */
-function assertResponse<T>(_value: unknown, _expected?: Partial<T>): asserts _value is T {
+function assertResponse<T>(_value: unknown, _witness?: Partial<T>): asserts _value is T {
 	// Type-directed decode: see comment above.
 }
 
@@ -61,7 +61,7 @@ function assertResponse<T>(_value: unknown, _expected?: Partial<T>): asserts _va
  * for `key` is guaranteed to resolve to the same shape the current caller
  * expects.
  */
-function assertPending<T>(_value: unknown, _expected?: Partial<T>): asserts _value is Promise<T> {
+function assertPending<T>(_value: unknown, _witness?: Partial<T>): asserts _value is Promise<T> {
 	// Type-directed dedup: see comment on assertResponse.
 }
 
@@ -214,6 +214,10 @@ export class HttpClient {
 			}
 
 			if (response.ok) {
+				// A successful write may have changed any cached read. Clear eagerly:
+				// a stale hit after a mutation is worse than an extra fetch.
+				if (!isReadMethod(spec.method)) this.cache.clear();
+
 				return response;
 			}
 
@@ -315,7 +319,9 @@ export class HttpClient {
 				credentials: this.config.credentials,
 			});
 		} catch (error) {
-			if (timeoutState.timedOut) throw new TimeoutError(url, timeoutMs);
+			if (timeoutState.timedOut) {
+				throw new TimeoutError(url, timeoutMs, error instanceof Error ? error : undefined);
+			}
 
 			if (callerSignal?.aborted) throw getAbortReason(callerSignal);
 
@@ -354,10 +360,18 @@ export class HttpClient {
 				assertResponse<T>(parsed);
 
 				return parsed;
-			} catch {
+			} catch (cause) {
 				// Keep the status, URL and request id a caller logs for any other failed response.
 				const requestId = response.headers.get("x-request-id") ?? response.headers.get("request-id") ?? undefined;
-				throw new ReelVaultError(response.status, "Invalid JSON response", content, url, requestId);
+				throw new ReelVaultError(
+					response.status,
+					"Invalid JSON response",
+					content,
+					url,
+					requestId,
+					{},
+					cause instanceof Error ? cause : undefined,
+				);
 			}
 		}
 

@@ -1,5 +1,5 @@
 import type { UniversalSearchFilters, UniversalSearchResponse } from "@sdk/common/search";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class SearchClient extends BaseResource {
 	/** Universal search across titles, people and taxonomy entities. */

@@ -10,7 +10,7 @@ import type {
 	UpdateProfile,
 } from "@sdk/common/profile.types";
 import type { ProfilePreferenceDefaults, ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class ProfilesClient extends BaseResource {
 	getAll<F extends string>(

@@ -1,4 +1,4 @@
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 const HTTP_PROTOCOL_REGEX = /^http/;
 

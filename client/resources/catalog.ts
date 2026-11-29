@@ -1,5 +1,5 @@
 import type { CatalogFilterOptions } from "@sdk/common";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class CatalogClient extends BaseResource {
 	/** Values and global title counts for every catalog filter, computed from the library. */

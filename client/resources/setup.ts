@@ -1,6 +1,6 @@
 import type { RegisterResponse, SetupAdminRequest, SetupStatus } from "@sdk/common";
 
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class SetupClient extends BaseResource {
 	getStatus(): Promise<SetupStatus> {

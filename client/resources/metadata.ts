@@ -18,18 +18,7 @@ import type { MetadataFilters, MetadataGrouping, MetadataSorting, MetadataWithRe
 import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
-import { BaseResource } from "../core/base-client";
-
-export type {
-	DetailsViewSection,
-	EpisodeNeighborsResponse as EpisodeNeighbors,
-	EpisodeSummary as EpisodeReference,
-	MetadataDetailsView,
-	MetadataDetailsViewQuery,
-	SeriesProgressResponse as SeriesProgress,
-} from "@sdk/common";
-
-export type { UpNextResponse };
+import { BaseResource } from "../core/base-resource";
 
 export type UpNextEntry = UpNextResponse["data"][number];
 

@@ -5,7 +5,7 @@ import type {
 	MetadataProviderStatus,
 } from "@sdk/common";
 
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class ProvidersClient extends BaseResource {
 	list(): Promise<MetadataProviderStatus[]> {

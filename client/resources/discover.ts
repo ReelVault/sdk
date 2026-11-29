@@ -10,22 +10,7 @@ import type {
 	UpcomingQuery,
 } from "@sdk/common/discover.types";
 import type { FieldsQuery } from "@sdk/common/fields";
-import { BaseResource } from "../core/base-client";
-
-export type {
-	DiscoverCard,
-	DiscoverQuery,
-	DiscoverSection,
-	DiscoverViewResponse,
-	RandomPick,
-	RandomPickQuery,
-	Top10Item,
-	Top10Query,
-	Top10Response,
-	Top10Window,
-	UpcomingPage,
-	UpcomingQuery,
-} from "@sdk/common/discover.types";
+import { BaseResource } from "../core/base-resource";
 
 export class DiscoverClient extends BaseResource {
 	/** `fields` selects columns of every metadata item; `sections` limits which arrays come back (all when omitted). */

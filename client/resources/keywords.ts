@@ -1,7 +1,7 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { Keyword, KeywordFilters, KeywordSorting } from "@sdk/common/keyword.types";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class KeywordsClient extends BaseResource {
 	getAll<F extends string>(

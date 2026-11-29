@@ -3,7 +3,7 @@ import type { CollectionFilters, CollectionWithRelations, UpdateCollection } fro
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type { SortQuery } from "@sdk/common/sorting";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class CollectionsClient extends BaseResource {
 	getAll<F extends string>(

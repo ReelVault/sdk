@@ -146,6 +146,7 @@ describe("responses and URLs", () => {
 
 		expect(error).toBeInstanceOf(ReelVaultError);
 		expect(error instanceof ReelVaultError ? [error.status, error.url] : null).toEqual([200, `${ORIGIN}/v1/metadata/statuses`]);
+		expect(error instanceof ReelVaultError ? error.cause : null).toBeInstanceOf(SyntaxError);
 	});
 
 	test("a missing path id is refused before any request is sent", async () => {
@@ -183,6 +184,45 @@ describe("responses and URLs", () => {
 		await http.request({ path: "/admin/logs", query: { level: ["error", "warn"], q: undefined, module: null } });
 
 		expect(sent).toEqual([`${ORIGIN}/v1/admin/logs?level=error&level=warn`]);
+	});
+});
+
+describe("cache and deduplication", () => {
+	test("concurrent identical GETs share one network request", async () => {
+		let calls = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: async () => {
+				calls += 1;
+				await Promise.resolve();
+
+				return Response.json({ calls });
+			},
+		});
+
+		const [first, second] = await Promise.all([http.request({ path: "/me" }), http.request({ path: "/me" })]);
+
+		expect(calls).toBe(1);
+		expect(first).toEqual({ calls: 1 });
+		expect(second).toEqual({ calls: 1 });
+	});
+
+	test("a successful write invalidates cached reads", async () => {
+		let reads = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			enableCache: true,
+			cacheTtlMs: 60_000,
+			fetcher: (_url, options) =>
+				Promise.resolve(Response.json((options.method ?? "GET") === "GET" ? { version: ++reads } : { success: true })),
+		});
+
+		const before = await http.request<{ version: number }>({ path: "/me" });
+		const cached = await http.request<{ version: number }>({ path: "/me" });
+		await http.request({ path: "/me", method: "POST" });
+		const after = await http.request<{ version: number }>({ path: "/me" });
+
+		expect([before.version, cached.version, after.version]).toEqual([1, 1, 2]);
 	});
 });
 

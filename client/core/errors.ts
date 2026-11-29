@@ -1,5 +1,3 @@
-import type { ApiProblemError } from "@sdk/common/api";
-
 /**
  * Structured error hierarchy for the ReelVault SDK client.
  *
@@ -8,21 +6,6 @@ import type { ApiProblemError } from "@sdk/common/api";
  * id, URL, method and the raw response payload. `toJSON()` makes them safe to
  * pipe into structured loggers (pino, etc.).
  */
-
-export interface ApiProblemDetails {
-	message?: string | undefined;
-	code?: string | undefined;
-	statusCode?: number | undefined;
-	params?: Record<string, string | number | boolean | null> | undefined;
-	type?: string | undefined;
-	title?: string | undefined;
-	status?: number | undefined;
-	detail?: string | undefined;
-	instance?: string | undefined;
-	error?: string | undefined;
-	errors?: ApiProblemError[] | undefined;
-	[key: string]: unknown;
-}
 
 interface ReelVaultErrorOptions {
 	method?: string | undefined;
@@ -49,9 +32,17 @@ export class ReelVaultError extends Error {
 	public readonly method?: string | undefined;
 	public readonly attempt?: number | undefined;
 
-	constructor(status: number, statusText: string, data: unknown, url: string, requestId?: string, options: ReelVaultErrorOptions = {}) {
+	constructor(
+		status: number,
+		statusText: string,
+		data: unknown,
+		url: string,
+		requestId?: string,
+		options: ReelVaultErrorOptions = {},
+		cause?: Error,
+	) {
 		const context = options.method ? ` (${options.method} ${url})` : "";
-		super(`HTTP ${status}: ${getErrorMessage(statusText, data, status)}${context}`);
+		super(`HTTP ${status}: ${getErrorMessage(statusText, data, status)}${context}`, cause === undefined ? undefined : { cause });
 		this.name = "ReelVaultError";
 
 		this.status = status;
@@ -162,8 +153,8 @@ export class TimeoutError extends Error {
 	public readonly url: string;
 	public readonly timeout: number;
 
-	constructor(url: string, timeout: number) {
-		super(`Request timeout after ${timeout}ms`);
+	constructor(url: string, timeout: number, cause?: Error) {
+		super(`Request timeout after ${timeout}ms`, cause === undefined ? undefined : { cause });
 		this.name = "TimeoutError";
 		this.url = url;
 		this.timeout = timeout;
