@@ -62,7 +62,16 @@ export { CapabilitiesClient } from "./resources/capabilities";
 export { CatalogClient } from "./resources/catalog";
 export { CollectionsClient } from "./resources/collections";
 export { CompaniesClient } from "./resources/companies";
-export type { DiscoverCard, RandomPick, RandomPickQuery, UpcomingPage, UpcomingQuery } from "./resources/discover";
+export type {
+	DiscoverCard,
+	DiscoverQuery,
+	DiscoverSection,
+	DiscoverViewResponse,
+	RandomPick,
+	RandomPickQuery,
+	UpcomingPage,
+	UpcomingQuery,
+} from "./resources/discover";
 export { DiscoverClient } from "./resources/discover";
 
 export type {
@@ -103,7 +112,16 @@ export { MeClient } from "./resources/me";
 export type { MarkerExportQuery, MediaFileChapter } from "./resources/media";
 export { MediaFileClient } from "./resources/media";
 
-export type { EpisodeNeighbors, EpisodeReference, SeriesProgress, UpNextEntry, UpNextResponse } from "./resources/metadata";
+export type {
+	DetailsViewSection,
+	EpisodeNeighbors,
+	EpisodeReference,
+	MetadataDetailsView,
+	MetadataDetailsViewQuery,
+	SeriesProgress,
+	UpNextEntry,
+	UpNextResponse,
+} from "./resources/metadata";
 export { MetadataClient } from "./resources/metadata";
 
 export { NotificationsClient } from "./resources/notifications";

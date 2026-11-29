@@ -1,5 +1,6 @@
 import { t } from "elysia";
-import { MetadataWithRelationSchema } from "./metadata.types";
+import type { SelectFields } from "./fields";
+import { type MetadataWithRelation, MetadataWithRelationSchema } from "./metadata.types";
 
 /**
  * Why a title was recommended. The server sends the kind and the provider
@@ -46,3 +47,42 @@ export const DiscoverResponseSchema = t.Object({
 export type RecommendationReasonKind = typeof RecommendationReasonKindSchema.static;
 export type RecommendationReason = typeof RecommendationReasonSchema.static;
 export type DiscoverResponse = typeof DiscoverResponseSchema.static;
+
+/** The metadata rows a discover view may contain. Every section is an array of the same title shape. */
+export const DiscoverSectionSchema = t.Union([
+	t.Literal("recommendations"),
+	t.Literal("recommendedMovies"),
+	t.Literal("recommendedShows"),
+	t.Literal("trending"),
+	t.Literal("recentlyAddedMovies"),
+	t.Literal("recentlyAddedShows"),
+]);
+
+export type DiscoverSection = typeof DiscoverSectionSchema.static;
+
+type MetadataSection = Extract<keyof DiscoverResponse, DiscoverSection>;
+
+/**
+ * Query of `GET /discover`. `fields` selects the columns of every metadata item in
+ * every returned section (comma-separated field paths); `sections` limits which
+ * arrays are returned. Omitting `sections` returns all of them.
+ */
+export interface DiscoverQuery<S extends DiscoverSection = DiscoverSection> {
+	limit?: number | undefined;
+	sections?: S[] | undefined;
+	fields?: string | undefined;
+}
+
+type DiscoverMetadataRows<F extends string> = Record<MetadataSection, Array<SelectFields<MetadataWithRelation, F>>>;
+
+/**
+ * Discover view whose metadata arrays hold only the requested fields. Sections
+ * named in `sections` are present; every other section is optional because the
+ * server omits it. Without `fields`, every item is a full `MetadataWithRelation`.
+ */
+export type DiscoverViewResponse<F extends string = string, S extends DiscoverSection = DiscoverSection> = Omit<
+	DiscoverResponse,
+	MetadataSection
+> &
+	Pick<DiscoverMetadataRows<F>, S> &
+	Partial<Pick<DiscoverMetadataRows<F>, Exclude<MetadataSection, S>>>;

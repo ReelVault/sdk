@@ -1,6 +1,9 @@
-import type { DiscoverResponse } from "@sdk/common/discover.types";
+import type { DiscoverQuery, DiscoverSection, DiscoverViewResponse } from "@sdk/common/discover.types";
+import type { FieldsQuery } from "@sdk/common/fields";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-client";
+
+export type { DiscoverQuery, DiscoverSection, DiscoverViewResponse } from "@sdk/common/discover.types";
 
 /** One card of the upcoming calendar or the random pick. */
 export interface DiscoverCard {
@@ -40,7 +43,10 @@ export interface RandomPick extends DiscoverCard {
 }
 
 export class DiscoverClient extends BaseResource {
-	getDiscoverView(query: { limit?: number } = {}): Promise<DiscoverResponse> {
+	/** `fields` selects columns of every metadata item; `sections` limits which arrays come back (all when omitted). */
+	getDiscoverView<F extends string = string, S extends DiscoverSection = DiscoverSection>(
+		query?: DiscoverQuery<S> & FieldsQuery<F>,
+	): Promise<DiscoverViewResponse<F, S>> {
 		return this._get("/discover", { query });
 	}
 

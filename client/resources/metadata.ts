@@ -1,4 +1,4 @@
-import type { FacetName, FacetQuery, FacetResults, MetadataDetailsViewResponse } from "@sdk/common";
+import type { DetailsViewSection, FacetName, FacetQuery, FacetResults, MetadataDetailsView, MetadataDetailsViewQuery } from "@sdk/common";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -8,6 +8,8 @@ import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metad
 import type { CursorPaginatedResponse, CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import { BaseResource } from "../core/base-client";
+
+export type { DetailsViewSection, MetadataDetailsView, MetadataDetailsViewQuery } from "@sdk/common";
 
 /** One episode of a series in the active profile's effective order. */
 export interface EpisodeReference {
@@ -63,8 +65,12 @@ export class MetadataClient extends BaseResource {
 		return this._get(`/metadata/${metadataId}`, { query });
 	}
 
-	getDetailsView(metadataId: string): Promise<MetadataDetailsViewResponse> {
-		return this._get(`/metadata/${metadataId}/details-view`);
+	/** `fields` projects only `metadata` and `similar` items; `include` selects sections (all when omitted). */
+	getDetailsView<F extends string = string, I extends DetailsViewSection = DetailsViewSection>(
+		metadataId: string,
+		query?: MetadataDetailsViewQuery<I> & FieldsQuery<F>,
+	): Promise<MetadataDetailsView<F, I>> {
+		return this._get(`/metadata/${metadataId}/details-view`, { query });
 	}
 
 	/** Viewings of this title for the active profile, newest first, with its play counters. */
