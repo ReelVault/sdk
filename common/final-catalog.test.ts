@@ -164,12 +164,12 @@ describe("metadata grouping query and page groups", () => {
 	const groupedSort: MetadataGrouping = { groupBy: "decade", foldersFirst: true, unwatchedFirst: true };
 	const groupBy: MetadataGroupBy = "genre";
 
-	test("grouping modifiers validate as part of the metadata sort query", () => {
+	test("grouping modifiers are a separate query component", () => {
 		expect(Value.Check(MetadataGroupingSchema, groupedSort)).toBe(true);
-		expect(Value.Check(MetadataFiltersSchema, groupedSort)).toBe(true);
-		expect(Value.Check(MetadataSortingSchema, { ...groupedSort, sortBy: "title", sortOrder: "asc" })).toBe(true);
-		expect(Value.Check(MetadataSortingSchema, { groupBy: "none", foldersFirst: false, unwatchedFirst: false })).toBe(true);
-		expect(Value.Check(MetadataSortingSchema, { groupBy: "year" })).toBe(false);
+		expect("groupBy" in MetadataFiltersSchema.properties).toBe(false);
+		expect("groupBy" in MetadataSortingSchema.properties).toBe(false);
+		expect(Value.Check(MetadataSortingSchema, { sortBy: "title", sortOrder: "asc" })).toBe(true);
+		expect(Value.Check(MetadataGroupingSchema, { groupBy: "year" })).toBe(false);
 		expect(groupBy).toBe("genre");
 	});
 

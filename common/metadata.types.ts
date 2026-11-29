@@ -180,13 +180,6 @@ export const MetadataFiltersSchema = t.Object({
 	runtimeTo: t.Optional(t.Numeric()),
 	lastWatchedFrom: t.Optional(t.String({ format: "date-time" })),
 	lastWatchedTo: t.Optional(t.String({ format: "date-time" })),
-
-	// 1.4.0 list modifiers. They sit on the query rather than on a single row,
-	// but are repeated in the filter and sorting contracts so either can type
-	// a caller's query; `unwatchedFirst` orders instead of filtering.
-	groupBy: t.Optional(MetadataGroupBySchema),
-	foldersFirst: t.Optional(t.Boolean()),
-	unwatchedFirst: t.Optional(t.Boolean()),
 });
 
 export type MetadataFilters = typeof MetadataFiltersSchema.static;
@@ -230,7 +223,6 @@ export const MetadataSortingSchema = t.Composite([
 			]),
 		),
 	}),
-	MetadataGroupingSchema,
 ]);
 
 export type MetadataSorting = typeof MetadataSortingSchema.static;

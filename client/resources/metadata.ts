@@ -3,7 +3,7 @@ import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { GlobalSearchResponse, MetadataStatusesResponse } from "@sdk/common/metadata";
-import type { MetadataFilters, MetadataSorting, MetadataWithRelation, UpdateMetadata } from "@sdk/common/metadata.types";
+import type { MetadataFilters, MetadataGrouping, MetadataSorting, MetadataWithRelation, UpdateMetadata } from "@sdk/common/metadata.types";
 import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { CursorPaginatedResponse, CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
@@ -11,7 +11,7 @@ import { BaseResource } from "../core/base-client";
 
 export class MetadataClient extends BaseResource {
 	getAll<F extends string>(
-		query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting & FacetQuery,
+		query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting & MetadataGrouping & FacetQuery,
 	): Promise<CursorPaginatedResponse<SelectFields<MetadataWithRelation, F>>> {
 		return this._get("/metadata", { query });
 	}
