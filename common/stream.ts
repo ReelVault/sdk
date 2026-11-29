@@ -85,7 +85,7 @@ export const PlaybackProgressItemSchema = t.Object({
 	updatedAt: t.String({ format: "date-time" }),
 });
 
-export type PlaybackProgressItemContract = typeof PlaybackProgressItemSchema.static;
+export type PlaybackProgressItem = typeof PlaybackProgressItemSchema.static;
 
 export const PlaybackStatusSchema = t.Union([t.Literal("unwatched"), t.Literal("in_progress"), t.Literal("watched")]);
 
@@ -94,7 +94,7 @@ export const PlaybackItemStatusSchema = t.Object({
 	progress: t.Nullable(PlaybackProgressItemSchema),
 });
 
-export type PlaybackItemStatusContract = typeof PlaybackItemStatusSchema.static;
+export type PlaybackItemStatus = typeof PlaybackItemStatusSchema.static;
 
 export const MetadataPlaybackProgressSchema = t.Composite([
 	PlaybackItemStatusSchema,
@@ -111,7 +111,7 @@ export const MetadataPlaybackProgressSchema = t.Composite([
 	}),
 ]);
 
-export type MetadataPlaybackProgressContract = typeof MetadataPlaybackProgressSchema.static;
+export type MetadataPlaybackProgress = typeof MetadataPlaybackProgressSchema.static;
 
 /** Keys accepted by the server-side sort of `GET /me/continue-watching`. */
 export const ContinueWatchingSortBySchema = t.Union([

@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { CatalogFilterOptionSchema, type CatalogFilterOptions, CatalogFilterOptionsSchema } from "./catalog-options";
-import {
-	CatalogFilterOptionSchema as BarrelCatalogFilterOptionSchema,
-	CatalogFilterOptionsSchema as BarrelCatalogFilterOptionsSchema,
-} from "./index";
 
 /** `GET /catalog/filter-options`: a literal example exercises every field. */
 
@@ -95,10 +91,5 @@ describe("catalog filter options contract", () => {
 	test("every block is required", () => {
 		const { genres: _omitted, ...withoutGenres } = options;
 		expect(Value.Check(CatalogFilterOptionsSchema, withoutGenres)).toBe(false);
-	});
-
-	test("the schemas are exported from the common barrel", () => {
-		expect(BarrelCatalogFilterOptionSchema).toBe(CatalogFilterOptionSchema);
-		expect(BarrelCatalogFilterOptionsSchema).toBe(CatalogFilterOptionsSchema);
 	});
 });

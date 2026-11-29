@@ -153,7 +153,6 @@ export type {
 export { definePlugin } from "./types";
 
 export type {
-	PluginPlayerState,
 	PluginUiApi,
 	PluginUiApiCallOptions,
 	PluginUiContext,

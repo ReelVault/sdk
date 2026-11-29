@@ -11,7 +11,7 @@ import type {
 	WrappedInsights,
 } from "@sdk/common";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { CursorPaginatedResponse, CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	StreamPrefs,
 	UpdatePlaybackProgress,
@@ -208,7 +208,7 @@ export class MeClient extends BaseResource {
 	}
 
 	// Watched History
-	getWatchedHistory(query?: CursorPaginationQuery): Promise<CursorPaginatedResponse<WatchedHistoryWithRelations>> {
+	getWatchedHistory(query?: CursorPaginationQuery): Promise<PaginatedResponse<WatchedHistoryWithRelations>> {
 		return this._get("/me/watched-history", { query });
 	}
 

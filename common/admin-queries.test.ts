@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import type { AdminClient } from "../client/resources/admin";
+import type { IsAssignable } from "../tests/helpers/is-assignable";
 import type { AdminAuditEntry, AdminUser } from "./admin";
 import {
 	type AdminAuditQuery,
@@ -22,7 +23,6 @@ import type { WorkerJob } from "./workers";
 const iso = "2026-01-01T00:00:00.000Z";
 
 type Assert<Condition extends true> = Condition;
-type IsAssignable<From, To> = [From] extends [To] ? true : false;
 type Rejects<From, To> = IsAssignable<From, To> extends true ? false : true;
 
 const sortOrders: Array<NonNullable<AdminUsersQuery["sortOrder"]>> = ["asc", "desc"];
@@ -261,98 +261,91 @@ describe("admin download jobs query", () => {
 	});
 });
 
-describe("admin query type safety", () => {
-	test("unknown sort keys are rejected by every sorted query type", () => {
-		const users: Assert<Rejects<{ sortBy: "unknown" }, AdminUsersQuery>> = true;
-		const workerJobs: Assert<Rejects<{ sortBy: "unknown" }, AdminWorkerJobsQuery>> = true;
-		const audit: Assert<Rejects<{ sortBy: "unknown" }, AdminAuditQuery>> = true;
-		const downloads: Assert<Rejects<{ sortBy: "unknown" }, AdminDownloadJobsQuery>> = true;
+/**
+ * Compile-time query-shape probes. `bun run check-types` fails when a rejected
+ * shape becomes assignable or a legacy inline query stops fitting a client method.
+ */
+type UsersQueryParam = NonNullable<Parameters<AdminClient["getUsers"]>[0]>;
+type WorkerJobsQueryParam = NonNullable<Parameters<AdminClient["getWorkerJobs"]>[0]>;
+type LogsQueryParam = NonNullable<Parameters<AdminClient["getLogs"]>[0]>;
+type AuditQueryParam = NonNullable<Parameters<AdminClient["getAudit"]>[0]>;
+type DownloadJobsQueryParam = NonNullable<Parameters<AdminClient["getDownloadJobs"]>[0]>;
 
-		expect(users && workerJobs && audit && downloads).toBe(true);
-	});
+const _rejectedQueryProbes: [
+	Assert<Rejects<{ sortBy: "unknown" }, AdminUsersQuery>>,
+	Assert<Rejects<{ sortBy: "unknown" }, AdminWorkerJobsQuery>>,
+	Assert<Rejects<{ sortBy: "unknown" }, AdminAuditQuery>>,
+	Assert<Rejects<{ sortBy: "unknown" }, AdminDownloadJobsQuery>>,
+	Assert<Rejects<{ status: "banned" }, AdminUsersQuery>>,
+	Assert<Rejects<{ status: "active" }, AdminWorkerJobsQuery>>,
+	Assert<Rejects<{ status: "running" }, AdminDownloadJobsQuery>>,
+] = [true, true, true, true, true, true, true];
 
-	test("unknown status values are rejected by the status-filtered query types", () => {
-		const users: Assert<Rejects<{ status: "banned" }, AdminUsersQuery>> = true;
-		const workerJobs: Assert<Rejects<{ status: "active" }, AdminWorkerJobsQuery>> = true;
-		const downloads: Assert<Rejects<{ status: "running" }, AdminDownloadJobsQuery>> = true;
-
-		expect(users && workerJobs && downloads).toBe(true);
-	});
-
-	test("the previous inline query shapes remain assignable to the client methods", () => {
-		type UsersQueryParam = NonNullable<Parameters<AdminClient["getUsers"]>[0]>;
-		type WorkerJobsQueryParam = NonNullable<Parameters<AdminClient["getWorkerJobs"]>[0]>;
-		type LogsQueryParam = NonNullable<Parameters<AdminClient["getLogs"]>[0]>;
-		type AuditQueryParam = NonNullable<Parameters<AdminClient["getAudit"]>[0]>;
-		type DownloadJobsQueryParam = NonNullable<Parameters<AdminClient["getDownloadJobs"]>[0]>;
-
-		const users: Assert<
-			IsAssignable<
-				{
-					q?: string | undefined;
-					role?: "admin" | "user" | undefined;
-					status?: "active" | "blocked" | undefined;
-					page?: number | undefined;
-					limit?: number | undefined;
-				},
-				UsersQueryParam
-			>
-		> = true;
-		const workerJobs: Assert<
-			IsAssignable<
-				{
-					page?: number | undefined;
-					limit?: number | undefined;
-					workerId?: string | undefined;
-					status?: "pending" | "running" | "completed" | "failed" | "cancelled" | undefined;
-				},
-				WorkerJobsQueryParam
-			>
-		> = true;
-		const logs: Assert<
-			IsAssignable<
-				{
-					fileId?: string;
-					level?: string;
-					q?: string;
-					module?: string;
-					exclude?: string;
-					from?: string;
-					to?: string;
-					limit?: number;
-					page?: number;
-				},
-				LogsQueryParam
-			>
-		> = true;
-		const audit: Assert<
-			IsAssignable<
-				{
-					page?: number | undefined;
-					limit?: number | undefined;
-					action?: "create" | "update" | "delete" | undefined;
-					resourceType?: string | undefined;
-					actorUserId?: string | undefined;
-					ipAddress?: string | undefined;
-					requestId?: string | undefined;
-					q?: string | undefined;
-					from?: string | undefined;
-					to?: string | undefined;
-				},
-				AuditQueryParam
-			>
-		> = true;
-		const downloads: Assert<
-			IsAssignable<
-				{
-					page?: number | undefined;
-					limit?: number | undefined;
-					status?: "pending" | "processing" | "completed" | "failed" | "cancelled" | undefined;
-				},
-				DownloadJobsQueryParam
-			>
-		> = true;
-
-		expect(users && workerJobs && logs && audit && downloads).toBe(true);
-	});
-});
+const _legacyQueryProbes: [
+	Assert<
+		IsAssignable<
+			{
+				q?: string | undefined;
+				role?: "admin" | "user" | undefined;
+				status?: "active" | "blocked" | undefined;
+				page?: number | undefined;
+				limit?: number | undefined;
+			},
+			UsersQueryParam
+		>
+	>,
+	Assert<
+		IsAssignable<
+			{
+				page?: number | undefined;
+				limit?: number | undefined;
+				workerId?: string | undefined;
+				status?: "pending" | "running" | "completed" | "failed" | "cancelled" | undefined;
+			},
+			WorkerJobsQueryParam
+		>
+	>,
+	Assert<
+		IsAssignable<
+			{
+				fileId?: string;
+				level?: string;
+				q?: string;
+				module?: string;
+				exclude?: string;
+				from?: string;
+				to?: string;
+				limit?: number;
+				page?: number;
+			},
+			LogsQueryParam
+		>
+	>,
+	Assert<
+		IsAssignable<
+			{
+				page?: number | undefined;
+				limit?: number | undefined;
+				action?: "create" | "update" | "delete" | undefined;
+				resourceType?: string | undefined;
+				actorUserId?: string | undefined;
+				ipAddress?: string | undefined;
+				requestId?: string | undefined;
+				q?: string | undefined;
+				from?: string | undefined;
+				to?: string | undefined;
+			},
+			AuditQueryParam
+		>
+	>,
+	Assert<
+		IsAssignable<
+			{
+				page?: number | undefined;
+				limit?: number | undefined;
+				status?: "pending" | "processing" | "completed" | "failed" | "cancelled" | undefined;
+			},
+			DownloadJobsQueryParam
+		>
+	>,
+] = [true, true, true, true, true];

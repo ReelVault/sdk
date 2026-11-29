@@ -36,9 +36,6 @@ export interface PluginUiDeviceContext {
 	os?: string | undefined;
 }
 
-/** Live playback state a plugin surface can request from the host. */
-export type PluginPlayerState = PluginUiPlayerContext;
-
 /** Ambient data the host shares with a mounted plugin surface. */
 export interface PluginUiContext {
 	protocolVersion: number;
@@ -88,7 +85,7 @@ export interface PluginUiHost {
 	close(): void;
 	toast(level: PluginUiToastLevel, message: string): void;
 	/** Live playback state (empty object when no player is mounted). */
-	getPlayerState(): PluginPlayerState;
+	getPlayerState(): PluginUiPlayerContext;
 	/** Seek the host player to an absolute position in seconds. */
 	seek(time: number): void;
 	onContext(listener: (context: PluginUiContext) => void): () => void;

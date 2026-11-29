@@ -191,9 +191,6 @@ export const FACET_NAMES = [
 /** One facet the catalog can count. */
 export type FacetName = (typeof FACET_NAMES)[number];
 
-/** Metadata-facing alias of `FacetName`; both spellings stay in sync. */
-export type MetadataFacetName = FacetName;
-
 /** Runtime counterpart of `FacetName`. */
 export const FacetNameSchema = EnumFilterSchema(FACET_NAMES);
 

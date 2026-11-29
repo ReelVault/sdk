@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { binaryClient, type SentRequest } from "../../tests/helpers/recording-client";
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient, ReelVaultError } from "../index";
 
@@ -10,12 +11,6 @@ import { ReelVaultClient, ReelVaultError } from "../index";
 
 const ORIGIN = "http://reelvault.test";
 const BASE_URL = `${ORIGIN}/v1`;
-
-interface SentRequest {
-	method: string;
-	url: string;
-	body: unknown;
-}
 
 function recordingClient(response: unknown, status = 200): { client: ReelVaultClient; sent: SentRequest[] } {
 	const sent: SentRequest[] = [];
@@ -32,17 +27,6 @@ function recordingClient(response: unknown, status = 200): { client: ReelVaultCl
 				headers: { "content-type": typeof response === "string" ? "text/plain" : "application/json" },
 			}),
 		);
-	};
-
-	return { client: new ReelVaultClient({ baseUrl: ORIGIN, fetcher }), sent };
-}
-
-function binaryClient(bytes: Uint8Array<ArrayBuffer>, contentType = "application/zip"): { client: ReelVaultClient; sent: SentRequest[] } {
-	const sent: SentRequest[] = [];
-	const fetcher: Fetcher = (url, options) => {
-		sent.push({ method: options.method ?? "GET", url, body: options.body ?? undefined });
-
-		return Promise.resolve(new Response(bytes, { headers: { "content-type": contentType } }));
 	};
 
 	return { client: new ReelVaultClient({ baseUrl: ORIGIN, fetcher }), sent };

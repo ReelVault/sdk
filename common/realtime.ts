@@ -52,8 +52,6 @@ export interface RealtimeEnvelope<TData = unknown> {
 	readonly profileId?: string | null | undefined;
 }
 
-export type RealtimeEventMessage<TData = unknown> = RealtimeEnvelope<TData>;
-
 /** Markers sent after a resync replay; they are control frames, not events. */
 export interface RealtimeResyncFrame {
 	readonly type: "resync.complete" | "resync.reset";

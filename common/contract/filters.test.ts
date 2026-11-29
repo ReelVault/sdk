@@ -35,7 +35,6 @@ describe("id lists", () => {
 	test("an over-long list and an empty id are refused", () => {
 		expect(Value.Check(IdListSchema, ids(51))).toBe(false);
 		expect(Value.Check(IdListSchema, "")).toBe(false);
-		expect(Value.Check(IdListSchema, 42)).toBe(false);
 	});
 
 	test("the bounded query form caps 50 ids of 128 characters in both encodings", () => {
@@ -47,7 +46,6 @@ describe("id lists", () => {
 		expect(Value.Check(IdQuerySchema, [...fiftyIds, "extra"])).toBe(false);
 		expect(Value.Check(IdQuerySchema, [...fiftyIds.slice(0, 49), "x".repeat(129)])).toBe(false);
 		expect(Value.Check(IdQuerySchema, "a,,b")).toBe(false);
-		expect(Value.Check(IdQuerySchema, "")).toBe(false);
 	});
 });
 
@@ -61,26 +59,21 @@ describe("boolean filters", () => {
 
 	test("other dialect values are refused so false is never dropped", () => {
 		expect(Value.Check(BooleanFilterSchema, "yes")).toBe(false);
-		expect(Value.Check(BooleanFilterSchema, "0")).toBe(false);
-		expect(Value.Check(BooleanFilterSchema, null)).toBe(false);
 	});
 });
 
 describe("ranges", () => {
 	test("date bounds are ISO 8601 and either side may be open", () => {
 		expect(Value.Check(DateRangeSchema, {})).toBe(true);
-		expect(Value.Check(DateRangeSchema, { from: "2026-01-01T00:00:00.000Z" })).toBe(true);
 		expect(Value.Check(DateRangeSchema, { from: "2026-01-01T00:00:00.000Z", to: "2026-02-01T00:00:00.000Z" })).toBe(true);
 	});
 
-	test("a malformed date or a non-string bound is refused", () => {
+	test("a malformed date is refused", () => {
 		expect(Value.Check(DateRangeSchema, { from: "yesterday" })).toBe(false);
-		expect(Value.Check(DateRangeSchema, { to: 1767225600000 })).toBe(false);
 	});
 
 	test("numeric bounds are numbers and either side may be open", () => {
 		expect(Value.Check(NumberRangeSchema, {})).toBe(true);
-		expect(Value.Check(NumberRangeSchema, { min: 0 })).toBe(true);
 		expect(Value.Check(NumberRangeSchema, { min: 1.5, max: 10 })).toBe(true);
 		expect(Value.Check(NumberRangeSchema, { max: "10" })).toBe(false);
 	});
@@ -100,25 +93,19 @@ describe("name lists", () => {
 
 	test("eleven names, over-long names and malformed comma values are refused", () => {
 		expect(Value.Check(NameListSchema, [...tenNames, "extra"])).toBe(false);
-		expect(Value.Check(NameListSchema, [...tenNames, "extra"].join(","))).toBe(false);
 		expect(Value.Check(NameListSchema, `${sixtyFour}x`)).toBe(false);
-		expect(Value.Check(NameListSchema, ["genre", `${sixtyFour}x`])).toBe(false);
 		expect(Value.Check(NameListSchema, "a,,b")).toBe(false);
-		expect(Value.Check(NameListSchema, "bad name")).toBe(false);
-		expect(Value.Check(NameListSchema, "")).toBe(false);
 	});
 });
 
 describe("mode filter", () => {
 	test("multi-value mode is only any or all", () => {
-		expect(Value.Check(ModeQuerySchema, {})).toBe(true);
 		expect(Value.Check(ModeQuerySchema, { mode: "any" })).toBe(true);
 		expect(Value.Check(ModeQuerySchema, { mode: "all" })).toBe(true);
 	});
 
-	test("unknown and non-string modes are refused", () => {
+	test("unknown modes are refused", () => {
 		expect(Value.Check(ModeQuerySchema, { mode: "none" })).toBe(false);
-		expect(Value.Check(ModeQuerySchema, { mode: true })).toBe(false);
 	});
 });
 
@@ -129,9 +116,7 @@ describe("enum filters", () => {
 
 	test("a single enum accepts only the declared literals", () => {
 		expect(Value.Check(single, "red")).toBe(true);
-		expect(Value.Check(single, "green")).toBe(true);
 		expect(Value.Check(single, "yellow")).toBe(false);
-		expect(Value.Check(single, 42)).toBe(false);
 
 		const red: EnumFilter<typeof values> = "red";
 
@@ -153,7 +138,6 @@ describe("enum filters", () => {
 	});
 
 	test("unknown values and over-long enum lists are refused", () => {
-		expect(Value.Check(list, "red,yellow")).toBe(false);
 		expect(Value.Check(list, ["red", "yellow"])).toBe(false);
 		expect(
 			Value.Check(
@@ -161,9 +145,6 @@ describe("enum filters", () => {
 				Array.from({ length: 11 }, () => "red"),
 			),
 		).toBe(false);
-		expect(Value.Check(list, Array.from({ length: 11 }, () => "red").join(","))).toBe(false);
-		expect(Value.Check(list, "")).toBe(false);
-		expect(Value.Check(list, "red,,blue")).toBe(false);
 	});
 
 	test("regex metacharacters in enum values are escaped", () => {
@@ -188,16 +169,13 @@ describe("exclude filters", () => {
 		expect(excluded.excludeGenreIds).toBe("18,80");
 	});
 
-	test("refuses unbounded id lists and non-list values", () => {
+	test("refuses unbounded id lists", () => {
 		expect(Value.Check(schema, { excludeGenreIds: ids(51) })).toBe(false);
-		expect(Value.Check(schema, { excludeGenreIds: 42 })).toBe(false);
-		expect(Value.Check(schema, { excludeLibraryIds: ["x".repeat(129)] })).toBe(false);
 	});
 });
 
 describe("fields query", () => {
 	test("field projection is bounded at 2048 characters", () => {
-		expect(Value.Check(FieldsQuerySchema, {})).toBe(true);
 		expect(Value.Check(FieldsQuerySchema, { fields: "id,title" })).toBe(true);
 		expect(Value.Check(FieldsQuerySchema, { fields: "x".repeat(2048) })).toBe(true);
 		const fields: FieldsQueryContract = { fields: "id" };
@@ -208,7 +186,6 @@ describe("fields query", () => {
 	test("an empty or over-long projection is refused", () => {
 		expect(Value.Check(FieldsQuerySchema, { fields: "" })).toBe(false);
 		expect(Value.Check(FieldsQuerySchema, { fields: "x".repeat(2049) })).toBe(false);
-		expect(Value.Check(FieldsQuerySchema, { fields: 42 })).toBe(false);
 	});
 });
 

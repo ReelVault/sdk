@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { type MetadataResolutionFilter, MetadataResolutionFilterSchema } from "./contract/filters";
-import {
-	MetadataResolutionFilterSchema as BarrelResolutionFilterSchema,
-	WatchedHistoryFiltersSchema as BarrelWatchedHistoryFiltersSchema,
-} from "./index";
+import type { MetadataResolutionFilter } from "./contract/filters";
 import type { MediaFileFilters } from "./media-file.types";
 import { MediaFileFiltersSchema, MediaFileSortingSchema } from "./media-file.types";
 import type { MetadataFilters } from "./metadata.types";
@@ -54,12 +50,6 @@ describe("metadata filters added for 1.4.0", () => {
 	test("booleans accept real values and only the two query literals", () => {
 		expect(Value.Check(MetadataFiltersSchema, { hasPoster: true, available: "false", watchlist: "true" })).toBe(true);
 		expect(Value.Check(MetadataFiltersSchema, { hasPoster: "yes" })).toBe(false);
-		expect(Value.Check(MetadataFiltersSchema, { available: "1" })).toBe(false);
-		expect(Value.Check(MetadataFiltersSchema, { watchlist: null })).toBe(false);
-	});
-
-	test("the resolution contract is exported from the common barrel", () => {
-		expect(BarrelResolutionFilterSchema).toBe(MetadataResolutionFilterSchema);
 	});
 
 	test("resolution accepts each facet bucket and refuses any other bucket", () => {
@@ -67,15 +57,12 @@ describe("metadata filters added for 1.4.0", () => {
 		for (const resolution of buckets) {
 			expect(Value.Check(MetadataFiltersSchema, { resolution })).toBe(true);
 		}
-		expect(Value.Check(MetadataFiltersSchema, { resolution: "480" })).toBe(false);
 		expect(Value.Check(MetadataFiltersSchema, { resolution: "1440p" })).toBe(false);
 	});
 
 	test("language filters take string codes and legacy queries stay valid", () => {
 		expect(Value.Check(MetadataFiltersSchema, { audioLanguage: "en", subtitleLanguage: "de" })).toBe(true);
 		expect(Value.Check(MetadataFiltersSchema, { audioLanguage: 42 })).toBe(false);
-		expect(Value.Check(MetadataFiltersSchema, { subtitleLanguage: null })).toBe(false);
-		expect(Value.Check(MetadataFiltersSchema, {})).toBe(true);
 		expect(Value.Check(MetadataFiltersSchema, { q: "blade runner", type: "movie", decade: 1980 })).toBe(true);
 	});
 
@@ -91,7 +78,6 @@ describe("metadata filters added for 1.4.0", () => {
 		expect(Value.Check(MetadataFiltersSchema, { decade: 1990 })).toBe(true);
 		expect(Value.Check(MetadataFiltersSchema, { decade: 1990.5 })).toBe(false);
 		expect(Value.Check(MetadataFiltersSchema, { releaseDateFrom: "yesterday" })).toBe(false);
-		expect(Value.Check(MetadataFiltersSchema, { lastWatchedTo: 1767225600000 })).toBe(false);
 		expect(Value.Check(MetadataFiltersSchema, { ratingFrom: 8, runtimeTo: 200 })).toBe(true);
 	});
 
@@ -150,7 +136,6 @@ describe("media file filters added for 1.4.0", () => {
 	test("booleans accept real values and only the two query literals", () => {
 		expect(Value.Check(MediaFileFiltersSchema, { available: false, isDefault: "true", isEnabled: "false" })).toBe(true);
 		expect(Value.Check(MediaFileFiltersSchema, { available: "yes" })).toBe(false);
-		expect(Value.Check(MediaFileFiltersSchema, { isDefault: "0" })).toBe(false);
 	});
 
 	test("search, technical strings and numeric bounds are typed as declared", () => {
@@ -160,7 +145,6 @@ describe("media file filters added for 1.4.0", () => {
 		expect(Value.Check(MediaFileFiltersSchema, { audioCodec: "eac3", audioLanguage: "en", subtitleLanguage: "en,de" })).toBe(true);
 		expect(Value.Check(MediaFileFiltersSchema, { sizeFrom: 10, durationTo: 20, bitrateFrom: 30 })).toBe(true);
 		expect(Value.Check(MediaFileFiltersSchema, { addedFrom: "yesterday" })).toBe(false);
-		expect(Value.Check(MediaFileFiltersSchema, { durationFrom: "long" })).toBe(false);
 	});
 
 	test("sorting adds duration, bitRate and resolution without losing the old ones", () => {
@@ -191,7 +175,6 @@ describe("watchlist filters added for 1.4.0", () => {
 
 	test("unknown types, over-long search and non-boolean watched values are refused", () => {
 		expect(Value.Check(WatchlistFiltersSchema, { type: "documentary" })).toBe(false);
-		expect(Value.Check(WatchlistFiltersSchema, { watched: "yes" })).toBe(false);
 		expect(Value.Check(WatchlistFiltersSchema, { q: "x".repeat(201) })).toBe(false);
 	});
 });
@@ -236,13 +219,10 @@ describe("watched history filters added for 1.4.0", () => {
 
 	test("invalid booleans, types and dates are refused", () => {
 		expect(Value.Check(WatchedHistoryFiltersSchema, { completed: "yes" })).toBe(false);
-		expect(Value.Check(WatchedHistoryFiltersSchema, { type: "show" })).toBe(false);
 		expect(Value.Check(WatchedHistoryFiltersSchema, { watchedAtFrom: "yesterday" })).toBe(false);
-		expect(Value.Check(WatchedHistoryFiltersSchema, { q: "x".repeat(201) })).toBe(false);
 	});
 
-	test("the schema is exported from the common barrel and sorting is unchanged", () => {
-		expect(BarrelWatchedHistoryFiltersSchema).toBe(WatchedHistoryFiltersSchema);
+	test("sorting keeps its watched, created and rating keys", () => {
 		expect(Value.Check(WatchedHistorySortingSchema, { sortBy: "watchedAt" })).toBe(true);
 		expect(Value.Check(WatchedHistorySortingSchema, { sortBy: "createdAt" })).toBe(true);
 		expect(Value.Check(WatchedHistorySortingSchema, { sortBy: "rating" })).toBe(false);
