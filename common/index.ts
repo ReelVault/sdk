@@ -68,6 +68,7 @@ export * from "./stream";
 export * from "./stream.types";
 export * from "./subtitle.types";
 export * from "./subtitles";
+export * from "./title-history.types";
 export * from "./user.types";
 export * from "./user-ratings.types";
 export * from "./watched-history.types";

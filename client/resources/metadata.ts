@@ -6,6 +6,7 @@ import type { GlobalSearchResponse, MetadataStatusesResponse } from "@sdk/common
 import type { MetadataFilters, MetadataSorting, MetadataWithRelation, UpdateMetadata } from "@sdk/common/metadata.types";
 import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { CursorPaginatedResponse, CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import { BaseResource } from "../core/base-client";
 
 export class MetadataClient extends BaseResource {
@@ -26,6 +27,21 @@ export class MetadataClient extends BaseResource {
 
 	getDetailsView(metadataId: string): Promise<MetadataDetailsViewResponse> {
 		return this._get(`/metadata/${metadataId}/details-view`);
+	}
+
+	/** Viewings of this title for the active profile, newest first, with its play counters. */
+	getHistory(metadataId: string, query?: TitleHistoryQuery): Promise<TitleHistoryResponse> {
+		return this._get(`/metadata/${encodeURIComponent(metadataId)}/history`, { query });
+	}
+
+	/** Records a completed viewing; repeating the same day and media file is a no-op. */
+	addHistory(metadataId: string, body: AddTitleHistoryEntry): Promise<{ success: true }> {
+		return this._post(`/metadata/${encodeURIComponent(metadataId)}/history`, { body });
+	}
+
+	/** Removes one of the active profile's own viewing rows of this title. */
+	deleteHistory(metadataId: string, historyId: string): Promise<{ success: true }> {
+		return this._delete(`/metadata/${encodeURIComponent(metadataId)}/history/${encodeURIComponent(historyId)}`);
 	}
 
 	update<F extends string>(
