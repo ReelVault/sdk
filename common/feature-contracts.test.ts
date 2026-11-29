@@ -12,7 +12,7 @@ import { MetadataStatusesResponseSchema } from "./metadata";
 import { PluginCatalogResultSchema } from "./plugin-catalog";
 import { PluginAdminStatusSchema, PluginConfigFieldSchema, PluginUiSettingsSchema } from "./plugins";
 import { ProfilePinStatusSchema } from "./profile.types";
-import { UpdateProfilePreferencesSchema } from "./profile-preferences.types";
+import { ProfilePreferenceDefaultsSchema, ProfilePreferencesSchema, UpdateProfilePreferencesSchema } from "./profile-preferences.types";
 import { SystemSettingItemViewSchema } from "./settings";
 import { SubtitleFiltersSchema } from "./subtitles";
 import { PurgeWorkerHistoryResponseSchema } from "./workers";
@@ -70,6 +70,21 @@ describe("profile preferences added in 1.3.0", () => {
 		expect(Value.Check(UpdateProfilePreferencesSchema, { hiddenPages: "/trickplay" })).toBe(true);
 		expect(Value.Check(UpdateProfilePreferencesSchema, { hideRatingOverlay: "yes" })).toBe(false);
 		expect(Value.Check(UpdateProfilePreferencesSchema, { hiddenPages: "x".repeat(513) })).toBe(false);
+	});
+});
+
+describe("audio language mode", () => {
+	test("accepts pinned, profile and original on update but refuses other modes", () => {
+		expect(Value.Check(UpdateProfilePreferencesSchema, { audioLanguageMode: "pinned" })).toBe(true);
+		expect(Value.Check(UpdateProfilePreferencesSchema, { audioLanguageMode: "profile" })).toBe(true);
+		expect(Value.Check(UpdateProfilePreferencesSchema, { audioLanguageMode: "original" })).toBe(true);
+		expect(Value.Check(UpdateProfilePreferencesSchema, { audioLanguageMode: "latest" })).toBe(false);
+	});
+
+	test("creates a full preference contract with pinned as its default mode", () => {
+		expect(Value.Create(ProfilePreferencesSchema).audioLanguageMode).toBe("pinned");
+		expect(Value.Create(ProfilePreferenceDefaultsSchema).audioLanguageMode).toBe("pinned");
+		expect(Value.Create(ProfilePreferencesSchema).audioLanguageMode).not.toBe("profile");
 	});
 });
 

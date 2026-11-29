@@ -14,6 +14,8 @@ const ProfilePreferenceFields = {
 	autoSkipCredits: t.Boolean(),
 	autoSkipRecap: t.Boolean(),
 	audioLanguage: t.Nullable(LanguageCodeSchema),
+	/** Which audio language wins: a saved per-title language, the profile language, or the file's original track. */
+	audioLanguageMode: t.Union([t.Literal("pinned"), t.Literal("profile"), t.Literal("original")], { default: "pinned" }),
 	subtitleLanguage: t.Nullable(LanguageCodeSchema),
 	/** Comma-separated language priority list tried after `subtitleLanguage` (e.g. "en,de"). */
 	subtitleFallbackLanguages: t.Nullable(t.String({ maxLength: 64 })),
