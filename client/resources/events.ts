@@ -7,11 +7,17 @@ export class EventsClient extends BaseResource {
 	 * Returns the absolute WebSocket URL for real-time events.
 	 * Converts the configured baseUrl (http/https) to ws/wss and appends /v1/events/ws.
 	 */
-	getWebSocketUrl(query?: { profileId?: string }): string {
+	getWebSocketUrl(query?: { profileId?: string | undefined; since?: number | undefined; scope?: string | undefined }): string {
 		const url = this.apiUrl("/events/ws");
 		url.protocol = url.protocol.replace(HTTP_PROTOCOL_REGEX, "ws");
 		if (query?.profileId) {
 			url.searchParams.set("profileId", query.profileId);
+		}
+		if (query?.since !== undefined) {
+			url.searchParams.set("since", String(query.since));
+		}
+		if (query?.scope) {
+			url.searchParams.set("scope", query.scope);
 		}
 
 		return url.toString();

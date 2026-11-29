@@ -31,10 +31,35 @@ export const PlaybackCommandResponseSchema = t.Object({
 
 export type PlaybackCommandResponse = typeof PlaybackCommandResponseSchema.static;
 
-export interface RealtimeEventMessage<TData = unknown> {
-	type: string;
-	payload: TData;
-	occurredAt: string;
+/** Wire-schema version of every server-sent realtime frame. Bumped on a breaking envelope change. */
+export const REALTIME_SCHEMA_VERSION = 1 as const;
+
+/**
+ * Every server-sent realtime event uses this envelope. `seq` is assigned by the
+ * server and is strictly increasing for the process lifetime, so a client can
+ * reconnect with the last sequence it saw and ask for the events it missed.
+ * `payload` / `occurredAt` are kept as aliases for clients built against the
+ * pre-sequencing contract; new code reads `data` / `timestamp`.
+ */
+export interface RealtimeEnvelope<TData = unknown> {
+	readonly version: typeof REALTIME_SCHEMA_VERSION;
+	readonly type: string;
+	readonly seq: number;
+	readonly timestamp: string;
+	readonly data: TData;
+	readonly payload: TData;
+	readonly occurredAt: string;
+	readonly profileId?: string | null | undefined;
+}
+
+export type RealtimeEventMessage<TData = unknown> = RealtimeEnvelope<TData>;
+
+/** Markers sent after a resync replay; they are control frames, not events. */
+export interface RealtimeResyncFrame {
+	readonly type: "resync.complete" | "resync.reset";
+	readonly version: typeof REALTIME_SCHEMA_VERSION;
+	readonly seq: number;
+	readonly reason?: "gap" | "scope_rejected" | undefined;
 }
 
 export interface PlaybackSessionProgressEvent {
@@ -129,8 +154,10 @@ export interface RealtimeEventMap {
 	};
 	"system.resource_alert": unknown;
 	"system.rescue_state": unknown;
+	"system:ping": Record<string, never>;
 }
 
-export type RealtimeEventName = keyof RealtimeEventMap | (string & {});
+/** Plugin events are the only dynamic names; their shape stays a template literal so arbitrary strings cannot slip in. */
+export type RealtimeEventName = keyof RealtimeEventMap | `plugin:${string}:${string}`;
 
 export type RealtimePayload<E extends string> = E extends keyof RealtimeEventMap ? RealtimeEventMap[E] : unknown;
