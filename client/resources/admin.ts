@@ -674,8 +674,13 @@ export class AdminClient extends BaseResource {
 		return this._delete(`/admin/database/backups/${fileName}`);
 	}
 
-	restoreDatabase(fileName: string, options: { force?: boolean | undefined } = {}): Promise<AdminDatabaseRestoreWithManifest> {
-		return this._post("/admin/database/restore", { body: { fileName, force: options.force } });
+	restoreDatabase(
+		fileName: string,
+		options: { force?: boolean | undefined; pathRemap?: Array<{ from: string; to: string }> | undefined } = {},
+	): Promise<AdminDatabaseRestoreWithManifest> {
+		return this._post("/admin/database/restore", {
+			body: { fileName, force: options.force, pathRemap: options.pathRemap },
+		});
 	}
 
 	getApiKeys(): Promise<ApiKey[]> {
