@@ -155,9 +155,21 @@ export const FieldsQuerySchema = t.Object({
 export type FieldsQueryContract = Static<typeof FieldsQuerySchema>;
 
 /**
+ * Resolution buckets of the catalog facet. A selected bucket is sent back as a
+ * `resolution` filter, so the filter and the facet share these values.
+ */
+export const METADATA_RESOLUTION_VALUES = ["480p", "720p", "1080p", "2160p", "other"] as const;
+
+/** One selectable resolution bucket of the metadata catalog facet. */
+export type MetadataResolutionFilter = (typeof METADATA_RESOLUTION_VALUES)[number];
+
+/** Runtime counterpart of `MetadataResolutionFilter`. */
+export const MetadataResolutionFilterSchema = EnumFilterSchema(METADATA_RESOLUTION_VALUES);
+
+/**
  * Canonical facet names of the metadata catalog. The first six are the
  * defaults of `GET /v1/metadata/facets`; resolution buckets use the
- * `480|720|1080|2160|other` values and the language buckets use codes.
+ * `METADATA_RESOLUTION_VALUES` values and the language buckets use codes.
  */
 export const FACET_NAMES = [
 	"genre",

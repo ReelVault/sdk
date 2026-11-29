@@ -2,7 +2,7 @@ import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
 import { CollectionSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
-import { BooleanFilterSchema } from "./contract/filters";
+import { BooleanFilterSchema, MetadataResolutionFilterSchema } from "./contract/filters";
 import { GenreSchema } from "./genre.types";
 import { ImageSchema } from "./image.types";
 import { KeywordSchema } from "./keyword.types";
@@ -180,6 +180,11 @@ export const MetadataFiltersSchema = t.Object({
 	runtimeTo: t.Optional(t.Numeric()),
 	lastWatchedFrom: t.Optional(t.String({ format: "date-time" })),
 	lastWatchedTo: t.Optional(t.String({ format: "date-time" })),
+
+	// Stream-derived facet selections, echoed back as catalog filters.
+	resolution: t.Optional(MetadataResolutionFilterSchema),
+	audioLanguage: t.Optional(t.String()),
+	subtitleLanguage: t.Optional(t.String()),
 });
 
 export type MetadataFilters = typeof MetadataFiltersSchema.static;

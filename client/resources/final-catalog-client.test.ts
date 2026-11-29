@@ -80,6 +80,47 @@ describe("catalog list query serialization", () => {
 			},
 		]);
 	});
+
+	test("resolution and language filters reach the catalog query", async () => {
+		const { client, sent } = recordingClient({ data: [] });
+
+		await client.metadata.getAll({ resolution: "1080p", audioLanguage: "en", subtitleLanguage: "de" });
+
+		expect(sent).toEqual([
+			{
+				method: "GET",
+				url: `${BASE_URL}/metadata?resolution=1080p&audioLanguage=en&subtitleLanguage=de`,
+				body: undefined,
+			},
+		]);
+	});
+
+	test("the facet endpoint sends the same filters next to the requested facets", async () => {
+		const { client, sent } = recordingClient({});
+
+		await client.metadata.getFacets({
+			facets: ["resolution", "audioLanguage", "subtitleLanguage"],
+			resolution: "2160p",
+			audioLanguage: "pl",
+			subtitleLanguage: "fr",
+		});
+
+		expect(sent).toEqual([
+			{
+				method: "GET",
+				url: `${BASE_URL}/metadata/facets?facets=resolution&facets=audioLanguage&facets=subtitleLanguage&resolution=2160p&audioLanguage=pl&subtitleLanguage=fr`,
+				body: undefined,
+			},
+		]);
+	});
+
+	test("a legacy call without the new filters keeps its original query", async () => {
+		const { client, sent } = recordingClient({ data: [] });
+
+		await client.metadata.getAll({ limit: 1 });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/metadata?limit=1`, body: undefined }]);
+	});
 });
 
 describe("rating requests", () => {

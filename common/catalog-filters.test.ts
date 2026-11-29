@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { WatchedHistoryFiltersSchema as BarrelWatchedHistoryFiltersSchema } from "./index";
+import { type MetadataResolutionFilter, MetadataResolutionFilterSchema } from "./contract/filters";
+import {
+	MetadataResolutionFilterSchema as BarrelResolutionFilterSchema,
+	WatchedHistoryFiltersSchema as BarrelWatchedHistoryFiltersSchema,
+} from "./index";
 import type { MediaFileFilters } from "./media-file.types";
 import { MediaFileFiltersSchema, MediaFileSortingSchema } from "./media-file.types";
 import type { MetadataFilters } from "./metadata.types";
@@ -38,6 +42,9 @@ describe("metadata filters added for 1.4.0", () => {
 		runtimeTo: 180,
 		lastWatchedFrom: iso,
 		lastWatchedTo: iso,
+		resolution: "1080p",
+		audioLanguage: "en",
+		subtitleLanguage: "de",
 	};
 
 	test("the public type and the schema carry the same new keys", () => {
@@ -49,6 +56,27 @@ describe("metadata filters added for 1.4.0", () => {
 		expect(Value.Check(MetadataFiltersSchema, { hasPoster: "yes" })).toBe(false);
 		expect(Value.Check(MetadataFiltersSchema, { available: "1" })).toBe(false);
 		expect(Value.Check(MetadataFiltersSchema, { watchlist: null })).toBe(false);
+	});
+
+	test("the resolution contract is exported from the common barrel", () => {
+		expect(BarrelResolutionFilterSchema).toBe(MetadataResolutionFilterSchema);
+	});
+
+	test("resolution accepts each facet bucket and refuses any other bucket", () => {
+		const buckets: readonly MetadataResolutionFilter[] = ["480p", "720p", "1080p", "2160p", "other"];
+		for (const resolution of buckets) {
+			expect(Value.Check(MetadataFiltersSchema, { resolution })).toBe(true);
+		}
+		expect(Value.Check(MetadataFiltersSchema, { resolution: "480" })).toBe(false);
+		expect(Value.Check(MetadataFiltersSchema, { resolution: "1440p" })).toBe(false);
+	});
+
+	test("language filters take string codes and legacy queries stay valid", () => {
+		expect(Value.Check(MetadataFiltersSchema, { audioLanguage: "en", subtitleLanguage: "de" })).toBe(true);
+		expect(Value.Check(MetadataFiltersSchema, { audioLanguage: 42 })).toBe(false);
+		expect(Value.Check(MetadataFiltersSchema, { subtitleLanguage: null })).toBe(false);
+		expect(Value.Check(MetadataFiltersSchema, {})).toBe(true);
+		expect(Value.Check(MetadataFiltersSchema, { q: "blade runner", type: "movie", decade: 1980 })).toBe(true);
 	});
 
 	test("multi-value text and genre mode keep their comma-separated and enum shapes", () => {
