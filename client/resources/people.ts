@@ -2,7 +2,7 @@ import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type { PersonFilters, PersonSorting, PersonWithRelations } from "@sdk/common/people.types";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class PeopleClient extends BaseResource {
 	getAll<F extends string>(

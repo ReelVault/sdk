@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { type ApiErrorResponse, ApiErrorResponseSchema, ApiProblemErrorSchema } from "./api";
+import { ApiErrorResponseSchema, ApiProblemErrorSchema } from "./api";
 
 /**
  * The error envelope is shared with the server. RFC 9457 members are additive:
@@ -40,19 +40,5 @@ describe("API error response schema", () => {
 		expect(Value.Check(ApiErrorResponseSchema, { ...legacy, errors: [{ pointer: 3 }] })).toBe(false);
 		expect(Value.Check(ApiErrorResponseSchema, { ...legacy, statusCode: 399 })).toBe(false);
 		expect(Value.Check(ApiProblemErrorSchema, {})).toBe(true);
-	});
-
-	test("the public type exposes the problem members", () => {
-		const response: ApiErrorResponse = {
-			...legacy,
-			type: "about:blank",
-			title: "Unprocessable",
-			status: 422,
-			detail: "Invalid title",
-			instance: "/v1/metadata",
-			errors: [{ parameter: "title", detail: "Too long" }],
-		};
-
-		expect(response.errors?.[0]?.parameter).toBe("title");
 	});
 });

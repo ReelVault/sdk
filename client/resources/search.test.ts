@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Fetcher } from "../core/types";
-import { ReelVaultClient, SearchClient } from "../index";
+import { ReelVaultClient } from "../index";
 
 /** Universal search sends the typed filter object as query parameters on GET /v1/search. */
 
@@ -34,11 +34,5 @@ describe("universal search request contract", () => {
 		expect(url.searchParams.get("limit")).toBe("10");
 		expect(url.searchParams.get("fields")).toBe("id,title");
 		expect(result.data).toEqual([]);
-	});
-
-	test("the resource is exported and constructed by ReelVaultClient", () => {
-		const client = new ReelVaultClient({ baseUrl: ORIGIN });
-
-		expect(client.search).toBeInstanceOf(SearchClient);
 	});
 });

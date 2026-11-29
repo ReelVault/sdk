@@ -16,10 +16,10 @@ import type {
 } from "@sdk/common";
 
 import type { PaginationQuery } from "@sdk/common/pagination";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 /** A sign-in provider contributed by an enabled plugin, for the public login page. */
-export interface PluginAuthProvider {
+export interface PluginLoginProvider {
 	id: string;
 	displayName: string;
 }
@@ -112,7 +112,7 @@ export class AuthClient extends BaseResource {
 
 	// Plugin-provided authentication
 	/** Public list: only providers whose plugin is enabled are returned. */
-	getPluginProviders(): Promise<PluginAuthProvider[]> {
+	getPluginProviders(): Promise<PluginLoginProvider[]> {
 		return this._get("/auth/plugin-providers");
 	}
 

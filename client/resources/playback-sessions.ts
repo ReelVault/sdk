@@ -11,7 +11,7 @@ import type {
 
 import type { PlaybackCommand, PlaybackCommandResponse } from "@sdk/common/realtime";
 
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export interface LiveSwitchBody {
 	qualityProfile?: "lan" | "wan" | undefined;

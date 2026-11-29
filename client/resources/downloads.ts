@@ -13,19 +13,7 @@ import type {
 	SmartDownloadPlan,
 	SmartDownloadQueueResponse,
 } from "@sdk/common";
-import { BaseResource } from "../core/base-client";
-
-export type {
-	BulkRefreshItem as DownloadItemResult,
-	DownloadsListItem,
-	DownloadsListQuery,
-	DownloadsListResponse,
-	PinDownloadResult,
-	SmartDownloadBody,
-	SmartDownloadEpisode,
-	SmartDownloadLimitQuery,
-	SmartDownloadPlan,
-} from "@sdk/common";
+import { BaseResource } from "../core/base-resource";
 
 export type DownloadBulkAction = "cancel" | "retry" | "delete";
 

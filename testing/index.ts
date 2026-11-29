@@ -7,7 +7,24 @@ import type {
 	PlaybackArtifactWrite,
 	PluginMediaFile,
 } from "../common";
-import { playbackArtifactKinds } from "../common";
+import {
+	PLUGIN_ACCESS_POLICY_TIMEOUT_MS as ACCESS_POLICY_TIMEOUT_MS,
+	PLUGIN_EVENT_CONCURRENCY as EVENT_CONCURRENCY,
+	PLUGIN_EVENT_HANDLER_TIMEOUT_MS as EVENT_HANDLER_TIMEOUT_MS,
+	PLUGIN_HOOK_TIMEOUT_MS as HOOK_TIMEOUT_MS,
+	PLUGIN_MAX_ARTIFACT_BYTES as MAX_ARTIFACT_BYTES,
+	PLUGIN_MAX_ARTIFACT_TOTAL_BYTES as MAX_ARTIFACT_TOTAL_BYTES,
+	PLUGIN_MAX_BLOB_BYTES as MAX_BLOB_BYTES,
+	PLUGIN_MAX_BLOB_RETENTION_MS as MAX_BLOB_RETENTION_MS,
+	PLUGIN_MAX_BLOB_TOTAL_BYTES as MAX_BLOB_TOTAL_BYTES,
+	PLUGIN_MAX_CONTENT_TYPE_LENGTH as MAX_CONTENT_TYPE_LENGTH,
+	PLUGIN_MAX_STORAGE_KEY_LENGTH as MAX_STORAGE_KEY_LENGTH,
+	PLUGIN_MAX_STORAGE_KEYS as MAX_STORAGE_KEYS,
+	PLUGIN_MAX_STORAGE_VALUE_BYTES as MAX_STORAGE_VALUE_BYTES,
+	PLUGIN_ALLOWED_ARTIFACT_CONTENT_TYPES,
+	playbackArtifactKinds,
+	PLUGIN_STORAGE_KEY_PATTERN as STORAGE_KEY_PATTERN,
+} from "../common";
 import type { Logger } from "../common/logger";
 import type { PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "../plugin/access";
 import { createPluginEventPayload, type PluginEventHandler, type PluginEventInput, type PluginEventName } from "../plugin/events";
@@ -58,24 +75,14 @@ export interface EnqueuedPluginJob {
 /** The mock acts as one plugin; production stamps that id on everything it writes. */
 const TEST_PLUGIN_ID = "test-plugin";
 
-// Defaults matching the real host's limits and timeouts; concurrency is fixed
-// here instead of being derived from server capacity.
-const HOOK_TIMEOUT_MS = 5_000;
-const ACCESS_POLICY_TIMEOUT_MS = 1_000;
-const EVENT_HANDLER_TIMEOUT_MS = 5_000;
-const EVENT_CONCURRENCY = 8;
-const STORAGE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-const MAX_STORAGE_KEY_LENGTH = 128;
-const MAX_STORAGE_VALUE_BYTES = 64 * 1024;
-const MAX_STORAGE_KEYS = 10_000;
-const MAX_BLOB_BYTES = 20 * 1024 * 1024;
-const MAX_BLOB_TOTAL_BYTES = 100 * 1024 * 1024;
-const MAX_BLOB_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-const MAX_CONTENT_TYPE_LENGTH = 255;
-const ALLOWED_ARTIFACT_CONTENT_TYPES = new Set(["text/vtt", "text/plain", "application/json", "image/webp", "image/png", "image/jpeg"]);
 const VALID_ARTIFACT_KINDS: ReadonlySet<string> = new Set(playbackArtifactKinds);
-const MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
-const MAX_ARTIFACT_TOTAL_BYTES = 512 * 1024 * 1024;
+
+/** One rule for artifact content types, used on both the write and the hook result. */
+function assertArtifactContentType(contentType: string): void {
+	if (!PLUGIN_ALLOWED_ARTIFACT_CONTENT_TYPES.includes(contentType)) {
+		fail("validation", "artifact.invalid_content_type", `Content type "${contentType}" is not allowed`);
+	}
+}
 
 type ErrorCategory = "validation" | "not_found" | "forbidden" | "conflict" | "internal";
 
@@ -278,9 +285,7 @@ export class PluginTestHost implements PluginHost {
 			if (!(artifact.mediaFileId && VALID_ARTIFACT_KINDS.has(artifact.kind))) {
 				fail("validation", "artifact.invalid_request", "An artifact needs a media file and a supported kind");
 			}
-			if (!ALLOWED_ARTIFACT_CONTENT_TYPES.has(artifact.contentType)) {
-				fail("validation", "artifact.invalid_content_type", `Content type "${artifact.contentType}" is not allowed`);
-			}
+			assertArtifactContentType(artifact.contentType);
 			if (size > MAX_ARTIFACT_BYTES) fail("validation", "artifact.too_large", `Artifact must not exceed ${MAX_ARTIFACT_BYTES} bytes`);
 			// Gates run before hooks, so a refused write has no hook side effects.
 			const storedBytes = [...this.artifactContents.values()].reduce((total, bytes) => total + bytes.byteLength, 0);
@@ -298,9 +303,7 @@ export class PluginTestHost implements PluginHost {
 			if (candidate.mediaFileId !== artifact.mediaFileId || candidate.size !== size || !VALID_ARTIFACT_KINDS.has(candidate.kind)) {
 				fail("validation", "plugin.artifact_candidate_invalid", "A hook may not change an artifact's file, size or kind");
 			}
-			if (!ALLOWED_ARTIFACT_CONTENT_TYPES.has(candidate.contentType)) {
-				fail("validation", "artifact.invalid_content_type", `Content type "${candidate.contentType}" is not allowed`);
-			}
+			assertArtifactContentType(candidate.contentType);
 			this.assertKnownMediaFile(candidate.mediaFileId, "artifact.not_found");
 			const content =
 				artifact.content instanceof Blob ? new Uint8Array(await artifact.content.arrayBuffer()) : new Uint8Array(artifact.content);

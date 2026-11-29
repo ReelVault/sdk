@@ -1,0 +1,15 @@
+import { t } from "elysia";
+
+/** Formats the watch-history export route can stream. */
+export const HistoryExportFormatSchema = t.Union([t.Literal("csv"), t.Literal("json")]);
+
+export type HistoryExportFormat = typeof HistoryExportFormatSchema.static;
+
+/** Query of `GET /me/history/export`; omitted date bounds mean the whole history. */
+export const HistoryExportQuerySchema = t.Object({
+	format: t.Optional(HistoryExportFormatSchema),
+	from: t.Optional(t.String({ maxLength: 64 })),
+	to: t.Optional(t.String({ maxLength: 64 })),
+});
+
+export type HistoryExportQuery = typeof HistoryExportQuerySchema.static;

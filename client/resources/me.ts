@@ -2,12 +2,24 @@ import type {
 	BatchSmartPlayResponse,
 	ContinueWatchingQuery,
 	ContinueWatchingResponse,
+	EpisodeOrderBody,
+	HistoryExportQuery,
 	HydratedWatchlistItem,
 	InsightsRange,
+	MediaSubtitleDelayResponse,
 	MetadataPlaybackProgress,
+	NextUpMaxAgeBody,
+	NextUpMaxAgeResult,
+	NextUpRejection,
+	NextUpRewatch,
+	NextUpRules,
 	ProfileInsights,
+	SeriesOrder,
+	SeriesSpecials,
+	SeriesSubtitleDelayResponse,
 	SessionResponse,
 	SmartPlayResponse,
+	SpecialsPolicy,
 	WrappedInsights,
 } from "@sdk/common";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -37,65 +49,13 @@ import type {
 	WatchlistSorting,
 	WatchlistStatusesResponse,
 } from "@sdk/common/watchlist.types";
-import { BaseResource } from "../core/base-client";
-
-/** Formats the export route can stream. */
-export type HistoryExportFormat = "csv" | "json";
-
-/** Optional filters of the watch-history export; omitted bounds mean the whole history. */
-export interface HistoryExportQuery {
-	format?: HistoryExportFormat | undefined;
-	from?: string | undefined;
-	to?: string | undefined;
-}
+import { BaseResource } from "../core/base-resource";
 
 /** Raw download: the SDK returns bytes and headers, never parses CSV or JSON. */
 export interface HistoryExport {
 	data: Uint8Array;
 	contentType: string;
 	filename: string;
-}
-
-export type SpecialsPolicy = "separate" | "seasonZero" | "hidden";
-export type EpisodeOrderMode = "airing" | "dvd" | "absolute" | "manual";
-
-export interface SeriesSpecials {
-	metadataId: string;
-	specialsPolicy: SpecialsPolicy;
-	specialsCount: number;
-}
-
-export interface SeriesOrder {
-	metadataId: string;
-	mode: EpisodeOrderMode;
-	episodeIds: string[];
-	manualEpisodeIds: string[];
-}
-
-export interface SeriesSubtitleDelay {
-	metadataId: string;
-	subtitleDelayMs: number;
-}
-
-export interface MediaFileSubtitleDelay {
-	mediaFileId: string;
-	subtitleDelayMs: number;
-}
-
-export interface NextUpRules {
-	rejectedSeriesIds: string[];
-	maxAgeDays: number | null;
-	rewatchSeriesIds: string[];
-}
-
-export interface NextUpRejection {
-	metadataId: string;
-	rejected: boolean;
-}
-
-export interface NextUpRewatch {
-	metadataId: string;
-	rewatch: boolean;
 }
 
 export class MeClient extends BaseResource {
@@ -280,33 +240,33 @@ export class MeClient extends BaseResource {
 	}
 
 	/** `manual` requires an explicit `episodeIds` list; the other modes ignore it. */
-	updateSeriesOrder(metadataId: string, body: { mode: EpisodeOrderMode; episodeIds?: string[] | undefined }): Promise<SeriesOrder> {
+	updateSeriesOrder(metadataId: string, body: EpisodeOrderBody): Promise<SeriesOrder> {
 		return this._put(`/me/series-preferences/${encodeURIComponent(metadataId)}/order`, { body });
 	}
 
-	getSeriesSubtitleDelay(metadataId: string): Promise<SeriesSubtitleDelay> {
+	getSeriesSubtitleDelay(metadataId: string): Promise<SeriesSubtitleDelayResponse> {
 		return this._get(`/me/series-preferences/${encodeURIComponent(metadataId)}/subtitle-delay`);
 	}
 
 	/** Delay in milliseconds, from -10000 to 10000; files without their own delay inherit it. */
-	setSeriesSubtitleDelay(metadataId: string, delayMs: number): Promise<SeriesSubtitleDelay> {
+	setSeriesSubtitleDelay(metadataId: string, delayMs: number): Promise<SeriesSubtitleDelayResponse> {
 		return this._put(`/me/series-preferences/${encodeURIComponent(metadataId)}/subtitle-delay`, { body: { delayMs } });
 	}
 
-	resetSeriesSubtitleDelay(metadataId: string): Promise<SeriesSubtitleDelay> {
+	resetSeriesSubtitleDelay(metadataId: string): Promise<SeriesSubtitleDelayResponse> {
 		return this._delete(`/me/series-preferences/${encodeURIComponent(metadataId)}/subtitle-delay`);
 	}
 
 	/** Effective subtitle delay of one file: its override, its series' or zero. */
-	getMediaFileSubtitleDelay(mediaFileId: string): Promise<MediaFileSubtitleDelay> {
+	getMediaFileSubtitleDelay(mediaFileId: string): Promise<MediaSubtitleDelayResponse> {
 		return this._get(`/me/media-files/${encodeURIComponent(mediaFileId)}/subtitle-delay`);
 	}
 
-	setMediaFileSubtitleDelay(mediaFileId: string, delayMs: number): Promise<MediaFileSubtitleDelay> {
+	setMediaFileSubtitleDelay(mediaFileId: string, delayMs: number): Promise<MediaSubtitleDelayResponse> {
 		return this._put(`/me/media-files/${encodeURIComponent(mediaFileId)}/subtitle-delay`, { body: { delayMs } });
 	}
 
-	resetMediaFileSubtitleDelay(mediaFileId: string): Promise<MediaFileSubtitleDelay> {
+	resetMediaFileSubtitleDelay(mediaFileId: string): Promise<MediaSubtitleDelayResponse> {
 		return this._delete(`/me/media-files/${encodeURIComponent(mediaFileId)}/subtitle-delay`);
 	}
 
@@ -316,7 +276,7 @@ export class MeClient extends BaseResource {
 	}
 
 	/** `null` removes the days-back limit on saved progress. */
-	setNextUpMaxAgeDays(maxAgeDays: number | null): Promise<{ maxAgeDays: number | null }> {
+	setNextUpMaxAgeDays(maxAgeDays: NextUpMaxAgeBody["maxAgeDays"]): Promise<NextUpMaxAgeResult> {
 		return this._put("/me/next-up/rules", { body: { maxAgeDays } });
 	}
 

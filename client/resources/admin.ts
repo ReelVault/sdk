@@ -1,5 +1,6 @@
 import type {
 	AdminAnalytics,
+	AdminAuditExportQuery,
 	AdminAuditOptions,
 	AdminAuditPage,
 	AdminAuditQuery,
@@ -8,6 +9,7 @@ import type {
 	AdminCreateAnnouncement,
 	AdminCreateUser,
 	AdminCreateUserProfile,
+	AdminDashboard,
 	AdminDashboardViewResponse,
 	AdminDatabaseBackup,
 	AdminDatabaseRestorePreview,
@@ -66,6 +68,8 @@ import type {
 	MetadataSplitPreview,
 	MetadataSplitResult,
 	OperationQueuedResponse,
+	OrphanSidecar,
+	OrphanSidecarsQuery,
 	PluginAdminStatus,
 	PluginBulkStateBody,
 	PluginBulkStateResult,
@@ -75,6 +79,7 @@ import type {
 	PluginRepository,
 	PluginUiSettings,
 	PluginValidationResult,
+	PreMajorChecklist,
 	SeriesProgressTransferBody as ProgressTransferBody,
 	SeriesProgressTransferPreview as ProgressTransferPreview,
 	SeriesProgressTransferResult as ProgressTransferResult,
@@ -84,6 +89,9 @@ import type {
 	ResetSystemSettings,
 	RevokeUsersSessions,
 	RevokeUsersSessionsResult,
+	SidecarRebuildBody,
+	SidecarRebuildPreview,
+	SidecarRebuildResult,
 	SystemSettingsExport,
 	SystemSettingsGrouped,
 	TaskTrigger,
@@ -110,34 +118,9 @@ import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination"
 import type { ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
 import type { RemoteAccessDiagnostics } from "@sdk/common/remote-access";
 
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 import { NetworkError, ReelVaultError, TimeoutError } from "../core/errors";
 import { buildUrl } from "../core/utils";
-
-export type {
-	AdminDatabaseRestorePreview as RestorePreview,
-	AutoDeletePreview,
-	BackupTarget,
-	BackupTargetResult,
-	BackupTargetView,
-	CurationBlockBody,
-	CurationFinding,
-	CurationFindingsQuery,
-	CurationImportBody,
-	CurationItemResult,
-	CurationMatchBody,
-	CurationReason,
-	MetadataMergePreview,
-	MetadataMergeResult,
-	MetadataSplitBody,
-	MetadataSplitPreview,
-	MetadataSplitResult,
-	ProgressTransferCounts,
-	SeriesProgressTransferBody as ProgressTransferBody,
-	SeriesProgressTransferMode as ProgressTransferMode,
-	SeriesProgressTransferPreview as ProgressTransferPreview,
-	SeriesProgressTransferResult as ProgressTransferResult,
-} from "@sdk/common";
 
 /** Audit keeps its legacy `page`/`limit`, `ipAddress` and `requestId` parameters alongside the shared query. */
 type AdminAuditQueryParams = AdminAuditQuery &
@@ -145,87 +128,6 @@ type AdminAuditQueryParams = AdminAuditQuery &
 		ipAddress?: string | undefined;
 		requestId?: string | undefined;
 	};
-
-/** Filters of the audit export; the server caps the export at 10 000 entries. */
-export interface AdminAuditExportQuery {
-	action?: "create" | "update" | "delete" | undefined;
-	resourceType?: string | undefined;
-	actorUserId?: string | undefined;
-	ipAddress?: string | undefined;
-	requestId?: string | undefined;
-	q?: string | undefined;
-	from?: string | undefined;
-	to?: string | undefined;
-	format?: "csv" | "jsonl" | undefined;
-}
-
-export interface OrphanSidecar {
-	path: string;
-	type: "nfo" | "subtitle" | "artwork";
-	size: number;
-	modifiedAt: string;
-	library: string;
-	actions: string[];
-}
-
-export interface OrphanSidecarsQuery extends PaginationQuery {
-	fields?: string | undefined;
-	libraryId?: string | undefined;
-	type?: "nfo" | "subtitle" | "artwork" | undefined;
-	q?: string | undefined;
-	sortBy?: "path" | "type" | "size" | "modifiedAt" | "library" | undefined;
-	sortOrder?: "asc" | "desc" | undefined;
-}
-
-export interface SidecarRebuildBody {
-	libraryId?: string | undefined;
-	metadataIds?: string[] | undefined;
-	noOverwrite?: boolean | undefined;
-}
-
-export interface SidecarRebuildResult {
-	titles: number;
-	written: number;
-	skipped: number;
-	failed: number;
-	missingMediaPathCount: number;
-	missingMediaPaths: string[];
-}
-
-export interface SidecarRebuildPreview {
-	titleCount: number;
-	sidecarCount: number;
-	existingCount: number;
-	missingMediaPathCount: number;
-	missingMediaPaths: string[];
-}
-
-export interface PreMajorChecklistItem {
-	code: string;
-	status: string;
-	details: string;
-}
-
-export interface PreMajorChecklist {
-	ready: boolean;
-	blockingReasons: string[];
-	items: {
-		backup: PreMajorChecklistItem;
-		activeStreams: PreMajorChecklistItem;
-		pendingMigrations: PreMajorChecklistItem;
-		watchedHistory: PreMajorChecklistItem;
-		counts: PreMajorChecklistItem;
-		diskSpace: PreMajorChecklistItem;
-	};
-}
-
-export interface AdminDashboard {
-	stats: Record<string, unknown>;
-	resources: Record<string, unknown>;
-	providers: Array<Record<string, unknown>>;
-	plugins: Array<Record<string, unknown>>;
-	settings: Record<string, unknown>;
-}
 
 export class AdminClient extends BaseResource {
 	getRemoteAccessDiagnostics(): Promise<RemoteAccessDiagnostics> {

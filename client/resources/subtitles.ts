@@ -12,7 +12,7 @@ import type {
 } from "@sdk/common";
 
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class SubtitlesClient extends BaseResource {
 	getAll(query?: PaginationQuery & SubtitleFilters & SubtitleSorting): Promise<PaginatedResponse<Subtitle>> {

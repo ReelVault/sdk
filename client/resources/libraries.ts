@@ -15,7 +15,7 @@ import type {
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { CreateLibrary, LibraryFilters, LibrarySorting, LibraryWithRelations, UpdateLibrary } from "@sdk/common/library.types";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class LibrariesClient extends BaseResource {
 	getAll<F extends string>(

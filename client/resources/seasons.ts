@@ -1,7 +1,7 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type { Season, SeasonFilters, SeasonSorting } from "@sdk/common/season.types";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class SeasonsClient extends BaseResource {
 	getAll<F extends string>(

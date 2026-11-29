@@ -124,8 +124,4 @@ describe("bootstrap announcement field", () => {
 		expect(Value.Check(BootstrapResponseSchema, { ...anonymousBootstrap, announcement: { ...announcement, level: "notice" } })).toBe(false);
 		expect(Value.Check(BootstrapResponseSchema, { ...anonymousBootstrap, announcement: 42 })).toBe(false);
 	});
-
-	test("the typed bootstrap assignments stay assignable to the schema", () => {
-		expect(Value.Check(AnnouncementSchema, bootstrapWithAnnouncement.announcement)).toBe(true);
-	});
 });

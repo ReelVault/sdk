@@ -1,27 +1,16 @@
-export { ReelVaultClient } from "./core/app-client";
-
-export type { ApiProblemDetails } from "./core/errors";
-
-export { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./core/errors";
-
-export type {
-	ClientConfig,
-	Fetcher,
-	HeadersInput,
-	QueryParams,
-	RequestInterceptor,
-	ResourceConfig,
-	ResponseInterceptor,
-} from "./core/types";
-export { assertValidPath } from "./core/validation";
-
+/**
+ * Compatibility aliases for names that used to be declared in client resources.
+ * New code should import the canonical shapes from `@sdk/common`.
+ */
 export type {
 	AdminAuditExportQuery,
 	AdminDashboard,
+	AdminDatabaseRestorePreview as RestorePreview,
 	AutoDeletePreview,
 	BackupTarget,
 	BackupTargetResult,
 	BackupTargetView,
+	BulkRefreshItem as DownloadItemResult,
 	CurationBlockBody,
 	CurationFinding,
 	CurationFindingsQuery,
@@ -29,32 +18,50 @@ export type {
 	CurationItemResult,
 	CurationMatchBody,
 	CurationReason,
+	DetailsViewSection,
+	DownloadsListItem,
+	DownloadsListQuery,
+	DownloadsListResponse,
+	EpisodeNeighborsResponse as EpisodeNeighbors,
+	EpisodeOrderBody,
+	EpisodeOrderMode,
+	EpisodeSummary as EpisodeReference,
+	HistoryExportFormat,
+	HistoryExportQuery,
+	MediaChapter as MediaFileChapter,
+	MediaSubtitleDelayResponse as MediaFileSubtitleDelay,
+	MetadataDetailsView,
+	MetadataDetailsViewQuery,
 	MetadataMergePreview,
 	MetadataMergeResult,
 	MetadataSplitBody,
 	MetadataSplitPreview,
 	MetadataSplitResult,
+	NextUpRejection,
+	NextUpRewatch,
+	NextUpRules,
+	PinDownloadResult,
 	PreMajorChecklist,
 	PreMajorChecklistItem,
-	ProgressTransferBody,
 	ProgressTransferCounts,
-	ProgressTransferMode,
-	ProgressTransferPreview,
-	ProgressTransferResult,
-	RestorePreview,
+	SeriesOrder,
+	SeriesProgressResponse as SeriesProgress,
+	SeriesProgressTransferBody as ProgressTransferBody,
+	SeriesProgressTransferMode as ProgressTransferMode,
+	SeriesProgressTransferPreview as ProgressTransferPreview,
+	SeriesProgressTransferResult as ProgressTransferResult,
+	SeriesSpecials,
+	SeriesSubtitleDelayResponse as SeriesSubtitleDelay,
 	SidecarRebuildBody,
 	SidecarRebuildPreview,
 	SidecarRebuildResult,
-} from "./resources/admin";
-export { AdminClient } from "./resources/admin";
-
-export type { PluginAuthProvider, PluginLoginBody } from "./resources/auth";
-export { AuthClient } from "./resources/auth";
-export { BootstrapClient } from "./resources/bootstrap";
-export { CapabilitiesClient } from "./resources/capabilities";
-export { CatalogClient } from "./resources/catalog";
-export { CollectionsClient } from "./resources/collections";
-export { CompaniesClient } from "./resources/companies";
+	SmartDownloadBody,
+	SmartDownloadEpisode,
+	SmartDownloadLimitQuery,
+	SmartDownloadPlan,
+	SpecialsPolicy,
+	UpNextResponse,
+} from "@sdk/common";
 export type {
 	DiscoverCard,
 	DiscoverQuery,
@@ -68,61 +75,34 @@ export type {
 	Top10Window,
 	UpcomingPage,
 	UpcomingQuery,
-} from "./resources/discover";
+} from "@sdk/common/discover.types";
+export { ReelVaultClient } from "./core/app-client";
+export { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./core/errors";
+export type { ClientConfig, Fetcher, ResourceConfig } from "./core/types";
+export { AdminClient } from "./resources/admin";
+/** `@deprecated` Use the plugin entry point's `PluginAuthProvider` for host providers, or `PluginLoginProvider` for this login view. */
+export type { PluginLoginBody, PluginLoginProvider as PluginAuthProvider, PluginLoginProvider } from "./resources/auth";
+export { AuthClient } from "./resources/auth";
+export { BootstrapClient } from "./resources/bootstrap";
+export { CapabilitiesClient } from "./resources/capabilities";
+export { CatalogClient } from "./resources/catalog";
+export { CollectionsClient } from "./resources/collections";
+export { CompaniesClient } from "./resources/companies";
 export { DiscoverClient } from "./resources/discover";
-
-export type {
-	DownloadBulkAction,
-	DownloadItemResult,
-	DownloadsListItem,
-	DownloadsListQuery,
-	DownloadsListResponse,
-	PinDownloadResult,
-	SmartDownloadBody,
-	SmartDownloadEpisode,
-	SmartDownloadLimitQuery,
-	SmartDownloadPlan,
-} from "./resources/downloads";
+export type { DownloadBulkAction } from "./resources/downloads";
 export { DownloadsClient } from "./resources/downloads";
 export { EpisodesClient } from "./resources/episodes";
 export { EventsClient } from "./resources/events";
 export { GenresClient } from "./resources/genres";
 export { HealthClient } from "./resources/health";
-
 export { ImagesClient } from "./resources/images";
-
 export { KeywordsClient } from "./resources/keywords";
-
 export { LibrariesClient } from "./resources/libraries";
-export type {
-	EpisodeOrderMode,
-	HistoryExport,
-	HistoryExportFormat,
-	HistoryExportQuery,
-	MediaFileSubtitleDelay,
-	NextUpRejection,
-	NextUpRewatch,
-	NextUpRules,
-	SeriesOrder,
-	SeriesSpecials,
-	SeriesSubtitleDelay,
-	SpecialsPolicy,
-} from "./resources/me";
+export type { HistoryExport } from "./resources/me";
 export { MeClient } from "./resources/me";
-
-export type { MarkerExportQuery, MediaFileChapter } from "./resources/media";
+export type { MarkerExportQuery } from "./resources/media";
 export { MediaFileClient } from "./resources/media";
-
-export type {
-	DetailsViewSection,
-	EpisodeNeighbors,
-	EpisodeReference,
-	MetadataDetailsView,
-	MetadataDetailsViewQuery,
-	SeriesProgress,
-	UpNextEntry,
-	UpNextResponse,
-} from "./resources/metadata";
+export type { UpNextEntry } from "./resources/metadata";
 export { MetadataClient } from "./resources/metadata";
 
 export { NotificationsClient } from "./resources/notifications";

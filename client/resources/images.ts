@@ -1,5 +1,5 @@
 import type { ImageQuery } from "@sdk/common/images";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class ImagesClient extends BaseResource {
 	getById(imageId: string, query?: ImageQuery): Promise<Blob> {

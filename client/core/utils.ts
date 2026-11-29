@@ -4,7 +4,7 @@ import type { HeadersInput, QueryParams } from "./types";
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
 		if (signal?.aborted) {
-			reject(signal.reason);
+			reject(getAbortReason(signal));
 
 			return;
 		}
@@ -15,7 +15,7 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 		}, ms);
 		function onAbort() {
 			clearTimeout(timer);
-			reject(signal?.reason);
+			if (signal) reject(getAbortReason(signal));
 		}
 		signal?.addEventListener("abort", onAbort, { once: true });
 	});

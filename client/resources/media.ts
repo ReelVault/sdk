@@ -1,7 +1,7 @@
 import type {
 	CreateMediaMarker,
 	MarkerImportResult,
-	MediaChapter as MediaFileChapter,
+	MediaChapter,
 	MediaMarker,
 	MediaMarkerFilters,
 	OperationQueuedResponse,
@@ -19,9 +19,8 @@ import type {
 	UpdateMediaFile,
 } from "@sdk/common/media-file.types";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
-import { BaseResource, ReelVaultValidationError } from "../core/base-client";
-
-export type { MediaFileChapter };
+import { BaseResource } from "../core/base-resource";
+import { ReelVaultValidationError } from "../core/errors";
 
 export interface MarkerExportQuery {
 	type?: "intro" | "credits" | "recap" | "chapter" | "highlight" | undefined;
@@ -57,7 +56,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	/** Container chapters in playback order, separate from intro/credits markers. */
-	getChapters(mediaFileId: string): Promise<MediaFileChapter[]> {
+	getChapters(mediaFileId: string): Promise<MediaChapter[]> {
 		return this._get(`/media-files/${encodeURIComponent(mediaFileId)}/chapters`);
 	}
 

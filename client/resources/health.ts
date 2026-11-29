@@ -1,5 +1,5 @@
 import type { HealthLive, HealthStatus } from "@sdk/common";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class HealthClient extends BaseResource {
 	check(): Promise<HealthStatus> {

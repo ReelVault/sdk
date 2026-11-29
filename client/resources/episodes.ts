@@ -2,7 +2,7 @@ import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { EpisodeFilters, EpisodeSorting, EpisodeWithRelations } from "@sdk/common/episode.types";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
-import { BaseResource } from "../core/base-client";
+import { BaseResource } from "../core/base-resource";
 
 export class EpisodesClient extends BaseResource {
 	getAll<F extends string>(
