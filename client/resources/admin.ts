@@ -5,6 +5,7 @@ import type {
 	AdminAuditQuery,
 	AdminAuditSummary,
 	AdminCacheStats,
+	AdminCreateAnnouncement,
 	AdminCreateUser,
 	AdminCreateUserProfile,
 	AdminDashboardViewResponse,
@@ -23,6 +24,7 @@ import type {
 	AdminResourcesResponse,
 	AdminSetUserPassword,
 	AdminStats,
+	AdminUpdateAnnouncement,
 	AdminUpdateCancelResponse,
 	AdminUpdateHistoryPage,
 	AdminUpdateInstallResponse,
@@ -35,6 +37,7 @@ import type {
 	AdminUsersPage,
 	AdminUsersQuery,
 	AdminWorkerJobsQuery,
+	Announcement,
 	ApiKey,
 	ApiKeyCreated,
 	BulkTerminateSessions,
@@ -99,6 +102,294 @@ type AdminAuditQueryParams = AdminAuditQuery &
 		ipAddress?: string | undefined;
 		requestId?: string | undefined;
 	};
+
+/** Filters of the audit export; the server caps the export at 10 000 entries. */
+export interface AdminAuditExportQuery {
+	action?: "create" | "update" | "delete" | undefined;
+	resourceType?: string | undefined;
+	actorUserId?: string | undefined;
+	ipAddress?: string | undefined;
+	requestId?: string | undefined;
+	q?: string | undefined;
+	from?: string | undefined;
+	to?: string | undefined;
+	format?: "csv" | "jsonl" | undefined;
+}
+
+interface BackupTargetBase {
+	id: string;
+	enabled: boolean;
+	retentionCount: number;
+}
+
+export type BackupTarget =
+	| (BackupTargetBase & { type: "local"; dir: string })
+	| (BackupTargetBase & {
+			type: "s3";
+			endpoint: string;
+			bucket: string;
+			region: string;
+			accessKeyId: string;
+			secretAccessKey: string;
+			prefix: string;
+			pathStyle: boolean;
+	  })
+	| (BackupTargetBase & {
+			type: "sftp";
+			host: string;
+			port: number;
+			username: string;
+			privateKeyPath: string;
+			remoteDir: string;
+			knownHostsPath: string;
+	  });
+
+export interface BackupTargetView {
+	target: BackupTarget;
+	status: {
+		lastSuccessAt: string | null;
+		lastFailureAt: string | null;
+		lastErrorCode: string | null;
+		ageMs: number | null;
+	};
+}
+
+export interface BackupTargetResult {
+	id: string;
+	ok: boolean;
+	code: string | null;
+	fileName: string | null;
+}
+
+export type CurationReason = "recognition_failed" | "type_mismatch" | "no_metadata_match" | "probe_failed";
+
+export interface CurationFinding {
+	libraryId: string;
+	filePath: string;
+	fileName: string;
+	reason: CurationReason;
+	status: "active" | "ignored";
+	blocked: boolean;
+}
+
+export interface CurationFindingsQuery extends PaginationQuery {
+	libraryId?: string | undefined;
+	status?: "active" | "ignored" | "all" | undefined;
+	reason?: CurationReason | undefined;
+	q?: string | undefined;
+	blocked?: boolean | undefined;
+	fields?: string | undefined;
+}
+
+export interface CurationItemResult {
+	id: string;
+	ok: boolean;
+	code?: string | undefined;
+	mediaFileId?: string | null | undefined;
+}
+
+export interface CurationMatchBody {
+	libraryId: string;
+	metadataId: string;
+	filePaths: string[];
+	dryRun?: boolean | undefined;
+}
+
+export interface CurationBlockBody {
+	libraryId: string;
+	paths: string[];
+	blocked: boolean;
+	dryRun?: boolean | undefined;
+}
+
+export interface CurationImportBody {
+	libraryId: string;
+	filePath: string;
+	metadataId?: string | undefined;
+	title?: string | undefined;
+}
+
+export interface RestorePreview {
+	fileName: string;
+	manifestStatus: "valid" | "legacy";
+	backup: {
+		fileName: string;
+		sizeBytes: number;
+		createdAt: string;
+		serverVersion: string;
+		schemaVersion: string | null;
+		migrationTags: string[];
+	};
+	tables: Array<{ table: string; rows: number }>;
+	migration: {
+		direction: "upgrade" | "downgrade" | "same";
+		backupApplied: number;
+		liveApplied: number;
+		liveTotal: number;
+		pendingAfterRestore: number;
+		backupTags: string[];
+	};
+	activeStreams: number;
+	blockedByStreams: boolean;
+	diskSpace: { requiredBytes: number; availableBytes: number; sufficient: boolean };
+	pathRemap: {
+		mappings: Array<{ from: string; to: string }>;
+		rewrites: string[];
+		unmapped: string[];
+	};
+}
+
+export interface OrphanSidecar {
+	path: string;
+	type: "nfo" | "subtitle" | "artwork";
+	size: number;
+	modifiedAt: string;
+	library: string;
+	actions: string[];
+}
+
+export interface OrphanSidecarsQuery extends PaginationQuery {
+	fields?: string | undefined;
+	libraryId?: string | undefined;
+	type?: "nfo" | "subtitle" | "artwork" | undefined;
+	q?: string | undefined;
+	sortBy?: "path" | "type" | "size" | "modifiedAt" | "library" | undefined;
+	sortOrder?: "asc" | "desc" | undefined;
+}
+
+export interface SidecarRebuildBody {
+	libraryId?: string | undefined;
+	metadataIds?: string[] | undefined;
+	noOverwrite?: boolean | undefined;
+}
+
+export interface SidecarRebuildResult {
+	titles: number;
+	written: number;
+	skipped: number;
+	failed: number;
+	missingMediaPathCount: number;
+	missingMediaPaths: string[];
+}
+
+export interface SidecarRebuildPreview {
+	titleCount: number;
+	sidecarCount: number;
+	existingCount: number;
+	missingMediaPathCount: number;
+	missingMediaPaths: string[];
+}
+
+export type ProgressTransferMode = "copy" | "move";
+
+export interface ProgressTransferBody {
+	sourceProfileId: string;
+	targetProfileId: string;
+	metadataId: string;
+	mode: ProgressTransferMode;
+}
+
+export interface ProgressTransferCounts {
+	progressCopied: number;
+	progressUpdated: number;
+	progressSkipped: number;
+	historyCopied: number;
+	historyUpdated: number;
+	historySkipped: number;
+	sourceProgressDeleted: number;
+	sourceHistoryDeleted: number;
+}
+
+export interface ProgressTransferResult {
+	sourceProfileId: string;
+	targetProfileId: string;
+	metadataId: string;
+	mode: ProgressTransferMode;
+	collisionRule: string;
+	applied: boolean;
+	counts: ProgressTransferCounts;
+}
+
+export interface ProgressTransferPreview extends Omit<ProgressTransferResult, "applied"> {
+	dryRun: boolean;
+}
+
+export interface PreMajorChecklistItem {
+	code: string;
+	status: string;
+	details: string;
+}
+
+export interface PreMajorChecklist {
+	ready: boolean;
+	blockingReasons: string[];
+	items: {
+		backup: PreMajorChecklistItem;
+		activeStreams: PreMajorChecklistItem;
+		pendingMigrations: PreMajorChecklistItem;
+		watchedHistory: PreMajorChecklistItem;
+		counts: PreMajorChecklistItem;
+		diskSpace: PreMajorChecklistItem;
+	};
+}
+
+export interface AutoDeletePreview {
+	count: number;
+	retentionDays: number;
+}
+
+export interface MetadataMergePreview {
+	dryRun: true;
+	targetId: string;
+	targetTitle: string;
+	sourceIds: string[];
+	summary: string;
+	counts: Record<string, number>;
+	conflicts: Array<Record<string, unknown>>;
+}
+
+export interface MetadataMergeResult {
+	applied: true;
+	targetId: string;
+	sourceIds: string[];
+	summary: string;
+	counts: Record<string, number>;
+	conflicts: Array<Record<string, unknown>>;
+}
+
+export interface MetadataSplitBody {
+	mode: "library" | "folder";
+	pathPrefix: string;
+}
+
+export interface MetadataSplitPreview {
+	dryRun: true;
+	metadataId: string;
+	mode: "library" | "folder";
+	summary: string;
+	counts: Record<string, number>;
+	groups: Array<Record<string, unknown>>;
+	conflicts: Array<Record<string, unknown>>;
+}
+
+export interface MetadataSplitResult {
+	applied: true;
+	metadataId: string;
+	mode: "library" | "folder";
+	summary: string;
+	counts: Record<string, number>;
+	groups: Array<Record<string, unknown>>;
+	newMetadataIds: string[];
+	conflicts: Array<Record<string, unknown>>;
+}
+
+export interface AdminDashboard {
+	stats: Record<string, unknown>;
+	resources: Record<string, unknown>;
+	providers: Array<Record<string, unknown>>;
+	plugins: Array<Record<string, unknown>>;
+	settings: Record<string, unknown>;
+}
 
 export class AdminClient extends BaseResource {
 	getRemoteAccessDiagnostics(): Promise<RemoteAccessDiagnostics> {
@@ -710,6 +1001,190 @@ export class AdminClient extends BaseResource {
 
 	deleteDownloadJob(jobId: string): Promise<{ success: boolean }> {
 		return this._delete(`/admin/downloads/jobs/${jobId}`);
+	}
+
+	// ─── Announcement ─────────────────────────────────────────────────────────
+	getAnnouncement(): Promise<Announcement | null> {
+		return this._get("/admin/announcement");
+	}
+
+	createAnnouncement(body: AdminCreateAnnouncement): Promise<Announcement> {
+		return this._post("/admin/announcement", { body });
+	}
+
+	/** Patches only the supplied fields; `link: null` clears the banner's call to action. */
+	updateAnnouncement(body: AdminUpdateAnnouncement): Promise<Announcement> {
+		return this._put("/admin/announcement", { body });
+	}
+
+	deleteAnnouncement(): Promise<{ success: boolean }> {
+		return this._delete("/admin/announcement");
+	}
+
+	// ─── Audit, dashboard and reports ────────────────────────────────────────
+	/** Downloads the matching audit entries as CSV or JSON Lines; the raw response keeps the attachment headers. */
+	exportAudit(query?: AdminAuditExportQuery): Promise<Response> {
+		return this._requestRaw("/admin/audit/export", { query });
+	}
+
+	getDashboard(): Promise<AdminDashboard> {
+		return this._get("/admin/dashboard");
+	}
+
+	getDiagnostics(): Promise<Response> {
+		return this._requestRaw("/admin/diagnostics");
+	}
+
+	getPreMajorChecklist(): Promise<PreMajorChecklist> {
+		return this._get("/admin/pre-major-checklist");
+	}
+
+	exportResources(query?: { hours?: number | undefined; format?: "csv" | "json" | undefined }): Promise<Response> {
+		return this._requestRaw("/admin/resources/export", { query });
+	}
+
+	// ─── Offsite backups ──────────────────────────────────────────────────────
+	/** Targets are configured via the `system.database.backupTargets` system setting; this lists them with their last run status. */
+	getBackupTargets(): Promise<BackupTargetView[]> {
+		return this._get("/admin/backups/targets");
+	}
+
+	testBackupTarget(id: string): Promise<BackupTargetResult> {
+		return this._post(`/admin/backups/targets/${encodeURIComponent(id)}/test`, { body: undefined });
+	}
+
+	runBackupTarget(id: string): Promise<BackupTargetResult> {
+		return this._post(`/admin/backups/targets/${encodeURIComponent(id)}/run`, { body: undefined });
+	}
+
+	/** Downloads a stored SQLite backup; `X-Backup-Manifest-Status` reports its manifest state. */
+	downloadDatabaseBackup(fileName: string): Promise<Response> {
+		return this._requestRaw(`/admin/database/backups/${encodeURIComponent(fileName)}/download`);
+	}
+
+	/** Read-only validation of a restore: row counts, migrations, streams, disk space and the path remap plan. */
+	previewDatabaseRestore(body: {
+		fileName: string;
+		force?: boolean | undefined;
+		pathRemap?: Array<{ from: string; to: string }> | undefined;
+	}): Promise<RestorePreview> {
+		return this._post("/admin/database/restore/preview", { body });
+	}
+
+	getDownloadsAutoDeletePreview(): Promise<AutoDeletePreview> {
+		return this._get("/admin/downloads/auto-delete/preview");
+	}
+
+	// ─── Logs and live sessions ───────────────────────────────────────────────
+	/** Downloads the FFmpeg log archive of a live or recently ended session. */
+	getLiveSessionLog(sessionId: string): Promise<Response> {
+		return this._requestRaw(`/admin/live-activity/${encodeURIComponent(sessionId)}/log`);
+	}
+
+	getLogsBundle(): Promise<Response> {
+		return this._requestRaw("/admin/logs/bundle");
+	}
+
+	downloadLog(fileId: string): Promise<Response> {
+		return this._requestRaw("/admin/logs/download", { query: { fileId } });
+	}
+
+	// ─── Plugins ──────────────────────────────────────────────────────────────
+	/** Uploads a plugin archive using fetch; use `installPluginArchive` for upload-progress events. */
+	installPluginUpload(file: Blob): Promise<InstallCatalogPluginResponse> {
+		const body = new FormData();
+		body.set("file", file, "plugin.upload");
+
+		return this._post("/admin/plugins/install-upload", { body });
+	}
+
+	getPlugin(pluginId: string): Promise<PluginAdminStatus> {
+		return this._get(`/admin/plugins/${encodeURIComponent(pluginId)}`);
+	}
+
+	// ─── Sidecars ─────────────────────────────────────────────────────────────
+	getOrphanSidecars(query?: OrphanSidecarsQuery): Promise<PaginatedResponse<OrphanSidecar>> {
+		return this._get("/admin/sidecars/orphans", { query });
+	}
+
+	deleteOrphanSidecars(body: { libraryId: string; paths: string[]; confirm?: boolean | undefined }): Promise<{ deletedCount: number }> {
+		return this._delete("/admin/sidecars/orphans", { body });
+	}
+
+	moveOrphanSidecars(body: {
+		libraryId: string;
+		paths: string[];
+		targetFolder: string;
+	}): Promise<{ movedCount: number; targetFolder: string }> {
+		return this._post("/admin/sidecars/orphans/move", { body });
+	}
+
+	exportOrphanSidecars(query?: OrphanSidecarsQuery & { format?: string | undefined }): Promise<Response> {
+		return this._requestRaw("/admin/sidecars/orphans/export", { query });
+	}
+
+	rebuildSidecars(body: SidecarRebuildBody): Promise<SidecarRebuildResult> {
+		return this._post("/admin/sidecars/rebuild", { body });
+	}
+
+	previewSidecarRebuild(body: SidecarRebuildBody): Promise<SidecarRebuildPreview> {
+		return this._post("/admin/sidecars/rebuild/dry-run", { body });
+	}
+
+	saveSidecars(body: { metadataId: string; noOverwrite?: boolean | undefined }): Promise<SidecarRebuildResult> {
+		return this._post("/admin/sidecars/save", { body });
+	}
+
+	// ─── Trickplay, transfers, curation and worker jobs ──────────────────────
+	generateTrickplay(mediaFileId: string): Promise<{ success: true; operationId: string; status: "pending" }> {
+		return this._post(`/admin/trickplay/generate/${encodeURIComponent(mediaFileId)}`, { body: undefined });
+	}
+
+	previewProgressTransfer(userId: string, body: ProgressTransferBody): Promise<ProgressTransferPreview> {
+		return this._post(`/admin/users/${encodeURIComponent(userId)}/profiles/progress-transfer/preview`, { body });
+	}
+
+	transferProgress(userId: string, body: ProgressTransferBody): Promise<ProgressTransferResult> {
+		return this._post(`/admin/users/${encodeURIComponent(userId)}/profiles/progress-transfer`, { body });
+	}
+
+	getCurationFindings(query?: CurationFindingsQuery): Promise<PaginatedResponse<CurationFinding>> {
+		return this._get("/admin/curation/findings", { query });
+	}
+
+	matchCurationFindings(body: CurationMatchBody): Promise<{ metadataId: string; results: CurationItemResult[] }> {
+		return this._post("/admin/curation/findings/match", { body });
+	}
+
+	blockCurationPaths(body: CurationBlockBody): Promise<{ results: CurationItemResult[]; changedPaths: string[] }> {
+		return this._post("/admin/curation/block", { body });
+	}
+
+	importCurationFinding(body: CurationImportBody): Promise<{ metadataId: string; mediaFileId: string | null; created: boolean }> {
+		return this._post("/admin/curation/import", { body });
+	}
+
+	getWorkerJob(jobId: string): Promise<WorkerJob> {
+		return this._get(`/admin/workers/jobs/${encodeURIComponent(jobId)}`);
+	}
+
+	// ─── Metadata merge and split ────────────────────────────────────────────
+	previewMetadataMerge(metadataId: string, body: { sourceIds: string[] }): Promise<MetadataMergePreview> {
+		return this._post(`/admin/metadata/${encodeURIComponent(metadataId)}/merge/preview`, { body });
+	}
+
+	/** Merges up to 20 duplicate titles into the target in one transaction. */
+	mergeMetadata(metadataId: string, body: { sourceIds: string[] }): Promise<MetadataMergeResult> {
+		return this._post(`/admin/metadata/${encodeURIComponent(metadataId)}/merge`, { body });
+	}
+
+	previewMetadataSplit(metadataId: string, body: MetadataSplitBody): Promise<MetadataSplitPreview> {
+		return this._post(`/admin/metadata/${encodeURIComponent(metadataId)}/split/preview`, { body });
+	}
+
+	/** Splits one title into per-library or per-folder titles; the largest group keeps the original. */
+	splitMetadata(metadataId: string, body: MetadataSplitBody): Promise<MetadataSplitResult> {
+		return this._post(`/admin/metadata/${encodeURIComponent(metadataId)}/split`, { body });
 	}
 }
 

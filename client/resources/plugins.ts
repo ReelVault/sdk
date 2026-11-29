@@ -1,6 +1,14 @@
 import type { PluginRuntimeStatus } from "@sdk/common/plugins";
 import type { PluginUiManifestResponse } from "@sdk/plugin";
 import { BaseResource } from "../core/base-resource";
+import { serializeBody } from "../core/utils";
+
+/** Options shared by the plugin route dispatch methods. */
+export interface PluginDispatchOptions {
+	method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | undefined;
+	body?: unknown;
+	query?: Record<string, string> | undefined;
+}
 
 export class PluginsClient extends BaseResource {
 	list(): Promise<PluginRuntimeStatus[]> {
@@ -32,6 +40,49 @@ export class PluginsClient extends BaseResource {
 		if (method === "PATCH") return this._patch<TResponse>(url, request);
 
 		return this._post<TResponse>(url, request);
+	}
+
+	/** Dispatches the plugin's root route; the plugin owns the response schema and may return any JSON body. */
+	dispatch<TResponse = unknown>(pluginId: string, options?: PluginDispatchOptions): Promise<TResponse> {
+		const id = encodeURIComponent(pluginId);
+		const method = options?.method ?? "GET";
+		if (method === "GET") return this._get<TResponse>(`/plugins/${id}`, { query: options?.query });
+
+		const request = { body: options?.body, query: options?.query };
+		if (method === "DELETE") return this._delete<TResponse>(`/plugins/${id}`, request);
+
+		if (method === "PUT") return this._put<TResponse>(`/plugins/${id}`, request);
+
+		if (method === "PATCH") return this._patch<TResponse>(`/plugins/${id}`, request);
+
+		return this._post<TResponse>(`/plugins/${id}`, request);
+	}
+
+	/**
+	 * Dispatches a nested plugin route as a raw response. Plugin routes can serve
+	 * binary assets as well as JSON, so parsing here would corrupt them.
+	 */
+	callRaw(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<Response> {
+		const cleanPath = safePluginCallPath(path);
+		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
+
+		const url = `/plugins/${encodeURIComponent(pluginId)}/${cleanPath}`;
+
+		return this._requestRaw(url, {
+			method: options?.method,
+			body: options?.body === undefined ? undefined : serializeBody(options.body),
+			query: options?.query,
+		});
+	}
+
+	/** Downloads a static asset of a plugin's UI bundle, keeping its content type, ETag and cache headers. */
+	getUiAsset(pluginId: string, path: string): Promise<Response> {
+		const cleanPath = safePluginCallPath(path);
+		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
+
+		const url = `/plugins/ui/${encodeURIComponent(pluginId)}/${cleanPath}`;
+
+		return this._requestRaw(url);
 	}
 }
 

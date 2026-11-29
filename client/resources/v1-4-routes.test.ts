@@ -1,0 +1,376 @@
+import { describe, expect, test } from "bun:test";
+import type { Fetcher } from "../core/types";
+import { ReelVaultClient, ReelVaultError } from "../index";
+
+/**
+ * Contract tests for the routes exposed in SDK 1.4.0. A recording fetcher makes
+ * the request the observable result: the transport validates nothing, so URL,
+ * query, body and response parsing are all asserted here.
+ */
+
+const ORIGIN = "http://reelvault.test";
+const BASE_URL = `${ORIGIN}/v1`;
+
+interface SentRequest {
+	method: string;
+	url: string;
+	body: unknown;
+}
+
+function recordingClient(response: unknown, status = 200): { client: ReelVaultClient; sent: SentRequest[] } {
+	const sent: SentRequest[] = [];
+	const fetcher: Fetcher = (url, options) => {
+		sent.push({
+			method: options.method ?? "GET",
+			url,
+			body: typeof options.body === "string" ? JSON.parse(options.body) : (options.body ?? undefined),
+		});
+
+		return Promise.resolve(
+			new Response(typeof response === "string" ? response : JSON.stringify(response), {
+				status,
+				headers: { "content-type": typeof response === "string" ? "text/plain" : "application/json" },
+			}),
+		);
+	};
+
+	return { client: new ReelVaultClient({ baseUrl: ORIGIN, fetcher }), sent };
+}
+
+function binaryClient(bytes: Uint8Array<ArrayBuffer>, contentType = "application/zip"): { client: ReelVaultClient; sent: SentRequest[] } {
+	const sent: SentRequest[] = [];
+	const fetcher: Fetcher = (url, options) => {
+		sent.push({ method: options.method ?? "GET", url, body: options.body ?? undefined });
+
+		return Promise.resolve(new Response(bytes, { headers: { "content-type": contentType } }));
+	};
+
+	return { client: new ReelVaultClient({ baseUrl: ORIGIN, fetcher }), sent };
+}
+
+describe("discover and catalog routes", () => {
+	test("upcoming serializes its date and paging query and keeps the page fields", async () => {
+		const result = {
+			data: [{ id: "movie-1", type: "movie", title: "Solaris" }],
+			page: 2,
+			limit: 20,
+			total: 40,
+			totalPages: 2,
+			hasMore: false,
+		};
+		const { client, sent } = recordingClient(result);
+
+		const page = await client.discover.getUpcoming({ from: "2026-11-01", to: "2026-11-30", type: "movie", page: 2, limit: 20 });
+
+		expect(sent).toEqual([
+			{ method: "GET", url: `${BASE_URL}/discover/upcoming?from=2026-11-01&to=2026-11-30&type=movie&page=2&limit=20`, body: undefined },
+		]);
+		expect(page.total).toBe(40);
+		expect(page.data[0]?.title).toBe("Solaris");
+	});
+
+	test("random sends false unwatched instead of dropping it", async () => {
+		const { client, sent } = recordingClient({ id: "ep-1", reason: "random", source: "library" });
+
+		await client.discover.getRandom({ unwatched: false, libraryId: "lib-1" });
+
+		expect(sent[0]?.url).toBe(`${BASE_URL}/discover/random?unwatched=false&libraryId=lib-1`);
+	});
+
+	test("catalog filter options are returned as the shared contract shape", async () => {
+		const { client, sent } = recordingClient({ genres: [], libraries: [], updatedAt: "2026-11-29T00:00:00.000Z" });
+
+		const options = await client.catalog.getFilterOptions();
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/catalog/filter-options`, body: undefined }]);
+		expect(options.updatedAt).toBe("2026-11-29T00:00:00.000Z");
+		expect(options.genres).toEqual([]);
+	});
+});
+
+describe("metadata and media-file routes", () => {
+	test("up-next encodes the metadata id and sends the limit", async () => {
+		const { client, sent } = recordingClient({ data: [{ episodeId: "ep-2", reason: "unwatched" }] });
+
+		const result = await client.metadata.getUpNext("meta/1", { limit: 4 });
+
+		expect(sent[0]?.url).toBe(`${BASE_URL}/metadata/meta%2F1/up-next?limit=4`);
+		expect(result.data[0]?.reason).toBe("unwatched");
+	});
+
+	test("episode neighbors use both encoded path parameters", async () => {
+		const { client, sent } = recordingClient({ metadataId: "meta-1", episodeId: "ep/2", previous: null, next: null });
+
+		await client.metadata.getEpisodeNeighbors("meta-1", "ep/2");
+
+		expect(sent[0]?.url).toBe(`${BASE_URL}/metadata/meta-1/episodes/ep%2F2/neighbors`);
+	});
+
+	test("chapters deserialize the container chapter list", async () => {
+		const { client } = recordingClient([{ id: "ch-1", title: null, startSeconds: 1.5, endSeconds: 10, index: 0 }]);
+
+		const chapters = await client.media.getChapters("file-1");
+
+		expect(chapters[0]?.endSeconds).toBe(10);
+		expect(chapters[0]?.title).toBeNull();
+	});
+
+	test("marker export downloads raw NDJSON with its filters", async () => {
+		const { client, sent } = binaryClient(new TextEncoder().encode("intro\n"), "application/x-ndjson");
+
+		const response = await client.media.exportMarkers({ type: "intro", q: "pilot" });
+
+		expect(sent[0]?.url).toBe(`${BASE_URL}/media-files/markers/export?type=intro&q=pilot`);
+		expect(response.headers.get("content-type")).toBe("application/x-ndjson");
+		expect(await response.text()).toBe("intro\n");
+	});
+});
+
+describe("profile preference routes", () => {
+	test("series order PUT sends the mode and explicit ids with an encoded id", async () => {
+		const dto = { metadataId: "meta/1", mode: "manual", episodeIds: ["ep-2", "ep-1"], manualEpisodeIds: ["ep-2", "ep-1"] };
+		const { client, sent } = recordingClient(dto);
+
+		const result = await client.me.updateSeriesOrder("meta/1", { mode: "manual", episodeIds: ["ep-2", "ep-1"] });
+
+		expect(sent).toEqual([
+			{ method: "PUT", url: `${BASE_URL}/me/series-preferences/meta%2F1/order`, body: { mode: "manual", episodeIds: ["ep-2", "ep-1"] } },
+		]);
+		expect(result.mode).toBe("manual");
+		expect(result.manualEpisodeIds).toEqual(["ep-2", "ep-1"]);
+	});
+
+	test("media-file subtitle delay PUT wraps the value in delayMs and DELETE falls back", async () => {
+		const { client, sent } = recordingClient({ mediaFileId: "file-1", subtitleDelayMs: 250 });
+
+		const result = await client.me.setMediaFileSubtitleDelay("file-1", 250);
+		await client.me.resetMediaFileSubtitleDelay("file-1");
+
+		expect(sent).toEqual([
+			{ method: "PUT", url: `${BASE_URL}/me/media-files/file-1/subtitle-delay`, body: { delayMs: 250 } },
+			{ method: "DELETE", url: `${BASE_URL}/me/media-files/file-1/subtitle-delay`, body: undefined },
+		]);
+		expect(result.subtitleDelayMs).toBe(250);
+	});
+
+	test("next-up rules and rejections use the profile-scoped paths", async () => {
+		const { client, sent } = recordingClient({ rejectedSeriesIds: [], maxAgeDays: null, rewatchSeriesIds: [] });
+
+		await client.me.getNextUpRules();
+		await client.me.rejectNextUpSeries("meta/1");
+		await client.me.restoreNextUpSeries("meta/1");
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`GET ${BASE_URL}/me/next-up/rules`,
+			`PUT ${BASE_URL}/me/next-up/rejections/meta%2F1`,
+			`DELETE ${BASE_URL}/me/next-up/rejections/meta%2F1`,
+		]);
+	});
+});
+
+describe("download routes", () => {
+	test("bulk sends the action and job ids in the body", async () => {
+		const { client, sent } = recordingClient({ results: [{ id: "job-1", ok: true }] });
+
+		const result = await client.downloads.bulk({ action: "cancel", jobIds: ["job-1"] });
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/downloads/bulk`, body: { action: "cancel", jobIds: ["job-1"] } }]);
+		expect(result.results[0]?.ok).toBe(true);
+	});
+
+	test("smart plan and pin build bounded paths and bodies", async () => {
+		const { client, sent } = recordingClient({ metadataId: "meta-1", total: 10, downloaded: 2, remaining: 8, progress: "20%", queue: [] });
+
+		await client.downloads.getSmartPlan("meta/1", { limit: 5 });
+		await client.downloads.pin("job/1", true);
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`GET ${BASE_URL}/downloads/smart/meta%2F1/plan?limit=5`,
+			`PUT ${BASE_URL}/downloads/job%2F1/pin`,
+		]);
+		expect(sent[1]?.body).toEqual({ pinned: true });
+	});
+
+	test("finished download file is returned as a raw response", async () => {
+		const bytes = new Uint8Array([0x00, 0xff, 0x41]);
+		const { client, sent } = binaryClient(bytes, "video/mp4");
+
+		const response = await client.downloads.getFile("job-1");
+
+		expect(sent[0]?.url).toBe(`${BASE_URL}/downloads/job-1/file`);
+		expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([0, 255, 65]);
+	});
+});
+
+describe("admin routes", () => {
+	test("announcement create and patch send the shared contract bodies", async () => {
+		const dto = { id: "a-1", title: "News", message: "Hello", level: "info", active: true, updatedAt: "2026-11-29T00:00:00.000Z" };
+		const { client, sent } = recordingClient(dto);
+
+		await client.admin.createAnnouncement({ title: "News", message: "Hello", level: "info", active: true });
+		await client.admin.updateAnnouncement({ link: null });
+
+		expect(sent).toEqual([
+			{ method: "POST", url: `${BASE_URL}/admin/announcement`, body: { title: "News", message: "Hello", level: "info", active: true } },
+			{ method: "PUT", url: `${BASE_URL}/admin/announcement`, body: { link: null } },
+		]);
+	});
+
+	test("audit export forwards its filters and keeps the download body", async () => {
+		const { client, sent } = binaryClient(new TextEncoder().encode("id,action\n"), "text/csv");
+
+		const response = await client.admin.exportAudit({ action: "delete", format: "csv", from: "2026-11-01" });
+
+		expect(sent[0]?.url).toBe(`${BASE_URL}/admin/audit/export?action=delete&format=csv&from=2026-11-01`);
+		expect(await response.text()).toBe("id,action\n");
+	});
+
+	test("restore preview sends path remaps and reports the parsed plan", async () => {
+		const { client, sent } = recordingClient({ fileName: "backup.sqlite", manifestStatus: "valid", blockedByStreams: false });
+
+		const preview = await client.admin.previewDatabaseRestore({
+			fileName: "backup.sqlite",
+			pathRemap: [{ from: "/old", to: "/new" }],
+		});
+
+		expect(sent[0]?.body).toEqual({ fileName: "backup.sqlite", pathRemap: [{ from: "/old", to: "/new" }] });
+		expect(preview.manifestStatus).toBe("valid");
+		expect(preview.blockedByStreams).toBe(false);
+	});
+
+	test("backup target ids are encoded in test and run paths", async () => {
+		const { client, sent } = recordingClient({ id: "nas/1", ok: true, code: null, fileName: null });
+
+		await client.admin.testBackupTarget("nas/1");
+		await client.admin.runBackupTarget("nas/1");
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`POST ${BASE_URL}/admin/backups/targets/nas%2F1/test`,
+			`POST ${BASE_URL}/admin/backups/targets/nas%2F1/run`,
+		]);
+	});
+
+	test("curation findings, sidecars and worker jobs reach their scoped paths", async () => {
+		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
+
+		await client.admin.getCurationFindings({ status: "active", blocked: false });
+		await client.admin.getOrphanSidecars({ type: "nfo" });
+		await client.admin.getWorkerJob("job/1");
+
+		expect(sent.map((request) => request.url)).toEqual([
+			`${BASE_URL}/admin/curation/findings?status=active&blocked=false`,
+			`${BASE_URL}/admin/sidecars/orphans?type=nfo`,
+			`${BASE_URL}/admin/workers/jobs/job%2F1`,
+		]);
+	});
+
+	test("metadata merge and split previews send their source ids and mode", async () => {
+		const { client, sent } = recordingClient({ dryRun: true, targetId: "meta-1", sourceIds: ["meta-2"], summary: "ok" });
+
+		await client.admin.previewMetadataMerge("meta/1", { sourceIds: ["meta-2"] });
+		await client.admin.previewMetadataSplit("meta/1", { mode: "folder", pathPrefix: "/library" });
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`POST ${BASE_URL}/admin/metadata/meta%2F1/merge/preview`,
+			`POST ${BASE_URL}/admin/metadata/meta%2F1/split/preview`,
+		]);
+		expect(sent[1]?.body).toEqual({ mode: "folder", pathPrefix: "/library" });
+	});
+
+	test("diagnostics and log bundle stay raw binary responses", async () => {
+		const { client, sent } = binaryClient(new Uint8Array([0x50, 0x4b]));
+
+		const diagnostics = await client.admin.getDiagnostics();
+		const bundle = await client.admin.getLogsBundle();
+
+		expect(sent.map((request) => request.url)).toEqual([`${BASE_URL}/admin/diagnostics`, `${BASE_URL}/admin/logs/bundle`]);
+		expect([...new Uint8Array(await diagnostics.arrayBuffer())]).toEqual([80, 75]);
+		expect([...new Uint8Array(await bundle.arrayBuffer())]).toEqual([80, 75]);
+	});
+});
+
+describe("auth and plugin routes", () => {
+	test("plugin providers are public and plugin login sends the username body", async () => {
+		const { client, sent } = recordingClient({ token: "t-1", user: { id: "u-1" }, redirect: false });
+
+		await client.auth.getPluginProviders();
+		await client.auth.pluginLogin("oidc/1", { username: "ada", password: "secret" });
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`GET ${BASE_URL}/auth/plugin-providers`,
+			`POST ${BASE_URL}/auth/plugin/oidc%2F1/login`,
+		]);
+		expect(sent[1]?.body).toEqual({ username: "ada", password: "secret" });
+	});
+
+	test("plugin root dispatch encodes the plugin id and carries query values", async () => {
+		const { client, sent } = recordingClient({ ok: true });
+
+		const result = await client.plugins.dispatch<{ ok: boolean }>("org.example/app", { query: { view: "grid" } });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/plugins/org.example%2Fapp?view=grid`, body: undefined }]);
+		expect(result.ok).toBe(true);
+	});
+
+	test("plugin UI assets are returned as raw responses", async () => {
+		const { client, sent } = binaryClient(new TextEncoder().encode("export default {}"), "application/javascript");
+
+		const response = await client.plugins.getUiAsset("org.example/app", "dist/index.js");
+
+		expect(sent[0]?.url).toBe(`${BASE_URL}/plugins/ui/org.example%2Fapp/dist/index.js`);
+		expect(response.headers.get("content-type")).toBe("application/javascript");
+	});
+
+	test("plugin paths that escape the namespace are rejected before a request", async () => {
+		const { client, sent } = recordingClient({});
+
+		await expect(client.plugins.getUiAsset("p-1", "../config.json")).rejects.toThrow("Plugin path must be relative");
+		expect(sent).toHaveLength(0);
+	});
+});
+
+describe("live playback switch", () => {
+	test("switch encodes the session id and sends the requested tracks", async () => {
+		const { client, sent } = recordingClient({ operationId: "op-1", mode: "transcode", sessionId: "session-2" });
+
+		const result = await client.playbackSessions.switchSession("session/1", { qualityProfile: "wan", subtitleId: null });
+
+		expect(sent).toEqual([
+			{
+				method: "POST",
+				url: `${BASE_URL}/playback-sessions/session%2F1/switch`,
+				body: { qualityProfile: "wan", subtitleId: null },
+			},
+		]);
+		expect(result.mode).toBe("transcode");
+	});
+});
+
+describe("error passthrough", () => {
+	test("a failed write keeps status, code, method and url", async () => {
+		const { client } = recordingClient({ statusCode: 422, code: "announcement.invalid", message: "Invalid level" }, 422);
+
+		const pending = client.admin.createAnnouncement({ title: "News", message: "Hello", level: "critical", active: true });
+
+		await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
+		await expect(pending).rejects.toMatchObject({
+			status: 422,
+			code: "announcement.invalid",
+			method: "POST",
+			url: `${BASE_URL}/admin/announcement`,
+		});
+	});
+
+	test("a failed binary download rejects with the same structured error", async () => {
+		const { client } = recordingClient({ statusCode: 403, code: "logs.forbidden", message: "Admin only" }, 403);
+
+		const pending = client.admin.getLogsBundle();
+
+		await expect(pending).rejects.toMatchObject({
+			status: 403,
+			code: "logs.forbidden",
+			method: "GET",
+			url: `${BASE_URL}/admin/logs/bundle`,
+		});
+	});
+});

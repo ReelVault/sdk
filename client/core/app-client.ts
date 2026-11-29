@@ -2,6 +2,7 @@ import { AdminClient } from "../resources/admin";
 import { AuthClient } from "../resources/auth";
 import { BootstrapClient } from "../resources/bootstrap";
 import { CapabilitiesClient } from "../resources/capabilities";
+import { CatalogClient } from "../resources/catalog";
 import { CollectionsClient } from "../resources/collections";
 import { CompaniesClient } from "../resources/companies";
 import { DiscoverClient } from "../resources/discover";
@@ -48,6 +49,7 @@ export class ReelVaultClient {
 
 	// Metadata
 	public readonly metadata: MetadataClient;
+	public readonly catalog: CatalogClient;
 	public readonly collections: CollectionsClient;
 	public readonly companies: CompaniesClient;
 	public readonly genres: GenresClient;
@@ -114,6 +116,7 @@ export class ReelVaultClient {
 		this.media = this.createResource(MediaFileClient);
 
 		this.metadata = this.createResource(MetadataClient);
+		this.catalog = this.createResource(CatalogClient);
 		this.collections = this.createResource(CollectionsClient);
 		this.companies = this.createResource(CompaniesClient);
 		this.genres = this.createResource(GenresClient);

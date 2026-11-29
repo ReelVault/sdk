@@ -20,6 +20,21 @@ import type {
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource, ReelVaultValidationError } from "../core/base-client";
 
+/** A container chapter, distinct from the intro/credits/highlight markers. */
+export interface MediaFileChapter {
+	id: string;
+	title: string | null;
+	startSeconds: number;
+	endSeconds: number;
+	index: number;
+}
+
+export interface MarkerExportQuery {
+	type?: "intro" | "credits" | "recap" | "chapter" | "highlight" | undefined;
+	source?: "automatic" | "manual" | "plugin" | undefined;
+	q?: string | undefined;
+}
+
 export class MediaFileClient extends BaseResource {
 	getAudit(): Promise<OperationQueuedResponse> {
 		return this._get("/media-files/audit");
@@ -45,6 +60,16 @@ export class MediaFileClient extends BaseResource {
 
 	getArtifact(mediaFileId: string, artifactId: string): Promise<Blob | string> {
 		return this._get(`/media-files/${mediaFileId}/artifacts/${artifactId}`);
+	}
+
+	/** Container chapters in playback order, separate from intro/credits markers. */
+	getChapters(mediaFileId: string): Promise<MediaFileChapter[]> {
+		return this._get(`/media-files/${encodeURIComponent(mediaFileId)}/chapters`);
+	}
+
+	/** Downloads all matching markers as NDJSON; the raw response keeps the attachment headers. */
+	exportMarkers(query?: MarkerExportQuery): Promise<Response> {
+		return this._requestRaw("/media-files/markers/export", { query });
 	}
 
 	/** Replaces the markers of every media file named in an NDJSON body (sent as text/plain). */

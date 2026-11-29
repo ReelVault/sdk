@@ -13,6 +13,34 @@ import type { PlaybackCommand, PlaybackCommandResponse } from "@sdk/common/realt
 
 import { BaseResource } from "../core/base-client";
 
+export interface LiveSwitchBody {
+	qualityProfile?: "lan" | "wan" | undefined;
+	maxBitrateKbps?: number | undefined;
+	audioStreamIndex?: number | undefined;
+	subtitleId?: string | null | undefined;
+}
+
+/** The replacement session and the decision that produced it (live switch, no restart). */
+export interface LiveSwitchResult {
+	operationId: string;
+	mode: "direct-stream" | "transcode";
+	sessionId: string;
+	replacedSessionId: string;
+	reasons: Record<string, unknown>;
+	playlistUrl: string;
+	positionSeconds: number;
+	audioStreamIndex: number | null;
+	subtitleLanguage: string | null;
+	subtitlesEnabled: boolean;
+	forcedSubtitlesOnly: boolean;
+	subtitleId: string | null;
+	subtitleStreamIndex: number | null;
+	subtitleType: string | null;
+	queue: unknown[];
+	segmentModes: Record<string, unknown>;
+	hdrStatus: Record<string, unknown>;
+}
+
 export class PlaybackSessionsClient extends BaseResource {
 	getView(mediaFileId: string): Promise<PlaybackViewResponse> {
 		if (!mediaFileId) return Promise.reject(new Error("mediaFileId is required"));
@@ -115,5 +143,12 @@ export class PlaybackSessionsClient extends BaseResource {
 	/** Ends every playback session of the calling profile (the close-all action on the remote-control page). */
 	releaseMine(): Promise<{ closed: number }> {
 		return this._delete("/playback-sessions/mine");
+	}
+
+	/** Replaces an active session in place with a new playlist using the requested tracks. */
+	switchSession(sessionId: string, body: LiveSwitchBody): Promise<LiveSwitchResult> {
+		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
+
+		return this._post(`/playback-sessions/${encodeURIComponent(sessionId)}/switch`, { body });
 	}
 }

@@ -18,6 +18,17 @@ import type {
 import type { PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-client";
 
+/** A sign-in provider contributed by an enabled plugin, for the public login page. */
+export interface PluginAuthProvider {
+	id: string;
+	displayName: string;
+}
+
+export interface PluginLoginBody {
+	username: string;
+	password: string;
+}
+
 export class AuthClient extends BaseResource {
 	listSessions(query?: PaginationQuery): Promise<ActiveSessionsResponse> {
 		return this._get("/auth/sessions", { query });
@@ -97,5 +108,16 @@ export class AuthClient extends BaseResource {
 		return this._post("/auth/quick-connect/redeem", {
 			body: { code },
 		});
+	}
+
+	// Plugin-provided authentication
+	/** Public list: only providers whose plugin is enabled are returned. */
+	getPluginProviders(): Promise<PluginAuthProvider[]> {
+		return this._get("/auth/plugin-providers");
+	}
+
+	/** Signs in through an enabled plugin provider, reusing the core login response shape. */
+	pluginLogin(providerId: string, body: PluginLoginBody): Promise<LoginResponse> {
+		return this._post(`/auth/plugin/${encodeURIComponent(providerId)}/login`, { body });
 	}
 }

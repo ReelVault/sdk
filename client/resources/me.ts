@@ -56,6 +56,48 @@ export interface HistoryExport {
 	filename: string;
 }
 
+export type SpecialsPolicy = "separate" | "seasonZero" | "hidden";
+export type EpisodeOrderMode = "airing" | "dvd" | "absolute" | "manual";
+
+export interface SeriesSpecials {
+	metadataId: string;
+	specialsPolicy: SpecialsPolicy;
+	specialsCount: number;
+}
+
+export interface SeriesOrder {
+	metadataId: string;
+	mode: EpisodeOrderMode;
+	episodeIds: string[];
+	manualEpisodeIds: string[];
+}
+
+export interface SeriesSubtitleDelay {
+	metadataId: string;
+	subtitleDelayMs: number;
+}
+
+export interface MediaFileSubtitleDelay {
+	mediaFileId: string;
+	subtitleDelayMs: number;
+}
+
+export interface NextUpRules {
+	rejectedSeriesIds: string[];
+	maxAgeDays: number | null;
+	rewatchSeriesIds: string[];
+}
+
+export interface NextUpRejection {
+	metadataId: string;
+	rejected: boolean;
+}
+
+export interface NextUpRewatch {
+	metadataId: string;
+	rewatch: boolean;
+}
+
 export class MeClient extends BaseResource {
 	// Account & Session
 	get(): Promise<SessionResponse> {
@@ -221,6 +263,77 @@ export class MeClient extends BaseResource {
 
 	deleteRating(metadataId: string): Promise<{ success: boolean }> {
 		return this._delete(`/me/ratings/${metadataId}`);
+	}
+
+	// Series preferences
+	getSeriesPreferences(metadataId: string): Promise<SeriesSpecials> {
+		return this._get(`/me/series-preferences/${encodeURIComponent(metadataId)}`);
+	}
+
+	/** `separate` (default), `seasonZero` or `hidden`. */
+	updateSeriesPreferences(metadataId: string, body: { policy: SpecialsPolicy }): Promise<SeriesSpecials> {
+		return this._put(`/me/series-preferences/${encodeURIComponent(metadataId)}`, { body });
+	}
+
+	getSeriesOrder(metadataId: string): Promise<SeriesOrder> {
+		return this._get(`/me/series-preferences/${encodeURIComponent(metadataId)}/order`);
+	}
+
+	/** `manual` requires an explicit `episodeIds` list; the other modes ignore it. */
+	updateSeriesOrder(metadataId: string, body: { mode: EpisodeOrderMode; episodeIds?: string[] | undefined }): Promise<SeriesOrder> {
+		return this._put(`/me/series-preferences/${encodeURIComponent(metadataId)}/order`, { body });
+	}
+
+	getSeriesSubtitleDelay(metadataId: string): Promise<SeriesSubtitleDelay> {
+		return this._get(`/me/series-preferences/${encodeURIComponent(metadataId)}/subtitle-delay`);
+	}
+
+	/** Delay in milliseconds, from -10000 to 10000; files without their own delay inherit it. */
+	setSeriesSubtitleDelay(metadataId: string, delayMs: number): Promise<SeriesSubtitleDelay> {
+		return this._put(`/me/series-preferences/${encodeURIComponent(metadataId)}/subtitle-delay`, { body: { delayMs } });
+	}
+
+	resetSeriesSubtitleDelay(metadataId: string): Promise<SeriesSubtitleDelay> {
+		return this._delete(`/me/series-preferences/${encodeURIComponent(metadataId)}/subtitle-delay`);
+	}
+
+	/** Effective subtitle delay of one file: its override, its series' or zero. */
+	getMediaFileSubtitleDelay(mediaFileId: string): Promise<MediaFileSubtitleDelay> {
+		return this._get(`/me/media-files/${encodeURIComponent(mediaFileId)}/subtitle-delay`);
+	}
+
+	setMediaFileSubtitleDelay(mediaFileId: string, delayMs: number): Promise<MediaFileSubtitleDelay> {
+		return this._put(`/me/media-files/${encodeURIComponent(mediaFileId)}/subtitle-delay`, { body: { delayMs } });
+	}
+
+	resetMediaFileSubtitleDelay(mediaFileId: string): Promise<MediaFileSubtitleDelay> {
+		return this._delete(`/me/media-files/${encodeURIComponent(mediaFileId)}/subtitle-delay`);
+	}
+
+	// Next Up rules
+	getNextUpRules(): Promise<NextUpRules> {
+		return this._get("/me/next-up/rules");
+	}
+
+	/** `null` removes the days-back limit on saved progress. */
+	setNextUpMaxAgeDays(maxAgeDays: number | null): Promise<{ maxAgeDays: number | null }> {
+		return this._put("/me/next-up/rules", { body: { maxAgeDays } });
+	}
+
+	rejectNextUpSeries(metadataId: string): Promise<NextUpRejection> {
+		return this._put(`/me/next-up/rejections/${encodeURIComponent(metadataId)}`);
+	}
+
+	restoreNextUpSeries(metadataId: string): Promise<NextUpRejection> {
+		return this._delete(`/me/next-up/rejections/${encodeURIComponent(metadataId)}`);
+	}
+
+	markSeriesForRewatch(metadataId: string): Promise<NextUpRewatch> {
+		return this._put(`/me/next-up/rewatch/${encodeURIComponent(metadataId)}`);
+	}
+
+	clearSeriesRewatch(metadataId: string): Promise<NextUpRewatch> {
+		return this._delete(`/me/next-up/rewatch/${encodeURIComponent(metadataId)}`);
 	}
 }
 

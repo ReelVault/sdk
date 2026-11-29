@@ -9,6 +9,41 @@ import type { CursorPaginatedResponse, CursorPaginationQuery, PaginatedResponse,
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import { BaseResource } from "../core/base-client";
 
+/** One episode of a series in the active profile's effective order. */
+export interface EpisodeReference {
+	episodeId: string;
+	mediaFileId: string | null;
+	title: string | null;
+	seasonNumber: number;
+	episodeNumber: number;
+	available: boolean;
+	resumePositionSeconds: number | null;
+}
+
+export interface SeriesProgress {
+	metadataId: string;
+	watched: number;
+	total: number;
+	percent: number;
+	nextEpisode: EpisodeReference | null;
+	lastWatchedEpisode: EpisodeReference | null;
+}
+
+export interface UpNextEntry extends EpisodeReference {
+	reason: string;
+}
+
+export interface UpNextResponse {
+	data: UpNextEntry[];
+}
+
+export interface EpisodeNeighbors {
+	metadataId: string;
+	episodeId: string;
+	previous: EpisodeReference | null;
+	next: EpisodeReference | null;
+}
+
 export class MetadataClient extends BaseResource {
 	getAll<F extends string>(
 		query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting & MetadataGrouping & FacetQuery,
@@ -124,5 +159,20 @@ export class MetadataClient extends BaseResource {
 	/** Distinct catalog statuses, for the status filter. */
 	getStatuses(): Promise<MetadataStatusesResponse> {
 		return this._get("/metadata/statuses");
+	}
+
+	/** Next few episodes of a series in the effective order, with the active profile's Next Up rules applied. */
+	getUpNext(metadataId: string, query?: { limit?: number | undefined }): Promise<UpNextResponse> {
+		return this._get(`/metadata/${encodeURIComponent(metadataId)}/up-next`, { query });
+	}
+
+	/** Watched/total episode counts and the next and last watched episodes of a series. */
+	getProgress(metadataId: string): Promise<SeriesProgress> {
+		return this._get(`/metadata/${encodeURIComponent(metadataId)}/progress`);
+	}
+
+	/** Previous and next episode across season boundaries, excluding specials per the profile's policy. */
+	getEpisodeNeighbors(metadataId: string, episodeId: string): Promise<EpisodeNeighbors> {
+		return this._get(`/metadata/${encodeURIComponent(metadataId)}/episodes/${encodeURIComponent(episodeId)}/neighbors`);
 	}
 }
