@@ -4,6 +4,7 @@ export * from "./admin";
 export * from "./admin-live-activity";
 export * from "./admin-queries";
 export * from "./announcement";
+export type { ApiProblemError } from "./api";
 export * from "./api";
 export * from "./api-keys";
 

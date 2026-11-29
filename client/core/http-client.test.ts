@@ -185,3 +185,63 @@ describe("responses and URLs", () => {
 		expect(sent).toEqual([`${ORIGIN}/v1/admin/logs?level=error&level=warn`]);
 	});
 });
+
+describe("problem details", () => {
+	const errorResponse =
+		(body: unknown, contentType: string, status: number, headers: Record<string, string> = {}): Fetcher =>
+		() =>
+			Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": contentType, ...headers } }));
+
+	test("a problem+json body keeps every RFC 9457 field in the error data", async () => {
+		const body = {
+			type: "https://reelvault.org/problems/validation-failed",
+			title: "Validation failed",
+			status: 422,
+			detail: "One or more fields are invalid.",
+			instance: "/v1/metadata",
+			errors: [{ pointer: "/title", code: "too_long", detail: "Must be at most 200 characters" }],
+			statusCode: 422,
+			code: "validation.failed",
+			params: { field: "title" },
+			details: { hint: "shorten it" },
+			requestId: "req-123",
+		};
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: errorResponse(body, "application/problem+json; charset=utf-8", 422),
+		});
+
+		const failure = await http.request({ path: "/metadata", method: "POST", skipRetry: true }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(422);
+		expect(failure.code).toBe("validation.failed");
+		expect(failure.params).toEqual({ field: "title" });
+		expect(failure.data).toEqual(body);
+		expect(failure.toJSON().data).toEqual(body);
+	});
+
+	test("a legacy body without problem fields still parses", async () => {
+		const body = { statusCode: 401, code: "auth.session_invalid", requestId: "req-legacy" };
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: errorResponse(body, "application/json", 401, { "x-request-id": "req-legacy" }),
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(401);
+		expect(failure.code).toBe("auth.session_invalid");
+		expect(failure.requestId).toBe("req-legacy");
+		expect(failure.data).toEqual(body);
+	});
+});

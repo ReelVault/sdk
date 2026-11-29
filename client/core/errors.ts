@@ -1,3 +1,5 @@
+import type { ApiProblemError } from "@sdk/common/api";
+
 /**
  * Structured error hierarchy for the ReelVault SDK client.
  *
@@ -14,9 +16,11 @@ export interface ApiProblemDetails {
 	params?: Record<string, string | number | boolean | null> | undefined;
 	type?: string | undefined;
 	title?: string | undefined;
+	status?: number | undefined;
 	detail?: string | undefined;
+	instance?: string | undefined;
 	error?: string | undefined;
-	errors?: unknown;
+	errors?: ApiProblemError[] | undefined;
 	[key: string]: unknown;
 }
 
