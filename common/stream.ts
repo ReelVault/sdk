@@ -111,6 +111,39 @@ export const MetadataPlaybackProgressSchema = t.Composite([
 
 export type MetadataPlaybackProgressContract = typeof MetadataPlaybackProgressSchema.static;
 
+/** Keys accepted by the server-side sort of `GET /me/continue-watching`. */
+export const ContinueWatchingSortBySchema = t.Union([
+	t.Literal("lastWatched"),
+	t.Literal("title"),
+	t.Literal("addedAt"),
+	t.Literal("pinned"),
+]);
+
+export type ContinueWatchingSortBy = typeof ContinueWatchingSortBySchema.static;
+
+export const ContinueWatchingSortOrderSchema = t.Union([t.Literal("asc"), t.Literal("desc")]);
+
+export type ContinueWatchingSortOrder = typeof ContinueWatchingSortOrderSchema.static;
+
+/** Sorting parameters of the continue-watching row. */
+export const ContinueWatchingSortingSchema = t.Object({
+	sortBy: t.Optional(ContinueWatchingSortBySchema),
+	sortOrder: t.Optional(ContinueWatchingSortOrderSchema),
+});
+
+export type ContinueWatchingSorting = typeof ContinueWatchingSortingSchema.static;
+
+/** `GET /me/continue-watching`: sorting, page size and the paused-title flag. */
+export const ContinueWatchingQuerySchema = t.Composite([
+	ContinueWatchingSortingSchema,
+	t.Object({
+		limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
+		includeDismissed: t.Optional(t.Boolean()),
+	}),
+]);
+
+export type ContinueWatchingQuery = typeof ContinueWatchingQuerySchema.static;
+
 export const ContinueWatchingItemSchema = t.Object({
 	mediaFileId: t.String(),
 	metadata: t.Object({
@@ -134,6 +167,10 @@ export const ContinueWatchingItemSchema = t.Object({
 	progressPercent: t.Number({ minimum: 0, maximum: 100 }),
 	audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
 	subtitleId: t.Optional(t.Nullable(t.String())),
+	/** Pin state of the title for the active profile. */
+	pinned: t.Boolean(),
+	/** Set when the title is paused; present only for responses that include dismissed titles. */
+	dismissedAt: t.Optional(t.Nullable(t.String())),
 });
 
 export type ContinueWatchingItem = typeof ContinueWatchingItemSchema.static;

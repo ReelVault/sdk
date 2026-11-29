@@ -1,5 +1,6 @@
 import type {
 	BatchSmartPlayResponse,
+	ContinueWatchingQuery,
 	ContinueWatchingResponse,
 	HydratedWatchlistItem,
 	InsightsRange,
@@ -56,8 +57,21 @@ export class MeClient extends BaseResource {
 	}
 
 	// Playback & Progress
-	getContinueWatching(limit = 12): Promise<ContinueWatchingResponse> {
-		return this._get("/me/continue-watching", { query: { limit } });
+	/** Sorting and paused-title visibility are resolved by the server; a number is the legacy limit argument. */
+	getContinueWatching(query?: ContinueWatchingQuery | number): Promise<ContinueWatchingResponse> {
+		const resolved: ContinueWatchingQuery = typeof query === "number" ? { limit: query } : (query ?? { limit: 12 });
+
+		return this._get("/me/continue-watching", { query: resolved });
+	}
+
+	/** Pins a title to the top of Continue Watching for the active profile. */
+	pinContinueWatching(metadataId: string): Promise<{ success: true }> {
+		return this._put(`/me/continue-watching/pins/${encodeURIComponent(metadataId)}`);
+	}
+
+	/** Removes a title from the active profile's Continue Watching pins. */
+	unpinContinueWatching(metadataId: string): Promise<{ success: true }> {
+		return this._delete(`/me/continue-watching/pins/${encodeURIComponent(metadataId)}`);
 	}
 
 	/** Removes a title from Continue Watching; resume positions are kept and playing the title again brings it back. */
