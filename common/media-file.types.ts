@@ -14,6 +14,12 @@ export const EmbeddedSubtitleSchema = t.Object({
 	isDefault: t.Boolean(),
 	isForced: t.Boolean(),
 	isHearingImpaired: t.Boolean(),
+	/** Machine-translated track; older servers omit it. */
+	machineTranslated: t.Optional(t.Boolean()),
+	/** Only the foreign-language parts carry subtitles; older servers omit it. */
+	foreignPartsOnly: t.Optional(t.Boolean()),
+	/** Frame rate of an image-based track, null when unknown; older servers omit it. */
+	fps: t.Optional(t.Nullable(t.Number())),
 });
 
 export const MediaFileSchema = EntitySchema(
@@ -77,6 +83,8 @@ export const MediaFileAudioStreamSchema = t.Object({
 	isDefault: t.Boolean(),
 	isForced: t.Boolean(),
 	isCommentary: t.Boolean(),
+	/** Audio description track for visually impaired viewers; older servers omit it. */
+	isVisualImpaired: t.Optional(t.Boolean()),
 });
 
 const librarySchema = EntitySchema(
