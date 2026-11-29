@@ -97,6 +97,9 @@ export const MediaFileWithRelationSchema = t.Composite([
 		videoStreams: t.Array(MediaFileVideoStreamSchema),
 		audioStreams: t.Array(MediaFileAudioStreamSchema),
 		subtitles: t.Array(SubtitleEntitySchema),
+		/** Projected counts let list views show track totals without hydrating the stream rows. */
+		audioStreamCount: t.Optional(t.Integer({ minimum: 0 })),
+		subtitleCount: t.Optional(t.Integer({ minimum: 0 })),
 		library: librarySchema,
 		/** Server-owned policy for the detail view; list rows keep the lean `MediaFileSchema`. */
 		actions: t.Optional(ResourceActionsSchema),
