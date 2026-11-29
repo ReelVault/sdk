@@ -20,7 +20,13 @@ import type {
 	WatchStateScope,
 	WatchStatusesResponse,
 } from "@sdk/common/playback-progress.types";
-import type { CreateUserRatingRequest, UserRating, UserRatingFilters, UserRatingSorting } from "@sdk/common/user-ratings.types";
+import type {
+	CreateUserRatingRequest,
+	UpdateUserRatingRequest,
+	UserRating,
+	UserRatingFilters,
+	UserRatingSorting,
+} from "@sdk/common/user-ratings.types";
 import type { CreateWatchedHistory, WatchedHistoryWithRelations } from "@sdk/common/watched-history.types";
 import type {
 	Watchlist,
@@ -203,8 +209,14 @@ export class MeClient extends BaseResource {
 		return this._get("/me/ratings", { query });
 	}
 
+	/** Creates or replaces the active profile's rating; `ratingValue` is the precise 0–10 score. */
 	rate(body: CreateUserRatingRequest): Promise<UserRating> {
 		return this._post("/me/ratings", { body });
+	}
+
+	/** Updates one rating in place; `ratingValue: null` clears the numeric score. */
+	updateRating(metadataId: string, body: UpdateUserRatingRequest): Promise<UserRating> {
+		return this._put(`/me/ratings/${encodeURIComponent(metadataId)}`, { body });
 	}
 
 	deleteRating(metadataId: string): Promise<{ success: boolean }> {

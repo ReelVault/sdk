@@ -154,12 +154,60 @@ export const FieldsQuerySchema = t.Object({
 
 export type FieldsQueryContract = Static<typeof FieldsQuerySchema>;
 
+/**
+ * Canonical facet names of the metadata catalog. The first six are the
+ * defaults of `GET /v1/metadata/facets`; resolution buckets use the
+ * `480|720|1080|2160|other` values and the language buckets use codes.
+ */
+export const FACET_NAMES = [
+	"genre",
+	"decade",
+	"library",
+	"watched",
+	"rating",
+	"hasPoster",
+	"year",
+	"type",
+	"status",
+	"resolution",
+	"subtitleLanguage",
+	"audioLanguage",
+] as const;
+
+/** One facet the catalog can count. */
+export type FacetName = (typeof FACET_NAMES)[number];
+
+/** Metadata-facing alias of `FacetName`; both spellings stay in sync. */
+export type MetadataFacetName = FacetName;
+
+/** Runtime counterpart of `FacetName`. */
+export const FacetNameSchema = EnumFilterSchema(FACET_NAMES);
+
+/** Repeated or comma-separated facet names, checked against `FACET_NAMES`. */
+export const FacetNameListSchema = EnumListSchema(FACET_NAMES);
+
 /** Facets to return counts for, at most 10; each facet excludes its own filter. */
 export const FacetQuerySchema = t.Object({
 	facets: t.Optional(NameListSchema),
 });
 
-export type FacetQuery = typeof FacetQuerySchema.static;
+export type FacetQueryValue = typeof FacetQuerySchema.static;
+
+/**
+ * Facets requested by a caller. `F` narrows the accepted names for resources
+ * that check them; the default stays open so shared list queries and older
+ * callers keep working.
+ */
+export interface FacetQuery<F extends string = string> {
+	facets?: F | F[] | undefined;
+}
+
+/** Facet counts for the metadata catalog, restricted to its known names. */
+export const MetadataFacetQuerySchema = t.Object({
+	facets: t.Optional(FacetNameListSchema),
+});
+
+export type MetadataFacetQuery = typeof MetadataFacetQuerySchema.static;
 
 /** Free-text search; every resource declares the columns its `q` searches. */
 export const SearchQuerySchema = t.Object({

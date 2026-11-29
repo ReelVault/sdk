@@ -26,6 +26,8 @@ export const MetadataSchema = EntitySchema(
 		tagline: t.Nullable(t.String()),
 		type: CatalogMediaTypeSchema,
 		status: t.Nullable(t.String()),
+		/** Content/advisory rating (e.g. `TV-MA`); null when unknown. Older servers omit it. */
+		contentRating: t.Optional(t.Nullable(t.String())),
 		releaseDate: t.String(),
 		originCountry: t.Nullable(t.String()),
 		budget: t.Nullable(t.Integer()),
@@ -115,6 +117,11 @@ export const UpdateMetadataSchema = t.Partial(CreateMetadataSchema);
 
 export type UpdateMetadata = typeof UpdateMetadataSchema.static;
 
+/** How a metadata list groups its rows; `none` leaves the flat order untouched. */
+export const MetadataGroupBySchema = t.Union([t.Literal("decade"), t.Literal("genre"), t.Literal("none")]);
+
+export type MetadataGroupBy = typeof MetadataGroupBySchema.static;
+
 export const MetadataFiltersSchema = t.Object({
 	title: t.Optional(t.String()),
 	startsWith: t.Optional(
@@ -173,9 +180,29 @@ export const MetadataFiltersSchema = t.Object({
 	runtimeTo: t.Optional(t.Numeric()),
 	lastWatchedFrom: t.Optional(t.String({ format: "date-time" })),
 	lastWatchedTo: t.Optional(t.String({ format: "date-time" })),
+
+	// 1.4.0 list modifiers. They sit on the query rather than on a single row,
+	// but are repeated in the filter and sorting contracts so either can type
+	// a caller's query; `unwatchedFirst` orders instead of filtering.
+	groupBy: t.Optional(MetadataGroupBySchema),
+	foldersFirst: t.Optional(t.Boolean()),
+	unwatchedFirst: t.Optional(t.Boolean()),
 });
 
 export type MetadataFilters = typeof MetadataFiltersSchema.static;
+
+/**
+ * Grouping and ordering modifiers of `GET /v1/metadata`. `unwatchedFirst` is a
+ * sort modifier rather than a filter, and `foldersFirst` orders by library path
+ * before the requested sort.
+ */
+export const MetadataGroupingSchema = t.Object({
+	groupBy: t.Optional(MetadataGroupBySchema),
+	foldersFirst: t.Optional(t.Boolean()),
+	unwatchedFirst: t.Optional(t.Boolean()),
+});
+
+export type MetadataGrouping = typeof MetadataGroupingSchema.static;
 
 export const MetadataSortingSchema = t.Composite([
 	SortQuerySchema,
@@ -203,6 +230,7 @@ export const MetadataSortingSchema = t.Composite([
 			]),
 		),
 	}),
+	MetadataGroupingSchema,
 ]);
 
 export type MetadataSorting = typeof MetadataSortingSchema.static;

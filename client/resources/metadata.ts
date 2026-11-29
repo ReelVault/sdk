@@ -1,4 +1,4 @@
-import type { FacetQuery, FacetResults, MetadataDetailsViewResponse } from "@sdk/common";
+import type { FacetName, FacetQuery, FacetResults, MetadataDetailsViewResponse } from "@sdk/common";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -11,12 +11,15 @@ import { BaseResource } from "../core/base-client";
 
 export class MetadataClient extends BaseResource {
 	getAll<F extends string>(
-		query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting,
+		query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting & FacetQuery,
 	): Promise<CursorPaginatedResponse<SelectFields<MetadataWithRelation, F>>> {
 		return this._get("/metadata", { query });
 	}
 
 	/** Facet counts for the supplied filters; each facet ignores its own filter. */
+	getFacets<F extends FacetName>(query: MetadataFilters & FacetQuery<F>): Promise<FacetResults>;
+	/** Unknown names are dropped by the server, so older callers can still send dynamic facets. */
+	getFacets(query: MetadataFilters & FacetQuery): Promise<FacetResults>;
 	getFacets(query: MetadataFilters & FacetQuery): Promise<FacetResults> {
 		return this._get("/metadata/facets", { query });
 	}

@@ -53,7 +53,9 @@ export const MetadataDetailsViewResponseSchema = t.Object({
 	seasons: t.Array(SeasonWithEpisodesSchema),
 	userState: t.Object({
 		inWatchlist: t.Boolean(),
+		/** Like/dislike bucket (0–2). `ratingValue` carries the precise 0–10 score when the server sends it. */
 		rating: t.Nullable(t.Number()),
+		ratingValue: t.Optional(t.Nullable(t.Number({ minimum: 0, maximum: 10 }))),
 		isWatched: t.Boolean(),
 		progress: t.Nullable(MetadataPlaybackProgressSchema),
 	}),

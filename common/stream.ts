@@ -99,6 +99,8 @@ export type PlaybackItemStatusContract = typeof PlaybackItemStatusSchema.static;
 export const MetadataPlaybackProgressSchema = t.Composite([
 	PlaybackItemStatusSchema,
 	t.Object({
+		/** The profile's precise 0–10 rating; null when unset and absent on older servers. */
+		ratingValue: t.Optional(t.Nullable(t.Number({ minimum: 0, maximum: 10 }))),
 		// Per-media-file playback status (watched/in_progress/unwatched + progress)
 		// for every file of this title, resolved server-side so clients don't
 		// re-derive it from the episodes map.

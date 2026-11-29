@@ -1,6 +1,15 @@
 import { type Static, type TSchema, t } from "elysia";
 import { PaginationMetaSchema } from "../pagination";
 
+/** One group of a grouped catalog page; counts cover the whole filtered result, not just the page. */
+export const CatalogGroupSchema = t.Object({
+	key: t.String(),
+	label: t.String(),
+	count: t.Integer({ minimum: 0 }),
+});
+
+export type CatalogGroup = typeof CatalogGroupSchema.static;
+
 /** One bucket of a facet count: the value, its optional display label and the count. */
 export const FacetBucketSchema = t.Object({
 	value: t.String({ minLength: 1 }),
@@ -35,6 +44,8 @@ export interface Page<T, F = never> {
 	nextCursor?: string | undefined;
 	hasMore: boolean;
 	facets?: F | undefined;
+	/** Whole-result group counts; only sent by grouped metadata lists. */
+	groups?: CatalogGroup[] | undefined;
 }
 
 type PageSchemaStatic<T extends TSchema, F extends TSchema> = TSchema & {
@@ -51,8 +62,9 @@ function assertPageSchema<T extends TSchema, F extends TSchema>(
 
 /**
  * Canonical 1.4.0 list envelope. `hasMore` is required on every page and
- * `facets` carries typed per-resource counts.
- * `extras` adds resource-specific counts or state without changing the envelope.
+ * `facets` carries typed per-resource counts; `groups` is only sent by grouped
+ * metadata lists. `extras` adds resource-specific counts or state without
+ * changing the envelope.
  * Pass `facets` as the third argument to type the facet block; otherwise it
  * defaults to `FacetResultsSchema`.
  */
@@ -67,6 +79,7 @@ export function PageResponseSchema<T extends TSchema, F extends TSchema = typeof
 		hasMore: t.Boolean(),
 		nextCursor: t.Optional(t.String()),
 		facets: t.Optional(facets ?? FacetResultsSchema),
+		groups: t.Optional(t.Array(CatalogGroupSchema)),
 		...extras,
 	});
 
