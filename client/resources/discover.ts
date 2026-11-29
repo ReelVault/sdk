@@ -1,46 +1,31 @@
-import type { DiscoverQuery, DiscoverSection, DiscoverViewResponse } from "@sdk/common/discover.types";
+import type {
+	DiscoverQuery,
+	DiscoverSection,
+	DiscoverViewResponse,
+	RandomPick,
+	RandomPickQuery,
+	Top10Query,
+	Top10Response,
+	UpcomingPage,
+	UpcomingQuery,
+} from "@sdk/common/discover.types";
 import type { FieldsQuery } from "@sdk/common/fields";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-client";
 
-export type { DiscoverQuery, DiscoverSection, DiscoverViewResponse } from "@sdk/common/discover.types";
-
-/** One card of the upcoming calendar or the random pick. */
-export interface DiscoverCard {
-	id: string;
-	type: "movie" | "episode";
-	title: string;
-	subtitle: string | null;
-	imagePath: string | null;
-	year: number | null;
-	airDate: string | null;
-	seasonNumber: number | null;
-	episodeNumber: number | null;
-	absoluteNumber: number | null;
-	available: boolean;
-}
-
-export interface UpcomingQuery extends PaginationQuery {
-	/** Inclusive UTC date (`YYYY-MM-DD`). */
-	from?: string | undefined;
-	to?: string | undefined;
-	libraryId?: string | undefined;
-	type?: "movie" | "episode" | "any" | undefined;
-}
-
-export type UpcomingPage = PaginatedResponse<DiscoverCard>;
-
-export interface RandomPickQuery {
-	type?: "movie" | "episode" | "any" | undefined;
-	unwatched?: boolean | undefined;
-	libraryId?: string | undefined;
-	genreId?: string | undefined;
-}
-
-export interface RandomPick extends DiscoverCard {
-	reason: "random" | "unwatched";
-	source: "library";
-}
+export type {
+	DiscoverCard,
+	DiscoverQuery,
+	DiscoverSection,
+	DiscoverViewResponse,
+	RandomPick,
+	RandomPickQuery,
+	Top10Item,
+	Top10Query,
+	Top10Response,
+	Top10Window,
+	UpcomingPage,
+	UpcomingQuery,
+} from "@sdk/common/discover.types";
 
 export class DiscoverClient extends BaseResource {
 	/** `fields` selects columns of every metadata item; `sections` limits which arrays come back (all when omitted). */
@@ -58,5 +43,10 @@ export class DiscoverClient extends BaseResource {
 	/** Picks one playable title, optionally excluding what the active profile watched. */
 	getRandom(query?: RandomPickQuery): Promise<RandomPick> {
 		return this._get("/discover/random", { query });
+	}
+
+	/** Server-wide top 10 by completed plays in the trailing week or month. */
+	getTop10(query?: Top10Query): Promise<Top10Response> {
+		return this._get("/discover/top10", { query });
 	}
 }

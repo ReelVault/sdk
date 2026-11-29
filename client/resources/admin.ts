@@ -10,7 +10,8 @@ import type {
 	AdminCreateUserProfile,
 	AdminDashboardViewResponse,
 	AdminDatabaseBackup,
-	AdminDatabaseRestoreResponse,
+	AdminDatabaseRestorePreview,
+	AdminDatabaseRestoreWithManifest,
 	AdminDownloadJobsQuery,
 	AdminDownloadsResponse,
 	AdminEndedLiveSessionsResponse,
@@ -40,16 +41,30 @@ import type {
 	Announcement,
 	ApiKey,
 	ApiKeyCreated,
+	AutoDeletePreview,
+	BackupTargetResult,
+	BackupTargetView,
 	BulkTerminateSessions,
 	BulkTerminateSessionsResult,
 	CreateApiKeyRequest,
+	CurationBlockBody,
+	CurationFinding,
+	CurationFindingsQuery,
+	CurationImportBody,
+	CurationItemResult,
+	CurationMatchBody,
 	DatabaseIntegrity,
 	DatabaseMigrationStatus,
 	ImageCachePurgeResult,
 	ImportSystemSettings,
 	InstallCatalogPluginBody,
 	InstallCatalogPluginResponse,
+	MetadataMergePreview,
+	MetadataMergeResult,
 	MetadataProviderConfiguration,
+	MetadataSplitBody,
+	MetadataSplitPreview,
+	MetadataSplitResult,
 	OperationQueuedResponse,
 	PluginAdminStatus,
 	PluginBulkStateBody,
@@ -60,6 +75,9 @@ import type {
 	PluginRepository,
 	PluginUiSettings,
 	PluginValidationResult,
+	SeriesProgressTransferBody as ProgressTransferBody,
+	SeriesProgressTransferPreview as ProgressTransferPreview,
+	SeriesProgressTransferResult as ProgressTransferResult,
 	PurgeWorkerHistoryOptions,
 	PurgeWorkerHistoryResponse,
 	ResetPluginConfigBody,
@@ -96,6 +114,31 @@ import { BaseResource } from "../core/base-client";
 import { NetworkError, ReelVaultError, TimeoutError } from "../core/errors";
 import { buildUrl } from "../core/utils";
 
+export type {
+	AdminDatabaseRestorePreview as RestorePreview,
+	AutoDeletePreview,
+	BackupTarget,
+	BackupTargetResult,
+	BackupTargetView,
+	CurationBlockBody,
+	CurationFinding,
+	CurationFindingsQuery,
+	CurationImportBody,
+	CurationItemResult,
+	CurationMatchBody,
+	CurationReason,
+	MetadataMergePreview,
+	MetadataMergeResult,
+	MetadataSplitBody,
+	MetadataSplitPreview,
+	MetadataSplitResult,
+	ProgressTransferCounts,
+	SeriesProgressTransferBody as ProgressTransferBody,
+	SeriesProgressTransferMode as ProgressTransferMode,
+	SeriesProgressTransferPreview as ProgressTransferPreview,
+	SeriesProgressTransferResult as ProgressTransferResult,
+} from "@sdk/common";
+
 /** Audit keeps its legacy `page`/`limit`, `ipAddress` and `requestId` parameters alongside the shared query. */
 type AdminAuditQueryParams = AdminAuditQuery &
 	PaginationQuery & {
@@ -114,129 +157,6 @@ export interface AdminAuditExportQuery {
 	from?: string | undefined;
 	to?: string | undefined;
 	format?: "csv" | "jsonl" | undefined;
-}
-
-interface BackupTargetBase {
-	id: string;
-	enabled: boolean;
-	retentionCount: number;
-}
-
-export type BackupTarget =
-	| (BackupTargetBase & { type: "local"; dir: string })
-	| (BackupTargetBase & {
-			type: "s3";
-			endpoint: string;
-			bucket: string;
-			region: string;
-			accessKeyId: string;
-			secretAccessKey: string;
-			prefix: string;
-			pathStyle: boolean;
-	  })
-	| (BackupTargetBase & {
-			type: "sftp";
-			host: string;
-			port: number;
-			username: string;
-			privateKeyPath: string;
-			remoteDir: string;
-			knownHostsPath: string;
-	  });
-
-export interface BackupTargetView {
-	target: BackupTarget;
-	status: {
-		lastSuccessAt: string | null;
-		lastFailureAt: string | null;
-		lastErrorCode: string | null;
-		ageMs: number | null;
-	};
-}
-
-export interface BackupTargetResult {
-	id: string;
-	ok: boolean;
-	code: string | null;
-	fileName: string | null;
-}
-
-export type CurationReason = "recognition_failed" | "type_mismatch" | "no_metadata_match" | "probe_failed";
-
-export interface CurationFinding {
-	libraryId: string;
-	filePath: string;
-	fileName: string;
-	reason: CurationReason;
-	status: "active" | "ignored";
-	blocked: boolean;
-}
-
-export interface CurationFindingsQuery extends PaginationQuery {
-	libraryId?: string | undefined;
-	status?: "active" | "ignored" | "all" | undefined;
-	reason?: CurationReason | undefined;
-	q?: string | undefined;
-	blocked?: boolean | undefined;
-	fields?: string | undefined;
-}
-
-export interface CurationItemResult {
-	id: string;
-	ok: boolean;
-	code?: string | undefined;
-	mediaFileId?: string | null | undefined;
-}
-
-export interface CurationMatchBody {
-	libraryId: string;
-	metadataId: string;
-	filePaths: string[];
-	dryRun?: boolean | undefined;
-}
-
-export interface CurationBlockBody {
-	libraryId: string;
-	paths: string[];
-	blocked: boolean;
-	dryRun?: boolean | undefined;
-}
-
-export interface CurationImportBody {
-	libraryId: string;
-	filePath: string;
-	metadataId?: string | undefined;
-	title?: string | undefined;
-}
-
-export interface RestorePreview {
-	fileName: string;
-	manifestStatus: "valid" | "legacy";
-	backup: {
-		fileName: string;
-		sizeBytes: number;
-		createdAt: string;
-		serverVersion: string;
-		schemaVersion: string | null;
-		migrationTags: string[];
-	};
-	tables: Array<{ table: string; rows: number }>;
-	migration: {
-		direction: "upgrade" | "downgrade" | "same";
-		backupApplied: number;
-		liveApplied: number;
-		liveTotal: number;
-		pendingAfterRestore: number;
-		backupTags: string[];
-	};
-	activeStreams: number;
-	blockedByStreams: boolean;
-	diskSpace: { requiredBytes: number; availableBytes: number; sufficient: boolean };
-	pathRemap: {
-		mappings: Array<{ from: string; to: string }>;
-		rewrites: string[];
-		unmapped: string[];
-	};
 }
 
 export interface OrphanSidecar {
@@ -280,40 +200,6 @@ export interface SidecarRebuildPreview {
 	missingMediaPaths: string[];
 }
 
-export type ProgressTransferMode = "copy" | "move";
-
-export interface ProgressTransferBody {
-	sourceProfileId: string;
-	targetProfileId: string;
-	metadataId: string;
-	mode: ProgressTransferMode;
-}
-
-export interface ProgressTransferCounts {
-	progressCopied: number;
-	progressUpdated: number;
-	progressSkipped: number;
-	historyCopied: number;
-	historyUpdated: number;
-	historySkipped: number;
-	sourceProgressDeleted: number;
-	sourceHistoryDeleted: number;
-}
-
-export interface ProgressTransferResult {
-	sourceProfileId: string;
-	targetProfileId: string;
-	metadataId: string;
-	mode: ProgressTransferMode;
-	collisionRule: string;
-	applied: boolean;
-	counts: ProgressTransferCounts;
-}
-
-export interface ProgressTransferPreview extends Omit<ProgressTransferResult, "applied"> {
-	dryRun: boolean;
-}
-
 export interface PreMajorChecklistItem {
 	code: string;
 	status: string;
@@ -331,56 +217,6 @@ export interface PreMajorChecklist {
 		counts: PreMajorChecklistItem;
 		diskSpace: PreMajorChecklistItem;
 	};
-}
-
-export interface AutoDeletePreview {
-	count: number;
-	retentionDays: number;
-}
-
-export interface MetadataMergePreview {
-	dryRun: true;
-	targetId: string;
-	targetTitle: string;
-	sourceIds: string[];
-	summary: string;
-	counts: Record<string, number>;
-	conflicts: Array<Record<string, unknown>>;
-}
-
-export interface MetadataMergeResult {
-	applied: true;
-	targetId: string;
-	sourceIds: string[];
-	summary: string;
-	counts: Record<string, number>;
-	conflicts: Array<Record<string, unknown>>;
-}
-
-export interface MetadataSplitBody {
-	mode: "library" | "folder";
-	pathPrefix: string;
-}
-
-export interface MetadataSplitPreview {
-	dryRun: true;
-	metadataId: string;
-	mode: "library" | "folder";
-	summary: string;
-	counts: Record<string, number>;
-	groups: Array<Record<string, unknown>>;
-	conflicts: Array<Record<string, unknown>>;
-}
-
-export interface MetadataSplitResult {
-	applied: true;
-	metadataId: string;
-	mode: "library" | "folder";
-	summary: string;
-	counts: Record<string, number>;
-	groups: Array<Record<string, unknown>>;
-	newMetadataIds: string[];
-	conflicts: Array<Record<string, unknown>>;
 }
 
 export interface AdminDashboard {
@@ -838,7 +674,7 @@ export class AdminClient extends BaseResource {
 		return this._delete(`/admin/database/backups/${fileName}`);
 	}
 
-	restoreDatabase(fileName: string, options: { force?: boolean | undefined } = {}): Promise<AdminDatabaseRestoreResponse> {
+	restoreDatabase(fileName: string, options: { force?: boolean | undefined } = {}): Promise<AdminDatabaseRestoreWithManifest> {
 		return this._post("/admin/database/restore", { body: { fileName, force: options.force } });
 	}
 
@@ -1067,7 +903,7 @@ export class AdminClient extends BaseResource {
 		fileName: string;
 		force?: boolean | undefined;
 		pathRemap?: Array<{ from: string; to: string }> | undefined;
-	}): Promise<RestorePreview> {
+	}): Promise<AdminDatabaseRestorePreview> {
 		return this._post("/admin/database/restore/preview", { body });
 	}
 

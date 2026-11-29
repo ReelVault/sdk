@@ -1,6 +1,7 @@
 import type {
 	CreateMediaMarker,
 	MarkerImportResult,
+	MediaChapter as MediaFileChapter,
 	MediaMarker,
 	MediaMarkerFilters,
 	OperationQueuedResponse,
@@ -20,14 +21,7 @@ import type {
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource, ReelVaultValidationError } from "../core/base-client";
 
-/** A container chapter, distinct from the intro/credits/highlight markers. */
-export interface MediaFileChapter {
-	id: string;
-	title: string | null;
-	startSeconds: number;
-	endSeconds: number;
-	index: number;
-}
+export type { MediaFileChapter };
 
 export interface MarkerExportQuery {
 	type?: "intro" | "credits" | "recap" | "chapter" | "highlight" | undefined;

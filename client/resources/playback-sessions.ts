@@ -2,8 +2,8 @@ import type {
 	CreatePlaybackSession,
 	MyPlaybackSessionsResponse,
 	PlaybackDiagnostics,
-	PlaybackSession,
 	PlaybackViewResponse,
+	SessionQueueResponse,
 	StreamHeartbeatResponse,
 	StreamSeekResponse,
 	TranscodeProgressResponse,
@@ -52,7 +52,7 @@ export class PlaybackSessionsClient extends BaseResource {
 		return this._get<MyPlaybackSessionsResponse>("/playback-sessions/mine");
 	}
 
-	create(body: CreatePlaybackSession, options?: { idempotencyKey?: string }): Promise<PlaybackSession> {
+	create(body: CreatePlaybackSession, options?: { idempotencyKey?: string }): Promise<SessionQueueResponse> {
 		// Validation and normalization (codec cleanup, ranges, defaults) live on
 		// the server contract — raw client state goes out as-is.
 		return this._post("/playback-sessions", {

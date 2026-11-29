@@ -1,0 +1,141 @@
+import { describe, expect, test } from "bun:test";
+import { Value } from "@sinclair/typebox/value";
+import {
+	AutoDeletePreviewSchema,
+	BulkDownloadsBodySchema,
+	BulkDownloadsResponseSchema,
+	DownloadsListItemSchema,
+	DownloadsListQuerySchema,
+	DownloadsListResponseSchema,
+	PinDownloadBodySchema,
+	PinDownloadResultSchema,
+	SmartDownloadBodySchema,
+	SmartDownloadLimitQuerySchema,
+	SmartDownloadPlanSchema,
+	SmartDownloadQueueResponseSchema,
+} from "./downloads";
+
+/** The job row the server composes with its pin and display columns in `GET /downloads`. */
+const job = {
+	id: "job-1",
+	mediaFileId: "file-1",
+	metadataId: "meta-1",
+	quality: "1080p-high",
+	status: "completed",
+	progressPercent: 100,
+	sizeBytes: 1024,
+	fileName: "movie.mp4",
+	downloadUrl: "/v1/downloads/job-1/file",
+	errorCode: null,
+	createdAt: "2026-11-29T00:00:00.000Z",
+	updatedAt: "2026-11-29T00:01:00.000Z",
+};
+
+const item = {
+	...job,
+	pinned: true,
+	type: "movie",
+	mediaType: null,
+	title: "Solaris",
+	seasonNumber: null,
+	episodeNumber: null,
+	episodeTitle: null,
+};
+
+const list = {
+	page: 2,
+	limit: 25,
+	total: 40,
+	totalPages: 2,
+	hasMore: false,
+	data: [item],
+	quota: { usedBytes: 1024, maxBytes: 4096 },
+};
+
+describe("downloads list contracts", () => {
+	test("accepts a server-shaped list item and response", () => {
+		expect(Value.Check(DownloadsListItemSchema, item)).toBe(true);
+		expect(Value.Check(DownloadsListResponseSchema, list)).toBe(true);
+	});
+
+	test("rejects an item without pin and display fields and an out-of-range page", () => {
+		expect(Value.Check(DownloadsListItemSchema, job)).toBe(false);
+		expect(Value.Check(DownloadsListResponseSchema, { ...list, page: 0 })).toBe(false);
+		expect(Value.Check(DownloadsListResponseSchema, { ...list, limit: 101 })).toBe(false);
+	});
+
+	test("accepts the server's filters and rejects unknown or empty values", () => {
+		expect(
+			Value.Check(DownloadsListQuerySchema, {
+				page: 2,
+				limit: 25,
+				status: "completed",
+				type: "series",
+				sortBy: "fileName",
+				sortOrder: "desc",
+				q: "solaris",
+			}),
+		).toBe(true);
+		expect(Value.Check(DownloadsListQuerySchema, { status: "all" })).toBe(false);
+		expect(Value.Check(DownloadsListQuerySchema, { page: 0 })).toBe(false);
+		expect(Value.Check(DownloadsListQuerySchema, { q: "" })).toBe(false);
+		expect(Value.Check(DownloadsListQuerySchema, { q: "x".repeat(201) })).toBe(false);
+	});
+});
+
+describe("download mutation contracts", () => {
+	test("bulk body and response carry one outcome per job", () => {
+		expect(Value.Check(BulkDownloadsBodySchema, { action: "cancel", jobIds: ["job-1", "job-2"] })).toBe(true);
+		expect(
+			Value.Check(BulkDownloadsResponseSchema, {
+				results: [
+					{ id: "job-1", ok: true },
+					{ id: "job-2", ok: false, code: "download.not_found" },
+				],
+			}),
+		).toBe(true);
+		expect(Value.Check(BulkDownloadsBodySchema, { action: "", jobIds: ["job-1"] })).toBe(false);
+		expect(Value.Check(BulkDownloadsBodySchema, { action: "cancel", jobIds: [""] })).toBe(false);
+	});
+
+	test("pin body and result keep the literal success flag", () => {
+		expect(Value.Check(PinDownloadBodySchema, { pinned: false })).toBe(true);
+		expect(Value.Check(PinDownloadResultSchema, { success: true, pinned: false })).toBe(true);
+		expect(Value.Check(PinDownloadResultSchema, { success: false, pinned: false })).toBe(false);
+		expect(Value.Check(PinDownloadBodySchema, { pinned: "false" })).toBe(false);
+	});
+
+	test("auto-delete preview bounds retention to one year", () => {
+		expect(Value.Check(AutoDeletePreviewSchema, { count: 0, retentionDays: 365 })).toBe(true);
+		expect(Value.Check(AutoDeletePreviewSchema, { count: -1, retentionDays: 30 })).toBe(false);
+		expect(Value.Check(AutoDeletePreviewSchema, { count: 1, retentionDays: 366 })).toBe(false);
+	});
+});
+
+describe("smart download contracts", () => {
+	const plan = {
+		metadataId: "meta-1",
+		total: 12,
+		downloaded: 2,
+		remaining: 10,
+		progress: "2/12",
+		queue: [{ episodeId: "ep-3", mediaFileId: "file-3", seasonNumber: 1, episodeNumber: 3 }],
+	};
+
+	test("accepts a plan and a queued result from the server", () => {
+		expect(Value.Check(SmartDownloadPlanSchema, plan)).toBe(true);
+		expect(Value.Check(SmartDownloadQueueResponseSchema, { plan, results: [{ id: "ep-3", ok: true }] })).toBe(true);
+	});
+
+	test("rejects a queue entry without its identifiers", () => {
+		expect(Value.Check(SmartDownloadPlanSchema, { ...plan, queue: [{ episodeId: "ep-3" }] })).toBe(false);
+	});
+
+	test("caps the bounded queue window in both request shapes", () => {
+		expect(Value.Check(SmartDownloadLimitQuerySchema, { limit: 20 })).toBe(true);
+		expect(Value.Check(SmartDownloadLimitQuerySchema, { limit: 21 })).toBe(false);
+		expect(Value.Check(SmartDownloadBodySchema, { metadataId: "meta-1", quality: "720p-mobile", limit: 5 })).toBe(true);
+		expect(Value.Check(SmartDownloadBodySchema, { metadataId: "", limit: 5 })).toBe(false);
+		expect(Value.Check(SmartDownloadBodySchema, { metadataId: "meta-1", limit: 0 })).toBe(false);
+	});
+});

@@ -22,11 +22,16 @@ export const LibraryProviderPrioritySchema = t.Object({
 
 export type LibraryProviderPriority = typeof LibraryProviderPrioritySchema.static;
 
+/** Null or 0 means the server default; positive minutes cap one library's scan. */
+export const ScanTimeoutMinutesSchema = t.Union([t.Integer({ minimum: 0, maximum: 1440 }), t.Null()]);
+
+export type ScanTimeoutMinutes = typeof ScanTimeoutMinutesSchema.static;
+
 export const LibrarySchema = EntitySchema(
 	t.Object({
 		id: t.String(),
 		name: t.String(),
-		type: t.Union([t.Literal("movies"), t.Literal("tv_shows")]),
+		type: t.Union([t.Literal("movies"), t.Literal("tv_shows"), t.Literal("local_videos")]),
 		metadataStorageMode: MetadataStorageModeSchema,
 		sidecarFlavor: SidecarFlavorSchema,
 		/** Per-library metadata language override (ISO code); null = provider default. */
@@ -74,6 +79,7 @@ export const LibraryWithRelationsSchema = t.Composite([
 		totalSize: t.Optional(t.Integer()),
 		mediaFileCount: t.Optional(t.Integer()),
 		providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
+		scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
 	}),
 ]);
 
@@ -137,6 +143,7 @@ export const CreateLibrarySchema = t.Object({
 	metadataLanguage: t.Optional(t.Union([t.String(), t.Null()])),
 	providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
 	paths: t.Array(CreateLibraryPathSchema),
+	scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
 });
 
 export type CreateLibrary = typeof CreateLibrarySchema.static;
