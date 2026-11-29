@@ -17,7 +17,9 @@ interface SentRequest {
 	body: unknown;
 }
 
-function recordingClient(response: unknown = { ok: true }) {
+const DEFAULT_RESPONSE = { ok: true };
+
+function recordingClient(response: unknown = DEFAULT_RESPONSE) {
 	const sent: SentRequest[] = [];
 	const fetcher: Fetcher = (url, options) => {
 		sent.push({

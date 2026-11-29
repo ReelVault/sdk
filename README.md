@@ -19,14 +19,14 @@ This is the typed TypeScript SDK for [ReelVault](https://github.com/ReelVault/re
 
 ## What's inside
 
-| | |
-|---|---|
-| 🌐 **A typed API client** | `ReelVaultClient` covers the whole API, with autocomplete as you type and responses you can trust. |
-| 📐 **Shared contracts** | One set of schemas on both sides. Change a shape once and server and clients all see the same change. |
-| 🧩 **Plugin building blocks** | `definePlugin`, the host API and manifest types have everything you need to add features inside the server. |
-| 🎨 **A UI kit for plugins** | Put a page, dialog or tab in the admin panel with custom elements, or describe it with a schema the host renders for you. |
-| 🧪 **An in-memory test host** | `PluginTestHost` lets you unit-test a plugin without starting a server. |
-| 📦 **ESM and CommonJS** | Every entry point ships in both formats, with full TypeScript declarations. |
+|                               |                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 🌐 **A typed API client**     | `ReelVaultClient` covers the whole API, with autocomplete as you type and responses you can trust.                        |
+| 📐 **Shared contracts**       | One set of schemas on both sides. Change a shape once and server and clients all see the same change.                     |
+| 🧩 **Plugin building blocks** | `definePlugin`, the host API and manifest types have everything you need to add features inside the server.               |
+| 🎨 **A UI kit for plugins**   | Put a page, dialog or tab in the admin panel with custom elements, or describe it with a schema the host renders for you. |
+| 🧪 **An in-memory test host** | `PluginTestHost` lets you unit-test a plugin without starting a server.                                                   |
+| 📦 **ESM and CommonJS**       | Every entry point ships in both formats, with full TypeScript declarations.                                               |
 
 ## Install
 
@@ -40,15 +40,15 @@ Requires Bun 1.4.2 or newer, or Node.js 20 or newer.
 
 ## Entry points
 
-| Import | What you get |
-| --- | --- |
-| `@reelvault/sdk` | Everything: client, contracts and errors |
-| `@reelvault/sdk/client` | `ReelVaultClient` and its resource clients |
-| `@reelvault/sdk/common` | Request and response schemas, with their types |
-| `@reelvault/sdk/plugin` | `definePlugin`, `PluginHost` and the plugin contracts |
-| `@reelvault/sdk/ui` | Plugin UI kit: custom elements and schema builders |
-| `@reelvault/sdk/ui/schema` | Schema builders only (tree-shakeable) |
-| `@reelvault/sdk/testing` | `PluginTestHost`, an in-memory host for unit tests |
+| Import                     | What you get                                          |
+| -------------------------- | ----------------------------------------------------- |
+| `@reelvault/sdk`           | Everything: client, contracts and errors              |
+| `@reelvault/sdk/client`    | `ReelVaultClient` and its resource clients            |
+| `@reelvault/sdk/common`    | Request and response schemas, with their types        |
+| `@reelvault/sdk/plugin`    | `definePlugin`, `PluginHost` and the plugin contracts |
+| `@reelvault/sdk/ui`        | Plugin UI kit: custom elements and schema builders    |
+| `@reelvault/sdk/ui/schema` | Schema builders only (tree-shakeable)                 |
+| `@reelvault/sdk/testing`   | `PluginTestHost`, an in-memory host for unit tests    |
 
 ## Usage
 

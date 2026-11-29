@@ -84,7 +84,7 @@ function assertEnumFilter<Values extends EnumValues>(
 function assertEnumList<Values extends EnumValues>(
 	_schema: TSchema,
 	_witness?: Values[number],
-): asserts _schema is TSchema & { static: Values[number] | Values[number][] } {
+): asserts _schema is TSchema & { static: Values[number] | Array<Values[number]> } {
 	// Type-level narrowing of a runtime-built union of literal/list schemas.
 }
 
@@ -100,7 +100,7 @@ export type EnumFilter<Values extends EnumValues> = Values[number];
 
 /** Repeated enum keys or a comma-separated enum list, with at most 10 values. */
 export function EnumListSchema<const Values extends EnumValues>(values: Values) {
-	const alternatives = values.map(escapeRegExp).join("|");
+	const alternatives = values.map((value) => escapeRegExp(value)).join("|");
 	const pattern = `^(?:${alternatives})(?:,(?:${alternatives})){0,9}$`;
 	const longest = Math.max(...values.map((value) => value.length));
 	const schema = t.Union([
@@ -112,15 +112,17 @@ export function EnumListSchema<const Values extends EnumValues>(values: Values) 
 	return schema;
 }
 
-export type EnumList<Values extends EnumValues> = Values[number] | Values[number][];
+export type EnumList<Values extends EnumValues> = Values[number] | Array<Values[number]>;
 
 type CapitalizeLiteral<Field extends string> = Field extends `${infer Head}${infer Tail}` ? `${Uppercase<Head>}${Tail}` : Field;
 
 export type ExcludeKey<Field extends string> = `exclude${CapitalizeLiteral<Field>}Ids`;
 
-export type ExcludeQuery<Fields extends readonly string[]> = {
-	[Field in Fields[number] as ExcludeKey<Field>]?: IdQuery | undefined;
-};
+export type ExcludeQuery<Fields extends readonly string[]> = Fields[number] extends never
+	? Record<string, never>
+	: {
+			[Field in Fields[number] as ExcludeKey<Field>]?: IdQuery | undefined;
+		};
 
 /** The dynamic property names are reclaimed at this single boundary. */
 function assertExcludeQuery<Fields extends readonly string[]>(
