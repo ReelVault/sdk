@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { BASE_URL, ORIGIN, recordingClient, type SentRequest } from "../tests/helpers/recording-client";
 import type { Fetcher } from "./core/types";
 import { ReelVaultClient } from "./index";
 
@@ -6,35 +7,6 @@ import { ReelVaultClient } from "./index";
  * Request contracts of the methods 1.3.0 added: each sends the documented method, path and body or query.
  * A recording fetcher stands in for the server, as in `contracts.test.ts`.
  */
-
-// The client is configured with the server origin, as documented; every API path sits under /v1.
-const ORIGIN = "http://reelvault.test";
-const BASE_URL = `${ORIGIN}/v1`;
-
-interface SentRequest {
-	method: string;
-	url: string;
-	body: unknown;
-}
-
-/** Keep FormData intact so upload tests can assert the file and its fields. */
-function recordedBody(body: BodyInit | null | undefined): unknown {
-	if (typeof body === "string") return JSON.parse(body);
-	if (body instanceof FormData) return body;
-
-	return undefined;
-}
-
-function recordingClient() {
-	const sent: SentRequest[] = [];
-	const fetcher: Fetcher = (url, options) => {
-		sent.push({ method: options.method ?? "GET", url, body: recordedBody(options.body) });
-
-		return Promise.resolve(Response.json({ ok: true }));
-	};
-
-	return { client: new ReelVaultClient({ baseUrl: ORIGIN, fetcher }), sent };
-}
 
 describe("1.3.0 request contracts", () => {
 	test("dismissing a continue-watching title sends a DELETE for that title", async () => {

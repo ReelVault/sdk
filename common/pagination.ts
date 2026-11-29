@@ -50,9 +50,6 @@ export interface PaginatedResponse<T> {
 	nextCursor?: string;
 }
 
-/** Compatibility alias for cursor callers: `PaginatedResponse` now carries `nextCursor` as well. */
-export type CursorPaginatedResponse<T> = PaginatedResponse<T>;
-
 /**
  * Shared pagination meta object: flat list envelopes and flat admin page
  * envelopes both derive their counters, including the required `hasMore` flag,

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { ProfilePreferencesSchema } from "../profile-preferences.types";
+import type { ProfilePreferences } from "../profile-preferences.types";
 import { ActionDecisionSchema, BootstrapResponseSchema, PermissionSchema, ResourceActionsSchema } from "./actions";
 
 /** Server-owned permissions, action decisions and the public bootstrap payload. */
@@ -133,7 +133,35 @@ describe("bootstrap response", () => {
 	});
 
 	test("effective preferences are the stored profile preferences, or null", () => {
-		const effective = Value.Create(ProfilePreferencesSchema);
+		const effective: ProfilePreferences = {
+			profileId: "profile-1",
+			language: "en",
+			theme: "system",
+			autoplay: true,
+			autoSkipIntro: true,
+			autoSkipCredits: true,
+			autoSkipRecap: true,
+			audioLanguage: null,
+			audioLanguageMode: "pinned",
+			subtitleLanguage: "en",
+			subtitleFallbackLanguages: null,
+			subtitlesEnabled: true,
+			forcedSubtitlesOnly: false,
+			autoForcedSubtitles: true,
+			preferHearingImpaired: false,
+			continueWatchingMinutes: 30,
+			resumeRewindSeconds: 5,
+			watchlistAutoRemoveWatched: false,
+			hideRatingOverlay: false,
+			hdrMode: "auto",
+			maxStreamingBitrateKbps: 0,
+			mutedNotificationTypes: "",
+			hiddenPages: "",
+			subtitleSize: "normal",
+			subtitlePosition: "bottom",
+			subtitleColor: "white",
+			subtitleBackground: "semi",
+		};
 
 		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, preferences: { effective } })).toBe(true);
 		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, preferences: { effective: {} } })).toBe(false);

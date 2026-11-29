@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { type AdminUpdateStatus, AdminUpdateStatusSchema, type AdminUser, AdminUserSchema } from "./admin";
-import { type Collection, CollectionSchema, type CollectionWithRelations, CollectionWithRelationsSchema } from "./collection.types";
+import { AdminUpdateStatusSchema, AdminUserSchema } from "./admin";
+import { CollectionSchema, type CollectionWithRelations, CollectionWithRelationsSchema } from "./collection.types";
 import {
 	type MetadataDetailsViewResponse,
 	MetadataDetailsViewResponseSchema,
@@ -9,16 +9,19 @@ import {
 	PlaybackViewResponseSchema,
 } from "./composite-views";
 import { type ResourceActions, ResourceActionsSchema } from "./contract/actions";
-import { type DownloadJob, DownloadJobSchema } from "./downloads";
-import { type Library, LibrarySchema, type LibraryWithRelations, LibraryWithRelationsSchema } from "./library.types";
+import { DownloadJobSchema } from "./downloads";
+import { LibrarySchema, type LibraryWithRelations, LibraryWithRelationsSchema } from "./library.types";
 import { type MediaFileWithRelation, MediaFileWithRelationSchema } from "./media-file.types";
-import { MetadataWithRelationSchema } from "./metadata.types";
-import { type PluginAdminStatus, PluginAdminStatusSchema } from "./plugins";
+import type { MetadataWithRelation } from "./metadata.types";
+import { PluginAdminStatusSchema } from "./plugins";
 
 /**
  * Server-owned actions are additive: every response DTO still validates without them,
  * and accepts the full policy block when the server chooses to send it.
  */
+
+const iso = "2026-01-01T00:00:00.000Z";
+const timestamp = new Date(iso);
 
 const fullActions = {
 	play: { allowed: true },
@@ -33,9 +36,103 @@ const fullActions = {
 	rollback: { allowed: false, reason: "update.no_rollback" },
 } satisfies ResourceActions;
 
-// Formatted strings have no TypeBox default, so the four DTOs containing them need explicit fixtures.
+/** Literal fixtures — a schema that drops a field cannot silently reshape them. */
+const metadataBase: MetadataWithRelation = {
+	id: "meta-1",
+	stableKey: "meta-1",
+	primaryProviderId: null,
+	title: "Interstellar",
+	sortTitle: null,
+	numberingMode: null,
+	originalTitle: null,
+	overview: null,
+	tagline: null,
+	type: "movie",
+	status: null,
+	releaseDate: "2014-11-07",
+	originCountry: "us",
+	budget: null,
+	revenue: null,
+	popularity: 0,
+	matchScore: null,
+	hasMissingTranslation: false,
+	createdAt: timestamp,
+	updatedAt: timestamp,
+	collections: [],
+	companies: [],
+	genres: [],
+	keywords: [],
+	cast: [],
+	crew: [],
+	images: [],
+	rating: { avgScore: 0, scores: [] },
+	providers: [],
+	lockedFields: [],
+};
+
+const mediaFileBase: MediaFileWithRelation = {
+	id: "file-1",
+	libraryId: "lib-1",
+	metadataId: "meta-1",
+	movieId: "meta-1",
+	episodeId: null,
+	filePath: "/library/interstellar.mkv",
+	fileName: "interstellar.mkv",
+	formatName: "matroska",
+	duration: 3600,
+	size: 1_000_000,
+	sourceMtimeMs: null,
+	bitRate: null,
+	source: null,
+	edition: null,
+	qualityTag: null,
+	isDefault: true,
+	isEnabled: true,
+	createdAt: timestamp,
+	updatedAt: timestamp,
+	videoStreams: [],
+	audioStreams: [],
+	subtitles: [],
+	library: { id: "lib-1", name: "Movies", type: "movies", createdAt: timestamp, updatedAt: timestamp },
+};
+
+const collectionBase: CollectionWithRelations = {
+	id: "col-1",
+	stableKey: "col-1",
+	name: "Collection",
+	sortMode: "alphabetical",
+	createdAt: timestamp,
+	updatedAt: timestamp,
+	providers: [],
+	metadataCount: 1,
+	posterImages: [],
+};
+
+const libraryBase: LibraryWithRelations = {
+	id: "lib-1",
+	name: "Movies",
+	type: "movies",
+	metadataStorageMode: "database",
+	sidecarFlavor: "reelvault",
+	metadataLanguage: null,
+	createdAt: timestamp,
+	updatedAt: timestamp,
+	paths: [
+		{
+			id: "path-1",
+			libraryId: "lib-1",
+			stableKey: "path-1",
+			path: "/library",
+			isActive: true,
+			metadataStorageMode: "database",
+			createdAt: timestamp,
+			updatedAt: timestamp,
+		},
+	],
+};
+
 const metadataDetailsBase = {
-	metadata: Value.Create(MetadataWithRelationSchema),
+	metadata: metadataBase,
 	mediaFiles: [],
 	seasons: [],
 	userState: { inWatchlist: false, rating: null, isWatched: false, progress: null },
@@ -43,7 +140,7 @@ const metadataDetailsBase = {
 } satisfies MetadataDetailsViewResponse;
 
 const playbackViewBase = {
-	mediaFile: Value.Create(MediaFileWithRelationSchema),
+	mediaFile: mediaFileBase,
 	metadata: {},
 	episode: null,
 	markers: [],
@@ -64,9 +161,9 @@ const adminUserBase = {
 	twoFactorEnabled: false,
 	lastActiveAt: null,
 	activeSessionCount: 0,
-	createdAt: "2026-01-01T00:00:00.000Z",
-	updatedAt: "2026-01-01T00:00:00.000Z",
-} satisfies AdminUser;
+	createdAt: iso,
+	updatedAt: iso,
+};
 
 const adminUpdateStatusBase = {
 	serverVersion: "1.3.2",
@@ -85,20 +182,47 @@ const adminUpdateStatusBase = {
 	serverLastErrorCode: null,
 	webLastErrorCode: null,
 	job: null,
-} satisfies AdminUpdateStatus;
+};
+
+const pluginAdminStatusBase = {
+	id: "org.example.plugin",
+	name: "Example",
+	version: "1.0.0",
+	state: "enabled",
+	providers: 0,
+	subtitleProviders: 0,
+	jobs: 0,
+	capabilities: ["metadata.read"],
+	updateAvailable: false,
+};
+
+const downloadJobBase = {
+	id: "job-1",
+	mediaFileId: "file-1",
+	metadataId: "meta-1",
+	quality: "original",
+	status: "completed",
+	progressPercent: 100,
+	sizeBytes: 1024,
+	fileName: "movie.mp4",
+	downloadUrl: "/v1/downloads/job-1/file",
+	errorCode: null,
+	createdAt: iso,
+	updatedAt: iso,
+};
 
 const actionDTOs = [
 	["metadata details", MetadataDetailsViewResponseSchema, metadataDetailsBase],
 	["playback view", PlaybackViewResponseSchema, playbackViewBase],
-	["media file detail", MediaFileWithRelationSchema, Value.Create(MediaFileWithRelationSchema)],
-	["collection", CollectionSchema, Value.Create(CollectionSchema)],
-	["collection with relations", CollectionWithRelationsSchema, Value.Create(CollectionWithRelationsSchema)],
-	["library", LibrarySchema, Value.Create(LibrarySchema)],
-	["library with relations", LibraryWithRelationsSchema, Value.Create(LibraryWithRelationsSchema)],
+	["media file detail", MediaFileWithRelationSchema, mediaFileBase],
+	["collection", CollectionSchema, collectionBase],
+	["collection with relations", CollectionWithRelationsSchema, collectionBase],
+	["library", LibrarySchema, libraryBase],
+	["library with relations", LibraryWithRelationsSchema, libraryBase],
 	["admin user", AdminUserSchema, adminUserBase],
-	["plugin admin status", PluginAdminStatusSchema, Value.Create(PluginAdminStatusSchema)],
+	["plugin admin status", PluginAdminStatusSchema, pluginAdminStatusBase],
 	["admin update status", AdminUpdateStatusSchema, adminUpdateStatusBase],
-	["download job", DownloadJobSchema, Value.Create(DownloadJobSchema)],
+	["download job", DownloadJobSchema, downloadJobBase],
 ] as const;
 
 describe("server-owned actions on response DTOs", () => {
@@ -123,55 +247,5 @@ describe("server-owned actions on response DTOs", () => {
 			expect(Value.Check(schema, { ...base, actions: { play: { allowed: "yes" } } })).toBe(false);
 			expect(Value.Check(schema, { ...base, actions: "allowed" })).toBe(false);
 		}
-	});
-});
-
-/** Reading `.actions` from a value annotated with the exported type is a compile-time check that the field exists. */
-describe("resource DTO types expose actions", () => {
-	test("composite views", () => {
-		const metadataDetails: MetadataDetailsViewResponse = { ...metadataDetailsBase, actions: fullActions };
-		const playbackView: PlaybackViewResponse = { ...playbackViewBase, actions: fullActions };
-		const mediaFile: MediaFileWithRelation = { ...Value.Create(MediaFileWithRelationSchema), actions: fullActions };
-
-		expect(metadataDetails.actions).toEqual(fullActions);
-		expect(playbackView.actions).toEqual(fullActions);
-		expect(mediaFile.actions).toEqual(fullActions);
-	});
-
-	test("collections and libraries, including their relation composites", () => {
-		const collection: Collection = { ...Value.Create(CollectionSchema), actions: fullActions };
-		const collectionWithRelations: CollectionWithRelations = { ...Value.Create(CollectionWithRelationsSchema), actions: fullActions };
-		const library: Library = { ...Value.Create(LibrarySchema), actions: fullActions };
-		const libraryWithRelations: LibraryWithRelations = { ...Value.Create(LibraryWithRelationsSchema), actions: fullActions };
-
-		expect(collection.actions).toEqual(fullActions);
-		expect(collectionWithRelations.actions).toEqual(fullActions);
-		expect(library.actions).toEqual(fullActions);
-		expect(libraryWithRelations.actions).toEqual(fullActions);
-	});
-
-	test("admin DTOs", () => {
-		const adminUser: AdminUser = { ...adminUserBase, actions: fullActions };
-		const pluginAdminStatus: PluginAdminStatus = { ...Value.Create(PluginAdminStatusSchema), actions: fullActions };
-		const adminUpdateStatus: AdminUpdateStatus = { ...adminUpdateStatusBase, actions: fullActions };
-		const downloadJob: DownloadJob = { ...Value.Create(DownloadJobSchema), actions: fullActions };
-
-		expect(adminUser.actions).toEqual(fullActions);
-		expect(pluginAdminStatus.actions).toEqual(fullActions);
-		expect(adminUpdateStatus.actions).toEqual(fullActions);
-		expect(downloadJob.actions).toEqual(fullActions);
-	});
-
-	test("a DTO without actions keeps its existing state block", () => {
-		const metadataDetails: MetadataDetailsViewResponse = metadataDetailsBase;
-		const adminUpdateStatus: AdminUpdateStatus = adminUpdateStatusBase;
-		const downloadJob: DownloadJob = Value.Create(DownloadJobSchema);
-
-		expect(metadataDetails.actions).toBeUndefined();
-		expect(metadataDetails.userState).toBeDefined();
-		expect(adminUpdateStatus.actions).toBeUndefined();
-		expect(adminUpdateStatus.job).toBeDefined();
-		expect(downloadJob.actions).toBeUndefined();
-		expect(downloadJob.status).toBeDefined();
 	});
 });

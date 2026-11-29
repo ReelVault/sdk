@@ -1,34 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import type { Fetcher } from "./core/types";
-import { ReelVaultClient, ReelVaultValidationError } from "./index";
+import { BASE_URL, recordingClient } from "../tests/helpers/recording-client";
+import { ReelVaultValidationError } from "./index";
 
 /**
  * Request contracts of the client: each method sends the documented method, path and body,
  * and a path with a missing identifier never reaches the network. A recording fetcher stands
  * in for the server, so these checks run without one.
  */
-
-// The client is configured with the server origin, as documented; every API path sits under /v1.
-const ORIGIN = "http://reelvault.test";
-const BASE_URL = `${ORIGIN}/v1`;
-
-interface SentRequest {
-	method: string;
-	url: string;
-	body: unknown;
-}
-
-function recordingClient() {
-	const sent: SentRequest[] = [];
-	const fetcher: Fetcher = (url, options) => {
-		const body = typeof options.body === "string" ? JSON.parse(options.body) : undefined;
-		sent.push({ method: options.method ?? "GET", url, body });
-
-		return Promise.resolve(Response.json({ ok: true }));
-	};
-
-	return { client: new ReelVaultClient({ baseUrl: ORIGIN, fetcher }), sent };
-}
 
 describe("admin requests", () => {
 	test("trickplay regeneration sends the titles scope and its ids unchanged", async () => {

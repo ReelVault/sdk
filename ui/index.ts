@@ -25,7 +25,6 @@
 import type { PluginUiHost } from "../plugin/ui-host";
 
 export type {
-	PluginPlayerState,
 	PluginUiApi,
 	PluginUiApiCallOptions,
 	PluginUiContext,

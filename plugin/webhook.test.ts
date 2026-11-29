@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import type { IsAssignable } from "../tests/helpers/is-assignable";
 import { createWebhookVerifier, WEBHOOK_REPLAY_CACHE_LIMIT, type WebhookVerifyErrorCode } from "./webhook";
 
-type IsAssignable<T, U> = [T] extends [U] ? true : false;
+// Checked by `bun run check-types`; no runtime assertion can fail independently.
+const _webhookProbes: [IsAssignable<"replay_detected", WebhookVerifyErrorCode>, IsAssignable<"replay", WebhookVerifyErrorCode>] = [
+	true,
+	false,
+];
 
 const SECRET = "webhook-secret";
 const BODY = '{"event":"media.file.ready","metadataId":"metadata-1"}';
@@ -113,10 +118,6 @@ describe("webhook signature verifier", () => {
 	});
 
 	test("the error codes and validation rules stay narrow", () => {
-		const supported: IsAssignable<"replay_detected", WebhookVerifyErrorCode> = true;
-		const typo: IsAssignable<"replay", WebhookVerifyErrorCode> = false;
-
-		expect([supported, typo]).toEqual([true, false]);
 		expect(() => createWebhookVerifier({ secret: "" })).toThrow(TypeError);
 		expect(() => createWebhookVerifier({ secret: SECRET, toleranceSeconds: -1 })).toThrow(RangeError);
 	});

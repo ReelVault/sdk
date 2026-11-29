@@ -16,8 +16,6 @@ import type {
 import { BaseResource } from "../core/base-client";
 
 export type {
-	AutoDeletePreview as DownloadAutoDeletePreview,
-	BulkDownloadsResponse as DownloadBulkResult,
 	BulkRefreshItem as DownloadItemResult,
 	DownloadsListItem,
 	DownloadsListQuery,
@@ -27,7 +25,6 @@ export type {
 	SmartDownloadEpisode,
 	SmartDownloadLimitQuery,
 	SmartDownloadPlan,
-	SmartDownloadQueueResponse as SmartDownloadResult,
 } from "@sdk/common";
 
 export type DownloadBulkAction = "cancel" | "retry" | "delete";

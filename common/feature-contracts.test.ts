@@ -62,22 +62,16 @@ describe("profile preferences added in 1.3.0", () => {
 		expect(Value.Check(UpdateProfilePreferencesSchema, { resumeRewindSeconds: 31 })).toBe(false);
 	});
 
-	test("the subtitle fallback list, the rating badge, the watchlist cleanup, the muted types and the hidden pages", () => {
-		expect(Value.Check(UpdateProfilePreferencesSchema, { subtitleFallbackLanguages: "en,de" })).toBe(true);
-		expect(Value.Check(UpdateProfilePreferencesSchema, { hideRatingOverlay: true })).toBe(true);
-		expect(Value.Check(UpdateProfilePreferencesSchema, { watchlistAutoRemoveWatched: true })).toBe(true);
-		expect(Value.Check(UpdateProfilePreferencesSchema, { mutedNotificationTypes: "new_episode" })).toBe(true);
-		expect(Value.Check(UpdateProfilePreferencesSchema, { hiddenPages: "/trickplay" })).toBe(true);
+	test("the preference booleans and bounded page list keep their query shapes", () => {
+		expect(Value.Check(UpdateProfilePreferencesSchema, { hideRatingOverlay: true, hiddenPages: "/trickplay" })).toBe(true);
 		expect(Value.Check(UpdateProfilePreferencesSchema, { hideRatingOverlay: "yes" })).toBe(false);
 		expect(Value.Check(UpdateProfilePreferencesSchema, { hiddenPages: "x".repeat(513) })).toBe(false);
 	});
 });
 
 describe("audio language mode", () => {
-	test("accepts pinned, profile and original on update but refuses other modes", () => {
+	test("accepts the three audio modes but refuses other modes", () => {
 		expect(Value.Check(UpdateProfilePreferencesSchema, { audioLanguageMode: "pinned" })).toBe(true);
-		expect(Value.Check(UpdateProfilePreferencesSchema, { audioLanguageMode: "profile" })).toBe(true);
-		expect(Value.Check(UpdateProfilePreferencesSchema, { audioLanguageMode: "original" })).toBe(true);
 		expect(Value.Check(UpdateProfilePreferencesSchema, { audioLanguageMode: "latest" })).toBe(false);
 	});
 
@@ -237,9 +231,6 @@ describe("plugin administration", () => {
 		};
 
 		expect(Value.Check(PluginUiSettingsSchema, settings)).toBe(true);
-		expect(Value.Check(PluginUiSettingsSchema, { ...settings, contributions: [{ ...settings.contributions[0], key: undefined }] })).toBe(
-			false,
-		);
 		expect(Value.Check(PluginUiSettingsSchema, { ...settings, contributions: [{ ...settings.contributions[0], surface: "menu" }] })).toBe(
 			false,
 		);

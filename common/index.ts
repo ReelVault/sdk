@@ -9,7 +9,6 @@ export * from "./admin-merge-split";
 export * from "./admin-progress-transfer";
 export * from "./admin-queries";
 export * from "./announcement";
-export type { ApiProblemError } from "./api";
 export * from "./api";
 export * from "./api-keys";
 

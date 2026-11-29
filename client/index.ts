@@ -1,16 +1,9 @@
 export { ReelVaultClient } from "./core/app-client";
 
-export { BaseResource } from "./core/base-resource";
-
-export { InFlightDeduper, TtlCache } from "./core/cache";
-
 export type { ApiProblemDetails } from "./core/errors";
 
-export { isRetryableStatus, NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./core/errors";
+export { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./core/errors";
 
-export { isRetryableError } from "./core/retry";
-
-export { TokenManager } from "./core/token-manager";
 export type {
 	ClientConfig,
 	Fetcher,
@@ -79,9 +72,7 @@ export type {
 export { DiscoverClient } from "./resources/discover";
 
 export type {
-	DownloadAutoDeletePreview,
 	DownloadBulkAction,
-	DownloadBulkResult,
 	DownloadItemResult,
 	DownloadsListItem,
 	DownloadsListQuery,
@@ -91,7 +82,6 @@ export type {
 	SmartDownloadEpisode,
 	SmartDownloadLimitQuery,
 	SmartDownloadPlan,
-	SmartDownloadResult,
 } from "./resources/downloads";
 export { DownloadsClient } from "./resources/downloads";
 export { EpisodesClient } from "./resources/episodes";

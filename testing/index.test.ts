@@ -38,7 +38,17 @@ describe("testing host matches the production contract", () => {
 
 		const saved = await host.markers.set("mf-1", [{ type: "intro", startSeconds: 10, endSeconds: 20 }]);
 		expect(saved[0]?.pluginId).toBe("test-plugin");
-		expect(await host.markers.list("mf-1")).toEqual(saved);
+		expect(await host.markers.list("mf-1")).toMatchObject([
+			{
+				mediaFileId: "mf-1",
+				type: "intro",
+				startSeconds: 10,
+				endSeconds: 20,
+				label: null,
+				source: "plugin",
+				pluginId: "test-plugin",
+			},
+		]);
 		expect(host.getAllMarkers("mf-1")).toHaveLength(2);
 		expect(events).toEqual([{ mediaFileId: "mf-1", markerCount: 1 }]);
 

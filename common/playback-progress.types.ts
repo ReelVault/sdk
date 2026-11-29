@@ -1,16 +1,5 @@
-import {
-	type MetadataPlaybackProgressContract,
-	type PlaybackItemStatusContract,
-	type PlaybackProgressItemContract,
-	PlaybackStatusSchema,
-} from "@sdk/common/stream";
+import { PlaybackStatusSchema } from "@sdk/common/stream";
 import { t } from "elysia";
-
-export type PlaybackProgressItem = PlaybackProgressItemContract;
-
-export type PlaybackItemStatus = PlaybackItemStatusContract;
-
-export type MetadataPlaybackProgress = MetadataPlaybackProgressContract;
 
 export interface UpdatePlaybackProgress {
 	/** Raw playback position — the server normalizes null/undefined/non-finite to 0 and clamps to duration. */
