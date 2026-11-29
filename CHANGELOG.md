@@ -150,3 +150,18 @@
 ### Features
 
 - **Batch watch status** — `me.getWatchStatuses(metadataIds)` for `GET /me/watch-statuses` returns, for up to 500 titles, whether the active profile has watched, started or not started each one. A series counts as watched only when every episode is watched. `progressPercent` gives how far along an in-progress title is. `WatchStatusesResponseSchema` / `WatchStatusesResponse` describe the reply.
+
+# v1.4.0
+
+### Features
+
+- **Unified page envelopes** — `PageResponseSchema` requires `hasMore` on every page and carries optional typed facet counts and cursor metadata. Paging, field projection, includes, sorting and filters share one query shape across resources.
+- **Wider catalog filters and facets** — catalog queries accept the 1.4.0 text, decade, date, poster, file, watchlist, rating, runtime, genre and last-watched filters and sorts. `metadata.getFacets()` and the catalog filter-options contract expose typed facet buckets and available values.
+- **Bootstrap, permissions and actions** — `reelvault.bootstrap.get()` returns the public server, setup, session, navigation and preference snapshot. `PermissionSchema`, `ActionDecisionSchema` and `ResourceActionsSchema` describe server-owned permissions and per-object `allowed` / `reason` decisions on details, media and admin DTOs.
+- **Universal search** — the search client and contract cover one paginated request with text, type filters, paging and projected card fields, alongside a separate external-catalog section. Smart-play suggestions include display metadata so a client can label the next title without another lookup.
+- **Watchlist, Continue Watching and watch state** — watchlist queries accept title, year and release-date sorts plus server-side filters; Continue Watching adds sort options, pins and dismissed rows; batch watch status and watch-state contracts carry progress and watched flags.
+- **Viewing history** — `metadata.getHistory()`, `addHistory()` and `deleteHistory()` cover a title's recorded viewing days, and `me.exportHistory()` streams the active profile's history as CSV or JSON with optional date bounds.
+- **Announcement and kids contracts** — the announcement banner has its own client and schema, and profile contracts carry the kids flag and the switch-lock refusal codes.
+- **RFC 9457 problem details** — error responses add optional `type`, `title`, `status`, `detail`, `instance` and validation `errors` alongside the existing status code, `code`, `params` and request id, so older clients stay valid.
+- **Plugin manifest v2 and playback events** — manifests can declare `apiVersion`, `isolation`, permission requests, outbound hosts, quotas, a checksum and a signature. Plugins can authorize playback and observe playback lifecycle events, with typed hook and authorization contracts.
+- **Admin list queries** — typed query contracts cover the admin audit, download, log, user and worker-job lists with their filters and pagination.
