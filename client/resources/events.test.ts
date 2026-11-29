@@ -19,6 +19,11 @@ describe("events WebSocket URL", () => {
 		);
 	});
 
+	test("negotiates compact frames only when the client opts in", () => {
+		expect(client.events.getWebSocketUrl({ compact: true })).toBe("wss://reelvault.test/v1/events/ws?compact=1");
+		expect(client.events.getWebSocketUrl({ compact: false })).toBe("wss://reelvault.test/v1/events/ws");
+	});
+
 	test("omits an absent sequence but keeps the scope for a fresh connection", () => {
 		expect(client.events.getWebSocketUrl({ profileId: "profile-7", scope: "profile:profile-7" })).toBe(
 			"wss://reelvault.test/v1/events/ws?profileId=profile-7&scope=profile%3Aprofile-7",

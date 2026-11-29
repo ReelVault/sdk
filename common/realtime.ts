@@ -38,8 +38,10 @@ export const REALTIME_SCHEMA_VERSION = 1 as const;
  * Every server-sent realtime event uses this envelope. `seq` is assigned by the
  * server and is strictly increasing for the process lifetime, so a client can
  * reconnect with the last sequence it saw and ask for the events it missed.
- * `payload` / `occurredAt` are kept as aliases for clients built against the
- * pre-sequencing contract; new code reads `data` / `timestamp`.
+ * `payload` / `occurredAt` are legacy aliases for clients built against the
+ * pre-sequencing contract. Sockets that negotiate `?compact=1` receive only
+ * `data` / `timestamp`, so both aliases are optional here; new code should read
+ * `data` / `timestamp` regardless of the negotiated shape.
  */
 export interface RealtimeEnvelope<TData = unknown> {
 	readonly version: typeof REALTIME_SCHEMA_VERSION;
@@ -47,8 +49,8 @@ export interface RealtimeEnvelope<TData = unknown> {
 	readonly seq: number;
 	readonly timestamp: string;
 	readonly data: TData;
-	readonly payload: TData;
-	readonly occurredAt: string;
+	readonly payload?: TData | undefined;
+	readonly occurredAt?: string | undefined;
 	readonly profileId?: string | null | undefined;
 }
 
