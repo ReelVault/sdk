@@ -24,6 +24,12 @@ describe("events WebSocket URL", () => {
 		expect(client.events.getWebSocketUrl({ compact: false })).toBe("wss://reelvault.test/v1/events/ws");
 	});
 
+	test("keeps the resync cursor and scope when compact mode is negotiated", () => {
+		expect(client.events.getWebSocketUrl({ profileId: "profile-7", since: 42, scope: "profile:profile-7", compact: true })).toBe(
+			"wss://reelvault.test/v1/events/ws?profileId=profile-7&since=42&scope=profile%3Aprofile-7&compact=1",
+		);
+	});
+
 	test("omits an absent sequence but keeps the scope for a fresh connection", () => {
 		expect(client.events.getWebSocketUrl({ profileId: "profile-7", scope: "profile:profile-7" })).toBe(
 			"wss://reelvault.test/v1/events/ws?profileId=profile-7&scope=profile%3Aprofile-7",

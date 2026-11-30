@@ -5,6 +5,7 @@ export default defineConfig({
 		"./index.ts",
 		"./client/index.ts",
 		"./common/index.ts",
+		"./common/images.ts",
 		"./plugin/index.ts",
 		"./ui/index.ts",
 		"./ui/schema.ts",

@@ -40,15 +40,16 @@ Requires Bun 1.4.2 or newer, or Node.js 20 or newer.
 
 ## Entry points
 
-| Import                     | What you get                                          |
-| -------------------------- | ----------------------------------------------------- |
-| `@reelvault/sdk`           | Everything: client, contracts and errors              |
-| `@reelvault/sdk/client`    | `ReelVaultClient` and its resource clients            |
-| `@reelvault/sdk/common`    | Request and response schemas, with their types        |
-| `@reelvault/sdk/plugin`    | `definePlugin`, `PluginHost` and the plugin contracts |
-| `@reelvault/sdk/ui`        | Plugin UI kit: custom elements and schema builders    |
-| `@reelvault/sdk/ui/schema` | Schema builders only (tree-shakeable)                 |
-| `@reelvault/sdk/testing`   | `PluginTestHost`, an in-memory host for unit tests    |
+| Import                         | What you get                                               |
+| ------------------------------ | ---------------------------------------------------------- |
+| `@reelvault/sdk`               | Everything: client, contracts and errors                   |
+| `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                 |
+| `@reelvault/sdk/common`        | Request and response schemas, with their types             |
+| `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable) |
+| `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts      |
+| `@reelvault/sdk/ui`            | Plugin UI kit: custom elements and schema builders         |
+| `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable)                      |
+| `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests         |
 
 ## Usage
 
@@ -68,6 +69,14 @@ const titles = await api.metadata.getAll({ limit: 20 });
 ```ts
 import type { MovieDetail, RealtimeEventMap } from "@reelvault/sdk/common";
 ```
+
+### Realtime
+
+```ts
+const wsUrl = api.events.getWebSocketUrl({ compact: true });
+```
+
+Compact sockets receive only `data` and `timestamp`. The `payload` / `occurredAt` fields are optional legacy aliases: clients that do not opt in still receive both. Read `data` / `timestamp` regardless of the negotiated shape.
 
 ### Plugin
 
