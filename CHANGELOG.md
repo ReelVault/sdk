@@ -155,6 +155,7 @@
 
 ### Features
 
+- **Deep image-constant entry** — `@reelvault/sdk/common/images` exports `IMAGE_SUPPORTED_WIDTHS`/`HEIGHTS`/`QUALITIES` without loading the full common barrel, so clients that only need a width list do not bundle every schema.
 - **Compact realtime envelopes** — `RealtimeEnvelope` now marks `payload` and `occurredAt` as optional legacy aliases, and `events.getWebSocketUrl({ compact: true })` adds `?compact=1` so clients can opt into frames that carry only `data` and `timestamp`. Clients that do not opt in keep receiving both aliases.
 
 - **Shared contract ownership** — the SDK now owns the downloads list and filters, episode navigation and session queue, admin backup targets, restore preview, merge/split, curation and progress transfer, media chapters, subtitle delay, segment decisions, discover cards and Top 10, and the `local_videos` library type. The server validates and the website consumes the same schemas.

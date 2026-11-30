@@ -2,7 +2,7 @@
 	"name": "@reelvault/sdk",
 	"version": "1.4.0",
 	"author": "ReelVault",
-	"description": "Typed SDK for ReelVault — HTTP client, shared contracts, plugin host and UI kit.",
+	"description": "Typed SDK for ReelVault \u2014 HTTP client, shared contracts, plugin host and UI kit.",
 	"license": "GPL-3.0-only",
 	"type": "module",
 	"homepage": "https://reelvault.org/sdk/",
@@ -106,6 +106,16 @@
 			"require": {
 				"types": "./dist/testing/index.d.cts",
 				"default": "./dist/testing/index.cjs"
+			}
+		},
+		"./common/images": {
+			"import": {
+				"types": "./dist/common/images.d.mts",
+				"default": "./dist/common/images.mjs"
+			},
+			"require": {
+				"types": "./dist/common/images.d.cts",
+				"default": "./dist/common/images.cjs"
 			}
 		}
 	},
