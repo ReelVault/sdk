@@ -45,7 +45,8 @@ export type GenreDistribution = typeof GenreDistributionSchema.static;
 export const ProfileInsightsSchema = t.Object({
 	range: InsightsRangeSchema,
 	totalMinutes: t.Integer({ minimum: 0 }),
-	previousPeriodMinutes: t.Integer({ minimum: 0 }),
+	/** Null for all-time insights: there is no earlier window to compare with. */
+	previousPeriodMinutes: t.Nullable(t.Integer({ minimum: 0 })),
 	dailyAverageMinutes: t.Integer({ minimum: 0 }),
 	titlesWatched: t.Integer({ minimum: 0 }),
 	completedTitlesCount: t.Integer({ minimum: 0 }),
