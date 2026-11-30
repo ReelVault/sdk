@@ -13,6 +13,11 @@ export const SidecarFlavorSchema = t.Union([t.Literal("reelvault"), t.Literal("k
 
 export type SidecarFlavor = typeof SidecarFlavorSchema.static;
 
+/** Where trickplay previews are stored; null or omitted inherits the server-wide setting. */
+export const TrickplayStorageModeSchema = t.Union([t.Literal("global"), t.Literal("sidecar"), t.Null()]);
+
+export type TrickplayStorageMode = typeof TrickplayStorageModeSchema.static;
+
 /** Per-library metadata provider override; omitted providers keep the global order. */
 export const LibraryProviderPrioritySchema = t.Object({
 	providerId: t.String({ minLength: 1 }),
@@ -34,6 +39,8 @@ export const LibrarySchema = EntitySchema(
 		type: t.Union([t.Literal("movies"), t.Literal("tv_shows"), t.Literal("local_videos")]),
 		metadataStorageMode: MetadataStorageModeSchema,
 		sidecarFlavor: SidecarFlavorSchema,
+		/** Per-library trickplay storage override; null = server-wide setting. */
+		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
 		/** Per-library metadata language override (ISO code); null = provider default. */
 		metadataLanguage: t.Union([t.String(), t.Null()]),
 		/** Server-owned policy; inherited by `LibraryWithRelationsSchema` through the composite. */
@@ -55,6 +62,7 @@ export const LibraryPathSchema = EntitySchema(
 		path: t.String(),
 		isActive: t.Boolean(),
 		metadataStorageMode: t.Union([t.Literal("database"), t.Literal("sidecar"), t.Literal("database_and_sidecar"), t.Null()]),
+		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
 	}),
 );
 
@@ -131,6 +139,7 @@ export interface LibraryDetail extends LibraryWithRelations {
 export const CreateLibraryPathSchema = t.Object({
 	path: t.String({ minLength: 1 }),
 	metadataStorageMode: t.Optional(MetadataStorageModeSchema),
+	trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
 });
 
 export type CreateLibraryPath = typeof CreateLibraryPathSchema.static;
@@ -140,6 +149,7 @@ export const CreateLibrarySchema = t.Object({
 	type: LibraryTypeSchema,
 	metadataStorageMode: t.Optional(MetadataStorageModeSchema),
 	sidecarFlavor: t.Optional(SidecarFlavorSchema),
+	trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
 	metadataLanguage: t.Optional(t.Union([t.String(), t.Null()])),
 	providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
 	paths: t.Array(CreateLibraryPathSchema),
