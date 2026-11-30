@@ -41,8 +41,9 @@ export type PluginSlotAction =
 	| { type: "external"; href: string };
 
 /**
- * A contribution to a named slot. Either `action` (clickable button/menu item)
- * or `element` (inline custom element) must be present.
+ * A contribution to a named slot. Exactly one surface source is present:
+ * `action` (clickable button/menu item), `element` (inline custom element),
+ * `schema` (inline declarative schema) or `schemaRef` (schema JSON file).
  */
 export interface PluginSlotContribution {
 	/**
@@ -58,6 +59,10 @@ export interface PluginSlotContribution {
 	action?: PluginSlotAction | undefined;
 	/** Inline custom element when the contribution is an embedded widget. */
 	element?: PluginSurface | undefined;
+	/** Declarative schema rendered with the host's components (inlined by the server). */
+	schema?: PluginUiSchemaSurface | undefined;
+	/** Path (relative to the plugin dir) to a JSON schema inlined by the server. */
+	schemaRef?: string | undefined;
 	/** Position priority (lower = first). Default: 100. */
 	priority?: number | undefined;
 	/** Render only for administrators. */

@@ -21,7 +21,7 @@ const _writeCapabilityProbes: [
 	IsAssignable<{ success: false }, PluginMediaDeleteResult>,
 	"success" extends keyof PluginMediaDeleteResult ? true : false,
 	IsAssignable<{ username: "grace" }, PluginAuthResult>,
-	IsAssignable<null, Awaited<ReturnType<PluginAuthProvider["authenticate"]>>>,
+	IsAssignable<null, Awaited<ReturnType<NonNullable<PluginAuthProvider["authenticate"]>>>>,
 ] = [true, false, true, true, false, false, false, true, false, false, true, false, true];
 
 const _manifestWithWriteCapabilities: PluginManifest = {

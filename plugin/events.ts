@@ -88,6 +88,43 @@ export interface PluginEventDataMap {
 
 export type PluginEventName = keyof PluginEventDataMap;
 
+/**
+ * Every event name the host can emit, in `PluginEventDataMap` declaration order.
+ * The probes below fail compilation if an event is added to one side only.
+ */
+export const PLUGIN_EVENT_NAMES = [
+	"plugin.enabled",
+	"plugin.disabled",
+	"library.scan.started",
+	"library.scan.completed",
+	"media.file.discovered",
+	"media.file.ready",
+	"media.file.unavailable",
+	"metadata.search.requested",
+	"metadata.saved",
+	"metadata.refreshed",
+	"artifact.created",
+	"notification.created",
+	"playback.session.started",
+	"playback.session.ended",
+	"playback.lifecycle.started",
+	"playback.lifecycle.progress",
+	"playback.lifecycle.stopped",
+	"playback.progress.updated",
+	"playback.paused",
+	"playback.resumed",
+	"playback.completed",
+	"media.file.identified",
+	"media.file.technical-data-updated",
+	"media.markers.updated",
+] as const satisfies readonly PluginEventName[];
+
+type MissingPluginEventNames = Exclude<PluginEventName, (typeof PLUGIN_EVENT_NAMES)[number]>;
+type ExtraPluginEventNames = Exclude<(typeof PLUGIN_EVENT_NAMES)[number], PluginEventName>;
+type PluginEventNamesAreExact = [MissingPluginEventNames, ExtraPluginEventNames] extends [never, never] ? true : false;
+
+const _pluginEventNamesAreExact: PluginEventNamesAreExact = true;
+
 export type PluginEventPayload<TEvent extends PluginEventName> = PluginEventEnvelope & PluginEventDataMap[TEvent];
 
 export type PluginEventMap = { [TEvent in PluginEventName]: PluginEventPayload<TEvent> };

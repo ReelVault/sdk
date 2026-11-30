@@ -21,10 +21,26 @@ export interface PluginUiProfileContext {
 	name: string;
 }
 
+/** A browser-reported buffered range, in absolute playback time. */
+export interface PluginUiBufferedRange {
+	startTime: number;
+	endTime: number;
+}
+
 export interface PluginUiPlayerContext {
 	currentTime?: number | undefined;
 	duration?: number | undefined;
 	mediaFileId?: string | undefined;
+	/** Playback session the mounted player is streaming. */
+	sessionId?: string | undefined;
+	/** True while playback is paused (including before the first play). */
+	paused?: boolean | undefined;
+	/** Playback rate multiplier (1 = normal speed). */
+	rate?: number | undefined;
+	/** Player volume, on the host's own scale (may exceed 1 with audio boost). */
+	volume?: number | undefined;
+	/** Ranges the player has actually buffered. */
+	buffered?: PluginUiBufferedRange[] | undefined;
 }
 
 /** Ambient device/browser info the host shares with plugin surfaces. */
@@ -86,8 +102,18 @@ export interface PluginUiHost {
 	toast(level: PluginUiToastLevel, message: string): void;
 	/** Live playback state (empty object when no player is mounted). */
 	getPlayerState(): PluginUiPlayerContext;
+	/** Start/resume playback on the mounted player (no-op when none is mounted). */
+	play(): void;
+	/** Pause the mounted player (no-op when none is mounted). */
+	pause(): void;
 	/** Seek the host player to an absolute position in seconds. */
 	seek(time: number): void;
+	/** Set the mounted player's playback rate multiplier. */
+	setRate(rate: number): void;
+	/** Set the mounted player's volume (on the host's own scale). */
+	setVolume(volume: number): void;
+	/** Called immediately with the current state, then on every live change. */
+	onPlayerState(listener: (state: PluginUiPlayerContext) => void): () => void;
 	onContext(listener: (context: PluginUiContext) => void): () => void;
 	/** Subscribe to a host realtime event; returns an unsubscribe function. */
 	onEvent(event: string, listener: (payload: unknown) => void): () => void;

@@ -155,6 +155,9 @@
 
 ### Features
 
+- **Schema-only plugin slots** — `PluginSlotContribution` accepts `schema` and `schemaRef` alongside `action` and `element`, so a slot can contribute a host-rendered surface without shipping a custom-element bundle.
+- **Plugin consent client** — `admin.getPluginGrant(id)`, `admin.approvePluginGrant(id, { capabilities? })` and `admin.revokePluginGrant(id)` wrap the grant endpoints. `PluginGrantView`, `PluginGrantStored`, `PluginGrantStatus` and `ApprovePluginGrantBody` describe the manifest declarations, hash, stored grant and server-owned action decisions; omitting `capabilities` approves all declared ones.
+- **Watch-together player bridge** — `PluginUiHost` adds `play()`, `pause()`, `setRate()`, `setVolume()` and `onPlayerState()` alongside the existing `seek()` and `getPlayerState()`. `PluginUiPlayerContext` carries `sessionId`, `paused`, `rate`, `volume` and buffered ranges, and the UI slot vocabulary adds `player-overlay` and `player-controls`.
 - **Deep image-constant entry** — `@reelvault/sdk/common/images` exports `IMAGE_SUPPORTED_WIDTHS`/`HEIGHTS`/`QUALITIES` without loading the full common barrel, so clients that only need a width list do not bundle every schema.
 - **Compact realtime envelopes** — `RealtimeEnvelope` now marks `payload` and `occurredAt` as optional legacy aliases, and `events.getWebSocketUrl({ compact: true })` adds `?compact=1` so clients can opt into frames that carry only `data` and `timestamp`. Clients that do not opt in keep receiving both aliases.
 

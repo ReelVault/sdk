@@ -2,6 +2,61 @@ import type { PluginCapabilityName, PluginCspDirectives } from "./vocabulary";
 
 export type { PluginCapabilityName } from "./vocabulary";
 
+export type PluginOperationPhase = "before" | "around" | "after";
+
+/** A declared operation interception. The runtime registration must match it when `contributes` is present. */
+export interface PluginOperationContribution {
+	id: string;
+	phase: PluginOperationPhase;
+	priority?: number | undefined;
+}
+
+export type PluginProviderKind = "metadata" | "subtitle" | "analyzer" | "search" | "discovery" | "auth" | "notification";
+
+export interface PluginProviderContribution {
+	id: string;
+	kind: PluginProviderKind;
+}
+
+export interface PluginRouteContribution {
+	method: string;
+	path: string;
+	access: "public" | "user" | "admin";
+}
+
+export interface PluginServiceContract {
+	id: string;
+	version: string;
+}
+
+/**
+ * Declarative, serialisable contributions. Optional in manifest v2 so existing
+ * plugins keep working; the runtime still records registrations made from
+ * `setup()`. The map is open by kind so future extension types can be added
+ * without a manifest version bump.
+ */
+export interface PluginContributions {
+	operations?: PluginOperationContribution[] | undefined;
+	events?: string[] | undefined;
+	providers?: PluginProviderContribution[] | undefined;
+	routes?: PluginRouteContribution[] | undefined;
+	jobs?: string[] | undefined;
+	ui?: string | undefined;
+	services?: PluginServiceContract[] | undefined;
+	[kind: string]: unknown;
+}
+
+export interface PluginDependency {
+	id: string;
+	version: string;
+	optional?: boolean | undefined;
+}
+
+export interface PluginPermission {
+	name: PluginCapabilityName;
+	reason: string;
+}
+
 /** Data read before a plugin module is imported. */
 export interface PluginManifest {
 	id: string;
@@ -21,7 +76,7 @@ export interface PluginManifest {
 	 */
 	csp?: PluginCspDirectives | undefined;
 	/** Manifest contract version. Omitted means v1; plugins written for 1.4.0 declare `2`. */
-	apiVersion?: 2 | undefined;
+	apiVersion?: 1 | 2 | undefined;
 	/**
 	 * Isolation mode the plugin is authored for. 1.4.0 ships only the hardened
 	 * in-process model, so an omitted value (or `"in-process"`) is the default;
@@ -29,7 +84,17 @@ export interface PluginManifest {
 	 */
 	isolation?: "in-process" | "process" | "wasm" | undefined;
 	/** Capability permissions that require explicit administrator consent before the plugin is enabled. */
-	permissions?: Array<{ name: string; reason: string }> | undefined;
+	permissions?: PluginPermission[] | undefined;
+	/** Declarative contributions validated against the runtime registrations. */
+	contributes?: PluginContributions | undefined;
+	/** Plugin dependencies loaded in topological order. */
+	dependencies?: PluginDependency[] | undefined;
+	/** Plugin ids this plugin cannot be enabled with. */
+	conflictsWith?: string[] | undefined;
+	/** Service contracts this plugin provides to other plugins. */
+	provides?: PluginServiceContract[] | undefined;
+	/** Service contracts this plugin requires from other plugins. */
+	requires?: PluginServiceContract[] | undefined;
 	/** Outbound HTTP hosts the plugin is allowed to reach through the capability host. */
 	hosts?: string[] | undefined;
 	/** Per-plugin resource limits enforced by the capability host. Omitted limits use server defaults. */

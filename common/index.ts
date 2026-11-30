@@ -59,6 +59,8 @@ export * from "./playback";
 export * from "./playback-progress.types";
 export * from "./playback-sessions";
 export * from "./plugin-catalog";
+export * from "./plugin-grants";
+export * from "./plugin-operations";
 export * from "./plugin-runtime-limits";
 export * from "./plugins";
 export * from "./processes";

@@ -43,6 +43,7 @@ import type {
 	Announcement,
 	ApiKey,
 	ApiKeyCreated,
+	ApprovePluginGrantBody,
 	AutoDeletePreview,
 	BackupTargetResult,
 	BackupTargetView,
@@ -76,6 +77,8 @@ import type {
 	PluginCatalogResult,
 	PluginConfigDetails,
 	PluginConfigExport,
+	PluginGrantView,
+	PluginOperationStatsView,
 	PluginRepository,
 	PluginUiSettings,
 	PluginValidationResult,
@@ -86,6 +89,7 @@ import type {
 	PurgeWorkerHistoryOptions,
 	PurgeWorkerHistoryResponse,
 	ResetPluginConfigBody,
+	ResetPluginOperationBody,
 	ResetSystemSettings,
 	RevokeUsersSessions,
 	RevokeUsersSessionsResult,
@@ -620,6 +624,33 @@ export class AdminClient extends BaseResource {
 
 	disablePlugin(pluginId: string): Promise<PluginAdminStatus> {
 		return this._post(`/admin/plugins/${pluginId}/disable`, { body: undefined });
+	}
+
+	/** The manifest declarations, stored consent and the server's approve/revoke decisions. */
+	getPluginGrant(pluginId: string): Promise<PluginGrantView> {
+		return this._get(`/admin/plugins/${pluginId}/grant`);
+	}
+
+	/** Omitting `capabilities` grants every declared capability. */
+	approvePluginGrant(pluginId: string, body: ApprovePluginGrantBody = {}): Promise<PluginGrantView> {
+		return this._post(`/admin/plugins/${pluginId}/grant/approve`, { body });
+	}
+
+	revokePluginGrant(pluginId: string): Promise<PluginGrantView> {
+		return this._post(`/admin/plugins/${pluginId}/grant/revoke`, { body: undefined });
+	}
+
+	/**
+	 * In-memory failure-isolation counters since boot (never persisted). A
+	 * `pluginId` narrows the snapshot to one plugin.
+	 */
+	getPluginOperationStats(pluginId?: string): Promise<PluginOperationStatsView> {
+		return this._get("/admin/plugins/operations/stats", { query: pluginId ? { pluginId } : undefined });
+	}
+
+	/** Clears one operation's circuit, or every circuit of the plugin when `operation` is omitted. */
+	resetPluginOperationCircuits(pluginId: string, body: ResetPluginOperationBody = {}): Promise<PluginOperationStatsView> {
+		return this._post(`/admin/plugins/operations/${encodeURIComponent(pluginId)}/reset`, { body });
 	}
 
 	getPluginUiSettings(pluginId: string): Promise<PluginUiSettings> {

@@ -2,6 +2,8 @@ export type { Static, TSchema } from "@sinclair/typebox";
 
 export { Type as t } from "@sinclair/typebox";
 
+export type { PluginMediaFile } from "../common";
+
 export type { PluginAccess, PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "./access";
 
 export type {
@@ -28,7 +30,7 @@ export type {
 	PluginEvents,
 } from "./events";
 
-export { createPluginEventPayload } from "./events";
+export { createPluginEventPayload, PLUGIN_EVENT_NAMES } from "./events";
 
 export type {
 	ArtifactCreationCandidate,
@@ -43,21 +45,30 @@ export type {
 } from "./hooks";
 
 export { PluginHookRejection, rejectPluginHook } from "./hooks";
-
 export type {
 	PluginHttpMethod,
 	PluginHttpRequest,
 	PluginHttpResponse,
 	PluginHttpRoute,
+	PluginHttpStream,
 	PluginHttpUser,
 	PluginRouteAccess,
 	RouteDefinition,
 } from "./http";
-
-export { created, fail, ok, route } from "./http";
-
-export type { PluginCapabilityName, PluginManifest } from "./manifest";
-
+export { created, fail, ok, route, sse } from "./http";
+export type {
+	PluginCapabilityName,
+	PluginContributions,
+	PluginDependency,
+	PluginManifest,
+	PluginOperationContribution,
+	PluginOperationPhase,
+	PluginPermission,
+	PluginProviderContribution,
+	PluginProviderKind,
+	PluginRouteContribution,
+	PluginServiceContract,
+} from "./manifest";
 export type {
 	OutgoingNotification,
 	PluginAdminNotification,
@@ -66,8 +77,42 @@ export type {
 	PluginNotificationChannels,
 	PluginNotifications,
 } from "./notifications";
+export type {
+	PluginAfterHandler,
+	PluginAroundHandler,
+	PluginBeforeHandler,
+	PluginOperationId,
+	PluginOperationInput,
+	PluginOperationMap,
+	PluginOperationOutput,
+	PluginOperations,
+	RankedDiscoveryItem,
+	RecommendationsRankInput,
+	SearchOperationInput,
+	TrendingRankInput,
+} from "./operations";
+export { PLUGIN_OPERATION_CAPABILITIES, PLUGIN_OPERATION_PHASES, PluginOperationRejection, rejectPluginOperation } from "./operations";
 
-export type { PluginRealtime } from "./realtime";
+export type { PluginRealtime, PluginRealtimeRooms, PluginRoom, PluginRoomMember, PluginRoomMessage, PluginRoomOptions } from "./realtime";
+
+export type {
+	Ordering,
+	ParsedVersion,
+	PluginServiceDescriptor,
+	PluginServiceErrorCode,
+	PluginServices,
+	ServiceValue,
+} from "./services";
+export {
+	compareServiceVersions,
+	isValidServiceId,
+	isValidServiceRange,
+	isValidServiceVersion,
+	matchesServiceRange,
+	PluginServiceError,
+	parseServiceVersion,
+	SERVICE_ID_PATTERN,
+} from "./services";
 
 export type { PluginBlob, PluginBlobMetadata, PluginBlobWriteOptions, PluginStorage } from "./storage";
 
@@ -88,13 +133,26 @@ export type {
 	MetadataAvailability,
 	MetadataProvider,
 	MetadataProviderContext,
+	PluginAuthBeginInput,
+	PluginAuthBeginResult,
+	PluginAuthClaims,
+	PluginAuthCompleteInput,
+	PluginAuthCompleteResult,
+	PluginAuthDeviceChallenge,
 	PluginAuthInput,
+	PluginAuthMethod,
 	PluginAuthProvider,
 	PluginAuthProviders,
+	PluginAuthRedirectChallenge,
 	PluginAuthResult,
 	PluginEnqueueOptions,
 	PluginEpisodeMediaFile,
 	PluginFetch,
+	PluginHistory,
+	PluginHistoryEntry,
+	PluginHistoryReadOptions,
+	PluginHistoryStats,
+	PluginHistoryStatsOptions,
 	PluginHost,
 	PluginJobContext,
 	PluginJobDefinition,
@@ -104,6 +162,8 @@ export type {
 	PluginLoadPhase,
 	PluginMediaDeleteOptions,
 	PluginMediaDeleteResult,
+	PluginMediaFileInfo,
+	PluginMediaFileRef,
 	PluginMediaRevision,
 	PluginMediaWrite,
 	PluginMetadataPatch,
@@ -155,6 +215,7 @@ export { definePlugin } from "./types";
 export type {
 	PluginUiApi,
 	PluginUiApiCallOptions,
+	PluginUiBufferedRange,
 	PluginUiContext,
 	PluginUiDeviceContext,
 	PluginUiHost,

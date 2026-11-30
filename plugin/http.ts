@@ -4,10 +4,12 @@ export type PluginHttpMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
 
 /**
  * Route authorization levels (enforced by the host on every request):
- * - `"admin"` — requires the admin role;
- * - `"user"`  — any authenticated user (the plugin scopes resources itself).
+ * - `"admin"`  — requires the admin role;
+ * - `"user"`   — any authenticated user (the plugin scopes resources itself);
+ * - `"public"` — no session required. Registering one needs the explicit
+ *   `httpPublicRoute` capability, which an administrator must grant.
  */
-export type PluginRouteAccess = "admin" | "user";
+export type PluginRouteAccess = "admin" | "public" | "user";
 
 export interface PluginHttpUser {
 	id: string;
@@ -20,13 +22,27 @@ export interface PluginHttpRequest<TBody = unknown, TQuery = Readonly<Record<str
 	query: TQuery;
 	headers?: Readonly<Record<string, string>> | undefined;
 	body: TBody;
+	/** Exact request bytes, bounded by the host. Use this for signature verification. */
+	rawBody?: Uint8Array | undefined;
+	/**
+	 * True for routes registered with `access: "public"`; omitted or false means
+	 * the route was registered by an authenticated user or admin. Optional so
+	 * handlers and fixtures written before public routes keep compiling.
+	 */
+	isPublic?: boolean | undefined;
+	/** Public routes always receive `{ id: "", role: "public" }`. */
 	user: PluginHttpUser;
 }
+
+/** A response body delivered incrementally instead of being buffered. */
+export type PluginHttpStream = ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>;
 
 export interface PluginHttpResponse {
 	status?: number | undefined;
 	headers?: Record<string, string> | undefined;
 	body?: unknown;
+	/** When set, the host sends this stream instead of `body` (no buffering). */
+	stream?: PluginHttpStream | undefined;
 }
 
 /**
@@ -98,4 +114,29 @@ export function created(body?: unknown): PluginHttpResponse {
 
 export function fail(status: number, code: string, params?: Readonly<Record<string, unknown>>): PluginHttpResponse {
 	return { status, body: { statusCode: status, code, ...(params ? { params } : {}) } };
+}
+
+/**
+ * Streams JSON-serialisable events as Server-Sent Events. Each event is written
+ * as `data: <json>\n\n`; the host forwards the stream without buffering it.
+ */
+export function sse(events: AsyncIterable<unknown>, options?: { headers?: Record<string, string> | undefined }): PluginHttpResponse {
+	const encoder = new TextEncoder();
+	const iterator = events[Symbol.asyncIterator]();
+	const stream = new ReadableStream<Uint8Array>({
+		async pull(controller) {
+			const next = await iterator.next();
+			if (next.done) {
+				await iterator.return?.();
+				controller.close();
+				return;
+			}
+			controller.enqueue(encoder.encode(`data: ${JSON.stringify(next.value)}\n\n`));
+		},
+		async cancel() {
+			await iterator.return?.();
+		},
+	});
+
+	return { status: 200, headers: { ...options?.headers, "content-type": "text/event-stream" }, stream };
 }

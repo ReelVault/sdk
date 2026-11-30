@@ -1,9 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import { Type as t } from "@sinclair/typebox";
 import type { MediaMarker } from "../common";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
-import { createPluginTestHost, PluginTestHostError } from ".";
+import { ok, route, sse } from "../plugin/http";
+import { createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 
 const candidate: ArtifactCreationCandidate = { mediaFileId: "mf-1", kind: "chapters", contentType: "application/json", size: 8 };
+
+class TestJobError extends Error {
+	readonly code = "job.broken";
+}
 
 function hostWithMediaFile() {
 	const host = createPluginTestHost();
@@ -256,5 +262,594 @@ describe("testing host matches the production contract", () => {
 			content: new Uint8Array([1, 2, 3, 4]),
 		});
 		expect(written.kind).toBe("waveform");
+	});
+
+	test("operation registrations record the operation and phase in order", () => {
+		const host = createPluginTestHost();
+		host.operations.before("search.query", () => undefined);
+		host.operations.around("search.query", async (_input, next) => next());
+		host.operations.after("search.query", () => undefined);
+
+		expect(host.registeredOperations).toEqual([
+			{ id: "search.query", phase: "before" },
+			{ id: "search.query", phase: "around" },
+			{ id: "search.query", phase: "after" },
+		]);
+	});
+
+	test("declared capabilities permit their host methods and refuse the rest", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["storage"] });
+		await host.storage.set("counter", 1);
+		expect(await host.storage.get("counter")).toBe(1);
+
+		await expect(host.markers.list("mf-1")).rejects.toBeInstanceOf(PluginTestHostError);
+		await expect(host.markers.list("mf-1")).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.capability_undeclared",
+			params: { capability: "markers" },
+		});
+		expect(() => host.operations.before("search.query", () => undefined)).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.capability_undeclared",
+				params: { capability: "searchHooks" },
+			}),
+		);
+	});
+
+	test("a declared set names the capability each operation requires", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["eventHandler", "searchHooks"] });
+		let seen = false;
+		host.events.on("artifact.created", () => {
+			seen = true;
+		});
+		await host.emit("artifact.created", { mediaFileId: "mf-1", artifactId: "a-1", artifactType: "chapters" });
+		expect(seen).toBe(true);
+
+		host.operations.after("search.query", () => undefined);
+		expect(host.registeredOperations).toEqual([{ id: "search.query", phase: "after" }]);
+	});
+
+	test("discoveryHooks gates recommendation and trending registrations", () => {
+		const host = createPluginTestHost({ declaredCapabilities: [] });
+		expect(() => host.operations.before("recommendations.rank", () => undefined)).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.capability_undeclared",
+				params: { capability: "discoveryHooks" },
+			}),
+		);
+
+		const granted = createPluginTestHost({ declaredCapabilities: ["discoveryHooks"] });
+		granted.operations.before("recommendations.rank", (input) => input);
+		granted.operations.after("trending.rank", () => undefined);
+		expect(granted.registeredOperations).toEqual([
+			{ id: "recommendations.rank", phase: "before" },
+			{ id: "trending.rank", phase: "after" },
+		]);
+	});
+
+	test("metadata.list pages titles and requires metadataRead", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["metadataRead"] });
+		host.setMetadataItem({ id: "md-1", type: "movie", title: "One", releaseDate: "2020-01-01", externalIds: [] });
+		host.setMetadataItem({ id: "md-2", type: "movie", title: "Two", releaseDate: "2021-01-01", externalIds: [] });
+
+		expect((await host.metadata.list({ limit: 1, offset: 1 })).map((item) => item.id)).toEqual(["md-2"]);
+
+		const closed = createPluginTestHost({ declaredCapabilities: [] });
+		await expect(closed.metadata.list({})).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.capability_undeclared",
+			params: { capability: "metadataRead" },
+		});
+	});
+
+	test("history is absent without historyRead and reads only the supplied profile", async () => {
+		const closed = createPluginTestHost({ declaredCapabilities: [] });
+		expect(closed.history).toBeUndefined();
+
+		const host = createPluginTestHost({ declaredCapabilities: ["historyRead"] });
+		host.setHistoryEntries([
+			{
+				mediaFileId: "mf-1",
+				metadataId: "md-1",
+				profileId: "profile-1",
+				watchedAt: "2026-01-02T00:00:00Z",
+				position: 60,
+				duration: 600,
+				completed: true,
+			},
+			{
+				mediaFileId: "mf-2",
+				metadataId: "md-2",
+				profileId: "profile-2",
+				watchedAt: "2026-01-03T00:00:00Z",
+				position: 30,
+				duration: 300,
+				completed: false,
+			},
+		]);
+
+		const history = host.history;
+		if (!history) throw new Error("history capability was not created");
+		expect((await history.read({ profileId: "profile-1" })).map((entry) => entry.metadataId)).toEqual(["md-1"]);
+		expect(await history.stats({ profileId: "profile-1" })).toMatchObject({
+			totalWatchTime: 60,
+			completedCount: 1,
+			topMetadataIds: [{ metadataId: "md-1", count: 1 }],
+		});
+	});
+
+	test("an empty declared set refuses every capability while the no-arg host stays permissive", async () => {
+		const closed = createPluginTestHost({ declaredCapabilities: [] });
+		await expect(closed.storage.list()).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.capability_undeclared",
+			params: { capability: "storage" },
+		});
+
+		const permissive = createPluginTestHost();
+		await permissive.storage.set("open", true);
+		expect(await permissive.storage.get("open")).toBe(true);
+	});
+
+	test("callRoute validates path params, query and body before running the handler", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "POST",
+				path: "/items/:id",
+				params: t.Object({ id: t.String() }),
+				query: t.Object({ flag: t.Literal("yes") }),
+				body: t.Object({ count: t.Number() }),
+				response: t.Object({ id: t.String(), count: t.Number() }),
+				handler: ({ params, query, body }) => ok({ id: params.id, count: body.count + (query.flag === "yes" ? 1 : 0) }),
+			}),
+		);
+
+		expect(
+			await host.callRoute("POST", "/items/42", {
+				params: { id: "42" },
+				query: { flag: "yes" },
+				body: { count: 2 },
+				headers: { "x-test": "1" },
+				user: { id: "u-1", role: "user" },
+			}),
+		).toEqual({ status: 200, headers: {}, body: { id: "42", count: 3 } });
+
+		await expect(host.callRoute("POST", "/items/42", { query: { flag: "no" }, body: { count: 2 } })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.route_request_invalid",
+			params: { part: "query" },
+		});
+		await expect(host.callRoute("POST", "/items/42", { query: { flag: "yes" }, body: { count: "two" } })).rejects.toMatchObject({
+			code: "plugin.route_request_invalid",
+			params: { part: "body" },
+		});
+	});
+
+	test("callRoute reports unknown routes and handlers that violate their response schema", async () => {
+		const host = createPluginTestHost();
+		await expect(host.callRoute("GET", "/missing")).rejects.toMatchObject({
+			category: "not_found",
+			code: "plugin.route_not_found",
+			params: { method: "GET", path: "/missing" },
+		});
+
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/broken",
+				response: t.Object({ id: t.String() }),
+				handler: () => ok({ id: 7 }),
+			}),
+		);
+		await expect(host.callRoute("GET", "/broken")).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.route_response_schema",
+		});
+	});
+
+	test("deleteByKind removes only that kind and is gated by artifactsWrite", async () => {
+		const host = hostWithMediaFile();
+		const chapters = await host.artifacts.write({
+			mediaFileId: "mf-1",
+			kind: "chapters",
+			contentType: "application/json",
+			content: new Uint8Array([1]),
+		});
+		const waveform = await host.artifacts.write({
+			mediaFileId: "mf-1",
+			kind: "waveform",
+			contentType: "application/json",
+			content: new Uint8Array([2]),
+		});
+
+		expect(await host.artifacts.deleteByKind("mf-1", "chapters")).toBe(1);
+		expect((await host.artifacts.list("mf-1")).map((artifact) => artifact.id)).toEqual([waveform.id]);
+		expect(host.getArtifactContent(chapters.id)).toBeUndefined();
+		expect(host.getArtifactContent(waveform.id)).toEqual(new Uint8Array([2]));
+		expect(await host.artifacts.deleteByKind("mf-1", "chapters")).toBe(0);
+
+		const gated = createPluginTestHost({ declaredCapabilities: ["artifactsRead"] });
+		await expect(gated.artifacts.deleteByKind("mf-1", "chapters")).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.capability_undeclared",
+			params: { capability: "artifactsWrite" },
+		});
+	});
+
+	test("callRoute enforces route access without fabricating credentials", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/admin",
+				access: "admin",
+				handler: ({ user }) => ok({ id: user.id }),
+			}),
+		);
+		await expect(host.callRoute("GET", "/admin")).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.route_forbidden",
+			params: { access: "admin", method: "GET", path: "/admin" },
+		});
+		await expect(host.callRoute("GET", "/admin", { user: { id: "u-1", role: "user" } })).rejects.toMatchObject({
+			code: "plugin.route_forbidden",
+		});
+		expect(await host.callRoute("GET", "/admin", { user: { id: "a-1", role: "admin" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "a-1" },
+		});
+
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/me",
+				handler: ({ headers }) => ok(headers ?? {}),
+			}),
+		);
+		expect(await host.callRoute("GET", "/me")).toEqual({ status: 200, headers: {}, body: {} });
+		expect(await host.callRoute("GET", "/me", { headers: { "x-test": "1" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { "x-test": "1" },
+		});
+		await expect(host.callRoute("GET", "/me", { user: { id: "", role: "user" } })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.route_forbidden",
+		});
+	});
+
+	test("public routes need the public capability and receive anonymous identity with raw bytes", async () => {
+		const gated = createPluginTestHost({ declaredCapabilities: ["httpRoute"] });
+		expect(() => gated.routes.register(route({ method: "POST", path: "/hook", access: "public", handler: () => ok(null) }))).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.capability_undeclared",
+				params: { capability: "httpPublicRoute" },
+			}),
+		);
+
+		const host = createPluginTestHost({ declaredCapabilities: ["httpPublicRoute"] });
+		let seen: { rawBody?: Uint8Array | undefined; isPublic?: boolean | undefined; user: { id: string; role: string } } | undefined;
+		await host.routes.register(
+			route({
+				method: "POST",
+				path: "/hook",
+				access: "public",
+				handler: (request) => {
+					seen = { rawBody: request.rawBody, isPublic: request.isPublic, user: request.user };
+
+					return ok(null);
+				},
+			}),
+		);
+
+		await host.callRoute("POST", "/hook", { rawBody: new Uint8Array([1, 2, 3]), user: { id: "u-1", role: "admin" } });
+
+		expect(seen).toEqual({ rawBody: new Uint8Array([1, 2, 3]), isPublic: true, user: { id: "", role: "public" } });
+	});
+
+	test("runJob passes a production-shaped context and returns the handler result", async () => {
+		const host = createPluginTestHost();
+		await host.jobs.register({
+			name: "sync",
+			handler: async (context) => {
+				await context.updateProgress?.(50);
+
+				return { name: context.name, data: context.data, attempt: context.attempt, operationId: context.operationId };
+			},
+		});
+
+		expect(await host.runJob("sync", { ids: [1, 2] })).toMatchObject({ name: "sync", data: { ids: [1, 2] }, attempt: 1 });
+		expect(host.jobProgress).toEqual([{ name: "sync", taskId: "test-job-1", percent: 50 }]);
+		expect(await host.runJob("sync", { ids: [3] }, { operationId: "op-1" })).toMatchObject({ operationId: "op-1" });
+		await expect(host.runJob("missing", null)).rejects.toMatchObject({
+			category: "not_found",
+			code: "plugin.job_not_found",
+			params: { job: "missing" },
+		});
+	});
+
+	test("runJob surfaces a handler failure unchanged", async () => {
+		const host = createPluginTestHost();
+		await host.jobs.register({
+			name: "broken",
+			handler: () => {
+				throw new TestJobError("job failed");
+			},
+		});
+
+		await expect(host.runJob("broken", null)).rejects.toMatchObject({ code: "job.broken" });
+	});
+
+	test("runTask runs a registered scheduled task", async () => {
+		const host = createPluginTestHost();
+		await host.tasks.register({ id: "nightly", name: "Nightly", description: "Nightly refresh", run: async () => "refreshed" });
+
+		expect(await host.runTask("nightly")).toBe("refreshed");
+		await expect(host.runTask("missing")).rejects.toMatchObject({
+			category: "not_found",
+			code: "plugin.task_not_found",
+			params: { task: "missing" },
+		});
+	});
+
+	test("realtime calls are captured with production-shaped names, payload and target", () => {
+		const host = createPluginTestHost();
+		host.realtime.broadcast("ping", { n: 1 });
+		host.realtime.sendToUser("u-1", "dm", { text: "hi" });
+		host.realtime.sendToProfile("p-1", "profile", 7);
+		host.realtime.sendToSession("s-1", "session", null);
+
+		expect(host.realtimeBroadcasts).toEqual([{ type: "plugin:test-plugin:ping", rawType: "ping", payload: { n: 1 } }]);
+		expect(host.realtimeToUsers).toEqual([{ target: "u-1", type: "plugin:test-plugin:dm", rawType: "dm", payload: { text: "hi" } }]);
+		expect(host.realtimeToProfiles).toEqual([{ target: "p-1", type: "plugin:test-plugin:profile", rawType: "profile", payload: 7 }]);
+		expect(host.realtimeToSessions).toEqual([{ target: "s-1", type: "plugin:test-plugin:session", rawType: "session", payload: null }]);
+	});
+
+	test("room sends are recorded on the fixed wire type and target only current members", () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["realtimeRooms"] });
+		const room = host.realtime.rooms.open("watch-1", { metadata: { mediaFileId: "mf-1" } });
+		room.addMember({ userId: "u-1", profileId: "p-1" });
+		room.addMember({ userId: "u-2" });
+		room.removeMember("u-2");
+		host.setRoomMemberOnline("u-1", true);
+
+		room.send("play", { position: 12 });
+
+		expect(host.realtimeRoomSends).toEqual([
+			{
+				type: "plugin:test-plugin:room",
+				payload: { roomId: "watch-1", type: "play", data: { position: 12 } },
+				targets: ["u-1"],
+			},
+		]);
+		expect(room.members()).toEqual([{ userId: "u-1", profileId: "p-1", joinedAt: expect.any(String), online: true }]);
+	});
+
+	test("opening a room twice is idempotent and close removes it", () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["realtimeRooms"] });
+		const first = host.realtime.rooms.open("watch-1", { maxMembers: 4 });
+		expect(host.realtime.rooms.open("watch-1", { maxMembers: 4 })).toBe(first);
+		expect(() => host.realtime.rooms.open("watch-1", { maxMembers: 8 })).toThrow(
+			expect.objectContaining({ category: "conflict", code: "plugin.room_options_conflict" }),
+		);
+		expect(host.realtime.rooms.list().map((room) => room.id)).toEqual(["watch-1"]);
+
+		first.close("finished");
+
+		expect(host.realtime.rooms.get("watch-1")).toBeUndefined();
+		expect(host.realtime.rooms.list()).toEqual([]);
+		expect(host.realtimeRoomClosures).toEqual([{ roomId: "watch-1", reason: "finished" }]);
+	});
+
+	test("room methods require the realtimeRooms capability", () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["eventHandler"] });
+
+		expect(() => host.realtime.rooms.open("watch-1")).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.capability_undeclared" }),
+		);
+		expect(host.realtimeRoomSends).toEqual([]);
+	});
+
+	test("optional slots appear only when declared and unsafe writes stay unsupported", async () => {
+		const closed = createPluginTestHost({ declaredCapabilities: [] });
+		expect(closed.mediaWrite).toBeUndefined();
+		expect(closed.authProviders).toBeUndefined();
+		expect(closed.playback).toBeUndefined();
+
+		const open = createPluginTestHost({
+			declaredCapabilities: ["mediaWrite", "metadataWrite", "authProvider", "playbackAuthorize"],
+		});
+		await expect(open.mediaWrite?.rename("mf-1", "movie.mkv")).rejects.toMatchObject({
+			category: "internal",
+			code: "plugin.test_host_unsupported",
+			params: { capability: "mediaWrite" },
+		});
+		await expect(open.metadataWrite?.setTags("md-1", ["tag"])).rejects.toMatchObject({
+			code: "plugin.test_host_unsupported",
+			params: { capability: "metadataWrite" },
+		});
+
+		await open.authProviders?.register({ id: "ldap", displayName: "LDAP", authenticate: async () => null });
+		expect(open.registeredAuthProviders.map((provider) => provider.id)).toEqual(["ldap"]);
+
+		expect(await open.playback?.authorize({ sessionId: "s-1", mediaFileId: "mf-1", profileId: "p-1", userId: "u-1" })).toEqual({
+			allowed: true,
+		});
+		expect(await open.playback?.terminate("s-1", "plugin stop")).toBe(false);
+		expect(open.playbackAuthorizations).toEqual([{ sessionId: "s-1", allowed: true }]);
+		expect(open.playbackTerminations).toEqual([{ sessionId: "s-1", reason: "plugin stop" }]);
+	});
+
+	test("unseeded media reads and ffmpeg analysis keep their permissive defaults", async () => {
+		const host = createPluginTestHost();
+		expect(await host.media.getRevision("mf-1")).toBeNull();
+		expect(await host.media.listAllMediaFiles()).toEqual([]);
+		expect(await host.media.listEpisodeFilesBySeason()).toEqual(new Map());
+		expect(await host.ffmpeg.runAnalyse()).toEqual({ exitCode: 0, stderr: "" });
+	});
+
+	test("setMediaFile carries path and duration and setMediaRevision returns the seeded fingerprint", async () => {
+		const host = createPluginTestHost();
+		const file = {
+			id: "mf-1",
+			metadataId: "md-1",
+			fileName: "movie.mkv",
+			filePath: "/library/movie.mkv",
+			durationMs: 1_234_000,
+			available: true,
+		};
+		host.setMediaFile(file);
+		expect(await host.media.get("mf-1")).toEqual(file);
+
+		const revision = { size: 4096, sourceMtimeMs: 1_700_000_000_000, audioStreams: [{ index: 0, channels: 6, isDefault: true }] };
+		host.setMediaRevision("mf-1", revision);
+		expect(await host.media.getRevision("mf-1")).toEqual(revision);
+
+		host.setMediaRevision("mf-1", null);
+		expect(await host.media.getRevision("mf-1")).toBeNull();
+	});
+
+	test("setAllMediaFiles seeds the library list and paging respects offset and limit", async () => {
+		const host = createPluginTestHost();
+		const movies = [
+			{
+				mediaFileId: "f1",
+				metadataId: "md-1",
+				filePath: "/library/1.mkv",
+				fileName: "1.mkv",
+				durationSeconds: 100,
+				mediaType: "movie" as const,
+			},
+			{
+				mediaFileId: "f2",
+				metadataId: "md-2",
+				filePath: "/library/2.mkv",
+				fileName: "2.mkv",
+				durationSeconds: 200,
+				mediaType: "movie" as const,
+			},
+			{
+				mediaFileId: "f3",
+				metadataId: "md-3",
+				filePath: "/library/3.mkv",
+				fileName: "3.mkv",
+				durationSeconds: 300,
+				mediaType: "movie" as const,
+			},
+		];
+		host.setAllMediaFiles(movies);
+
+		expect(await host.media.listAllMediaFiles()).toEqual(movies);
+		expect(await host.media.listAllMediaFiles({ offset: 1, limit: 1 })).toEqual([
+			{
+				mediaFileId: "f2",
+				metadataId: "md-2",
+				filePath: "/library/2.mkv",
+				fileName: "2.mkv",
+				durationSeconds: 200,
+				mediaType: "movie",
+			},
+		]);
+		expect(await host.media.listAllMediaFiles({ limit: 0 })).toEqual([]);
+	});
+
+	test("setEpisodeFilesBySeason returns the seeded episode files", async () => {
+		const host = createPluginTestHost();
+		const episode = {
+			mediaFileId: "e1",
+			filePath: "/library/episode.mkv",
+			fileName: "episode.mkv",
+			durationSeconds: 42,
+			seasonId: "s1",
+			episodeId: "ep1",
+			episodeNumber: 1,
+		};
+		host.setEpisodeFilesBySeason(new Map([["s1", [episode]]]));
+
+		expect(await host.media.listEpisodeFilesBySeason()).toEqual(new Map([["s1", [episode]]]));
+	});
+
+	test("setFfmpegAnalyseResult is returned until the host is reset", async () => {
+		const host = createPluginTestHost();
+		host.setFfmpegAnalyseResult({ exitCode: 2, stdout: new Uint8Array([1, 2, 3]), stderr: "probe failed" });
+		expect(await host.ffmpeg.runAnalyse()).toEqual({
+			exitCode: 2,
+			stdout: new Uint8Array([1, 2, 3]),
+			stderr: "probe failed",
+		});
+
+		host.setFfmpegAnalyseResult({ exitCode: 1 });
+		expect(await host.ffmpeg.runAnalyse()).toEqual({ exitCode: 1, stderr: "" });
+
+		host.resetFfmpegAnalyseResult();
+		expect(await host.ffmpeg.runAnalyse()).toEqual({ exitCode: 0, stderr: "" });
+	});
+
+	test("callRoute preserves an SSE stream and readRouteStream decodes its frames", async () => {
+		const host = createPluginTestHost();
+		const events = (async function* () {
+			yield { sequence: 1 };
+			await Promise.resolve();
+			yield { sequence: 2 };
+		})();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/events",
+				handler: () => sse(events),
+			}),
+		);
+
+		const result = await host.callRoute("GET", "/events");
+		expect(result.status).toBe(200);
+		expect(result.headers["content-type"]).toBe("text/event-stream");
+		expect(await readRouteStream(result)).toBe('data: {"sequence":1}\n\ndata: {"sequence":2}\n\n');
+	});
+
+	test("callRoute keeps a buffered body alongside an async iterable stream", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/both",
+				handler: () => ({
+					status: 201,
+					body: { buffered: true },
+					stream: (async function* () {
+						yield new TextEncoder().encode("one ");
+						await Promise.resolve();
+						yield new TextEncoder().encode("two");
+					})(),
+				}),
+			}),
+		);
+
+		const result = await host.callRoute("GET", "/both");
+		expect(result.status).toBe(201);
+		expect(result.body).toEqual({ buffered: true });
+		expect(await readRouteStream(result)).toBe("one two");
+	});
+
+	test("public routes are callable without a user and receive an anonymous identity", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/public",
+				access: "public",
+				handler: ({ user, isPublic }) => ok({ id: user.id, role: user.role, isPublic }),
+			}),
+		);
+
+		expect(await host.callRoute("GET", "/public")).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "", role: "public", isPublic: true },
+		});
 	});
 });

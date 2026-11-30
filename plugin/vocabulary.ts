@@ -15,20 +15,32 @@ export const PLUGIN_CAPABILITIES = [
 	"mediaWrite",
 	"metadataRead",
 	"metadataWrite",
+	// Read the acting profile's watch history for recommendation plugins.
+	"historyRead",
 	"artifactsRead",
 	"artifactsWrite",
 	"ffmpegRun",
 	"markers",
 	"jobs",
 	"eventHandler",
+	// Room primitive for watch-together plugins, separate from arbitrary event sends.
+	"realtimeRooms",
 	"storage",
 	"httpRoute",
+	// Unauthenticated inbound routes. Kept separate so granting `httpRoute`
+	// never silently exposes a plugin to anonymous callers.
+	"httpPublicRoute",
 	"accessPolicy",
 	"notification",
 	"notificationChannel",
 	"httpFetch",
 	"playbackAuthorize",
 	"authProvider",
+	"searchHooks",
+	// Before/around/after hooks on discovery ranking operations.
+	"discoveryHooks",
+	// In-process plugin-to-plugin services; trusted code, never a sandbox.
+	"pluginService",
 ] as const;
 
 export type PluginCapabilityName = (typeof PLUGIN_CAPABILITIES)[number];
@@ -41,6 +53,8 @@ export const PLUGIN_CAPABILITY_SET: ReadonlySet<string> = new Set(PLUGIN_CAPABIL
  */
 export const PLUGIN_SLOT_NAMES = [
 	"root-floating-overlay",
+	"player-overlay",
+	"player-controls",
 	"player-footer",
 	"dashboard-section",
 	"details-action-bar",

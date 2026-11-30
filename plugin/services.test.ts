@@ -1,0 +1,85 @@
+import { describe, expect, test } from "bun:test";
+import {
+	compareServiceVersions,
+	isValidServiceId,
+	isValidServiceRange,
+	isValidServiceVersion,
+	matchesServiceRange,
+	PluginServiceError,
+	SERVICE_ID_PATTERN,
+} from "./services";
+
+describe("service contract ids", () => {
+	test("accepts lowercase dotted segments with internal hyphens and digits", () => {
+		for (const id of ["org.reelvault.test.kitchen-sink.probe", "probe", "a2.b-3.c", "kitchen-sink"]) {
+			expect(isValidServiceId(id)).toBe(true);
+			expect(SERVICE_ID_PATTERN.test(id)).toBe(true);
+		}
+	});
+
+	test("rejects leading dots, empty segments, trailing hyphens and uppercase", () => {
+		for (const id of [".foo", "foo..bar", "foo-", "Foo", "foo.-bar", "foo.bar-", "", "foo_bar"]) {
+			expect(isValidServiceId(id)).toBe(false);
+			expect(SERVICE_ID_PATTERN.test(id)).toBe(false);
+		}
+	});
+});
+
+describe("semantic version matching", () => {
+	test("accepts exact versions and caret ranges only", () => {
+		expect(isValidServiceVersion("1.2.3")).toBe(true);
+		expect(isValidServiceVersion("v1.2.3-beta.1+build.2")).toBe(true);
+		expect(isValidServiceVersion("1.2")).toBe(false);
+		expect(isValidServiceVersion("latest")).toBe(false);
+		expect(isValidServiceVersion("1.2.3-01")).toBe(false);
+
+		expect(isValidServiceRange(undefined)).toBe(true);
+		expect(isValidServiceRange("1.2.3")).toBe(true);
+		expect(isValidServiceRange("^1.2.3")).toBe(true);
+		expect(isValidServiceRange("~1.2.3")).toBe(false);
+		expect(isValidServiceRange(">=1.2.3")).toBe(false);
+		expect(isValidServiceRange("")).toBe(false);
+	});
+
+	test("exact ranges compare semantic precedence, not strings", () => {
+		expect(matchesServiceRange("1.2.3", "1.2.3")).toBe(true);
+		expect(matchesServiceRange("v1.2.3+build.7", "1.2.3")).toBe(true);
+		expect(matchesServiceRange("1.2.3", "1.2.4")).toBe(false);
+		expect(matchesServiceRange("2.0.0-beta.1", "2.0.0-beta.1")).toBe(true);
+		expect(matchesServiceRange("2.0.0-beta.2", "2.0.0-beta.1")).toBe(false);
+	});
+
+	test("caret ranges stay within the compatible version line", () => {
+		expect(matchesServiceRange("1.9.9", "^1.2.3")).toBe(true);
+		expect(matchesServiceRange("1.2.2", "^1.2.3")).toBe(false);
+		expect(matchesServiceRange("2.0.0", "^1.2.3")).toBe(false);
+		expect(matchesServiceRange("0.2.9", "^0.2.3")).toBe(true);
+		expect(matchesServiceRange("0.3.0", "^0.2.3")).toBe(false);
+		expect(matchesServiceRange("0.0.4", "^0.0.3")).toBe(false);
+		expect(matchesServiceRange("1.3.0-rc.1", "^1.2.3")).toBe(false);
+		expect(matchesServiceRange("1.2.3-beta.2", "^1.2.3-beta.1")).toBe(true);
+		expect(matchesServiceRange("1.2.4-beta.1", "^1.2.3-beta.1")).toBe(false);
+	});
+
+	test("an omitted range matches any valid version; an invalid provider version never matches", () => {
+		expect(matchesServiceRange("3.4.5", undefined)).toBe(true);
+		expect(matchesServiceRange("not-a-version", undefined)).toBe(false);
+		expect(matchesServiceRange("not-a-version", "^1.0.0")).toBe(false);
+	});
+
+	test("precedence orders prereleases below their release", () => {
+		expect(compareServiceVersions("1.0.0-alpha.2", "1.0.0-alpha.10")).toBe(-1);
+		expect(compareServiceVersions("1.0.0-alpha", "1.0.0-beta")).toBe(-1);
+		expect(compareServiceVersions("1.0.0-rc.1", "1.0.0")).toBe(-1);
+		expect(compareServiceVersions("1.0.0+build.1", "1.0.0+build.2")).toBe(0);
+	});
+
+	test("invalid ranges fail with a stable code", () => {
+		for (const range of ["~1.2.3", "^latest", "1.2", ">=1.0.0"]) {
+			expect(() => matchesServiceRange("1.2.3", range)).toThrow(
+				expect.objectContaining({ code: "plugin.service_invalid_range", params: { range } }),
+			);
+		}
+		expect(new PluginServiceError("plugin.service_missing", "gone").code).toBe("plugin.service_missing");
+	});
+});

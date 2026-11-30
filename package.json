@@ -122,6 +122,8 @@
 	"scripts": {
 		"build": "tsdown",
 		"prepack": "bun run build",
+		"generate:contract": "bun scripts/generate-plugin-contract.ts",
+		"check:contract": "bun scripts/generate-plugin-contract.ts --check",
 		"lint": "biome check . && oxlint --type-aware",
 		"lint:fix": "biome check --write .",
 		"check-types": "tsc --noEmit",
