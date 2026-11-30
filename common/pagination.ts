@@ -65,7 +65,12 @@ export const PaginationMetaSchema = t.Object({
 
 export type PaginationMeta = typeof PaginationMetaSchema.static;
 
-/** Bounded offset paging: `page` up to 100k and `limit` up to 500. */
+/**
+ * Bounded offset paging: `page` up to 100k and `limit` up to 500. Servers also
+ * cap the computed row offset (10,000 rows by default) and reject pages past it;
+ * the per-field maxima cannot encode that cross-field rule, so clients that read
+ * deeper should send `cursor` instead of a large `page`.
+ */
 export const PaginationQuerySchema = t.Object({
 	page: t.Optional(t.Integer({ minimum: 1, maximum: 100_000 })),
 	limit: t.Optional(t.Integer({ minimum: 1, maximum: 500 })),
