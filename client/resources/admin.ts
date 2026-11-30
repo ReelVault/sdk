@@ -524,7 +524,8 @@ export class AdminClient extends BaseResource {
 		return this._post("/admin/trickplay/generate-all", { body: undefined });
 	}
 
-	deleteOrphanMetadata(): Promise<{ count: number }> {
+	/** The server queues the sweep (202); older servers still answer with a partial count (200). */
+	deleteOrphanMetadata(): Promise<OperationQueuedResponse | { count: number }> {
 		return this._delete("/admin/metadata/orphans");
 	}
 

@@ -273,6 +273,24 @@ describe("admin routes", () => {
 	});
 });
 
+describe("admin orphan purge", () => {
+	test("a queued purge returns the operation from the 202 response", async () => {
+		const queued = { success: true, operationId: "op-1", status: "pending" } as const;
+		const { client, sent } = recordingClient(queued, 202);
+
+		const result = await client.admin.deleteOrphanMetadata();
+
+		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/admin/metadata/orphans`, body: undefined }]);
+		expect(result).toEqual(queued);
+	});
+
+	test("a legacy purge returns the count from the 200 response", async () => {
+		const { client } = recordingClient({ count: 2 });
+
+		await expect(client.admin.deleteOrphanMetadata()).resolves.toEqual({ count: 2 });
+	});
+});
+
 describe("auth and plugin routes", () => {
 	test("plugin providers are public and plugin login sends the username body", async () => {
 		const { client, sent } = recordingClient({ token: "t-1", user: { id: "u-1" }, redirect: false });
