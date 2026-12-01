@@ -18,6 +18,11 @@ export const TrickplayStorageModeSchema = t.Union([t.Literal("global"), t.Litera
 
 export type TrickplayStorageMode = typeof TrickplayStorageModeSchema.static;
 
+/** Per-library auto-generation override; null or omitted inherits the server-wide setting. */
+export const TrickplayAutoOnRefreshSchema = t.Union([t.Boolean(), t.Null()]);
+
+export type TrickplayAutoOnRefresh = typeof TrickplayAutoOnRefreshSchema.static;
+
 /** Per-library metadata provider override; omitted providers keep the global order. */
 export const LibraryProviderPrioritySchema = t.Object({
 	providerId: t.String({ minLength: 1 }),
@@ -41,6 +46,10 @@ export const LibrarySchema = EntitySchema(
 		sidecarFlavor: SidecarFlavorSchema,
 		/** Per-library trickplay storage override; null = server-wide setting. */
 		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
+		/** Per-library auto-generation override; null = server-wide setting. */
+		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
+		/** Per-library subtitle cache override; null = server-wide setting. */
+		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
 		/** Per-library metadata language override (ISO code); null = provider default. */
 		metadataLanguage: t.Union([t.String(), t.Null()]),
 		/** Server-owned policy; inherited by `LibraryWithRelationsSchema` through the composite. */
@@ -63,6 +72,8 @@ export const LibraryPathSchema = EntitySchema(
 		isActive: t.Boolean(),
 		metadataStorageMode: t.Union([t.Literal("database"), t.Literal("sidecar"), t.Literal("database_and_sidecar"), t.Null()]),
 		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
+		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
+		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
 	}),
 );
 
@@ -138,8 +149,11 @@ export interface LibraryDetail extends LibraryWithRelations {
 
 export const CreateLibraryPathSchema = t.Object({
 	path: t.String({ minLength: 1 }),
-	metadataStorageMode: t.Optional(MetadataStorageModeSchema),
+	// null clears a per-path override back to the library default.
+	metadataStorageMode: t.Optional(t.Union([MetadataStorageModeSchema, t.Null()])),
 	trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
+	trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
+	subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
 });
 
 export type CreateLibraryPath = typeof CreateLibraryPathSchema.static;
@@ -150,6 +164,8 @@ export const CreateLibrarySchema = t.Object({
 	metadataStorageMode: t.Optional(MetadataStorageModeSchema),
 	sidecarFlavor: t.Optional(SidecarFlavorSchema),
 	trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
+	trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
+	subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
 	metadataLanguage: t.Optional(t.Union([t.String(), t.Null()])),
 	providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
 	paths: t.Array(CreateLibraryPathSchema),
