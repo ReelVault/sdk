@@ -83,6 +83,10 @@ export const AuthProfileSchema = t.Object(
 		name: t.String(),
 		avatarUrl: t.Nullable(t.String()),
 		kids: t.Boolean(),
+		/** Generic profile policy; `kids` is only a preset of these fields. */
+		ratingCeiling: t.Optional(t.Union([t.String(), t.Null()])),
+		blockPlayback: t.Optional(t.Boolean()),
+		blockProfileCreation: t.Optional(t.Boolean()),
 		createdAt: t.String({ format: "date-time" }),
 		updatedAt: t.String({ format: "date-time" }),
 	},
