@@ -34,6 +34,9 @@ export const AdminUserProfileSchema = t.Object({
 	avatarUrl: t.Nullable(t.String()),
 	hasPin: t.Boolean(),
 	kids: KidsFlagSchema,
+	ratingCeiling: t.Optional(t.Union([t.String(), t.Null()])),
+	blockPlayback: t.Optional(t.Boolean()),
+	blockProfileCreation: t.Optional(t.Boolean()),
 	createdAt: t.String({ format: "date-time" }),
 	updatedAt: t.String({ format: "date-time" }),
 });
@@ -103,6 +106,9 @@ export const AdminCreateUserProfileSchema = t.Object({
 	avatarUrl: t.Optional(t.Nullable(t.String({ maxLength: 2048 }))),
 	pin: t.Optional(t.Nullable(ProfilePinSchema)),
 	kids: KidsFlagSchema,
+	ratingCeiling: t.Optional(t.Union([t.String(), t.Null()])),
+	blockPlayback: t.Optional(t.Boolean()),
+	blockProfileCreation: t.Optional(t.Boolean()),
 });
 
 export type AdminCreateUserProfile = typeof AdminCreateUserProfileSchema.static;
@@ -112,6 +118,9 @@ export const AdminUpdateUserProfileSchema = t.Object({
 	avatarUrl: t.Optional(t.Nullable(t.String({ maxLength: 2048 }))),
 	pin: t.Optional(t.Nullable(ProfilePinSchema)),
 	kids: KidsFlagSchema,
+	ratingCeiling: t.Optional(t.Union([t.String(), t.Null()])),
+	blockPlayback: t.Optional(t.Boolean()),
+	blockProfileCreation: t.Optional(t.Boolean()),
 });
 
 export type AdminUpdateUserProfile = typeof AdminUpdateUserProfileSchema.static;
