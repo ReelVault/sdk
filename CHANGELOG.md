@@ -155,6 +155,8 @@
 
 ### Features
 
+- **Preview-first admin operations** — `purgeImageCache()`, `cancelAllWorkers()`, `cancelAllWorkerOperations()`, `revokeUsersSessions()` and `terminateLiveStreams()` accept `dryRun` and return per-item results; `uninstallPlugin()` previews its targets and requires confirmation. Generated-file and storage-mode fields are available on library contracts.
+
 - **Schema-only plugin slots** — `PluginSlotContribution` accepts `schema` and `schemaRef` alongside `action` and `element`, so a slot can contribute a host-rendered surface without shipping a custom-element bundle.
 - **Plugin consent client** — `admin.getPluginGrant(id)`, `admin.approvePluginGrant(id, { capabilities? })` and `admin.revokePluginGrant(id)` wrap the grant endpoints. `PluginGrantView`, `PluginGrantStored`, `PluginGrantStatus` and `ApprovePluginGrantBody` describe the manifest declarations, hash, stored grant and server-owned action decisions; omitting `capabilities` approves all declared ones.
 - **Watch-together player bridge** — `PluginUiHost` adds `play()`, `pause()`, `setRate()`, `setVolume()` and `onPlayerState()` alongside the existing `seek()` and `getPlayerState()`. `PluginUiPlayerContext` carries `sessionId`, `paused`, `rate`, `volume` and buffered ranges, and the UI slot vocabulary adds `player-overlay` and `player-controls`.

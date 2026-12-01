@@ -101,11 +101,16 @@ export type AdminLiveActivityResponse = Static<typeof AdminLiveActivityResponseS
 export const BulkTerminateSessionsSchema = t.Object({
 	sessionIds: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 100 }),
 	reason: t.Optional(t.String({ maxLength: 200 })),
+	/** Preview the affected sessions without terminating them. */
+	dryRun: t.Optional(t.Boolean()),
 });
 
 export type BulkTerminateSessions = Static<typeof BulkTerminateSessionsSchema>;
 
 export const BulkTerminateSessionsResultSchema = t.Object({
+	dryRun: t.Boolean(),
+	/** Present on a dry run. */
+	wouldTerminate: t.Optional(t.Integer({ minimum: 0 })),
 	terminated: t.Integer({ minimum: 0 }),
 	failed: t.Integer({ minimum: 0 }),
 	results: t.Array(

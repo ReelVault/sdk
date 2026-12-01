@@ -63,15 +63,28 @@ export const AdminUserSessionsPageSchema = PaginatedResponseSchema(AdminUserSess
 
 export type AdminUserSessionsPage = typeof AdminUserSessionsPageSchema.static;
 
-/** `POST /admin/users/sessions/revoke` — every session of the listed users ends. */
+/** `POST /admin/users/sessions/revoke` — explicit ids and/or a resolved scope; dry run changes nothing. */
 export const RevokeUsersSessionsSchema = t.Object({
-	userIds: t.Array(t.String({ minLength: 1, maxLength: 64 }), { minItems: 1, maxItems: 100 }),
+	userIds: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 64 }), { minItems: 1, maxItems: 100 })),
+	role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
+	banned: t.Optional(t.Boolean()),
+	inactiveDays: t.Optional(t.Integer({ minimum: 1, maximum: 3650 })),
+	excludeSelf: t.Optional(t.Boolean()),
+	dryRun: t.Optional(t.Boolean()),
 });
 
 export type RevokeUsersSessions = typeof RevokeUsersSessionsSchema.static;
 
 export const RevokeUsersSessionsResultSchema = t.Object({
-	revokedSessions: t.Integer({ minimum: 0 }),
+	matched: t.Integer({ minimum: 0 }),
+	affected: t.Integer({ minimum: 0 }),
+	results: t.Array(
+		t.Object({
+			id: t.String(),
+			status: t.Union([t.Literal("revoked"), t.Literal("would_revoke"), t.Literal("skipped")]),
+			errorCode: t.Optional(t.String()),
+		}),
+	),
 });
 
 export type RevokeUsersSessionsResult = typeof RevokeUsersSessionsResultSchema.static;
@@ -197,8 +210,11 @@ export const AdminCacheStatsSchema = t.Object({
 export type AdminCacheStats = typeof AdminCacheStatsSchema.static;
 
 export const ImageCachePurgeResultSchema = t.Object({
-	removedFiles: t.Integer({ minimum: 0 }),
-	freedBytes: t.Integer({ minimum: 0 }),
+	dryRun: t.Boolean(),
+	files: t.Integer({ minimum: 0 }),
+	bytes: t.Integer({ minimum: 0 }),
+	/** Present on a dry run, capped by the server. */
+	paths: t.Optional(t.Array(t.String())),
 });
 
 export type ImageCachePurgeResult = typeof ImageCachePurgeResultSchema.static;
@@ -608,6 +624,65 @@ export const TrickplayStatsSchema = t.Object({
 });
 
 export type TrickplayStats = typeof TrickplayStatsSchema.static;
+
+/** Where generated previews live and how many old directories are unreachable. */
+export const DerivativesSummarySchema = t.Object({
+	trickplay: t.Object({
+		generations: t.Integer({ minimum: 0 }),
+		global: t.Integer({ minimum: 0 }),
+		sidecar: t.Integer({ minimum: 0 }),
+		withManifest: t.Integer({ minimum: 0 }),
+		orphanDirectories: t.Integer({ minimum: 0 }),
+		orphanBytes: t.Integer({ minimum: 0 }),
+	}),
+});
+
+export type DerivativesSummary = typeof DerivativesSummarySchema.static;
+
+/** Non-null storage target for an explicit migration command. */
+export const TrickplayStorageTargetSchema = t.Union([t.Literal("global"), t.Literal("sidecar")]);
+export type TrickplayStorageTarget = typeof TrickplayStorageTargetSchema.static;
+
+export const TrickplayStorageMigrationRequestSchema = t.Object({
+	to: TrickplayStorageTargetSchema,
+	libraryId: t.Optional(t.String({ minLength: 1 })),
+	dryRun: t.Optional(t.Boolean()),
+});
+
+export type TrickplayStorageMigrationRequest = typeof TrickplayStorageMigrationRequestSchema.static;
+
+export const TrickplayStorageMigrationResultSchema = t.Object({
+	to: TrickplayStorageTargetSchema,
+	dryRun: t.Boolean(),
+	items: t.Array(
+		t.Object({
+			mediaFileId: t.String(),
+			status: t.Union([t.Literal("moved"), t.Literal("skipped"), t.Literal("dry-run"), t.Literal("failed")]),
+			from: t.Optional(TrickplayStorageTargetSchema),
+			to: t.Optional(TrickplayStorageTargetSchema),
+			reason: t.Optional(t.String()),
+			code: t.Optional(t.String()),
+		}),
+	),
+});
+
+export type TrickplayStorageMigrationResult = typeof TrickplayStorageMigrationResultSchema.static;
+
+export const TrickplayOrphanDeleteRequestSchema = t.Object({
+	dryRun: t.Optional(t.Boolean()),
+	paths: t.Optional(t.Array(t.String({ minLength: 1 }))),
+});
+
+export type TrickplayOrphanDeleteRequest = typeof TrickplayOrphanDeleteRequestSchema.static;
+
+export const TrickplayOrphanDeleteResultSchema = t.Object({
+	dryRun: t.Boolean(),
+	deleted: t.Integer({ minimum: 0 }),
+	bytes: t.Integer({ minimum: 0 }),
+	paths: t.Array(t.String()),
+});
+
+export type TrickplayOrphanDeleteResult = typeof TrickplayOrphanDeleteResultSchema.static;
 
 /** What removing trickplay previews took away: the media files that had them and the artifact rows deleted. */
 /** `dryRun` is true when the request only counted: nothing was removed. */

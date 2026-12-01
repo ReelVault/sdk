@@ -99,11 +99,16 @@ import type {
 	SystemSettingsExport,
 	SystemSettingsGrouped,
 	TaskTrigger,
+	DerivativesSummary,
 	TrickplayDeleteResult,
+	TrickplayOrphanDeleteRequest,
+	TrickplayOrphanDeleteResult,
 	TrickplayRegenerateRequest,
 	TrickplayRegenerationQueued,
 	TrickplayRegenerationReport,
 	TrickplayStats,
+	TrickplayStorageMigrationRequest,
+	TrickplayStorageMigrationResult,
 	UpdateApiKeyRequest,
 	UpdatePluginRepositoryBody,
 	UpdatePluginUiSettingsBody,
@@ -203,8 +208,13 @@ export class AdminClient extends BaseResource {
 		return this._post(`/admin/workers/${workerId}/cancel`, { body: undefined });
 	}
 
-	cancelAllWorkers(): Promise<{ success: boolean; cancelledCount: number }> {
-		return this._post("/admin/workers/cancel-all", { body: undefined });
+	cancelAllWorkers(options: { dryRun?: boolean } = {}): Promise<{
+		success: boolean;
+		dryRun?: boolean;
+		cancelledCount: number;
+		byWorker?: Array<{ workerId: string; count: number }>;
+	}> {
+		return this._post("/admin/workers/cancel-all", { body: options });
 	}
 
 	resumeWorkerOperation(operationId: string): Promise<{ success: boolean; resumed: number }> {
@@ -269,8 +279,13 @@ export class AdminClient extends BaseResource {
 		return this._post(`/admin/workers/operations/${operationId}/cancel`, { body: undefined });
 	}
 
-	cancelAllWorkerOperations(): Promise<{ success: boolean; cancelledCount: number }> {
-		return this._post("/admin/workers/operations/cancel-all", { body: undefined });
+	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}): Promise<{
+		success: boolean;
+		dryRun?: boolean;
+		cancelledCount: number;
+		byWorker?: Array<{ workerId: string; count: number }>;
+	}> {
+		return this._post("/admin/workers/operations/cancel-all", { body: options });
 	}
 
 	// ─── Background Processes ─────────────────────────────────────────────────
@@ -375,9 +390,9 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/cache-stats");
 	}
 
-	/** Deletes the optimized image copies; the originals stay. */
-	purgeImageCache(): Promise<ImageCachePurgeResult> {
-		return this._post("/admin/image-cache/purge", { body: undefined });
+	/** Previews or deletes the optimized image copies; the originals stay. Dry run is the default. */
+	purgeImageCache(options: { dryRun?: boolean } = {}): Promise<ImageCachePurgeResult> {
+		return this._post("/admin/image-cache/purge", { body: options });
 	}
 
 	getAnalytics(days?: number): Promise<AdminAnalytics> {
@@ -514,6 +529,19 @@ export class AdminClient extends BaseResource {
 
 	getTrickplayStats(): Promise<TrickplayStats> {
 		return this._get("/admin/trickplay/stats");
+	}
+
+	/** Where generated derivatives live and which old directories are unreachable. */
+	getDerivativesSummary(): Promise<DerivativesSummary> {
+		return this._get("/admin/derivatives/summary");
+	}
+
+	migrateTrickplayStorage(body: TrickplayStorageMigrationRequest): Promise<TrickplayStorageMigrationResult> {
+		return this._post("/admin/derivatives/trickplay/migrate", { body });
+	}
+
+	deleteOrphanTrickplayStorage(body: TrickplayOrphanDeleteRequest): Promise<TrickplayOrphanDeleteResult> {
+		return this._post("/admin/derivatives/trickplay/orphans", { body });
 	}
 
 	regenerateTrickplay(body: TrickplayRegenerateRequest): Promise<TrickplayRegenerationQueued> {
@@ -766,8 +794,14 @@ export class AdminClient extends BaseResource {
 		});
 	}
 
-	uninstallPlugin(pluginId: string): Promise<{ success: boolean }> {
-		return this._post(`/admin/plugins/${pluginId}/uninstall`, { body: undefined });
+	uninstallPlugin(
+		pluginId: string,
+		options: { dryRun?: boolean; confirm?: string } = {},
+	): Promise<
+		| { success: boolean }
+		| { pluginId: string; dryRun: true; directories: string[]; dataKeys: string[] }
+	> {
+		return this._post(`/admin/plugins/${pluginId}/uninstall`, { body: options });
 	}
 
 	getDownloadJobs(query?: AdminDownloadJobsQuery): Promise<AdminDownloadsResponse> {
