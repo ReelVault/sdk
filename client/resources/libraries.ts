@@ -1,5 +1,6 @@
 import type {
 	LibraryHealthResponse,
+	LibraryImageResponse,
 	LibraryScanAllResponse,
 	LibraryScanCancelResponse,
 	LibraryScanProgressResponse,
@@ -31,6 +32,19 @@ export class LibrariesClient extends BaseResource {
 
 	delete(libraryId: string): Promise<{ success: boolean }> {
 		return this._delete(`/libraries/${libraryId}`);
+	}
+
+	/** Uploads and optimizes an image for the library, replacing its previous image. */
+	uploadImage(libraryId: string, file: Blob): Promise<LibraryImageResponse> {
+		const body = new FormData();
+		body.set("file", file, "library.upload");
+
+		return this._post(`/libraries/${libraryId}/image`, { body, skipRetry: true });
+	}
+
+	/** Removes the library image; clients fall back to the library name's initials. */
+	removeImage(libraryId: string): Promise<{ success: boolean }> {
+		return this._delete(`/libraries/${libraryId}/image`);
 	}
 
 	scan(libraryId: string): Promise<OperationQueuedResponse> {

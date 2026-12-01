@@ -73,6 +73,8 @@ export const LibrarySchema = EntitySchema(
 		id: t.String(),
 		name: t.String(),
 		type: t.Union([t.Literal("movies"), t.Literal("tv_shows"), t.Literal("local_videos")]),
+		/** Optional library image; null falls back to the library name's initials in clients. */
+		imageId: t.Nullable(t.String()),
 		metadataStorageMode: MetadataStorageModeSchema,
 		sidecarFlavor: SidecarFlavorSchema,
 		/** Per-library trickplay storage override; null = server-wide setting. */
@@ -190,9 +192,17 @@ export const LibraryDetailSchema = t.Composite([
 ]);
 
 /** Interface (not the schema static) so `SelectFields` mapping relates it to `LibraryWithRelations`. */
+/** Interface (not the schema static) so `SelectFields` mapping relates it to `LibraryWithRelations`. */
 export interface LibraryDetail extends LibraryWithRelations {
 	siblings?: LibraryWithRelations[];
 }
+
+/** `POST /libraries/:libraryId/image` — the uploaded image replaces any previous library image. */
+export const LibraryImageResponseSchema = t.Object({
+	imageId: t.String(),
+});
+
+export type LibraryImageResponse = typeof LibraryImageResponseSchema.static;
 
 export const CreateLibraryPathSchema = t.Object({
 	path: t.String({ minLength: 1 }),

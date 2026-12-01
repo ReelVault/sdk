@@ -155,6 +155,7 @@
 
 ### Features
 
+- **Library images** — `Library.imageId` identifies an optional library image, `libraries.uploadImage(id, file)` replaces it and `libraries.removeImage(id)` clears it. `LibraryImageResponseSchema` / `LibraryImageResponse` describe the upload reply.
 - **Plugin contribution view** — `admin.getPluginContributions(id)` returns `PluginContributionsView`, comparing the manifest's declared routes, events, jobs, operations, providers and services with what the plugin registered at runtime, plus hooks, access policies and live storage/HTTP quota use. The admin panel can show a plugin's whole surface without reading server internals.
 - **One curation queue** — `CurationFinding` carries `source` (`scan`, `audit`, `decode`), `mediaFileId`, `suspect` (the audit's reasons and the recognized against the assigned identity) and `decodeErrors`; `CurationReason` adds `suspect_match` and `decode_errors`, and `getCurationFindings` filters by `source`. New: `admin.ignoreCurationFindings()`, `admin.getCurationCandidates()`, `admin.runCurationAudit()` and `admin.runCurationDecodeCheck({ libraryIds })`. Removed: `libraries.getScanFindings()`, `setScanFindingIgnored()`, `getScanFindingCandidates()`, `checkErrors()`, `getErrorsCheckStatus()`, `media.getAudit()`, `getAuditStatus()` and the `ScanFinding*`, `LibraryErrorsCheck*`, `MediaFileAuditItem`, `MediaFileAuditResponse` and `MediaFileAuditStatus` schemas.
 

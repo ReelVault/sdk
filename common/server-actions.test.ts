@@ -112,6 +112,7 @@ const libraryBase: LibraryWithRelations = {
 	id: "lib-1",
 	name: "Movies",
 	type: "movies",
+	imageId: null,
 	metadataStorageMode: "database",
 	sidecarFlavor: "reelvault",
 	metadataLanguage: null,
