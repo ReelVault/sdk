@@ -23,6 +23,37 @@ export const TrickplayAutoOnRefreshSchema = t.Union([t.Boolean(), t.Null()]);
 
 export type TrickplayAutoOnRefresh = typeof TrickplayAutoOnRefreshSchema.static;
 
+export const DownloadsPolicySchema = t.Union([t.Literal("inherit"), t.Literal("enabled"), t.Literal("disabled"), t.Null()]);
+export type DownloadsPolicy = typeof DownloadsPolicySchema.static;
+
+export const MetadataRefreshPolicySchema = t.Union([
+	t.Literal("inherit"),
+	t.Literal("auto"),
+	t.Literal("manual"),
+	t.Literal("never"),
+	t.Null(),
+]);
+export type MetadataRefreshPolicy = typeof MetadataRefreshPolicySchema.static;
+
+export const RecognitionStrategySchema = t.Union([
+	t.Literal("inherit"),
+	t.Literal("auto"),
+	t.Literal("movies_first"),
+	t.Literal("series_first"),
+	t.Literal("name_only"),
+	t.Null(),
+]);
+export type RecognitionStrategy = typeof RecognitionStrategySchema.static;
+
+export const ArtworkPolicySchema = t.Union([
+	t.Literal("inherit"),
+	t.Literal("download"),
+	t.Literal("local_only"),
+	t.Literal("none"),
+	t.Null(),
+]);
+export type ArtworkPolicy = typeof ArtworkPolicySchema.static;
+
 /** Per-library metadata provider override; omitted providers keep the global order. */
 export const LibraryProviderPrioritySchema = t.Object({
 	providerId: t.String({ minLength: 1 }),
@@ -50,6 +81,14 @@ export const LibrarySchema = EntitySchema(
 		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
 		/** Per-library subtitle cache override; null = server-wide setting. */
 		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
+		downloadsPolicy: t.Optional(DownloadsPolicySchema),
+		metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
+		recognitionStrategy: t.Optional(RecognitionStrategySchema),
+		artworkPolicy: t.Optional(ArtworkPolicySchema),
+		scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
+		scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
+		nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
+		nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
 		/** Per-library metadata language override (ISO code); null = provider default. */
 		metadataLanguage: t.Union([t.String(), t.Null()]),
 		/** Server-owned policy; inherited by `LibraryWithRelationsSchema` through the composite. */
@@ -74,6 +113,14 @@ export const LibraryPathSchema = EntitySchema(
 		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
 		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
 		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
+		downloadsPolicy: t.Optional(DownloadsPolicySchema),
+		metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
+		recognitionStrategy: t.Optional(RecognitionStrategySchema),
+		artworkPolicy: t.Optional(ArtworkPolicySchema),
+		scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
+		scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
+		nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
+		nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
 	}),
 );
 
@@ -154,6 +201,14 @@ export const CreateLibraryPathSchema = t.Object({
 	trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
 	trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
 	subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
+	downloadsPolicy: t.Optional(DownloadsPolicySchema),
+	metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
+	recognitionStrategy: t.Optional(RecognitionStrategySchema),
+	artworkPolicy: t.Optional(ArtworkPolicySchema),
+	scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
+	scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
+	nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
+	nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
 });
 
 export type CreateLibraryPath = typeof CreateLibraryPathSchema.static;
@@ -166,6 +221,14 @@ export const CreateLibrarySchema = t.Object({
 	trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
 	trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
 	subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
+	downloadsPolicy: t.Optional(DownloadsPolicySchema),
+	metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
+	recognitionStrategy: t.Optional(RecognitionStrategySchema),
+	artworkPolicy: t.Optional(ArtworkPolicySchema),
+	scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
+	scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
+	nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
+	nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
 	metadataLanguage: t.Optional(t.Union([t.String(), t.Null()])),
 	providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
 	paths: t.Array(CreateLibraryPathSchema),
