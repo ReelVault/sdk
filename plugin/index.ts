@@ -5,7 +5,6 @@ export { Type as t } from "@sinclair/typebox";
 export type { PluginMediaFile } from "../common";
 
 export type { PluginAccess, PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "./access";
-
 export type {
 	ConfigDefinition,
 	ConfigField,
@@ -17,9 +16,7 @@ export type {
 	PluginConfigFieldType,
 	PluginConfigShape,
 } from "./config";
-
 export { defineConfig, field, isConfigDefinition } from "./config";
-
 export type {
 	PluginEventDataMap,
 	PluginEventEnvelope,
@@ -29,9 +26,7 @@ export type {
 	PluginEventName,
 	PluginEvents,
 } from "./events";
-
 export { createPluginEventPayload, PLUGIN_EVENT_NAMES } from "./events";
-
 export type {
 	ArtifactCreationCandidate,
 	BeforeArtifactCreateContext,
@@ -43,7 +38,6 @@ export type {
 	MediaRecognitionCandidate,
 	PluginHooks,
 } from "./hooks";
-
 export { PluginHookRejection, rejectPluginHook } from "./hooks";
 export type {
 	PluginHttpMethod,
@@ -92,6 +86,7 @@ export type {
 	TrendingRankInput,
 } from "./operations";
 export { PLUGIN_OPERATION_CAPABILITIES, PLUGIN_OPERATION_PHASES, PluginOperationRejection, rejectPluginOperation } from "./operations";
+export type { PluginPolicyRuleInput, PluginProfilePolicies } from "./profile-policies";
 
 export type { PluginRealtime, PluginRealtimeRooms, PluginRoom, PluginRoomMember, PluginRoomMessage, PluginRoomOptions } from "./realtime";
 

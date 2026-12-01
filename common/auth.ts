@@ -1,6 +1,7 @@
 import { t } from "elysia";
 import { PaginatedResponseSchema } from "./api";
 import type { PaginatedResponse } from "./pagination";
+import { EffectiveProfilePolicySchema } from "./profile-policy.types";
 
 export const RegisterRequestSchema = t.Object({
 	email: t.String({ format: "email" }),
@@ -82,11 +83,9 @@ export const AuthProfileSchema = t.Object(
 		userId: t.String(),
 		name: t.String(),
 		avatarUrl: t.Nullable(t.String()),
-		kids: t.Boolean(),
-		/** Generic profile policy; `kids` is only a preset of these fields. */
-		ratingCeiling: t.Optional(t.Union([t.String(), t.Null()])),
-		blockPlayback: t.Optional(t.Boolean()),
-		blockProfileCreation: t.Optional(t.Boolean()),
+		policyId: t.Nullable(t.String()),
+		/** The rules the server enforces for this profile, resolved from its policy. */
+		policy: EffectiveProfilePolicySchema,
 		createdAt: t.String({ format: "date-time" }),
 		updatedAt: t.String({ format: "date-time" }),
 	},

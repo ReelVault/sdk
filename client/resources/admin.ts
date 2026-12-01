@@ -132,6 +132,14 @@ import type {
 	WorkerWatchdogState,
 } from "@sdk/common";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type {
+	ContentRatingCatalog,
+	CreateProfilePolicy,
+	ProfilePolicy,
+	ProfilePolicyRuleDefinition,
+	ProfilePolicyTemplate,
+	UpdateProfilePolicy,
+} from "@sdk/common/profile-policy.types";
 import type { ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
 import type { RemoteAccessDiagnostics } from "@sdk/common/remote-access";
 
@@ -370,6 +378,37 @@ export class AdminClient extends BaseResource {
 
 	getUserProfiles(userId: string): Promise<AdminUserProfile[]> {
 		return this._get(`/admin/users/${userId}/profiles`);
+	}
+
+	// ─── Profile policies ────────────────────────────────────────────────────
+	listProfilePolicies(): Promise<ProfilePolicy[]> {
+		return this._get("/admin/profile-policies");
+	}
+
+	createProfilePolicy(body: CreateProfilePolicy): Promise<ProfilePolicy> {
+		return this._post("/admin/profile-policies", { body });
+	}
+
+	updateProfilePolicy(id: string, body: UpdateProfilePolicy): Promise<ProfilePolicy> {
+		return this._patch(`/admin/profile-policies/${encodeURIComponent(id)}`, { body });
+	}
+
+	/** Profiles that used the policy become unrestricted. */
+	deleteProfilePolicy(id: string): Promise<{ success: boolean; releasedProfiles: number }> {
+		return this._delete(`/admin/profile-policies/${encodeURIComponent(id)}`);
+	}
+
+	/** Every rule a policy can set, from core and enabled plugins; render the policy editor from these. */
+	getProfilePolicyRules(): Promise<ProfilePolicyRuleDefinition[]> {
+		return this._get("/admin/profile-policies/rules");
+	}
+
+	getProfilePolicyTemplates(): Promise<ProfilePolicyTemplate[]> {
+		return this._get("/admin/profile-policies/templates");
+	}
+
+	getContentRatings(): Promise<ContentRatingCatalog> {
+		return this._get("/admin/profile-policies/ratings");
 	}
 
 	createUserProfile(userId: string, body: AdminCreateUserProfile): Promise<AdminUserProfile> {

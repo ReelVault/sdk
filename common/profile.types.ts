@@ -2,9 +2,6 @@ import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
 import { EntitySchema } from "./schema-utils";
 
-/** Kids profiles are the exception: an omitted flag (older clients and stored rows) means a regular profile. */
-export const KidsFlagSchema = t.Optional(t.Boolean({ default: false }));
-
 export const ProfileSchema = EntitySchema(
 	t.Object({
 		id: t.String(),
@@ -12,11 +9,8 @@ export const ProfileSchema = EntitySchema(
 		name: t.String(),
 		avatarUrl: t.Nullable(t.String()),
 		pin: t.Nullable(t.String()),
-		kids: KidsFlagSchema,
-		/** Generic restrictions; `kids` remains a preset of these values. */
-		ratingCeiling: t.Optional(t.Union([t.String(), t.Null()])),
-		blockPlayback: t.Optional(t.Boolean()),
-		blockProfileCreation: t.Optional(t.Boolean()),
+		/** The profile policy that restricts this profile; `null` means unrestricted. */
+		policyId: t.Optional(t.Nullable(t.String())),
 	}),
 );
 
@@ -38,10 +32,8 @@ export const CreateProfileSchema = t.Object({
 	name: t.String({ minLength: 1 }),
 	pin: t.Optional(t.Union([ProfilePinSchema, t.Undefined()])),
 	avatarUrl: t.Optional(t.Union([t.String(), t.Undefined()])),
-	kids: KidsFlagSchema,
-	ratingCeiling: t.Optional(t.Union([t.String(), t.Null()])),
-	blockPlayback: t.Optional(t.Boolean()),
-	blockProfileCreation: t.Optional(t.Boolean()),
+	/** The profile policy that restricts this profile; `null` means unrestricted. */
+	policyId: t.Optional(t.Nullable(t.String())),
 });
 
 export type CreateProfile = typeof CreateProfileSchema.static;
@@ -51,10 +43,8 @@ export const UpdateProfileSchema = t.Object({
 	name: t.Optional(t.String({ minLength: 1 })),
 	pin: t.Optional(t.Union([ProfilePinSchema, t.Null()])),
 	avatarUrl: t.Optional(t.Union([t.String(), t.Null()])),
-	kids: KidsFlagSchema,
-	ratingCeiling: t.Optional(t.Union([t.String(), t.Null()])),
-	blockPlayback: t.Optional(t.Boolean()),
-	blockProfileCreation: t.Optional(t.Boolean()),
+	/** The profile policy that restricts this profile; `null` means unrestricted. */
+	policyId: t.Optional(t.Nullable(t.String())),
 });
 
 export type UpdateProfile = typeof UpdateProfileSchema.static;

@@ -39,7 +39,8 @@ const profile = {
 	userId: "user-1",
 	name: "Ann",
 	avatarUrl: null,
-	kids: false,
+	policyId: null,
+	policy: { id: null, name: null, rules: { "playback.block": false } },
 	createdAt: "2026-01-01T00:00:00.000Z",
 	updatedAt: "2026-01-01T00:00:00.000Z",
 };

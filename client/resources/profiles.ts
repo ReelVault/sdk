@@ -9,6 +9,7 @@ import type {
 	SwitchProfile,
 	UpdateProfile,
 } from "@sdk/common/profile.types";
+import type { ProfilePolicy } from "@sdk/common/profile-policy.types";
 import type { ProfilePreferenceDefaults, ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
 import { BaseResource } from "../core/base-resource";
 
@@ -33,6 +34,11 @@ export class ProfilesClient extends BaseResource {
 
 	delete(id: string): Promise<{ success: boolean }> {
 		return this._delete(`/profiles/${id}`);
+	}
+
+	/** Policies the administrator defined; a profile without a policy may assign one to any profile of its account. */
+	listPolicies(): Promise<ProfilePolicy[]> {
+		return this._get("/profiles/policies");
 	}
 
 	/** `unlockToken` is sent only to native shells (`x-client-shell: native`), which cannot keep the unlock cookie. */

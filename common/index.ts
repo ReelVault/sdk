@@ -66,6 +66,7 @@ export * from "./plugin-runtime-limits";
 export * from "./plugins";
 export * from "./processes";
 export * from "./profile.types";
+export * from "./profile-policy.types";
 export * from "./profile-preferences.types";
 export * from "./provider.types";
 export * from "./providers";

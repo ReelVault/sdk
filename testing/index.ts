@@ -27,6 +27,7 @@ import {
 	PLUGIN_STORAGE_KEY_PATTERN as STORAGE_KEY_PATTERN,
 } from "../common";
 import type { Logger } from "../common/logger";
+import type { EffectiveProfilePolicy } from "../common/profile-policy.types";
 import type { PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "../plugin/access";
 import { createPluginEventPayload, type PluginEventHandler, type PluginEventInput, type PluginEventName } from "../plugin/events";
 import {
@@ -41,6 +42,7 @@ import type { PluginHttpMethod, PluginHttpResponse, PluginHttpRoute, PluginHttpS
 import type { PluginOperationPhase } from "../plugin/manifest";
 import type { OutgoingNotification, PluginAdminNotification, PluginNotification, PluginNotificationChannel } from "../plugin/notifications";
 import { PLUGIN_OPERATION_CAPABILITIES, type PluginOperationId, type PluginOperations } from "../plugin/operations";
+import type { PluginPolicyRuleInput, PluginProfilePolicies } from "../plugin/profile-policies";
 import type { PluginRealtimeRooms, PluginRoom, PluginRoomMember, PluginRoomMessage, PluginRoomOptions } from "../plugin/realtime";
 import {
 	compareServiceVersions,
@@ -985,6 +987,21 @@ export class PluginTestHost implements PluginHost {
 			this.gated("markers", () => {
 				this.clearMarkers(mediaFileId);
 			}),
+	};
+
+	readonly definedPolicyRules: PluginPolicyRuleInput[] = [];
+	/** Effective rules `getForProfile` returns, keyed by profile id; unknown profiles get an empty rule set. */
+	readonly profilePolicyRules = new Map<string, EffectiveProfilePolicy["rules"]>();
+
+	readonly profilePolicies: PluginProfilePolicies = {
+		defineRule: (rule) => {
+			this.useCapability("profilePolicy");
+			this.definedPolicyRules.push(rule);
+
+			return `plugin.${TEST_PLUGIN_ID}.${rule.key}`;
+		},
+		getForProfile: (profileId) =>
+			this.gated("profilePolicy", () => ({ id: null, name: null, rules: { ...this.profilePolicyRules.get(profileId) } })),
 	};
 
 	readonly events = {

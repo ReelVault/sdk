@@ -41,6 +41,8 @@ export const PLUGIN_CAPABILITIES = [
 	"discoveryHooks",
 	// In-process plugin-to-plugin services; trusted code, never a sandbox.
 	"pluginService",
+	// Define profile policy rules and read a profile's effective policy.
+	"profilePolicy",
 ] as const;
 
 export type PluginCapabilityName = (typeof PLUGIN_CAPABILITIES)[number];

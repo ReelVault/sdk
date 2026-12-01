@@ -20,6 +20,7 @@ import type { PluginHttpRoute } from "./http";
 import type { PluginManifest } from "./manifest";
 import type { PluginNotificationChannels, PluginNotifications } from "./notifications";
 import type { PluginOperations } from "./operations";
+import type { PluginProfilePolicies } from "./profile-policies";
 import type { PluginRealtime } from "./realtime";
 import type { PluginServices } from "./services";
 import type { PluginStorage } from "./storage";
@@ -864,6 +865,8 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 		clear(mediaFileId: string): Promise<void>;
 	};
 	readonly events: PluginEvents;
+	/** Capability `profilePolicy`: plugin-defined rules in the administrator's profile policies. */
+	readonly profilePolicies: PluginProfilePolicies;
 	readonly hooks: PluginHooks;
 	/** Typed before/around/after interception. `hooks.*` remains as a compatibility alias. */
 	readonly operations: PluginOperations;

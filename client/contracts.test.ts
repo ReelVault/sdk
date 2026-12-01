@@ -115,31 +115,31 @@ describe("bulk requests", () => {
 });
 
 describe("profile requests", () => {
-	test("creating a profile sends the kids flag unchanged", async () => {
+	test("creating a profile sends the policy id unchanged", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.profiles.create({ name: "Kids", kids: true });
+		await client.profiles.create({ name: "Kids", policyId: "policy-kids" });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/profiles`, body: { name: "Kids", kids: true } }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/profiles`, body: { name: "Kids", policyId: "policy-kids" } }]);
 	});
 
-	test("updating a profile sends the kids flag unchanged", async () => {
+	test("updating a profile sends the policy id unchanged", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.profiles.update("p-1", { kids: false });
+		await client.profiles.update("p-1", { policyId: null });
 
-		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/profiles/p-1`, body: { kids: false } }]);
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/profiles/p-1`, body: { policyId: null } }]);
 	});
 
-	test("admin profile writes send the kids flag unchanged", async () => {
+	test("admin profile writes send the policy id unchanged", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.createUserProfile("u-1", { name: "Kids", kids: true });
-		await client.admin.updateUserProfile("u-1", "p-1", { kids: false });
+		await client.admin.createUserProfile("u-1", { name: "Kids", policyId: "policy-kids" });
+		await client.admin.updateUserProfile("u-1", "p-1", { policyId: null });
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/admin/users/u-1/profiles`, body: { name: "Kids", kids: true } },
-			{ method: "PATCH", url: `${BASE_URL}/admin/users/u-1/profiles/p-1`, body: { kids: false } },
+			{ method: "POST", url: `${BASE_URL}/admin/users/u-1/profiles`, body: { name: "Kids", policyId: "policy-kids" } },
+			{ method: "PATCH", url: `${BASE_URL}/admin/users/u-1/profiles/p-1`, body: { policyId: null } },
 		]);
 	});
 });

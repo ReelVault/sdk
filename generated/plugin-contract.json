@@ -29,7 +29,8 @@
 		"authProvider",
 		"searchHooks",
 		"discoveryHooks",
-		"pluginService"
+		"pluginService",
+		"profilePolicy"
 	],
 	"operations": [
 		{ "id": "search.query", "capability": "searchHooks", "phases": ["before", "around", "after"] },
