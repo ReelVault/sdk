@@ -155,6 +155,8 @@
 
 ### Features
 
+- **Library policy contracts** — library and path schemas carry nullable downloads, metadata-refresh, recognition, artwork and scanner overrides, so clients can set and clear per-library policies with `null = inherit`.
+
 - **Preview-first admin operations** — `purgeImageCache()`, `cancelAllWorkers()`, `cancelAllWorkerOperations()`, `revokeUsersSessions()` and `terminateLiveStreams()` accept `dryRun` and return per-item results; `uninstallPlugin()` previews its targets and requires confirmation. Generated-file and storage-mode fields are available on library contracts.
 
 - **Schema-only plugin slots** — `PluginSlotContribution` accepts `schema` and `schemaRef` alongside `action` and `element`, so a slot can contribute a host-rendered surface without shipping a custom-element bundle.
