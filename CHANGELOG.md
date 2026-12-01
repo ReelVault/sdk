@@ -155,6 +155,8 @@
 
 ### Features
 
+- **Preview-first maintenance contracts** — settings import/reset, database restore and update install/rollback expose a plan, a single-use confirmation token and `maintenance:progress` admin events.
+
 - **Library policy contracts** — library and path schemas carry nullable downloads, metadata-refresh, recognition, artwork and scanner overrides, so clients can set and clear per-library policies with `null = inherit`.
 
 - **Preview-first admin operations** — `purgeImageCache()`, `cancelAllWorkers()`, `cancelAllWorkerOperations()`, `revokeUsersSessions()` and `terminateLiveStreams()` accept `dryRun` and return per-item results; `uninstallPlugin()` previews its targets and requires confirmation. Generated-file and storage-mode fields are available on library contracts.

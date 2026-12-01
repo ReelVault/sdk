@@ -60,6 +60,9 @@ import type {
 	DatabaseMigrationStatus,
 	ImageCachePurgeResult,
 	ImportSystemSettings,
+	MaintenanceConfirmBody,
+	MaintenancePreviewResponse,
+	MaintenanceStatus,
 	InstallCatalogPluginBody,
 	InstallCatalogPluginResponse,
 	MetadataMergePreview,
@@ -155,12 +158,26 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/settings/export");
 	}
 
-	importSystemSettings(body: ImportSystemSettings): Promise<SystemSettingsGrouped> {
+	previewSettingsImport(body: ImportSystemSettings): Promise<MaintenancePreviewResponse> {
+		return this._post("/admin/settings/import/preview", { body });
+	}
+
+	importSystemSettings(
+		body: ImportSystemSettings & MaintenanceConfirmBody,
+	): Promise<SystemSettingsGrouped> {
 		return this._post("/admin/settings/import", { body });
 	}
 
-	resetSystemSettings(body?: ResetSystemSettings): Promise<SystemSettingsGrouped> {
+	previewSettingsReset(body?: ResetSystemSettings): Promise<MaintenancePreviewResponse> {
+		return this._post("/admin/settings/reset/preview", { body });
+	}
+
+	resetSystemSettings(body?: ResetSystemSettings & Partial<MaintenanceConfirmBody>): Promise<SystemSettingsGrouped> {
 		return this._post("/admin/settings/reset", { body });
+	}
+
+	getMaintenanceStatus(operationId: string): Promise<MaintenanceStatus> {
+		return this._get(`/admin/maintenance/status/${encodeURIComponent(operationId)}`);
 	}
 
 	// ─── System Updates ───────────────────────────────────────────────────────
@@ -172,14 +189,28 @@ export class AdminClient extends BaseResource {
 		return this._post("/admin/update/check", { body: undefined });
 	}
 
+	previewUpdateInstall(target: AdminUpdateTarget, options: { force?: boolean | undefined } = {}): Promise<MaintenancePreviewResponse> {
+		return this._post("/admin/update/install/preview", { body: { target, force: options.force } });
+	}
+
 	/** A server install waits while streams play (`update.blocked_active_streams`); `force` restarts anyway, ending them. */
-	installUpdate(target: AdminUpdateTarget, options: { force?: boolean | undefined } = {}): Promise<AdminUpdateInstallResponse> {
-		return this._post("/admin/update/install", { body: { target, force: options.force } });
+	installUpdate(
+		target: AdminUpdateTarget,
+		options: { force?: boolean | undefined; confirmToken?: string | undefined } = {},
+	): Promise<AdminUpdateInstallResponse> {
+		return this._post("/admin/update/install", { body: { target, force: options.force, confirmToken: options.confirmToken } });
+	}
+
+	previewUpdateRollback(target: AdminUpdateTarget, options: { force?: boolean | undefined } = {}): Promise<MaintenancePreviewResponse> {
+		return this._post("/admin/update/rollback/preview", { body: { target, force: options.force } });
 	}
 
 	/** Same stream guard as `installUpdate` for a server rollback. */
-	rollbackUpdate(target: AdminUpdateTarget, options: { force?: boolean | undefined } = {}): Promise<AdminUpdateInstallResponse> {
-		return this._post("/admin/update/rollback", { body: { target, force: options.force } });
+	rollbackUpdate(
+		target: AdminUpdateTarget,
+		options: { force?: boolean | undefined; confirmToken?: string | undefined } = {},
+	): Promise<AdminUpdateInstallResponse> {
+		return this._post("/admin/update/rollback", { body: { target, force: options.force, confirmToken: options.confirmToken } });
 	}
 
 	/** Stops an install that is still downloading, verifying or extracting; refused once files are being replaced. */
@@ -611,10 +642,14 @@ export class AdminClient extends BaseResource {
 
 	restoreDatabase(
 		fileName: string,
-		options: { force?: boolean | undefined; pathRemap?: Array<{ from: string; to: string }> | undefined } = {},
+		options: {
+			force?: boolean | undefined;
+			pathRemap?: Array<{ from: string; to: string }> | undefined;
+			confirmToken?: string | undefined;
+		} = {},
 	): Promise<AdminDatabaseRestoreWithManifest> {
 		return this._post("/admin/database/restore", {
-			body: { fileName, force: options.force, pathRemap: options.pathRemap },
+			body: { fileName, force: options.force, pathRemap: options.pathRemap, confirmToken: options.confirmToken },
 		});
 	}
 
@@ -876,7 +911,7 @@ export class AdminClient extends BaseResource {
 		fileName: string;
 		force?: boolean | undefined;
 		pathRemap?: Array<{ from: string; to: string }> | undefined;
-	}): Promise<AdminDatabaseRestorePreview> {
+	}): Promise<AdminDatabaseRestorePreview & MaintenancePreviewResponse> {
 		return this._post("/admin/database/restore/preview", { body });
 	}
 

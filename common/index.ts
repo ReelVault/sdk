@@ -6,6 +6,7 @@ export * from "./admin-client-contracts";
 export * from "./admin-curation";
 export * from "./admin-database";
 export * from "./admin-live-activity";
+export * from "./admin-maintenance";
 export * from "./admin-merge-split";
 export * from "./admin-progress-transfer";
 export * from "./admin-queries";

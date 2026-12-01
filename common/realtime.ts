@@ -96,6 +96,16 @@ export interface RealtimeEventMap {
 		percent: number;
 		[key: string]: unknown;
 	};
+	/** Admin-only stage updates for settings import/reset, database restore and update install/rollback. */
+	"maintenance:progress": {
+		operationId: string;
+		action: "settings-import" | "settings-reset" | "database-restore" | "update-install" | "update-rollback";
+		target?: "server" | "web" | undefined;
+		stage: string;
+		percent?: number | undefined;
+		message?: string | undefined;
+		at: string;
+	};
 	"plugin:enabled": {
 		pluginId?: string | undefined;
 		[key: string]: unknown;
