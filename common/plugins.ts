@@ -74,6 +74,71 @@ export const PluginAdminStatusSchema = t.Object({
 
 export type PluginAdminStatus = typeof PluginAdminStatusSchema.static;
 
+/** One declared or runtime contribution set of a plugin. */
+export const PluginContributionSummarySchema = t.Object({
+	routes: t.Array(
+		t.Object({
+			method: t.String(),
+			path: t.String(),
+			access: t.String(),
+		}),
+	),
+	events: t.Array(t.String()),
+	jobs: t.Array(t.String()),
+	operations: t.Array(
+		t.Object({
+			id: t.String(),
+			phase: t.String(),
+		}),
+	),
+	providers: t.Array(
+		t.Object({
+			id: t.String(),
+			kind: t.String(),
+		}),
+	),
+	services: t.Array(
+		t.Object({
+			id: t.String(),
+			version: t.String(),
+		}),
+	),
+	hooks: t.Array(t.String()),
+	accessPolicies: t.Array(t.String()),
+});
+
+export type PluginContributionSummary = typeof PluginContributionSummarySchema.static;
+
+/** Live resource use against the manifest's declared ceilings. */
+export const PluginQuotaUsageSchema = t.Object({
+	storageBytes: t.Number(),
+	/** Requests consumed in the current one-minute window. */
+	httpRequests: t.Number(),
+	/** Seconds until the HTTP window resets; absent until the first request starts a window, or when no quota is declared. */
+	httpResetSeconds: t.Optional(t.Number()),
+});
+
+export type PluginQuotaUsage = typeof PluginQuotaUsageSchema.static;
+
+/** Read-only admin view: what the manifest promises, what the runtime actually registered, and quota use. */
+export const PluginContributionsViewSchema = t.Object({
+	declared: PluginContributionSummarySchema,
+	runtime: PluginContributionSummarySchema,
+	quotas: t.Object({
+		declared: t.Optional(
+			t.Object({
+				storageBytes: t.Optional(t.Number()),
+				httpRequestsPerMinute: t.Optional(t.Number()),
+				cpuMsPerCall: t.Optional(t.Number()),
+				memoryBytes: t.Optional(t.Number()),
+			}),
+		),
+		usage: PluginQuotaUsageSchema,
+	}),
+});
+
+export type PluginContributionsView = typeof PluginContributionsViewSchema.static;
+
 /** Redacted plugin configuration values exposed to administrators. */
 
 /** Plain text, or a locale map such as `{ en: "Language", pl: "Język" }`, the same as plugin UI text. */

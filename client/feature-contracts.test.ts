@@ -234,9 +234,22 @@ describe("1.3.0 admin and resource request contracts", () => {
 		]);
 	});
 
+	test("plugin contributions are read from the admin route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.admin.getPluginContributions("org.example.plugin");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/plugins/org.example.plugin/contributions`, body: undefined }]);
+	});
+
 	test("the system settings export is a GET and the import posts the versioned file", async () => {
 		const { client, sent } = recordingClient();
-		const file = { format: "reelvault.settings" as const, formatVersion: 1 as const, settings: { "stream.hlsSegmentDurationSeconds": 6 } };
+		const file = {
+			format: "reelvault.settings" as const,
+			formatVersion: 1 as const,
+			settings: { "stream.hlsSegmentDurationSeconds": 6 },
+			confirmToken: "token",
+		};
 
 		await client.admin.exportSystemSettings();
 		await client.admin.importSystemSettings(file);

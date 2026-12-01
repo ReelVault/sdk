@@ -86,6 +86,7 @@ import type {
 	PluginCatalogResult,
 	PluginConfigDetails,
 	PluginConfigExport,
+	PluginContributionsView,
 	PluginGrantView,
 	PluginOperationStatsView,
 	PluginRepository,
@@ -713,6 +714,11 @@ export class AdminClient extends BaseResource {
 
 	revokeApiKey(id: string): Promise<{ success: boolean }> {
 		return this._delete(`/admin/api-keys/${id}`);
+	}
+
+	/** Declared vs runtime contributions and live quota use for one plugin. */
+	getPluginContributions(pluginId: string): Promise<PluginContributionsView> {
+		return this._get(`/admin/plugins/${encodeURIComponent(pluginId)}/contributions`);
 	}
 
 	getPlugins(): Promise<PluginAdminStatus[]> {
