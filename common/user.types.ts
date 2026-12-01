@@ -13,6 +13,9 @@ export const UserSchema = EntitySchema(
 		banReason: t.Nullable(t.String()),
 		banExpires: t.Nullable(t.Date()),
 		twoFactorEnabled: t.Boolean(),
+		/** Per-user session policy; null means inherit the server lifetime and no idle timeout. */
+		sessionLifetimeSeconds: t.Nullable(t.Integer()),
+		sessionIdleSeconds: t.Nullable(t.Integer()),
 	}),
 );
 

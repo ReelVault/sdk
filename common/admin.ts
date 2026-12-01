@@ -15,6 +15,9 @@ export const AdminUserSchema = t.Object({
 	banReason: t.Nullable(t.String()),
 	banExpires: t.Nullable(t.String({ format: "date-time" })),
 	twoFactorEnabled: t.Boolean(),
+	/** Per-user session limits; null means inherit the server lifetime and no idle timeout. */
+	sessionLifetimeSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
+	sessionIdleSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
 	/** When the user's most recent session was last used; null when the user has no session. */
 	lastActiveAt: t.Nullable(t.String({ format: "date-time" })),
 	/** Sessions of the user that have not expired yet. */
