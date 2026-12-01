@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { BackupTargetListSchema, BackupTargetResultSchema, BackupTargetSchema } from "./admin-backup-targets";
-import { CurationFindingSchema, CurationFindingsQuerySchema, CurationMatchBodySchema, CurationMatchResultSchema } from "./admin-curation";
+import {
+	CurationDecodeCheckBodySchema,
+	CurationFindingSchema,
+	CurationFindingsQuerySchema,
+	CurationIgnoreBodySchema,
+	CurationMatchBodySchema,
+	CurationMatchResultSchema,
+} from "./admin-curation";
 import { AdminDatabaseRestorePreviewSchema, AdminDatabaseRestoreRequestSchema } from "./admin-database";
 import {
 	MetadataMergeBodySchema,
@@ -246,19 +253,65 @@ describe("curation contracts", () => {
 		libraryId: "lib-1",
 		filePath: "/media/unmatched.mkv",
 		fileName: "unmatched.mkv",
+		source: "scan",
 		reason: "no_metadata_match",
 		status: "active",
 		blocked: false,
+		mediaFileId: null,
+		suspect: null,
+		decodeErrors: null,
 	};
 
 	test("findings carry the curation state and scoped filters", () => {
 		expect(Value.Check(CurationFindingSchema, finding)).toBe(true);
 		expect(Value.Check(CurationFindingSchema, { ...finding, reason: "unknown" })).toBe(false);
+		expect(Value.Check(CurationFindingSchema, { ...finding, source: "watcher" })).toBe(false);
+		expect(
+			Value.Check(CurationFindingSchema, {
+				...finding,
+				source: "decode",
+				reason: "decode_errors",
+				mediaFileId: "file-1",
+				decodeErrors: "[h264] error while decoding MB 3 4",
+			}),
+		).toBe(true);
+		expect(
+			Value.Check(CurationFindingSchema, {
+				...finding,
+				source: "audit",
+				reason: "suspect_match",
+				mediaFileId: "file-1",
+				suspect: {
+					currentMetadata: {
+						id: "meta-1",
+						title: "Alien",
+						originalTitle: null,
+						releaseDate: "1979-05-25",
+						matchScore: 0.4,
+						seasonNumber: null,
+						episodeNumber: null,
+					},
+					recognized: { title: "Aliens", year: 1986, season: null, episode: null },
+					reasons: [{ code: "sequel_mismatch", severity: "high" }],
+					similarityScore: 0.8,
+				},
+			}),
+		).toBe(true);
 		expect(
 			Value.Check(CurationFindingsQuerySchema, { page: 1, limit: 20, status: "all", reason: "probe_failed", blocked: false, q: "match" }),
 		).toBe(true);
+		expect(Value.Check(CurationFindingsQuerySchema, { source: "audit", reason: "suspect_match" })).toBe(true);
 		expect(Value.Check(CurationFindingsQuerySchema, { status: "pending" })).toBe(false);
 		expect(Value.Check(CurationFindingsQuerySchema, { q: "x".repeat(201) })).toBe(false);
+	});
+
+	test("ignore and decode-check bodies are bounded", () => {
+		expect(
+			Value.Check(CurationIgnoreBodySchema, { libraryId: "lib-1", source: "decode", filePaths: ["/media/a.mkv"], ignored: true }),
+		).toBe(true);
+		expect(Value.Check(CurationIgnoreBodySchema, { libraryId: "lib-1", filePaths: ["/media/a.mkv"], ignored: true })).toBe(false);
+		expect(Value.Check(CurationDecodeCheckBodySchema, { libraryIds: ["lib-1"] })).toBe(true);
+		expect(Value.Check(CurationDecodeCheckBodySchema, { libraryIds: [] })).toBe(false);
 	});
 
 	test("match body bounds the path list and the result carries a code per path", () => {

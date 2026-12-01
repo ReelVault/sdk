@@ -4,7 +4,7 @@ import { TrickplayRegenerateRequestSchema } from "./admin";
 import { BulkTerminateSessionsSchema } from "./admin-live-activity";
 import { BulkDeleteBodySchema } from "./bulk-delete";
 import { BulkRefreshBodySchema } from "./bulk-refresh";
-import { LibraryScanProgressResponseSchema, UpdateScanFindingSchema } from "./library-scan";
+import { LibraryScanProgressResponseSchema } from "./library-scan";
 import { WatchStateBulkSchema } from "./playback-progress.types";
 import { PluginValidationIssueSchema } from "./plugin-catalog";
 import { PluginBulkStateBodySchema } from "./plugins";
@@ -99,14 +99,6 @@ describe("library scan progress", () => {
 		const done = { data: [{ libraryId: "lib-1", status: "done", progressPercent: null }] };
 
 		expect(Value.Check(LibraryScanProgressResponseSchema, done)).toBe(false);
-	});
-});
-
-describe("scan finding update", () => {
-	test("names a file and a boolean ignored flag", () => {
-		expect(Value.Check(UpdateScanFindingSchema, { filePath: "/media/movie.mkv", ignored: true })).toBe(true);
-		expect(Value.Check(UpdateScanFindingSchema, { filePath: "", ignored: true })).toBe(false);
-		expect(Value.Check(UpdateScanFindingSchema, { filePath: "/media/movie.mkv", ignored: "yes" })).toBe(false);
 	});
 });
 

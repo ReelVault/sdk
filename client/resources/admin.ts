@@ -51,20 +51,26 @@ import type {
 	BulkTerminateSessionsResult,
 	CreateApiKeyRequest,
 	CurationBlockBody,
+	CurationCandidatesQuery,
+	CurationCandidatesResponse,
+	CurationDecodeCheckBody,
 	CurationFinding,
 	CurationFindingsQuery,
+	CurationIgnoreBody,
+	CurationIgnoreResult,
 	CurationImportBody,
 	CurationItemResult,
 	CurationMatchBody,
 	DatabaseIntegrity,
 	DatabaseMigrationStatus,
+	DerivativesSummary,
 	ImageCachePurgeResult,
 	ImportSystemSettings,
+	InstallCatalogPluginBody,
+	InstallCatalogPluginResponse,
 	MaintenanceConfirmBody,
 	MaintenancePreviewResponse,
 	MaintenanceStatus,
-	InstallCatalogPluginBody,
-	InstallCatalogPluginResponse,
 	MetadataMergePreview,
 	MetadataMergeResult,
 	MetadataProviderConfiguration,
@@ -102,7 +108,6 @@ import type {
 	SystemSettingsExport,
 	SystemSettingsGrouped,
 	TaskTrigger,
-	DerivativesSummary,
 	TrickplayDeleteResult,
 	TrickplayOrphanDeleteRequest,
 	TrickplayOrphanDeleteResult,
@@ -162,9 +167,7 @@ export class AdminClient extends BaseResource {
 		return this._post("/admin/settings/import/preview", { body });
 	}
 
-	importSystemSettings(
-		body: ImportSystemSettings & MaintenanceConfirmBody,
-	): Promise<SystemSettingsGrouped> {
+	importSystemSettings(body: ImportSystemSettings & MaintenanceConfirmBody): Promise<SystemSettingsGrouped> {
 		return this._post("/admin/settings/import", { body });
 	}
 
@@ -832,10 +835,7 @@ export class AdminClient extends BaseResource {
 	uninstallPlugin(
 		pluginId: string,
 		options: { dryRun?: boolean; confirm?: string } = {},
-	): Promise<
-		| { success: boolean }
-		| { pluginId: string; dryRun: true; directories: string[]; dataKeys: string[] }
-	> {
+	): Promise<{ success: boolean } | { pluginId: string; dryRun: true; directories: string[]; dataKeys: string[] }> {
 		return this._post(`/admin/plugins/${pluginId}/uninstall`, { body: options });
 	}
 
@@ -1006,6 +1006,26 @@ export class AdminClient extends BaseResource {
 
 	importCurationFinding(body: CurationImportBody): Promise<{ metadataId: string; mediaFileId: string | null; created: boolean }> {
 		return this._post("/admin/curation/import", { body });
+	}
+
+	/** Ignores findings of one source until they are restored (`ignored: false`). */
+	ignoreCurationFindings(body: CurationIgnoreBody): Promise<CurationIgnoreResult> {
+		return this._post("/admin/curation/findings/ignore", { body });
+	}
+
+	/** Searches the providers for the title parsed from a scan finding's file name; runs only when called. */
+	getCurationCandidates(query: CurationCandidatesQuery): Promise<CurationCandidatesResponse> {
+		return this._get("/admin/curation/findings/candidates", { query });
+	}
+
+	/** Queues the metadata match audit over the whole catalog; suspect files become `audit` findings. */
+	runCurationAudit(): Promise<OperationQueuedResponse> {
+		return this._post("/admin/curation/audit", { body: undefined });
+	}
+
+	/** Queues an FFmpeg decode check over the libraries; files with errors become `decode` findings. */
+	runCurationDecodeCheck(body: CurationDecodeCheckBody): Promise<OperationQueuedResponse> {
+		return this._post("/admin/curation/decode-check", { body });
 	}
 
 	getWorkerJob(jobId: string): Promise<WorkerJob> {

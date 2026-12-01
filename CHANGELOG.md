@@ -155,6 +155,8 @@
 
 ### Features
 
+- **One curation queue** — `CurationFinding` carries `source` (`scan`, `audit`, `decode`), `mediaFileId`, `suspect` (the audit's reasons and the recognized against the assigned identity) and `decodeErrors`; `CurationReason` adds `suspect_match` and `decode_errors`, and `getCurationFindings` filters by `source`. New: `admin.ignoreCurationFindings()`, `admin.getCurationCandidates()`, `admin.runCurationAudit()` and `admin.runCurationDecodeCheck({ libraryIds })`. Removed: `libraries.getScanFindings()`, `setScanFindingIgnored()`, `getScanFindingCandidates()`, `checkErrors()`, `getErrorsCheckStatus()`, `media.getAudit()`, `getAuditStatus()` and the `ScanFinding*`, `LibraryErrorsCheck*`, `MediaFileAuditItem`, `MediaFileAuditResponse` and `MediaFileAuditStatus` schemas.
+
 - **Preview-first maintenance contracts** — settings import/reset, database restore and update install/rollback expose a plan, a single-use confirmation token and `maintenance:progress` admin events.
 
 - **Library policy contracts** — library and path schemas carry nullable downloads, metadata-refresh, recognition, artwork and scanner overrides, so clients can set and clear per-library policies with `null = inherit`.

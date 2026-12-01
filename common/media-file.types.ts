@@ -2,7 +2,6 @@ import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
 import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema } from "./contract/filters";
-import { CatalogMediaTypeSchema } from "./providers";
 import { EntitySchema } from "./schema-utils";
 import { SubtitleEntitySchema } from "./subtitle.types";
 
@@ -208,49 +207,3 @@ export const MediaFileAuditReasonSchema = t.Object({
 });
 
 export type MediaFileAuditReason = typeof MediaFileAuditReasonSchema.static;
-
-export const MediaFileAuditItemSchema = t.Object({
-	mediaFileId: t.String(),
-	fileName: t.String(),
-	filePath: t.String(),
-	libraryId: t.String(),
-	libraryName: t.Optional(t.String()),
-	mediaType: CatalogMediaTypeSchema,
-	currentMetadata: t.Object({
-		id: t.String(),
-		title: t.String(),
-		originalTitle: t.Optional(t.Nullable(t.String())),
-		releaseDate: t.Optional(t.Nullable(t.String())),
-		posterPath: t.Optional(t.Nullable(t.String())),
-		matchScore: t.Optional(t.Nullable(t.Number())),
-		seasonNumber: t.Optional(t.Nullable(t.Number())),
-		episodeNumber: t.Optional(t.Nullable(t.Number())),
-	}),
-	recognized: t.Object({
-		title: t.String(),
-		year: t.Optional(t.Nullable(t.Number())),
-		season: t.Optional(t.Nullable(t.Number())),
-		episode: t.Optional(t.Nullable(t.Number())),
-	}),
-	reasons: t.Array(MediaFileAuditReasonSchema),
-	similarityScore: t.Number(),
-});
-
-export type MediaFileAuditItem = typeof MediaFileAuditItemSchema.static;
-
-export const MediaFileAuditResponseSchema = t.Object({
-	totalFilesChecked: t.Number(),
-	suspectCount: t.Number(),
-	suspects: t.Array(MediaFileAuditItemSchema),
-});
-
-export type MediaFileAuditResponse = typeof MediaFileAuditResponseSchema.static;
-
-/** Poll envelope for the queued audit: `result` is populated once `status` is terminal-completed. */
-export const MediaFileAuditStatusSchema = t.Object({
-	status: t.Union([t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")]),
-	progressPercent: t.Union([t.Number(), t.Null()]),
-	result: t.Union([MediaFileAuditResponseSchema, t.Null()]),
-});
-
-export type MediaFileAuditStatus = typeof MediaFileAuditStatusSchema.static;

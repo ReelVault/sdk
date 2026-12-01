@@ -238,13 +238,29 @@ describe("admin routes", () => {
 		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
 
 		await client.admin.getCurationFindings({ status: "active", blocked: false });
+		await client.admin.getCurationCandidates({ libraryId: "lib-1", filePath: "/media/a b.mkv" });
 		await client.admin.getOrphanSidecars({ type: "nfo" });
 		await client.admin.getWorkerJob("job/1");
 
 		expect(sent.map((request) => request.url)).toEqual([
 			`${BASE_URL}/admin/curation/findings?status=active&blocked=false`,
+			`${BASE_URL}/admin/curation/findings/candidates?libraryId=lib-1&filePath=%2Fmedia%2Fa+b.mkv`,
 			`${BASE_URL}/admin/sidecars/orphans?type=nfo`,
 			`${BASE_URL}/admin/workers/jobs/job%2F1`,
+		]);
+	});
+
+	test("curation runs and ignores post to the curation paths", async () => {
+		const { client, sent } = recordingClient({ success: true, operationId: "op-1", status: "pending" });
+
+		await client.admin.runCurationAudit();
+		await client.admin.runCurationDecodeCheck({ libraryIds: ["lib-1"] });
+		await client.admin.ignoreCurationFindings({ libraryId: "lib-1", source: "audit", filePaths: ["/media/a.mkv"], ignored: true });
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`POST ${BASE_URL}/admin/curation/audit`,
+			`POST ${BASE_URL}/admin/curation/decode-check`,
+			`POST ${BASE_URL}/admin/curation/findings/ignore`,
 		]);
 	});
 

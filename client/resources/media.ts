@@ -11,7 +11,6 @@ import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type {
-	MediaFileAuditStatus,
 	MediaFileFilters,
 	MediaFileSorting,
 	MediaFileWithRelation,
@@ -29,14 +28,6 @@ export interface MarkerExportQuery {
 }
 
 export class MediaFileClient extends BaseResource {
-	getAudit(): Promise<OperationQueuedResponse> {
-		return this._get("/media-files/audit");
-	}
-
-	getAuditStatus(operationId: string): Promise<MediaFileAuditStatus> {
-		return this._get(`/media-files/audit/${encodeURIComponent(operationId)}`);
-	}
-
 	getAll<F extends string>(
 		query?: PaginationQuery & FieldsQuery<F> & MediaFileFilters & MediaFileSorting,
 	): Promise<PaginatedResponse<SelectFields<MediaFileWithRelation, F>>> {

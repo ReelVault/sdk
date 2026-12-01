@@ -1,24 +1,71 @@
 import { t } from "elysia";
+import { MediaFileAuditReasonSchema } from "./media-file.types";
+import { MetadataProviderSearchResponseSchema } from "./providers";
+
+/**
+ * Where a finding came from: `scan` — a file a scan could not ingest; `audit` — an imported file whose
+ * metadata match looks wrong; `decode` — a file FFmpeg reported decode errors for.
+ */
+export const CurationSourceSchema = t.Union([t.Literal("scan"), t.Literal("audit"), t.Literal("decode")]);
+
+export type CurationSource = typeof CurationSourceSchema.static;
 
 export const CurationReasonSchema = t.Union([
 	t.Literal("recognition_failed"),
 	t.Literal("type_mismatch"),
 	t.Literal("no_metadata_match"),
 	t.Literal("probe_failed"),
+	t.Literal("suspect_match"),
+	t.Literal("decode_errors"),
 ]);
 
 export type CurationReason = typeof CurationReasonSchema.static;
+
+/** `active` findings need attention; `ignored` ones leave that list until restored, and later runs keep them ignored. */
+export const CurationStatusSchema = t.Union([t.Literal("active"), t.Literal("ignored")]);
+
+export type CurationStatus = typeof CurationStatusSchema.static;
+
+/** Why the audit doubts an imported file's metadata match: what the file name says against what is assigned. */
+export const CurationSuspectSchema = t.Object({
+	currentMetadata: t.Object({
+		id: t.String(),
+		title: t.String(),
+		originalTitle: t.Nullable(t.String()),
+		releaseDate: t.Nullable(t.String()),
+		matchScore: t.Nullable(t.Number()),
+		seasonNumber: t.Nullable(t.Number()),
+		episodeNumber: t.Nullable(t.Number()),
+	}),
+	recognized: t.Object({
+		title: t.String(),
+		year: t.Nullable(t.Number()),
+		season: t.Nullable(t.Number()),
+		episode: t.Nullable(t.Number()),
+	}),
+	reasons: t.Array(MediaFileAuditReasonSchema),
+	similarityScore: t.Number(),
+});
+
+export type CurationSuspect = typeof CurationSuspectSchema.static;
 
 export const CurationFindingSchema = t.Object(
 	{
 		libraryId: t.String(),
 		filePath: t.String(),
 		fileName: t.String(),
+		source: CurationSourceSchema,
 		reason: CurationReasonSchema,
-		status: t.Union([t.Literal("active"), t.Literal("ignored")]),
+		status: CurationStatusSchema,
 		blocked: t.Boolean(),
+		/** The imported file an `audit` or `decode` finding is about; null for `scan` findings. */
+		mediaFileId: t.Nullable(t.String()),
+		/** Set for `audit` findings only. */
+		suspect: t.Nullable(CurationSuspectSchema),
+		/** FFmpeg's decode messages, as it printed them; set for `decode` findings only. */
+		decodeErrors: t.Nullable(t.String()),
 	},
-	{ description: "One file a scan could not ingest, with its curation state." },
+	{ description: "One file that needs an administrator's attention, with its curation state." },
 );
 
 export type CurationFinding = typeof CurationFindingSchema.static;
@@ -28,6 +75,7 @@ export const CurationFindingsQuerySchema = t.Object({
 	limit: t.Optional(t.Integer()),
 	libraryId: t.Optional(t.String({ minLength: 1, maxLength: 128 })),
 	status: t.Optional(t.Union([t.Literal("active"), t.Literal("ignored"), t.Literal("all")])),
+	source: t.Optional(CurationSourceSchema),
 	reason: t.Optional(CurationReasonSchema),
 	q: t.Optional(t.String({ maxLength: 200 })),
 	blocked: t.Optional(t.Boolean()),
@@ -55,6 +103,43 @@ export const CurationBlockBodySchema = t.Object({
 
 export type CurationBlockBody = typeof CurationBlockBodySchema.static;
 
+/** Ignores findings of one source until they are restored (`ignored: false`). */
+export const CurationIgnoreBodySchema = t.Object({
+	libraryId: t.String({ minLength: 1, maxLength: 128 }),
+	source: CurationSourceSchema,
+	filePaths: CurationPathList,
+	ignored: t.Boolean(),
+});
+
+export type CurationIgnoreBody = typeof CurationIgnoreBodySchema.static;
+
+export const CurationCandidatesQuerySchema = t.Object({
+	libraryId: t.String({ minLength: 1, maxLength: 128 }),
+	filePath: t.String({ minLength: 1, maxLength: 1024 }),
+});
+
+export type CurationCandidatesQuery = typeof CurationCandidatesQuerySchema.static;
+
+/**
+ * What the providers return for the title parsed from a scan finding's file name. Searched on request only;
+ * `searchTitle` is null when the name yields no title, and `candidates` is empty unless the finding is
+ * `no_metadata_match`.
+ */
+export const CurationCandidatesResponseSchema = t.Object({
+	searchTitle: t.Nullable(t.String()),
+	searchYear: t.Nullable(t.Integer()),
+	candidates: t.Array(MetadataProviderSearchResponseSchema),
+});
+
+export type CurationCandidatesResponse = typeof CurationCandidatesResponseSchema.static;
+
+/** Queues an FFmpeg decode check over the libraries' video files; files with errors become `decode` findings. */
+export const CurationDecodeCheckBodySchema = t.Object({
+	libraryIds: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 50 }),
+});
+
+export type CurationDecodeCheckBody = typeof CurationDecodeCheckBodySchema.static;
+
 export const CurationImportBodySchema = t.Object({
 	libraryId: t.String({ minLength: 1, maxLength: 128 }),
 	filePath: t.String({ minLength: 1, maxLength: 1024 }),
@@ -76,6 +161,10 @@ export type CurationItemResult = typeof CurationItemResultSchema.static;
 export const CurationMatchResultSchema = t.Object({ metadataId: t.String(), results: t.Array(CurationItemResultSchema) });
 
 export type CurationMatchResult = typeof CurationMatchResultSchema.static;
+
+export const CurationIgnoreResultSchema = t.Object({ results: t.Array(CurationItemResultSchema) });
+
+export type CurationIgnoreResult = typeof CurationIgnoreResultSchema.static;
 
 export const CurationBlockResultSchema = t.Object({ results: t.Array(CurationItemResultSchema), changedPaths: t.Array(t.String()) });
 
