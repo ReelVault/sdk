@@ -1,18 +1,75 @@
-# v1.2.1
+# v1.4.0
 
 ### Features
 
-- **Trickplay storage stats** — `getTrickplayStats()` and `TrickplayStatsSchema` now carry `storageBytes` and `storageBudgetBytes`, so clients can show how much of the core artifact budget (`system.artifacts.coreMaxStorageGb`) is used.
+- **Library images** — `Library.imageId` identifies an optional library image, `libraries.uploadImage(id, file)` replaces it and `libraries.removeImage(id)` clears it. `LibraryImageResponseSchema` / `LibraryImageResponse` describe the upload reply.
+- **Plugin contribution view** — `admin.getPluginContributions(id)` returns `PluginContributionsView`, comparing the manifest's declared routes, events, jobs, operations, providers and services with what the plugin registered at runtime, plus hooks, access policies and live storage/HTTP quota use. The admin panel can show a plugin's whole surface without reading server internals.
+- **One curation queue** — `CurationFinding` carries `source` (`scan`, `audit`, `decode`), `mediaFileId`, `suspect` (the audit's reasons and the recognized against the assigned identity) and `decodeErrors`; `CurationReason` adds `suspect_match` and `decode_errors`, and `getCurationFindings` filters by `source`. New: `admin.ignoreCurationFindings()`, `admin.getCurationCandidates()`, `admin.runCurationAudit()` and `admin.runCurationDecodeCheck({ libraryIds })`. Removed: `libraries.getScanFindings()`, `setScanFindingIgnored()`, `getScanFindingCandidates()`, `checkErrors()`, `getErrorsCheckStatus()`, `media.getAudit()`, `getAuditStatus()` and the `ScanFinding*`, `LibraryErrorsCheck*`, `MediaFileAuditItem`, `MediaFileAuditResponse` and `MediaFileAuditStatus` schemas.
+- **Preview-first maintenance contracts** — settings import/reset, database restore and update install/rollback expose a plan, a single-use confirmation token and `maintenance:progress` admin events.
+- **Library policy contracts** — library and path schemas carry nullable downloads, metadata-refresh, recognition, artwork and scanner overrides, so clients can set and clear per-library policies with `null = inherit`.
+- **Preview-first admin operations** — `purgeImageCache()`, `cancelAllWorkers()`, `cancelAllWorkerOperations()`, `revokeUsersSessions()` and `terminateLiveStreams()` accept `dryRun` and return per-item results; `uninstallPlugin()` previews its targets and requires confirmation. Generated-file and storage-mode fields are available on library contracts.
+- **Schema-only plugin slots** — `PluginSlotContribution` accepts `schema` and `schemaRef` alongside `action` and `element`, so a slot can contribute a host-rendered surface without shipping a custom-element bundle.
+- **Plugin consent client** — `admin.getPluginGrant(id)`, `admin.approvePluginGrant(id, { capabilities? })` and `admin.revokePluginGrant(id)` wrap the grant endpoints. `PluginGrantView`, `PluginGrantStored`, `PluginGrantStatus` and `ApprovePluginGrantBody` describe the manifest declarations, hash, stored grant and server-owned action decisions; omitting `capabilities` approves all declared ones.
+- **Watch-together player bridge** — `PluginUiHost` adds `play()`, `pause()`, `setRate()`, `setVolume()` and `onPlayerState()` alongside the existing `seek()` and `getPlayerState()`. `PluginUiPlayerContext` carries `sessionId`, `paused`, `rate`, `volume` and buffered ranges, and the UI slot vocabulary adds `player-overlay` and `player-controls`.
+- **Deep image-constant entry** — `@reelvault/sdk/common/images` exports `IMAGE_SUPPORTED_WIDTHS`/`HEIGHTS`/`QUALITIES` without loading the full common barrel, so clients that only need a width list do not bundle every schema.
+- **Compact realtime envelopes** — `RealtimeEnvelope` now marks `payload` and `occurredAt` as optional legacy aliases, and `events.getWebSocketUrl({ compact: true })` adds `?compact=1` so clients can opt into frames that carry only `data` and `timestamp`. Clients that do not opt in keep receiving both aliases.
+- **Shared contract ownership** — the SDK now owns the downloads list and filters, episode navigation and session queue, admin backup targets, restore preview, merge/split, curation and progress transfer, media chapters, subtitle delay, segment decisions, discover cards and Top 10, and the `local_videos` library type. The server validates and the website consumes the same schemas.
+- **Downloads and session-create now match the server** — `DownloadsClient.list(query)` sends its filters and returns paged pin/display fields, `PlaybackSessionsClient.create()` returns the queue, and `admin.restoreDatabase()` forwards `pathRemap`.
+- **Unified page envelopes** — `PageResponseSchema` requires `hasMore` on every page and carries optional typed facet counts and cursor metadata. Paging, field projection, includes, sorting and filters share one query shape across resources.
+- **Wider catalog filters and facets** — catalog queries accept the 1.4.0 text, decade, date, poster, file, watchlist, rating, runtime, genre and last-watched filters. `metadata.getFacets()` and the catalog filter-options contract expose typed facet buckets and available values, including resolution, audio-language and subtitle-language names.
+- **Bootstrap, permissions and actions** — `reelvault.bootstrap.get()` returns the public server, setup, session, navigation and preference snapshot. `PermissionSchema`, `ActionDecisionSchema` and `ResourceActionsSchema` describe server-owned permissions and per-object `allowed` / `reason` decisions on details, media and admin DTOs.
+- **Universal search** — the search client and contract cover one paginated request with text, type filters, paging and projected card fields, alongside a separate external-catalog section. Smart-play suggestions include display metadata so a client can label the next title without another lookup.
+- **Watchlist, Continue Watching and watch state** — watchlist queries accept title, year and release-date sorts plus server-side filters; Continue Watching adds sort options, pins and dismissed rows; batch watch status and watch-state contracts carry progress and watched flags.
+- **Viewing history** — `metadata.getHistory()`, `addHistory()` and `deleteHistory()` cover a title's recorded viewing days, and `me.exportHistory()` streams the active profile's history as CSV or JSON with optional date bounds.
+- **Announcement and profile policy contracts** — the announcement banner has its own client and schema. Profiles carry `policyId`, `/me` and bootstrap carry the effective `policy`, and `ProfilePolicy*` schemas cover the admin policy endpoints (list, create, patch with `null` resetting a rule, delete, rule definitions, templates, content-rating catalog). `profiles.listPolicies()` and the `admin.*ProfilePolic*` methods call them. The `kids`, `ratingCeiling`, `blockPlayback` and `blockProfileCreation` profile fields are removed.
+- **`profilePolicy` plugin capability** — `host.profilePolicies.defineRule()` adds a typed rule (boolean, number, string, enum, string list) with an optional label and description under the plugin's namespace, and `getForProfile()` reads a profile's effective rules. The testing host implements both.
+- **RFC 9457 problem details** — error responses add optional `type`, `title`, `status`, `detail`, `instance` and validation `errors` alongside the existing status code, `code`, `params` and request id, so older clients stay valid.
+- **Plugin manifest v2 and playback events** — manifests can declare `apiVersion`, `isolation`, permission requests, outbound hosts, quotas, a checksum and a signature. Plugins can authorize playback and observe playback lifecycle events, with typed hook and authorization contracts.
+- **Admin list queries** — typed query contracts cover the admin audit, download, log, user and worker-job lists with their filters and pagination.
+- **Plugin host write and auth contracts** — `PluginHost` gains `metadataWrite`, `mediaWrite` and `authProviders`, with matching capability names, permission requests and manifest fields. Plugins can update titles, user ratings, tags and watch state, move/rename/delete media files and register an authentication provider, while `createWebhookVerifier()` checks signed webhook payloads with replay protection.
+- **Audio-description and subtitle flags** — audio streams carry an optional `isVisualImpaired` flag, and subtitles carry `isHearingImpaired`, `isForced`, `machineTranslated`, `foreignPartsOnly` and an optional `fps`. The fields are additive, so responses from older servers stay valid.
+- **Remaining server routes exposed** — the client now covers the discover, catalog, metadata, profile-preference, download, admin, auth and plugin routes that were still missing from 1.4.0, including series preferences and Next Up rules, sidecar and curation tools, backup and log downloads, metadata merge/split previews and live playback switching. Binary endpoints return the raw response, and a new `catalog` resource exposes the filter-options contract.
+- **Sequenced realtime events** — `RealtimeEnvelope` carries `version`, `type`, `seq`, `timestamp` and `data`; `events` exposes the resync handshake fields and `RealtimeEventName` is a strict union, so clients can ask for missed events after a reconnect instead of discarding the gap.
+- **Tri-state audio preference** — `ProfilePreferences`, `UpdateProfilePreferences` and `ProfilePreferenceDefaults` carry `audioLanguageMode` (`pinned`, `profile` or `original`). `pinned` keeps a per-title choice first, `profile` always uses the profile language, and `original` uses the file's default track.
+- **Projected Discover and details views** — `discover.getDiscoverView()` accepts `fields` and `sections`, returning only the requested metadata fields and sections. `metadata.getDetailsView()` accepts `fields` and `include`, projecting the title and similar rows and computing only the requested sections. The projected response types infer the selected fields and mark omitted sections optional.
+- **Projected media-file track counts** — `MediaFileWithRelation` carries optional `audioStreamCount` and `subtitleCount`, so a list projection can ask for track totals without the `audioStreams` and `subtitles` arrays. Older responses without the counts stay valid.
+- **Batch watch status** — `me.getWatchStatuses(metadataIds)` for `GET /me/watch-statuses` returns, for up to 500 titles, whether the active profile has watched, started or not started each one. A series counts as watched only when every episode is watched. `progressPercent` gives how far along an in-progress title is. `WatchStatusesResponseSchema` / `WatchStatusesResponse` describe the reply.
+
+# v1.3.2
+
+### Features
+
+- **Discover recommendation fields** — `DiscoverResponse` gains optional `recommendedMovies` and `recommendedShows` (each `MetadataWithRelation[]`, one ranked list per type) and `recommendationReasons` (`RecommendationReason[]`: `{ metadataId, kind, label?, role?, seedId? }`). The reason carries a kind such as `collection`, `keyword`, `credit` or `seed` and the provider's labels (for a `credit`, also the provider's job name in `role`), so clients build the sentence in their own language. `recommendations` stays unchanged, so older clients keep working.
+
+# v1.3.1
+
+### Features
+
+- **Sort by the newest file** — `MetadataSorting.sortBy` accepts `recentlyAdded`, which orders titles by when a media file was last linked to them. A show moves up when it gets new episodes; `createdAt` only records when the title was first inserted.
 
 ### Fixes
 
-- **Dashboard view library contract** — `AdminDashboardViewResponseSchema.libraries` now uses `LibraryWithRelationsSchema` (`paths` + file/size stats). The previous base `LibrarySchema` stripped relations during response validation, which crashed the admin libraries page that reads the dashboard-seeded cache.
-
-# v1.2.2
-
-### Features
-
-- **Plugin-declared CSP sources** — `PluginManifest.csp` (typed via `PluginCspDirectives`, allowlisted by `PLUGIN_CSP_DIRECTIVES`) lets a plugin declare extra `img-src` / `media-src` / `connect-src` / `font-src` / `frame-src` sources for host UI content. The server validates them and appends them to the web UI Content-Security-Policy, so provider artwork and embedded players load without widening script or style execution.
+- **Profile PIN length** — `ProfilePinSchema` (4–8 characters) is the one PIN rule: `AdminCreateUserProfile` accepted up to 32 characters, a PIN that `SwitchProfile` then refused, so the profile could not be opened.
+- **Download job status** — `DownloadJob.status` is the `DownloadStatus` union (`pending`, `processing`, `completed`, `failed`, `cancelled`) instead of any string.
+- **Removed `PlaybackSessionResponseSchema`** — it described a `playUrl` the server never sends; `PlaybackSessionSchema` is the session the server returns.
+- **Optional plugin text settings** — an optional `field.string` or `field.secret` with `minLength` or `pattern` refused an empty value, so the settings could not be saved with the field left blank; an empty optional field now parses as unset.
+- **Two-factor responses** — `auth.verifyTotp` and `auth.verifyBackupCode` are typed as the sign-in result the server sends (`TwoFactorSignInResponse`: `token`, `user`), and `auth.disableTwoFactor` as `{ status: true }`; they were typed `{ success }`. The new `TwoFactorSignInResponseSchema` and `TwoFactorDisableResponseSchema` are the server's route schemas too.
+- **Plugin DELETE calls** — `plugins.call(..., { method: "DELETE", body })` dropped the body.
+- **Profile switch** — `profiles.switch` declares the `unlockToken` the server sends to native shells.
+- **Watchlist add and remove** — typed `{ success: boolean }`, the server's declared response; the extra `added`/`removed` fields are not part of it.
+- **Token refresh after a failed refresher** — when `onTokenExpired` threw synchronously, the failed refresh stayed cached and every later 401 failed until the client was recreated.
+- **Token already refreshed** — a request that was sent with the old token and answered 401 after another request refreshed the token is now resent with the new token instead of refreshing again.
+- **Abort during retry back-off** — aborting a request while it waited before a retry (up to 30 s after a `Retry-After`) only took effect after the wait; it now rejects at once.
+- **`Retry-After`** — the jitter could resend before the time the server asked for; it now only adds to that time.
+- **Malformed JSON in a successful response** — reported as a `ReelVaultError` with the status, URL and request id instead of a plain `Error`.
+- **Missing path ids** — an empty id (`/libraries//scan`) is now refused before the request is sent, like an `undefined` id.
+- **Base URL with a path prefix** — `baseUrl: "https://host/reelvault"` dropped the prefix from API requests and player, download and log links; every URL now keeps it.
+- **GET cache** — a request with an abort signal now uses the cache (it still opts out of sharing an in-flight request); the cache now evicts the least recently used entry, and clearing it no longer lets an older request drop a newer one from in-flight sharing.
+- **Clearing metadata fields** — `UpdateMetadata` (and `CreateMetadata`) accept `null` for `originalTitle`, `overview`, `tagline`, `status`, `budget` and `revenue`. `null` clears the field; an absent key leaves it unchanged. Before, a cleared field could only be omitted, so the old value stayed.
+- **Plugin install upload errors** — `admin.installPluginArchive` now rejects with `ReelVaultError`, `NetworkError` or `TimeoutError` instead of a plain `Error`, carrying the status, url, request id and method like every other client request.
+- **One playback command method** — `playbackSessions.sendCommand(sessionId, command)` is the single way to send a remote-control command; the duplicate `events.sendPlaybackCommand` was removed and the reply uses the shared `PlaybackCommandResponse`.
+- **One source per shared contract** — `admin.createApiKey` uses `CreateApiKeyRequest` and `me.getWatchlistStatuses` uses `WatchlistStatusesResponse`. Five unused schemas (`MetadataImageSchema`, `SearchMediaInProvidersSchema`, `UpdateUserRatingSchema`, `UpdateWatchedHistorySchema`, `UpdateWatchlistSchema`) were removed.
+- **Testing host behaves like the server** — markers are plugin-scoped and emit `media.markers.updated`, hook rejections and failures use production codes and isolation, access policies fail closed, event handlers are awaited and time-boxed, and storage uses JSON values with per-key locking and the server's limits.
 
 # v1.3.0
 
@@ -109,75 +166,18 @@
 - **Playback sessions** — `playbackSessions.releaseMine()` ends every session of the calling profile (`DELETE /playback-sessions/mine`). `PlaybackSessionSummary` gains `positionSeconds` and `paused`, and `PlaybackSession` gains `heartbeatIntervalMs`.
 - **Plugin validation issue parameters** — `PluginValidationIssue` carries an optional `params` next to `code`: the values the translation of the code interpolates, such as the invalid field. A client can name the exact problem in each issue of a plugin archive check.
 
-# v1.3.1
+# v1.2.2
 
 ### Features
 
-- **Sort by the newest file** — `MetadataSorting.sortBy` accepts `recentlyAdded`, which orders titles by when a media file was last linked to them. A show moves up when it gets new episodes; `createdAt` only records when the title was first inserted.
+- **Plugin-declared CSP sources** — `PluginManifest.csp` (typed via `PluginCspDirectives`, allowlisted by `PLUGIN_CSP_DIRECTIVES`) lets a plugin declare extra `img-src` / `media-src` / `connect-src` / `font-src` / `frame-src` sources for host UI content. The server validates them and appends them to the web UI Content-Security-Policy, so provider artwork and embedded players load without widening script or style execution.
+
+# v1.2.1
+
+### Features
+
+- **Trickplay storage stats** — `getTrickplayStats()` and `TrickplayStatsSchema` now carry `storageBytes` and `storageBudgetBytes`, so clients can show how much of the core artifact budget (`system.artifacts.coreMaxStorageGb`) is used.
 
 ### Fixes
 
-- **Profile PIN length** — `ProfilePinSchema` (4–8 characters) is the one PIN rule: `AdminCreateUserProfile` accepted up to 32 characters, a PIN that `SwitchProfile` then refused, so the profile could not be opened.
-- **Download job status** — `DownloadJob.status` is the `DownloadStatus` union (`pending`, `processing`, `completed`, `failed`, `cancelled`) instead of any string.
-- **Removed `PlaybackSessionResponseSchema`** — it described a `playUrl` the server never sends; `PlaybackSessionSchema` is the session the server returns.
-- **Optional plugin text settings** — an optional `field.string` or `field.secret` with `minLength` or `pattern` refused an empty value, so the settings could not be saved with the field left blank; an empty optional field now parses as unset.
-- **Two-factor responses** — `auth.verifyTotp` and `auth.verifyBackupCode` are typed as the sign-in result the server sends (`TwoFactorSignInResponse`: `token`, `user`), and `auth.disableTwoFactor` as `{ status: true }`; they were typed `{ success }`. The new `TwoFactorSignInResponseSchema` and `TwoFactorDisableResponseSchema` are the server's route schemas too.
-- **Plugin DELETE calls** — `plugins.call(..., { method: "DELETE", body })` dropped the body.
-- **Profile switch** — `profiles.switch` declares the `unlockToken` the server sends to native shells.
-- **Watchlist add and remove** — typed `{ success: boolean }`, the server's declared response; the extra `added`/`removed` fields are not part of it.
-- **Token refresh after a failed refresher** — when `onTokenExpired` threw synchronously, the failed refresh stayed cached and every later 401 failed until the client was recreated.
-- **Token already refreshed** — a request that was sent with the old token and answered 401 after another request refreshed the token is now resent with the new token instead of refreshing again.
-- **Abort during retry back-off** — aborting a request while it waited before a retry (up to 30 s after a `Retry-After`) only took effect after the wait; it now rejects at once.
-- **`Retry-After`** — the jitter could resend before the time the server asked for; it now only adds to that time.
-- **Malformed JSON in a successful response** — reported as a `ReelVaultError` with the status, URL and request id instead of a plain `Error`.
-- **Missing path ids** — an empty id (`/libraries//scan`) is now refused before the request is sent, like an `undefined` id.
-- **Base URL with a path prefix** — `baseUrl: "https://host/reelvault"` dropped the prefix from API requests and player, download and log links; every URL now keeps it.
-- **GET cache** — a request with an abort signal now uses the cache (it still opts out of sharing an in-flight request); the cache now evicts the least recently used entry, and clearing it no longer lets an older request drop a newer one from in-flight sharing.
-- **Clearing metadata fields** — `UpdateMetadata` (and `CreateMetadata`) accept `null` for `originalTitle`, `overview`, `tagline`, `status`, `budget` and `revenue`. `null` clears the field; an absent key leaves it unchanged. Before, a cleared field could only be omitted, so the old value stayed.
-- **Plugin install upload errors** — `admin.installPluginArchive` now rejects with `ReelVaultError`, `NetworkError` or `TimeoutError` instead of a plain `Error`, carrying the status, url, request id and method like every other client request.
-- **One playback command method** — `playbackSessions.sendCommand(sessionId, command)` is the single way to send a remote-control command; the duplicate `events.sendPlaybackCommand` was removed and the reply uses the shared `PlaybackCommandResponse`.
-- **One source per shared contract** — `admin.createApiKey` uses `CreateApiKeyRequest` and `me.getWatchlistStatuses` uses `WatchlistStatusesResponse`. Five unused schemas (`MetadataImageSchema`, `SearchMediaInProvidersSchema`, `UpdateUserRatingSchema`, `UpdateWatchedHistorySchema`, `UpdateWatchlistSchema`) were removed.
-- **Testing host behaves like the server** — markers are plugin-scoped and emit `media.markers.updated`, hook rejections and failures use production codes and isolation, access policies fail closed, event handlers are awaited and time-boxed, and storage uses JSON values with per-key locking and the server's limits.
-
-# v1.3.2
-
-### Features
-
-- **Discover recommendation fields** — `DiscoverResponse` gains optional `recommendedMovies` and `recommendedShows` (each `MetadataWithRelation[]`, one ranked list per type) and `recommendationReasons` (`RecommendationReason[]`: `{ metadataId, kind, label?, role?, seedId? }`). The reason carries a kind such as `collection`, `keyword`, `credit` or `seed` and the provider's labels (for a `credit`, also the provider's job name in `role`), so clients build the sentence in their own language. `recommendations` stays unchanged, so older clients keep working.
-
-# v1.4.0
-
-### Features
-
-- **Library images** — `Library.imageId` identifies an optional library image, `libraries.uploadImage(id, file)` replaces it and `libraries.removeImage(id)` clears it. `LibraryImageResponseSchema` / `LibraryImageResponse` describe the upload reply.
-- **Plugin contribution view** — `admin.getPluginContributions(id)` returns `PluginContributionsView`, comparing the manifest's declared routes, events, jobs, operations, providers and services with what the plugin registered at runtime, plus hooks, access policies and live storage/HTTP quota use. The admin panel can show a plugin's whole surface without reading server internals.
-- **One curation queue** — `CurationFinding` carries `source` (`scan`, `audit`, `decode`), `mediaFileId`, `suspect` (the audit's reasons and the recognized against the assigned identity) and `decodeErrors`; `CurationReason` adds `suspect_match` and `decode_errors`, and `getCurationFindings` filters by `source`. New: `admin.ignoreCurationFindings()`, `admin.getCurationCandidates()`, `admin.runCurationAudit()` and `admin.runCurationDecodeCheck({ libraryIds })`. Removed: `libraries.getScanFindings()`, `setScanFindingIgnored()`, `getScanFindingCandidates()`, `checkErrors()`, `getErrorsCheckStatus()`, `media.getAudit()`, `getAuditStatus()` and the `ScanFinding*`, `LibraryErrorsCheck*`, `MediaFileAuditItem`, `MediaFileAuditResponse` and `MediaFileAuditStatus` schemas.
-- **Preview-first maintenance contracts** — settings import/reset, database restore and update install/rollback expose a plan, a single-use confirmation token and `maintenance:progress` admin events.
-- **Library policy contracts** — library and path schemas carry nullable downloads, metadata-refresh, recognition, artwork and scanner overrides, so clients can set and clear per-library policies with `null = inherit`.
-- **Preview-first admin operations** — `purgeImageCache()`, `cancelAllWorkers()`, `cancelAllWorkerOperations()`, `revokeUsersSessions()` and `terminateLiveStreams()` accept `dryRun` and return per-item results; `uninstallPlugin()` previews its targets and requires confirmation. Generated-file and storage-mode fields are available on library contracts.
-- **Schema-only plugin slots** — `PluginSlotContribution` accepts `schema` and `schemaRef` alongside `action` and `element`, so a slot can contribute a host-rendered surface without shipping a custom-element bundle.
-- **Plugin consent client** — `admin.getPluginGrant(id)`, `admin.approvePluginGrant(id, { capabilities? })` and `admin.revokePluginGrant(id)` wrap the grant endpoints. `PluginGrantView`, `PluginGrantStored`, `PluginGrantStatus` and `ApprovePluginGrantBody` describe the manifest declarations, hash, stored grant and server-owned action decisions; omitting `capabilities` approves all declared ones.
-- **Watch-together player bridge** — `PluginUiHost` adds `play()`, `pause()`, `setRate()`, `setVolume()` and `onPlayerState()` alongside the existing `seek()` and `getPlayerState()`. `PluginUiPlayerContext` carries `sessionId`, `paused`, `rate`, `volume` and buffered ranges, and the UI slot vocabulary adds `player-overlay` and `player-controls`.
-- **Deep image-constant entry** — `@reelvault/sdk/common/images` exports `IMAGE_SUPPORTED_WIDTHS`/`HEIGHTS`/`QUALITIES` without loading the full common barrel, so clients that only need a width list do not bundle every schema.
-- **Compact realtime envelopes** — `RealtimeEnvelope` now marks `payload` and `occurredAt` as optional legacy aliases, and `events.getWebSocketUrl({ compact: true })` adds `?compact=1` so clients can opt into frames that carry only `data` and `timestamp`. Clients that do not opt in keep receiving both aliases.
-- **Shared contract ownership** — the SDK now owns the downloads list and filters, episode navigation and session queue, admin backup targets, restore preview, merge/split, curation and progress transfer, media chapters, subtitle delay, segment decisions, discover cards and Top 10, and the `local_videos` library type. The server validates and the website consumes the same schemas.
-- **Downloads and session-create now match the server** — `DownloadsClient.list(query)` sends its filters and returns paged pin/display fields, `PlaybackSessionsClient.create()` returns the queue, and `admin.restoreDatabase()` forwards `pathRemap`.
-- **Unified page envelopes** — `PageResponseSchema` requires `hasMore` on every page and carries optional typed facet counts and cursor metadata. Paging, field projection, includes, sorting and filters share one query shape across resources.
-- **Wider catalog filters and facets** — catalog queries accept the 1.4.0 text, decade, date, poster, file, watchlist, rating, runtime, genre and last-watched filters. `metadata.getFacets()` and the catalog filter-options contract expose typed facet buckets and available values, including resolution, audio-language and subtitle-language names.
-- **Bootstrap, permissions and actions** — `reelvault.bootstrap.get()` returns the public server, setup, session, navigation and preference snapshot. `PermissionSchema`, `ActionDecisionSchema` and `ResourceActionsSchema` describe server-owned permissions and per-object `allowed` / `reason` decisions on details, media and admin DTOs.
-- **Universal search** — the search client and contract cover one paginated request with text, type filters, paging and projected card fields, alongside a separate external-catalog section. Smart-play suggestions include display metadata so a client can label the next title without another lookup.
-- **Watchlist, Continue Watching and watch state** — watchlist queries accept title, year and release-date sorts plus server-side filters; Continue Watching adds sort options, pins and dismissed rows; batch watch status and watch-state contracts carry progress and watched flags.
-- **Viewing history** — `metadata.getHistory()`, `addHistory()` and `deleteHistory()` cover a title's recorded viewing days, and `me.exportHistory()` streams the active profile's history as CSV or JSON with optional date bounds.
-- **Announcement and profile policy contracts** — the announcement banner has its own client and schema. Profiles carry `policyId`, `/me` and bootstrap carry the effective `policy`, and `ProfilePolicy*` schemas cover the admin policy endpoints (list, create, patch with `null` resetting a rule, delete, rule definitions, templates, content-rating catalog). `profiles.listPolicies()` and the `admin.*ProfilePolic*` methods call them. The `kids`, `ratingCeiling`, `blockPlayback` and `blockProfileCreation` profile fields are removed.
-- **`profilePolicy` plugin capability** — `host.profilePolicies.defineRule()` adds a typed rule (boolean, number, string, enum, string list) with an optional label and description under the plugin's namespace, and `getForProfile()` reads a profile's effective rules. The testing host implements both.
-- **RFC 9457 problem details** — error responses add optional `type`, `title`, `status`, `detail`, `instance` and validation `errors` alongside the existing status code, `code`, `params` and request id, so older clients stay valid.
-- **Plugin manifest v2 and playback events** — manifests can declare `apiVersion`, `isolation`, permission requests, outbound hosts, quotas, a checksum and a signature. Plugins can authorize playback and observe playback lifecycle events, with typed hook and authorization contracts.
-- **Admin list queries** — typed query contracts cover the admin audit, download, log, user and worker-job lists with their filters and pagination.
-- **Plugin host write and auth contracts** — `PluginHost` gains `metadataWrite`, `mediaWrite` and `authProviders`, with matching capability names, permission requests and manifest fields. Plugins can update titles, user ratings, tags and watch state, move/rename/delete media files and register an authentication provider, while `createWebhookVerifier()` checks signed webhook payloads with replay protection.
-- **Audio-description and subtitle flags** — audio streams carry an optional `isVisualImpaired` flag, and subtitles carry `isHearingImpaired`, `isForced`, `machineTranslated`, `foreignPartsOnly` and an optional `fps`. The fields are additive, so responses from older servers stay valid.
-- **Remaining server routes exposed** — the client now covers the discover, catalog, metadata, profile-preference, download, admin, auth and plugin routes that were still missing from 1.4.0, including series preferences and Next Up rules, sidecar and curation tools, backup and log downloads, metadata merge/split previews and live playback switching. Binary endpoints return the raw response, and a new `catalog` resource exposes the filter-options contract.
-- **Sequenced realtime events** — `RealtimeEnvelope` carries `version`, `type`, `seq`, `timestamp` and `data`; `events` exposes the resync handshake fields and `RealtimeEventName` is a strict union, so clients can ask for missed events after a reconnect instead of discarding the gap.
-- **Tri-state audio preference** — `ProfilePreferences`, `UpdateProfilePreferences` and `ProfilePreferenceDefaults` carry `audioLanguageMode` (`pinned`, `profile` or `original`). `pinned` keeps a per-title choice first, `profile` always uses the profile language, and `original` uses the file's default track.
-- **Projected Discover and details views** — `discover.getDiscoverView()` accepts `fields` and `sections`, returning only the requested metadata fields and sections. `metadata.getDetailsView()` accepts `fields` and `include`, projecting the title and similar rows and computing only the requested sections. The projected response types infer the selected fields and mark omitted sections optional.
-- **Projected media-file track counts** — `MediaFileWithRelation` carries optional `audioStreamCount` and `subtitleCount`, so a list projection can ask for track totals without the `audioStreams` and `subtitles` arrays. Older responses without the counts stay valid.
-- **Batch watch status** — `me.getWatchStatuses(metadataIds)` for `GET /me/watch-statuses` returns, for up to 500 titles, whether the active profile has watched, started or not started each one. A series counts as watched only when every episode is watched. `progressPercent` gives how far along an in-progress title is. `WatchStatusesResponseSchema` / `WatchStatusesResponse` describe the reply.
+- **Dashboard view library contract** — `AdminDashboardViewResponseSchema.libraries` now uses `LibraryWithRelationsSchema` (`paths` + file/size stats). The previous base `LibrarySchema` stripped relations during response validation, which crashed the admin libraries page that reads the dashboard-seeded cache.
