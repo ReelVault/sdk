@@ -145,12 +145,6 @@
 
 - **Discover recommendation fields** — `DiscoverResponse` gains optional `recommendedMovies` and `recommendedShows` (each `MetadataWithRelation[]`, one ranked list per type) and `recommendationReasons` (`RecommendationReason[]`: `{ metadataId, kind, label?, role?, seedId? }`). The reason carries a kind such as `collection`, `keyword`, `credit` or `seed` and the provider's labels (for a `credit`, also the provider's job name in `role`), so clients build the sentence in their own language. `recommendations` stays unchanged, so older clients keep working.
 
-# v1.3.3
-
-### Features
-
-- **Batch watch status** — `me.getWatchStatuses(metadataIds)` for `GET /me/watch-statuses` returns, for up to 500 titles, whether the active profile has watched, started or not started each one. A series counts as watched only when every episode is watched. `progressPercent` gives how far along an in-progress title is. `WatchStatusesResponseSchema` / `WatchStatusesResponse` describe the reply.
-
 # v1.4.0
 
 ### Features
@@ -158,19 +152,14 @@
 - **Library images** — `Library.imageId` identifies an optional library image, `libraries.uploadImage(id, file)` replaces it and `libraries.removeImage(id)` clears it. `LibraryImageResponseSchema` / `LibraryImageResponse` describe the upload reply.
 - **Plugin contribution view** — `admin.getPluginContributions(id)` returns `PluginContributionsView`, comparing the manifest's declared routes, events, jobs, operations, providers and services with what the plugin registered at runtime, plus hooks, access policies and live storage/HTTP quota use. The admin panel can show a plugin's whole surface without reading server internals.
 - **One curation queue** — `CurationFinding` carries `source` (`scan`, `audit`, `decode`), `mediaFileId`, `suspect` (the audit's reasons and the recognized against the assigned identity) and `decodeErrors`; `CurationReason` adds `suspect_match` and `decode_errors`, and `getCurationFindings` filters by `source`. New: `admin.ignoreCurationFindings()`, `admin.getCurationCandidates()`, `admin.runCurationAudit()` and `admin.runCurationDecodeCheck({ libraryIds })`. Removed: `libraries.getScanFindings()`, `setScanFindingIgnored()`, `getScanFindingCandidates()`, `checkErrors()`, `getErrorsCheckStatus()`, `media.getAudit()`, `getAuditStatus()` and the `ScanFinding*`, `LibraryErrorsCheck*`, `MediaFileAuditItem`, `MediaFileAuditResponse` and `MediaFileAuditStatus` schemas.
-
 - **Preview-first maintenance contracts** — settings import/reset, database restore and update install/rollback expose a plan, a single-use confirmation token and `maintenance:progress` admin events.
-
 - **Library policy contracts** — library and path schemas carry nullable downloads, metadata-refresh, recognition, artwork and scanner overrides, so clients can set and clear per-library policies with `null = inherit`.
-
 - **Preview-first admin operations** — `purgeImageCache()`, `cancelAllWorkers()`, `cancelAllWorkerOperations()`, `revokeUsersSessions()` and `terminateLiveStreams()` accept `dryRun` and return per-item results; `uninstallPlugin()` previews its targets and requires confirmation. Generated-file and storage-mode fields are available on library contracts.
-
 - **Schema-only plugin slots** — `PluginSlotContribution` accepts `schema` and `schemaRef` alongside `action` and `element`, so a slot can contribute a host-rendered surface without shipping a custom-element bundle.
 - **Plugin consent client** — `admin.getPluginGrant(id)`, `admin.approvePluginGrant(id, { capabilities? })` and `admin.revokePluginGrant(id)` wrap the grant endpoints. `PluginGrantView`, `PluginGrantStored`, `PluginGrantStatus` and `ApprovePluginGrantBody` describe the manifest declarations, hash, stored grant and server-owned action decisions; omitting `capabilities` approves all declared ones.
 - **Watch-together player bridge** — `PluginUiHost` adds `play()`, `pause()`, `setRate()`, `setVolume()` and `onPlayerState()` alongside the existing `seek()` and `getPlayerState()`. `PluginUiPlayerContext` carries `sessionId`, `paused`, `rate`, `volume` and buffered ranges, and the UI slot vocabulary adds `player-overlay` and `player-controls`.
 - **Deep image-constant entry** — `@reelvault/sdk/common/images` exports `IMAGE_SUPPORTED_WIDTHS`/`HEIGHTS`/`QUALITIES` without loading the full common barrel, so clients that only need a width list do not bundle every schema.
 - **Compact realtime envelopes** — `RealtimeEnvelope` now marks `payload` and `occurredAt` as optional legacy aliases, and `events.getWebSocketUrl({ compact: true })` adds `?compact=1` so clients can opt into frames that carry only `data` and `timestamp`. Clients that do not opt in keep receiving both aliases.
-
 - **Shared contract ownership** — the SDK now owns the downloads list and filters, episode navigation and session queue, admin backup targets, restore preview, merge/split, curation and progress transfer, media chapters, subtitle delay, segment decisions, discover cards and Top 10, and the `local_videos` library type. The server validates and the website consumes the same schemas.
 - **Downloads and session-create now match the server** — `DownloadsClient.list(query)` sends its filters and returns paged pin/display fields, `PlaybackSessionsClient.create()` returns the queue, and `admin.restoreDatabase()` forwards `pathRemap`.
 - **Unified page envelopes** — `PageResponseSchema` requires `hasMore` on every page and carries optional typed facet counts and cursor metadata. Paging, field projection, includes, sorting and filters share one query shape across resources.
@@ -191,7 +180,4 @@
 - **Tri-state audio preference** — `ProfilePreferences`, `UpdateProfilePreferences` and `ProfilePreferenceDefaults` carry `audioLanguageMode` (`pinned`, `profile` or `original`). `pinned` keeps a per-title choice first, `profile` always uses the profile language, and `original` uses the file's default track.
 - **Projected Discover and details views** — `discover.getDiscoverView()` accepts `fields` and `sections`, returning only the requested metadata fields and sections. `metadata.getDetailsView()` accepts `fields` and `include`, projecting the title and similar rows and computing only the requested sections. The projected response types infer the selected fields and mark omitted sections optional.
 - **Projected media-file track counts** — `MediaFileWithRelation` carries optional `audioStreamCount` and `subtitleCount`, so a list projection can ask for track totals without the `audioStreams` and `subtitles` arrays. Older responses without the counts stay valid.
-
-### Fixes
-
-- **Metadata sorting contract** — the public metadata sorting contract no longer advertises `lastWatchedAt`, which is profile-scoped and not served by the catalog route.
+- **Batch watch status** — `me.getWatchStatuses(metadataIds)` for `GET /me/watch-statuses` returns, for up to 500 titles, whether the active profile has watched, started or not started each one. A series counts as watched only when every episode is watched. `progressPercent` gives how far along an in-progress title is. `WatchStatusesResponseSchema` / `WatchStatusesResponse` describe the reply.
