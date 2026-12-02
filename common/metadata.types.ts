@@ -224,7 +224,6 @@ export const MetadataSortingSchema = t.Composite([
 				t.Literal("rating", { description: "Order by the denormalized average rating." }),
 				t.Literal("runtime", { description: "Order by the denormalized runtime." }),
 				t.Literal("addedAt", { description: "Order by when the title was added." }),
-				t.Literal("lastWatchedAt", { description: "Order by the caller's most recent watch." }),
 			]),
 		),
 	}),

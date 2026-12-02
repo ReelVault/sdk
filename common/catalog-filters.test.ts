@@ -98,10 +98,10 @@ describe("metadata filters added for 1.4.0", () => {
 			"rating",
 			"runtime",
 			"addedAt",
-			"lastWatchedAt",
 		]) {
 			expect(Value.Check(MetadataSortingSchema, { sortBy })).toBe(true);
 		}
+		expect(Value.Check(MetadataSortingSchema, { sortBy: "lastWatchedAt" })).toBe(false);
 		expect(Value.Check(MetadataSortingSchema, { sortBy: "unknown" })).toBe(false);
 	});
 });
