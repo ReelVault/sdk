@@ -2,6 +2,8 @@
 
 ### Features
 
+- **Library order** — `libraries.reorder(libraryIds)` sets the order libraries are listed in. It takes every library id exactly once, in the new order.
+
 - **Cast flags and stream links** — `ServerCapabilities` gains optional `cast` and `discovery` flags, where a missing flag means off so older servers stay valid. `playbackSessions.createCastUrl(sessionId)` returns a `CastUrlResponse`, a stream link a cast receiver can open until `expiresAt`.
 - **LAN discovery contract** — `ServerDiscoveryReplySchema` describes a server's answer to a discovery probe, with its name, id, address and versions. `SERVER_DISCOVERY_PROBE` is the text a client sends, and `SERVER_DISCOVERY_DEFAULT_PORT` is the default port.
 - **Push devices** — `notifications.registerDevice()` registers a phone's Expo push token, `listDevices()` lists the registered devices and `unregisterDevice(id)` removes one. `PushDeviceSchema`, `RegisterPushDeviceRequest` and `PushDeviceRegistration` describe the payloads.
