@@ -1,5 +1,5 @@
 {
-	"sdkVersion": "1.4.0",
+	"sdkVersion": "1.5.0",
 	"manifestApiVersions": [1, 2],
 	"capabilities": [
 		"metadataProvider",
