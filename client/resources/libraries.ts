@@ -30,6 +30,11 @@ export class LibrariesClient extends BaseResource {
 		return this._patch(`/libraries/${libraryId}`, { body, query });
 	}
 
+	/** Sets the order libraries are listed in: each id's position becomes its sort order. Name every library exactly once. */
+	reorder(libraryIds: string[]): Promise<{ success: boolean }> {
+		return this._put("/libraries/order", { body: { libraryIds } });
+	}
+
 	delete(libraryId: string): Promise<{ success: boolean }> {
 		return this._delete(`/libraries/${libraryId}`);
 	}
