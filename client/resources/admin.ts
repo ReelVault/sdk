@@ -30,6 +30,8 @@ import type {
 	AdminUpdateAnnouncement,
 	AdminUpdateCancelResponse,
 	AdminUpdateHistoryPage,
+	AdminUpdateInstallAllPreviewResponse,
+	AdminUpdateInstallAllResponse,
 	AdminUpdateInstallResponse,
 	AdminUpdateStatus,
 	AdminUpdateTarget,
@@ -232,6 +234,16 @@ export class AdminClient extends BaseResource {
 
 	getUpdateHistory(query?: { page?: number | undefined; limit?: number | undefined }): Promise<AdminUpdateHistoryPage> {
 		return this._get("/admin/update/history", { query });
+	}
+
+	/** Plans the server and the web UI as one install. The returned token confirms both components. */
+	previewInstallAll(options: { force?: boolean | undefined } = {}): Promise<AdminUpdateInstallAllPreviewResponse> {
+		return this._post("/admin/update/install-all/preview", { body: { force: options.force } });
+	}
+
+	/** Installs both components under one confirmation. `force` restarts the server while streams play, as in `installUpdate`. */
+	installAll(options: { force?: boolean | undefined; confirmToken?: string | undefined } = {}): Promise<AdminUpdateInstallAllResponse> {
+		return this._post("/admin/update/install-all", { body: { force: options.force, confirmToken: options.confirmToken } });
 	}
 
 	// ─── Workers & Schedules ──────────────────────────────────────────────────

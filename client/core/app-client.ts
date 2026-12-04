@@ -20,6 +20,7 @@ import { MetadataClient } from "../resources/metadata";
 import { NotificationsClient } from "../resources/notifications";
 import { PeopleClient } from "../resources/people";
 import { PlaybackSessionsClient } from "../resources/playback-sessions";
+import { PlaylistsClient } from "../resources/playlists";
 import { PluginsClient } from "../resources/plugins";
 import { ProfilesClient } from "../resources/profiles";
 import { ProvidersClient } from "../resources/providers";
@@ -65,6 +66,7 @@ export class ReelVaultClient {
 	public readonly discover: DiscoverClient;
 	public readonly search: SearchClient;
 	public readonly playbackSessions: PlaybackSessionsClient;
+	public readonly playlists: PlaylistsClient;
 	public readonly downloads: DownloadsClient;
 	public readonly subtitles: SubtitlesClient;
 	public readonly providers: ProvidersClient;
@@ -130,6 +132,7 @@ export class ReelVaultClient {
 		this.discover = this.createResource(DiscoverClient);
 		this.search = this.createResource(SearchClient);
 		this.playbackSessions = this.createResource(PlaybackSessionsClient);
+		this.playlists = this.createResource(PlaylistsClient);
 		this.downloads = this.createResource(DownloadsClient);
 		this.subtitles = this.createResource(SubtitlesClient);
 		this.providers = this.createResource(ProvidersClient);

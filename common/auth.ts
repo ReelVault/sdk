@@ -145,6 +145,8 @@ export const QuickConnectInitiateResponseSchema = t.Object({
 	code: t.String(),
 	secret: t.String(),
 	expiresIn: t.Number(),
+	/** The link that encodes the code for a QR scan, when the server sends one. See `buildQuickConnectUrl`. */
+	url: t.Optional(t.String({ minLength: 1 })),
 });
 
 export type QuickConnectInitiateResponse = typeof QuickConnectInitiateResponseSchema.static;

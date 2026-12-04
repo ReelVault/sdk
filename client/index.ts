@@ -125,6 +125,8 @@ export { PeopleClient } from "./resources/people";
 export type { LiveSwitchBody, LiveSwitchResult } from "./resources/playback-sessions";
 export { PlaybackSessionsClient } from "./resources/playback-sessions";
 
+export { PlaylistsClient } from "./resources/playlists";
+
 export type { PluginDispatchOptions } from "./resources/plugins";
 export { PluginsClient } from "./resources/plugins";
 

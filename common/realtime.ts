@@ -1,4 +1,5 @@
 import { t } from "elysia";
+import type { MaintenanceAction } from "./admin-maintenance";
 
 export const PlaybackCommandTypeSchema = t.Union([
 	t.Literal("play"),
@@ -96,10 +97,10 @@ export interface RealtimeEventMap {
 		percent: number;
 		[key: string]: unknown;
 	};
-	/** Admin-only stage updates for settings import/reset, database restore and update install/rollback. */
+	/** Admin-only stage updates. `action` is the shared `MaintenanceAction`, so every maintenance action reaches this event. */
 	"maintenance:progress": {
 		operationId: string;
-		action: "settings-import" | "settings-reset" | "database-restore" | "update-install" | "update-rollback";
+		action: MaintenanceAction;
 		target?: "server" | "web" | undefined;
 		stage: string;
 		percent?: number | undefined;

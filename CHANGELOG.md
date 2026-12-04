@@ -1,3 +1,16 @@
+# v1.5.0
+
+### Features
+
+- **Cast flags and stream links** — `ServerCapabilities` gains optional `cast` and `discovery` flags, where a missing flag means off so older servers stay valid. `playbackSessions.createCastUrl(sessionId)` returns a `CastUrlResponse`, a stream link a cast receiver can open until `expiresAt`.
+- **LAN discovery contract** — `ServerDiscoveryReplySchema` describes a server's answer to a discovery probe, with its name, id, address and versions. `SERVER_DISCOVERY_PROBE` is the text a client sends, and `SERVER_DISCOVERY_DEFAULT_PORT` is the default port.
+- **Push devices** — `notifications.registerDevice()` registers a phone's Expo push token, `listDevices()` lists the registered devices and `unregisterDevice(id)` removes one. `PushDeviceSchema`, `RegisterPushDeviceRequest` and `PushDeviceRegistration` describe the payloads.
+- **Playlists** — the `playlists` client lists, creates, renames and deletes playlists, adds, removes and reorders their items, and reads a playlist's items with the count the profile's policy hides. `MAX_PLAYLISTS_PER_PROFILE` (100) and `MAX_PLAYLIST_ITEMS` (500) give the limits.
+- **Update compatibility** — `AdminUpdateStatus.contractCompatibility` reports whether the server and the web UI agree on the API contract: `matching`, `server_newer`, `web_newer` or `updating`.
+- **One install for the server and the web UI** — `admin.previewInstallAll()` and `admin.installAll()` plan and start one install of both components under a single confirmation, with the `update-install-all` maintenance action.
+- **Quick connect links** — `formatQuickConnectCode`, `isCompleteQuickConnectCode`, `buildQuickConnectUrl` and `parseQuickConnectPayload` build and read the codes a TV shows and a phone scans. `QUICK_CONNECT_CODE_LENGTH` is the code length, 8. `parseQuickConnectPayload(text, kind?)` applies the app's rules: a bare code is read only as the `kind` the caller passes, and a link must be an http or https address on `/quick-connect` with one code and at most one server origin.
+- **Quick connect initiate link** — the initiate reply may carry an optional `url` that encodes the code for a QR scan.
+
 # v1.4.0
 
 ### Features

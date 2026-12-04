@@ -77,6 +77,14 @@ export const MyPlaybackSessionsResponseSchema = t.Object({
 
 export type MyPlaybackSessionsResponse = typeof MyPlaybackSessionsResponseSchema.static;
 
+/** Reply of `POST /playback-sessions/:sessionId/cast-url`: a stream link a cast receiver opens without cookies, valid until `expiresAt`. */
+export const CastUrlResponseSchema = t.Object({
+	url: t.String({ minLength: 1 }),
+	expiresAt: t.String({ format: "date-time" }),
+});
+
+export type CastUrlResponse = typeof CastUrlResponseSchema.static;
+
 export const IdempotencyKeyHeadersSchema = t.Object({
 	"idempotency-key": t.String({ minLength: 1, maxLength: 255 }),
 });

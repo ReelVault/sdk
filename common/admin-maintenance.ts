@@ -6,6 +6,7 @@ export const MaintenanceActionSchema = t.Union([
 	t.Literal("database-restore"),
 	t.Literal("update-install"),
 	t.Literal("update-rollback"),
+	t.Literal("update-install-all"),
 ]);
 export type MaintenanceAction = typeof MaintenanceActionSchema.static;
 

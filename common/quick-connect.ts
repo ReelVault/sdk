@@ -1,0 +1,167 @@
+/** Length of a quick connect code without its separator. The server issues eight characters, shown as two groups of four. */
+export const QUICK_CONNECT_CODE_LENGTH = 8;
+
+const QUICK_CONNECT_GROUP_LENGTH = 4;
+
+/** The characters a server code is made of. I, O, 0 and 1 are left out so a code read off a screen cannot be misread. */
+const QUICK_CONNECT_ALPHABET = new Set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789");
+
+/** Everything but letters and digits. The server drops these from a code, so a typed or pasted code may carry them. */
+const NON_ALPHANUMERIC_PATTERN = /[^0-9A-Za-z]/g;
+
+const TRAILING_SLASH_PATTERN = /\/$/;
+
+/** A bare code contains none of these characters. Text that contains one is read as an address. */
+const LINK_MARKER_PATTERN = /[/?#]/;
+
+const SERVER_LINK_PATTERN = /^https?:\/\//i;
+
+const QUICK_CONNECT_PATH = "quick-connect";
+
+/** The page a link names, with or without its trailing slash. */
+const QUICK_CONNECT_PATHS: ReadonlySet<string> = new Set([`/${QUICK_CONNECT_PATH}`, `/${QUICK_CONNECT_PATH}/`]);
+
+const HTTP_PROTOCOLS = new Set(["http:", "https:"]);
+
+const SERVER_PARAM = "server";
+
+/** `pair` authorizes a code shown on a TV; `redeem` signs a device in with a code. */
+export type QuickConnectKind = "pair" | "redeem";
+
+export interface QuickConnectPayload {
+	kind: QuickConnectKind;
+	code: string;
+	/** Base URL of the server the device should use, when the link names one. */
+	server?: string | undefined;
+}
+
+/** Parameter names that carry a code, mapped to the kind each one means. The legacy query form uses the same names. */
+const CODE_PARAM_KINDS = new Map<string, QuickConnectKind>([
+	["code", "pair"],
+	["redeem", "redeem"],
+]);
+
+/** Drops everything but letters and digits and upper-cases the rest. Letters and digits outside the alphabet stay for the caller to judge. */
+function compactCode(value: string): string {
+	return value.replaceAll(NON_ALPHANUMERIC_PATTERN, "").toUpperCase();
+}
+
+/** The code as the server shows it, `XXXX-XXXX`. Characters outside the alphabet are dropped and anything past eight is cut. */
+export function formatQuickConnectCode(value: string): string {
+	const symbols = compactCode(value)
+		.split("")
+		.filter((symbol) => QUICK_CONNECT_ALPHABET.has(symbol))
+		.slice(0, QUICK_CONNECT_CODE_LENGTH)
+		.join("");
+
+	if (symbols.length <= QUICK_CONNECT_GROUP_LENGTH) return symbols;
+
+	return `${symbols.slice(0, QUICK_CONNECT_GROUP_LENGTH)}-${symbols.slice(QUICK_CONNECT_GROUP_LENGTH)}`;
+}
+
+/** True when the value is exactly one code: eight characters from the alphabet, with optional separators such as whitespace or hyphens. */
+export function isCompleteQuickConnectCode(value: string): boolean {
+	const symbols = compactCode(value).split("");
+
+	return symbols.length === QUICK_CONNECT_CODE_LENGTH && symbols.every((symbol) => QUICK_CONNECT_ALPHABET.has(symbol));
+}
+
+/**
+ * The link a QR code encodes: `<origin>/quick-connect#code=XXXX-XXXX` to authorize a TV's code, or
+ * `#redeem=XXXX-XXXX` to redeem one. A server, when given, is appended as an encoded `server` parameter.
+ */
+export function buildQuickConnectUrl(origin: string, payload: QuickConnectPayload): string {
+	if (!isCompleteQuickConnectCode(payload.code)) {
+		throw new RangeError(`A quick connect code has ${QUICK_CONNECT_CODE_LENGTH} characters`);
+	}
+
+	const param = payload.kind === "pair" ? "code" : "redeem";
+	const server = payload.server ? `&server=${encodeURIComponent(payload.server)}` : "";
+	const base = origin.replace(TRAILING_SLASH_PATTERN, "");
+
+	return `${base}/${QUICK_CONNECT_PATH}#${param}=${formatQuickConnectCode(payload.code)}${server}`;
+}
+
+/** True only for an address that is nothing but an origin: no path, query, fragment or user info. */
+function isServerOrigin(url: URL): boolean {
+	return url.pathname === "/" && url.search === "" && url.hash === "" && url.username === "" && url.password === "";
+}
+
+/** The origin a `server` parameter names. Only an http or https address that is nothing but an origin qualifies. */
+function serverOrigin(value: string): string | undefined {
+	if (!(SERVER_LINK_PATTERN.test(value) && URL.canParse(value))) return undefined;
+
+	const url = new URL(value);
+
+	return isServerOrigin(url) ? url.origin : undefined;
+}
+
+/** The code parameters of one set of URL parameters, each as its kind and value. */
+function readCodeParams(params: URLSearchParams): Array<[QuickConnectKind, string]> {
+	const found: Array<[QuickConnectKind, string]> = [];
+	for (const [name, value] of params) {
+		const kind = CODE_PARAM_KINDS.get(name);
+		if (kind) found.push([kind, value]);
+	}
+
+	return found;
+}
+
+/**
+ * The parameters a link is read from. A code in the fragment makes the fragment the only source, so a code or a server
+ * in the query is refused. Without a fragment code the older query is read, and a server in the fragment is refused.
+ */
+function linkParams(url: URL): URLSearchParams | undefined {
+	const fragment = new URLSearchParams(url.hash.slice(1));
+	const query = url.searchParams;
+
+	if (readCodeParams(fragment).length > 0) {
+		return readCodeParams(query).length > 0 || query.has(SERVER_PARAM) ? undefined : fragment;
+	}
+
+	return fragment.has(SERVER_PARAM) ? undefined : query;
+}
+
+function parseBareCode(text: string, kind: QuickConnectKind | undefined): QuickConnectPayload | null {
+	if (kind === undefined || !isCompleteQuickConnectCode(text)) return null;
+
+	return { kind, code: formatQuickConnectCode(text) };
+}
+
+function parseQuickConnectLink(url: URL): QuickConnectPayload | null {
+	if (!(HTTP_PROTOCOLS.has(url.protocol) && QUICK_CONNECT_PATHS.has(url.pathname))) return null;
+
+	const params = linkParams(url);
+	if (params === undefined) return null;
+
+	const codes = readCodeParams(params);
+	const only = codes[0];
+	if (codes.length !== 1 || only === undefined) return null;
+
+	const [kind, value] = only;
+	if (!isCompleteQuickConnectCode(value)) return null;
+
+	const code = formatQuickConnectCode(value);
+	const servers = params.getAll(SERVER_PARAM);
+	if (servers.length > 1) return null;
+
+	const [rawServer] = servers;
+	if (rawServer === undefined) return { kind, code };
+
+	const server = serverOrigin(rawServer);
+
+	return server === undefined ? null : { kind, code, server };
+}
+
+/**
+ * Reads what a scanner or a pasted field holds: a quick connect link, or a bare code. A link keeps the kind its code
+ * parameter names. A bare code has no kind of its own, so the caller passes the kind it is typed as. Returns null for
+ * anything else.
+ */
+export function parseQuickConnectPayload(text: string, kind?: QuickConnectKind): QuickConnectPayload | null {
+	const trimmed = text.trim();
+	if (!LINK_MARKER_PATTERN.test(trimmed)) return parseBareCode(trimmed, kind);
+	if (!URL.canParse(trimmed)) return null;
+
+	return parseQuickConnectLink(new URL(trimmed));
+}

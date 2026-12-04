@@ -1,4 +1,5 @@
 import { t } from "elysia";
+import { MaintenancePreviewResponseSchema } from "./admin-maintenance";
 import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";
 import { LibraryWithRelationsSchema } from "./library.types";
@@ -541,6 +542,19 @@ export const AdminUpdateEnvironmentSchema = t.Object({
 
 export type AdminUpdateEnvironment = typeof AdminUpdateEnvironmentSchema.static;
 
+/**
+ * How the running server's API contract compares with the installed web UI's. `server_newer` means the UI must be
+ * updated; `web_newer` is harmless; `updating` means a combined install is replacing both components.
+ */
+export const AdminUpdateContractCompatibilitySchema = t.Union([
+	t.Literal("matching"),
+	t.Literal("server_newer"),
+	t.Literal("web_newer"),
+	t.Literal("updating"),
+]);
+
+export type AdminUpdateContractCompatibility = typeof AdminUpdateContractCompatibilitySchema.static;
+
 export const AdminUpdateStatusSchema = t.Object({
 	serverVersion: t.String(),
 	webVersion: t.Nullable(t.String()),
@@ -560,6 +574,8 @@ export const AdminUpdateStatusSchema = t.Object({
 	job: t.Nullable(AdminUpdateJobStateSchema),
 	/** Server-owned policy for install/rollback/cancel; `job` already carries the lifecycle state. */
 	actions: t.Optional(ResourceActionsSchema),
+	/** Absent from servers older than 1.5.0, which only report exact version matches. */
+	contractCompatibility: t.Optional(AdminUpdateContractCompatibilitySchema),
 });
 
 export type AdminUpdateStatus = typeof AdminUpdateStatusSchema.static;
@@ -617,6 +633,60 @@ export const AdminUpdateCancelResponseSchema = t.Object({
 });
 
 export type AdminUpdateCancelResponse = typeof AdminUpdateCancelResponseSchema.static;
+
+/** Body of `POST /admin/update/install-all/preview`. The plan covers the server and the web UI together. */
+export const AdminUpdateInstallAllPreviewRequestSchema = t.Object({
+	force: t.Optional(t.Boolean()),
+});
+
+export type AdminUpdateInstallAllPreviewRequest = typeof AdminUpdateInstallAllPreviewRequestSchema.static;
+
+/** Body of `POST /admin/update/install-all`. The token comes from the preview and confirms both components in one step. */
+export const AdminUpdateInstallAllRequestSchema = t.Object({
+	force: t.Optional(t.Boolean()),
+	confirmToken: t.Optional(t.String({ minLength: 1 })),
+});
+
+export type AdminUpdateInstallAllRequest = typeof AdminUpdateInstallAllRequestSchema.static;
+
+/** One component of a combined install: the version it runs now (null when none is recorded) and the version it will run. */
+export const AdminUpdateInstallAllComponentSchema = t.Object({
+	fromVersion: t.Nullable(t.String()),
+	toVersion: t.String(),
+});
+
+/** The combined plan. Both components are required, so a plan that leaves one out does not validate. */
+export const AdminUpdateInstallAllPlanSchema = t.Object({
+	components: t.Object({
+		server: AdminUpdateInstallAllComponentSchema,
+		web: AdminUpdateInstallAllComponentSchema,
+	}),
+	/** The API contract version both components speak once the install has finished. */
+	apiContractVersion: t.String(),
+	/** Streams playing now. `force` lets the restart go ahead anyway. */
+	activeStreams: t.Integer({ minimum: 0 }),
+	force: t.Boolean(),
+});
+
+export type AdminUpdateInstallAllPlan = typeof AdminUpdateInstallAllPlanSchema.static;
+
+export const AdminUpdateInstallAllPreviewResponseSchema = t.Object({
+	...MaintenancePreviewResponseSchema.properties,
+	plan: AdminUpdateInstallAllPlanSchema,
+});
+
+export type AdminUpdateInstallAllPreviewResponse = typeof AdminUpdateInstallAllPreviewResponseSchema.static;
+
+/** Acknowledges a combined install. `versions` names the version each component is installed at. */
+export const AdminUpdateInstallAllResponseSchema = t.Object({
+	started: t.Boolean(),
+	versions: t.Object({
+		server: t.String(),
+		web: t.String(),
+	}),
+});
+
+export type AdminUpdateInstallAllResponse = typeof AdminUpdateInstallAllResponseSchema.static;
 
 /** Coverage and storage usage of built-in (core) trickplay artifacts. */
 export const TrickplayStatsSchema = t.Object({

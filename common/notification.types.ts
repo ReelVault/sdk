@@ -28,3 +28,49 @@ export const CreateNotificationSchema = t.Object({
 });
 
 export type CreateNotification = typeof CreateNotificationSchema.static;
+
+/** The phone platforms that can hold a push registration. The TV build never registers one. */
+export const PushDevicePlatformSchema = t.Union([t.Literal("android"), t.Literal("ios")]);
+
+export type PushDevicePlatform = typeof PushDevicePlatformSchema.static;
+
+/** An Expo push token: `ExpoPushToken[...]` or `ExponentPushToken[...]`. */
+const EXPO_PUSH_TOKEN_PATTERN = "^Expo(nent)?PushToken\\[[^\\]]+\\]$";
+
+/** A registered push device. The token itself is never returned. */
+export const PushDeviceSchema = t.Object({
+	id: t.String(),
+	platform: PushDevicePlatformSchema,
+	appVersion: t.Nullable(t.String()),
+	deviceName: t.Nullable(t.String()),
+	/** The profile the device receives profile-scoped notifications for; null for account-level delivery. */
+	profileId: t.Nullable(t.String()),
+	createdAt: t.String({ format: "date-time" }),
+	lastSeenAt: t.String({ format: "date-time" }),
+});
+
+export type PushDevice = typeof PushDeviceSchema.static;
+
+export const RegisterPushDeviceRequestSchema = t.Object({
+	token: t.String({ minLength: 1, maxLength: 256, pattern: EXPO_PUSH_TOKEN_PATTERN }),
+	platform: PushDevicePlatformSchema,
+	appVersion: t.Optional(t.String({ minLength: 1, maxLength: 64 })),
+	deviceName: t.Optional(t.String({ minLength: 1, maxLength: 128 })),
+	profileId: t.Optional(t.String({ minLength: 1 })),
+});
+
+export type RegisterPushDeviceRequest = typeof RegisterPushDeviceRequestSchema.static;
+
+/** Reply to a registration. `created` is false when the same token was already registered and only updated. */
+export const PushDeviceRegistrationSchema = t.Object({
+	device: PushDeviceSchema,
+	created: t.Boolean(),
+});
+
+export type PushDeviceRegistration = typeof PushDeviceRegistrationSchema.static;
+
+export const PushDeviceListResponseSchema = t.Object({
+	data: t.Array(PushDeviceSchema),
+});
+
+export type PushDeviceListResponse = typeof PushDeviceListResponseSchema.static;

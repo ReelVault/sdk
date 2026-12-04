@@ -1,4 +1,10 @@
-import type { Notification } from "@sdk/common/notification.types";
+import type { SuccessResponse } from "@sdk/common/api";
+import type {
+	Notification,
+	PushDeviceListResponse,
+	PushDeviceRegistration,
+	RegisterPushDeviceRequest,
+} from "@sdk/common/notification.types";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-resource";
 
@@ -32,5 +38,20 @@ export class NotificationsClient extends BaseResource {
 	/** Removes up to 200 notifications from the caller's list in one request. */
 	deleteMany(ids: string[]): Promise<{ deleted: number }> {
 		return this._post("/notifications/delete", { body: { ids } });
+	}
+
+	/** Registers the phone's push token. Registering a token that already exists updates that device instead. */
+	registerDevice(body: RegisterPushDeviceRequest): Promise<PushDeviceRegistration> {
+		return this._post("/notifications/devices", { body });
+	}
+
+	/** Removes one registered push device, so it stops receiving pushes. */
+	unregisterDevice(deviceId: string): Promise<SuccessResponse> {
+		return this._delete(`/notifications/devices/${deviceId}`);
+	}
+
+	/** The caller's registered push devices. */
+	listDevices(): Promise<PushDeviceListResponse> {
+		return this._get("/notifications/devices");
 	}
 }

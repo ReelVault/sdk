@@ -1,4 +1,5 @@
 import type {
+	CastUrlResponse,
 	CreatePlaybackSession,
 	MyPlaybackSessionsResponse,
 	PlaybackDiagnostics,
@@ -81,6 +82,13 @@ export class PlaybackSessionsClient extends BaseResource {
 
 	getSegmentUrl(sessionId: string, segment: string): string {
 		return this.apiUrl(`/playback-sessions/${sessionId}/segments/${segment}`).toString();
+	}
+
+	/** A stream link a cast receiver can open without cookies. The server refuses it while `cast` is off. */
+	createCastUrl(sessionId: string): Promise<CastUrlResponse> {
+		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
+
+		return this._post<CastUrlResponse>(`/playback-sessions/${sessionId}/cast-url`);
 	}
 
 	/** Sends a control command to the players subscribed to a playback session. */

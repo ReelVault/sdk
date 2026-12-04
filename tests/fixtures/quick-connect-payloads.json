@@ -1,0 +1,155 @@
+[
+	{
+		"name": "pairing code in the fragment",
+		"input": "https://reelvault.org/quick-connect#code=ABCD-EFGH",
+		"expected": { "kind": "pair", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "voucher in the fragment is formatted",
+		"input": "https://reelvault.org/quick-connect#redeem=JKLM2345",
+		"expected": { "kind": "redeem", "code": "JKLM-2345" }
+	},
+	{
+		"name": "legacy pairing code in the query",
+		"input": "https://reelvault.org/quick-connect?code=ABCD-EFGH",
+		"expected": { "kind": "pair", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "legacy voucher in the query",
+		"input": "https://reelvault.org/quick-connect?redeem=ABCD-EFGH",
+		"expected": { "kind": "redeem", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "trailing slash on the fragment link",
+		"input": "https://reelvault.org/quick-connect/#redeem=ABCD-EFGH",
+		"expected": { "kind": "redeem", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "trailing slash on the legacy query link",
+		"input": "https://reelvault.org/quick-connect/?code=ABCD-EFGH",
+		"expected": { "kind": "pair", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "uppercase scheme and surrounding whitespace",
+		"input": "  HTTPS://reelvault.org/quick-connect?redeem=ABCD-EFGH \n",
+		"expected": { "kind": "redeem", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "plain http on a LAN address with a port",
+		"input": "http://192.168.1.10:3030/quick-connect#redeem=ABCD-EFGH",
+		"expected": { "kind": "redeem", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "code is normalized for case and space",
+		"input": "https://reelvault.org/quick-connect#code=abcd%20efgh",
+		"expected": { "kind": "pair", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "underscore separator is accepted as the server accepts it",
+		"input": "https://reelvault.org/quick-connect?redeem=abcd_efgh",
+		"expected": { "kind": "redeem", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "unknown parameters are ignored",
+		"input": "https://reelvault.org/quick-connect?utm_source=qr#redeem=ABCD-EFGH&ref=abc",
+		"expected": { "kind": "redeem", "code": "ABCD-EFGH" }
+	},
+	{
+		"name": "server in the fragment is canonicalized",
+		"input": "https://reelvault.org/quick-connect#code=ABCD-EFGH&server=https%3A%2F%2Fmedia.example.com%3A3030%2F",
+		"expected": { "kind": "pair", "code": "ABCD-EFGH", "server": "https://media.example.com:3030" }
+	},
+	{
+		"name": "server in the legacy query",
+		"input": "https://reelvault.org/quick-connect?redeem=ABCD-EFGH&server=http%3A%2F%2F192.168.1.10%3A3030",
+		"expected": { "kind": "redeem", "code": "ABCD-EFGH", "server": "http://192.168.1.10:3030" }
+	},
+	{
+		"name": "default https port is dropped from the server",
+		"input": "https://reelvault.org/quick-connect#redeem=ABCD-EFGH&server=https%3A%2F%2Fmedia.example.com%3A443",
+		"expected": { "kind": "redeem", "code": "ABCD-EFGH", "server": "https://media.example.com" }
+	},
+	{ "name": "link path other than quick-connect", "input": "https://reelvault.org/login#code=ABCD-EFGH", "expected": null },
+	{ "name": "path prefix is not accepted", "input": "https://reelvault.org/en/quick-connect#code=ABCD-EFGH", "expected": null },
+	{ "name": "doubled trailing slash", "input": "https://reelvault.org/quick-connect//#code=ABCD-EFGH", "expected": null },
+	{ "name": "origin without a path", "input": "https://reelvault.org?code=ABCD-EFGH", "expected": null },
+	{ "name": "extra path segment", "input": "https://reelvault.org/quick-connect/extra#code=ABCD-EFGH", "expected": null },
+	{ "name": "scheme-less address", "input": "reelvault.org/quick-connect?code=ABCD-EFGH", "expected": null },
+	{ "name": "ftp scheme", "input": "ftp://reelvault.org/quick-connect?code=ABCD-EFGH", "expected": null },
+	{ "name": "app scheme", "input": "reelvault://quick-connect?code=ABCD-EFGH", "expected": null },
+	{ "name": "javascript scheme as text with a redeem kind", "input": "javascript:alert(1)", "bareKind": "redeem", "expected": null },
+	{ "name": "two codes in the fragment", "input": "https://reelvault.org/quick-connect#code=ABCD-EFGH&redeem=JKLM-2345", "expected": null },
+	{ "name": "two codes in the query", "input": "https://reelvault.org/quick-connect?code=ABCD-EFGH&redeem=JKLM-2345", "expected": null },
+	{
+		"name": "codes in both query and fragment",
+		"input": "https://reelvault.org/quick-connect?code=ABCD-EFGH#redeem=JKLM-2345",
+		"expected": null
+	},
+	{ "name": "repeated code", "input": "https://reelvault.org/quick-connect?code=ABCD-EFGH&code=JKLM-2345", "expected": null },
+	{
+		"name": "server outside the fragment that carries the code",
+		"input": "https://reelvault.org/quick-connect?server=https%3A%2F%2Fmedia.example.com#code=ABCD-EFGH",
+		"expected": null
+	},
+	{
+		"name": "server without a code",
+		"input": "https://reelvault.org/quick-connect#server=https%3A%2F%2Fmedia.example.com",
+		"expected": null
+	},
+	{ "name": "empty server", "input": "https://reelvault.org/quick-connect#redeem=ABCD-EFGH&server=", "expected": null },
+	{
+		"name": "scheme-less server",
+		"input": "https://reelvault.org/quick-connect#redeem=ABCD-EFGH&server=media.example.com",
+		"expected": null
+	},
+	{
+		"name": "server with a non-http scheme",
+		"input": "https://reelvault.org/quick-connect#redeem=ABCD-EFGH&server=ftp%3A%2F%2Fmedia.example.com",
+		"expected": null
+	},
+	{
+		"name": "server with a path",
+		"input": "https://reelvault.org/quick-connect#redeem=ABCD-EFGH&server=https%3A%2F%2Fmedia.example.com%2Fsub",
+		"expected": null
+	},
+	{
+		"name": "server with user info",
+		"input": "https://reelvault.org/quick-connect#redeem=ABCD-EFGH&server=https%3A%2F%2Fuser%40media.example.com",
+		"expected": null
+	},
+	{
+		"name": "repeated server",
+		"input": "https://reelvault.org/quick-connect#redeem=ABCD-EFGH&server=https%3A%2F%2Fa.example.com&server=https%3A%2F%2Fb.example.com",
+		"expected": null
+	},
+	{ "name": "code too short in a link", "input": "https://reelvault.org/quick-connect#code=ABCD-EFG", "expected": null },
+	{ "name": "letter O in a link code", "input": "https://reelvault.org/quick-connect#code=ABCD-EFGO", "expected": null },
+	{ "name": "digit zero in a link code", "input": "https://reelvault.org/quick-connect#code=ABCD-EFG0", "expected": null },
+	{ "name": "empty code value", "input": "https://reelvault.org/quick-connect#code=", "expected": null },
+	{ "name": "malformed percent-encoding", "input": "https://reelvault.org/quick-connect?code=%E0%A4%A", "expected": null },
+	{ "name": "link without parameters", "input": "https://reelvault.org/quick-connect", "expected": null },
+	{ "name": "empty fragment", "input": "https://reelvault.org/quick-connect#", "expected": null },
+	{
+		"name": "bare pairing code typed as pair",
+		"input": "ABCD-EFGH",
+		"bareKind": "pair",
+		"expected": { "kind": "pair", "code": "ABCD-EFGH" }
+	},
+	{ "name": "bare code without a kind is not read", "input": "ABCD-EFGH", "expected": null },
+	{
+		"name": "bare code with a space typed as pair",
+		"input": "abcd efgh",
+		"bareKind": "pair",
+		"expected": { "kind": "pair", "code": "ABCD-EFGH" }
+	},
+	{ "name": "bare code too short", "input": "ABCD-EFG", "bareKind": "redeem", "expected": null },
+	{ "name": "bare code with a trailing slash", "input": "ABCD-EFGH/", "bareKind": "redeem", "expected": null },
+	{ "name": "bare code with an extra character", "input": "ABCD-EFGHJ", "bareKind": "redeem", "expected": null },
+	{ "name": "blank text", "input": "   ", "bareKind": "redeem", "expected": null },
+	{
+		"name": "a link keeps its own kind over the typed kind",
+		"input": "https://reelvault.org/quick-connect#code=ABCD-EFGH",
+		"bareKind": "redeem",
+		"expected": { "kind": "pair", "code": "ABCD-EFGH" }
+	}
+]
