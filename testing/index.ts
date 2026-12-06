@@ -33,10 +33,30 @@ import { createPluginEventPayload, type PluginEventHandler, type PluginEventInpu
 import {
 	type ArtifactCreationCandidate,
 	type BeforeArtifactCreateHook,
+	type BeforeDownloadQueueHook,
+	type BeforeLibraryCreateHook,
 	type BeforeMediaRecognitionHook,
 	type BeforeMetadataSaveHook,
+	type BeforeNotificationCreateHook,
+	type BeforeProfileCreateHook,
+	type BeforeSeekHook,
+	type BeforeSettingsUpdateHook,
+	type BeforeStreamInitHook,
+	type BeforeUserCreateHook,
+	type BeforeUserLoginHook,
+	type BeforeUserRegisterHook,
+	type DownloadQueueCandidate,
+	type LibraryCreationCandidate,
 	type MediaRecognitionCandidate,
+	type NotificationCreationCandidate,
 	PluginHookRejection,
+	type ProfileCreationCandidate,
+	type SeekCandidate,
+	type SettingsUpdateCandidate,
+	type StreamInitCandidate,
+	type UserCreationCandidate,
+	type UserLoginCandidate,
+	type UserRegistrationCandidate,
 } from "../plugin/hooks";
 import type { PluginHttpMethod, PluginHttpResponse, PluginHttpRoute, PluginHttpStream, PluginHttpUser } from "../plugin/http";
 import type { PluginOperationPhase } from "../plugin/manifest";
@@ -514,6 +534,16 @@ export class PluginTestHost implements PluginHost {
 	private readonly beforeArtifactCreateHooks = new Set<BeforeArtifactCreateHook>();
 	private readonly beforeMediaRecognitionHooks = new Set<BeforeMediaRecognitionHook>();
 	private readonly beforeMetadataSaveHooks = new Set<BeforeMetadataSaveHook>();
+	private readonly beforeUserRegisterHooks = new Set<BeforeUserRegisterHook>();
+	private readonly beforeUserLoginHooks = new Set<Hook<UserLoginCandidate>>();
+	private readonly beforeUserCreateHooks = new Set<BeforeUserCreateHook>();
+	private readonly beforeProfileCreateHooks = new Set<BeforeProfileCreateHook>();
+	private readonly beforeStreamInitHooks = new Set<BeforeStreamInitHook>();
+	private readonly beforeSeekHooks = new Set<BeforeSeekHook>();
+	private readonly beforeDownloadQueueHooks = new Set<BeforeDownloadQueueHook>();
+	private readonly beforeNotificationCreateHooks = new Set<BeforeNotificationCreateHook>();
+	private readonly beforeLibraryCreateHooks = new Set<BeforeLibraryCreateHook>();
+	private readonly beforeSettingsUpdateHooks = new Set<BeforeSettingsUpdateHook>();
 	private readonly hookTimeoutMs: number;
 	private readonly accessPolicyTimeoutMs: number;
 	private readonly eventHandlerTimeoutMs: number;
@@ -1026,6 +1056,51 @@ export class PluginTestHost implements PluginHost {
 			this.useCapability("eventHandler");
 			this.beforeMetadataSaveHooks.add(handler);
 		},
+		beforeUserRegister: (handler: BeforeUserRegisterHook): void => {
+			this.useCapability("eventHandler");
+			this.beforeUserRegisterHooks.add(handler);
+		},
+		beforeUserLogin: (handler: BeforeUserLoginHook): void => {
+			this.useCapability("eventHandler");
+			// A read-only hook returns nothing; the adapter hands the same candidate back, so it is unchanged.
+			this.beforeUserLoginHooks.add(async ({ candidate }) => {
+				await handler({ candidate });
+
+				return candidate;
+			});
+		},
+		beforeUserCreate: (handler: BeforeUserCreateHook): void => {
+			this.useCapability("eventHandler");
+			this.beforeUserCreateHooks.add(handler);
+		},
+		beforeProfileCreate: (handler: BeforeProfileCreateHook): void => {
+			this.useCapability("eventHandler");
+			this.beforeProfileCreateHooks.add(handler);
+		},
+		beforeStreamInit: (handler: BeforeStreamInitHook): void => {
+			this.useCapability("eventHandler");
+			this.beforeStreamInitHooks.add(handler);
+		},
+		beforeSeek: (handler: BeforeSeekHook): void => {
+			this.useCapability("eventHandler");
+			this.beforeSeekHooks.add(handler);
+		},
+		beforeDownloadQueue: (handler: BeforeDownloadQueueHook): void => {
+			this.useCapability("eventHandler");
+			this.beforeDownloadQueueHooks.add(handler);
+		},
+		beforeNotificationCreate: (handler: BeforeNotificationCreateHook): void => {
+			this.useCapability("eventHandler");
+			this.beforeNotificationCreateHooks.add(handler);
+		},
+		beforeLibraryCreate: (handler: BeforeLibraryCreateHook): void => {
+			this.useCapability("eventHandler");
+			this.beforeLibraryCreateHooks.add(handler);
+		},
+		beforeSettingsUpdate: (handler: BeforeSettingsUpdateHook): void => {
+			this.useCapability("eventHandler");
+			this.beforeSettingsUpdateHooks.add(handler);
+		},
 	};
 
 	constructor(config: PluginTestHostConfig = {}) {
@@ -1493,6 +1568,46 @@ export class PluginTestHost implements PluginHost {
 
 	runBeforeArtifactCreate(candidate: ArtifactCreationCandidate): Promise<ArtifactCreationCandidate> {
 		return this.runHook("beforeArtifactCreate", this.beforeArtifactCreateHooks, candidate);
+	}
+
+	runBeforeUserRegister(candidate: UserRegistrationCandidate): Promise<UserRegistrationCandidate> {
+		return this.runHook("beforeUserRegister", this.beforeUserRegisterHooks, candidate);
+	}
+
+	runBeforeUserLogin(candidate: UserLoginCandidate): Promise<UserLoginCandidate> {
+		return this.runHook("beforeUserLogin", this.beforeUserLoginHooks, candidate);
+	}
+
+	runBeforeUserCreate(candidate: UserCreationCandidate): Promise<UserCreationCandidate> {
+		return this.runHook("beforeUserCreate", this.beforeUserCreateHooks, candidate);
+	}
+
+	runBeforeProfileCreate(candidate: ProfileCreationCandidate): Promise<ProfileCreationCandidate> {
+		return this.runHook("beforeProfileCreate", this.beforeProfileCreateHooks, candidate);
+	}
+
+	runBeforeStreamInit(candidate: StreamInitCandidate): Promise<StreamInitCandidate> {
+		return this.runHook("beforeStreamInit", this.beforeStreamInitHooks, candidate);
+	}
+
+	runBeforeSeek(candidate: SeekCandidate): Promise<SeekCandidate> {
+		return this.runHook("beforeSeek", this.beforeSeekHooks, candidate);
+	}
+
+	runBeforeDownloadQueue(candidate: DownloadQueueCandidate): Promise<DownloadQueueCandidate> {
+		return this.runHook("beforeDownloadQueue", this.beforeDownloadQueueHooks, candidate);
+	}
+
+	runBeforeNotificationCreate(candidate: NotificationCreationCandidate): Promise<NotificationCreationCandidate> {
+		return this.runHook("beforeNotificationCreate", this.beforeNotificationCreateHooks, candidate);
+	}
+
+	runBeforeLibraryCreate(candidate: LibraryCreationCandidate): Promise<LibraryCreationCandidate> {
+		return this.runHook("beforeLibraryCreate", this.beforeLibraryCreateHooks, candidate);
+	}
+
+	runBeforeSettingsUpdate(candidate: SettingsUpdateCandidate): Promise<SettingsUpdateCandidate> {
+		return this.runHook("beforeSettingsUpdate", this.beforeSettingsUpdateHooks, candidate);
 	}
 
 	/** First denial wins; a throwing or slow policy fails closed, as it does in production. */

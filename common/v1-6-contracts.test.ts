@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { QuickConnectRequestResponseSchema } from "./auth";
 import { EnumFilterSchema } from "./contract/filters";
+import { CreateLibrarySchema, UpdateLibrarySchema } from "./library.types";
 import { type MediaFileWithRelation, MediaFileWithRelationSchema } from "./media-file.types";
 
 const timestamp = new Date("2026-01-01T00:00:00.000Z");
@@ -85,5 +86,24 @@ describe("quick connect request", () => {
 			Value.Check(QuickConnectRequestResponseSchema, { code: "KMNP-QRST", initiator: { userAgent: null, address: null, initiatedAt } }),
 		).toBe(true);
 		expect(Value.Check(QuickConnectRequestResponseSchema, { code: "KMNP-QRST", initiator: { userAgent: null, initiatedAt } })).toBe(false);
+	});
+});
+
+describe("library icon", () => {
+	const createBase = { name: "Films", type: "movies", paths: [{ path: "/media/films" }] };
+
+	test("the create request accepts a built-in icon, an upload reference, null for the type default, or no icon", () => {
+		expect(Value.Check(CreateLibrarySchema, { ...createBase, icon: "lucide:film" })).toBe(true);
+		expect(Value.Check(CreateLibrarySchema, { ...createBase, icon: "upload:2026-12-06T10:00:00.000Z" })).toBe(true);
+		expect(Value.Check(CreateLibrarySchema, { ...createBase, icon: null })).toBe(true);
+		expect(Value.Check(CreateLibrarySchema, createBase)).toBe(true);
+	});
+
+	test("the create request refuses an icon that is neither a string nor null", () => {
+		expect(Value.Check(CreateLibrarySchema, { ...createBase, icon: 7 })).toBe(false);
+	});
+
+	test("the update request accepts clearing the icon back to the type default", () => {
+		expect(Value.Check(UpdateLibrarySchema, { icon: null })).toBe(true);
 	});
 });

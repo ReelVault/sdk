@@ -853,3 +853,100 @@ describe("testing host matches the production contract", () => {
 		});
 	});
 });
+
+describe("extension points added in 1.6", () => {
+	const viewer = { userId: "user-9", email: "viewer@example.test", ip: null };
+
+	test("a registration hook may normalize the name, and a refusal keeps the production code", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeUserRegister(({ candidate: value }) => ({ ...value, name: value.name.trim() }));
+
+		expect(await host.runBeforeUserRegister({ email: viewer.email, name: "  Ada  ", ip: null, headers: {} })).toEqual({
+			email: viewer.email,
+			name: "Ada",
+			ip: null,
+			headers: {},
+		});
+
+		const gated = createPluginTestHost();
+		gated.hooks.beforeUserRegister(({ candidate: value }) => {
+			if (!value.headers["x-registration-invite"]) rejectPluginHook("An invitation code is required");
+
+			return undefined;
+		});
+		await expect(gated.runBeforeUserRegister({ email: viewer.email, name: "Ada", ip: null, headers: {} })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.hook_rejected",
+		});
+	});
+
+	test("a login hook refuses the login only for the methods it rejects", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeUserLogin(({ candidate: value }) => {
+			if (value.method === "api-key") rejectPluginHook("API keys are disabled");
+		});
+
+		await expect(host.runBeforeUserLogin({ ...viewer, method: "api-key" })).rejects.toMatchObject({
+			code: "plugin.hook_rejected",
+		});
+		expect(await host.runBeforeUserLogin({ ...viewer, method: "password" })).toEqual({ ...viewer, method: "password" });
+	});
+
+	test("a stream hook may lower the bitrate and the change reaches the next hook", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeStreamInit(({ candidate: value }) => ({ ...value, maxBitrate: 4000 }));
+		host.hooks.beforeStreamInit(({ candidate: value }) => ({ ...value, subtitleId: value.subtitleId ?? "sub-en" }));
+
+		expect(
+			await host.runBeforeStreamInit({
+				profileId: "profile-3",
+				mediaFileId: "mf-1",
+				mode: "direct-stream",
+				maxBitrate: null,
+				audioStreamIndex: 0,
+				subtitleId: null,
+			}),
+		).toEqual({
+			profileId: "profile-3",
+			mediaFileId: "mf-1",
+			mode: "direct-stream",
+			maxBitrate: 4000,
+			audioStreamIndex: 0,
+			subtitleId: "sub-en",
+		});
+	});
+
+	test("a notification hook can mute a notification with skip", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeNotificationCreate(({ candidate: value }) => ({ ...value, skip: true }));
+
+		expect(
+			await host.runBeforeNotificationCreate({
+				userId: "user-9",
+				profileId: null,
+				type: "new_episode",
+				title: "New episode",
+				message: null,
+				data: null,
+			}),
+		).toMatchObject({ type: "new_episode", skip: true });
+	});
+
+	test("access policies receive a download and a subtitle read as the resource and action pairs", async () => {
+		const host = createPluginTestHost();
+		const seen: string[] = [];
+		host.access.register({
+			id: "recorder",
+			beforeAccess: (context) => {
+				seen.push(`${context.resource}:${context.action}`);
+
+				return undefined;
+			},
+		});
+
+		await host.checkAccess({ userId: "user-9", resource: "download", action: "download", mediaFileId: "mf-1" });
+		await host.checkAccess({ userId: "user-9", resource: "subtitle", action: "read", mediaFileId: "mf-1" });
+
+		expect(seen).toEqual(["download:download", "subtitle:read"]);
+	});
+});

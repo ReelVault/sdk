@@ -1,3 +1,5 @@
+import type { PluginLoginMethod } from "./hooks";
+
 export interface PluginEventEnvelope {
 	eventId: string;
 	payloadVersion: 1;
@@ -80,10 +82,33 @@ export interface PluginEventDataMap {
 	};
 	"playback.paused": PlaybackTransitionData;
 	"playback.resumed": PlaybackTransitionData;
-	"playback.completed": PlaybackTransitionData;
+	/** `metadataId` is the title that was completed; it is optional so older publishers stay valid. */
+	"playback.completed": PlaybackTransitionData & { metadataId?: string | undefined };
 	"media.file.identified": { mediaFileId: string; metadataId: string; status: "matched" | "unmatched" | "ignored" };
 	"media.file.technical-data-updated": { mediaFileId: string; size: number; sourceMtimeMs: number; audioChanged: boolean };
 	"media.markers.updated": { mediaFileId: string; markerCount: number };
+	"user.registered": { userId: string };
+	"user.logged-in": { userId: string; method: PluginLoginMethod };
+	"user.logged-out": { userId: string };
+	"user.password-changed": { userId: string };
+	"user.two-factor-changed": { userId: string; enabled: boolean };
+	"user.created": { userId: string };
+	"user.updated": { userId: string };
+	"user.deleted": { userId: string };
+	"user.banned": { userId: string; banned: boolean };
+	"profile.created": { profileId: string; userId: string };
+	"profile.deleted": { profileId: string; userId: string };
+	"profile.switched": { profileId: string; userId: string };
+	"playback.seeked": { sessionId: string; position: number };
+	"download.completed": { downloadId: string; profileId: string; mediaFileId: string };
+	"download.failed": { downloadId: string; profileId: string; mediaFileId: string; reason: string };
+	"watchlist.changed": { profileId: string; metadataIds: string[]; action: "added" | "removed" | "cleared" };
+	"rating.changed": { profileId: string; metadataId: string; rating: number | null };
+	"library.created": { libraryId: string };
+	"library.deleted": { libraryId: string };
+	"settings.updated": { keys: string[] };
+	"media.file.reassigned": { mediaFileId: string; fromMetadataId: string | null; toMetadataId: string };
+	"media.file.deleted": { mediaFileId: string };
 }
 
 export type PluginEventName = keyof PluginEventDataMap;
@@ -117,6 +142,28 @@ export const PLUGIN_EVENT_NAMES = [
 	"media.file.identified",
 	"media.file.technical-data-updated",
 	"media.markers.updated",
+	"user.registered",
+	"user.logged-in",
+	"user.logged-out",
+	"user.password-changed",
+	"user.two-factor-changed",
+	"user.created",
+	"user.updated",
+	"user.deleted",
+	"user.banned",
+	"profile.created",
+	"profile.deleted",
+	"profile.switched",
+	"playback.seeked",
+	"download.completed",
+	"download.failed",
+	"watchlist.changed",
+	"rating.changed",
+	"library.created",
+	"library.deleted",
+	"settings.updated",
+	"media.file.reassigned",
+	"media.file.deleted",
 ] as const satisfies readonly PluginEventName[];
 
 type MissingPluginEventNames = Exclude<PluginEventName, (typeof PLUGIN_EVENT_NAMES)[number]>;

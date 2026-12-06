@@ -1,8 +1,12 @@
+/**
+ * One access decision. The expected pairs are `stream` with `play`, `download` with `download` and `subtitle` with
+ * `read`. The action type is wider than those pairs so that older contexts (`download` with `play`) stay valid.
+ */
 export interface PluginAccessContext {
 	userId: string;
 	profileId?: string | undefined;
 	resource: "stream" | "download" | "subtitle";
-	action: "play";
+	action: "play" | "download" | "read";
 	mediaFileId?: string | undefined;
 }
 

@@ -52,6 +52,27 @@ export class LibrariesClient extends BaseResource {
 		return this._delete(`/libraries/${libraryId}/image`);
 	}
 
+	/** Uploads the library icon image, replacing the previous uploaded icon. The reply carries the stored `icon` value. */
+	uploadLibraryIcon(libraryId: string, file: Blob): Promise<{ icon: string }> {
+		const body = new FormData();
+		body.set("file", file, "library-icon.upload");
+
+		return this._put(`/libraries/${libraryId}/icon`, { body, skipRetry: true });
+	}
+
+	/** Removes the uploaded icon; the library falls back to the default icon of its type. */
+	deleteLibraryIcon(libraryId: string): Promise<{ success: boolean }> {
+		return this._delete(`/libraries/${libraryId}/icon`);
+	}
+
+	/** Absolute URL of the uploaded icon. Pass the library's `icon` value as `version` so a replaced icon is not served from cache. */
+	libraryIconUrl(libraryId: string, version?: string): string {
+		const url = this.apiUrl(`/libraries/${libraryId}/icon`);
+		if (version !== undefined) url.searchParams.set("v", version);
+
+		return url.toString();
+	}
+
 	scan(libraryId: string): Promise<OperationQueuedResponse> {
 		return this._post(`/libraries/${libraryId}/scan`, { body: undefined });
 	}

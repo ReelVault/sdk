@@ -76,6 +76,11 @@ export const LibrarySchema = EntitySchema(
 		type: LibraryTypeSchema,
 		/** Optional library image; null falls back to the library name's initials in clients. */
 		imageId: t.Nullable(t.String()),
+		/**
+		 * `"lucide:<icon-name>"` for a built-in icon (kebab-case lucide name), `"upload:<iso-timestamp>"` for an uploaded
+		 * image served by GET /v1/libraries/:id/icon, null for the default icon of the library type.
+		 */
+		icon: t.Nullable(t.String()),
 		metadataStorageMode: MetadataStorageModeSchema,
 		sidecarFlavor: SidecarFlavorSchema,
 		/** Per-library trickplay storage override; null = server-wide setting. */
@@ -242,6 +247,8 @@ export const CreateLibrarySchema = t.Object({
 	providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
 	paths: t.Array(CreateLibraryPathSchema),
 	scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
+	/** Same values as `Library.icon`: `"lucide:<icon-name>"`, `"upload:<iso-timestamp>"`, or null for the type's default icon. */
+	icon: t.Optional(t.Union([t.String(), t.Null()])),
 });
 
 export type CreateLibrary = typeof CreateLibrarySchema.static;
