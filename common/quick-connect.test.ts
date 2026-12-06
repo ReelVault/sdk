@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { checkProperty, custom } from "../tests/helpers/property.helper";
 import {
 	buildQuickConnectUrl,
 	formatQuickConnectCode,
@@ -162,4 +163,26 @@ describe("reading a scanned or typed quick connect value", () => {
 		expect(parseQuickConnectPayload("hello world", "redeem")).toBeNull();
 		expect(parseQuickConnectPayload("", "redeem")).toBeNull();
 	});
+});
+
+test("a built link parses back to the same kind, code and server", () => {
+	const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+	const origins = ["https://reelvault.example", "http://localhost:3000", "https://home.example:3030"];
+	const servers = [undefined, "https://home.example:3030", "http://192.168.1.10:8080"];
+
+	checkProperty(
+		custom((random) => ({
+			code: Array.from({ length: 8 }, () => alphabet[Math.floor(random() * alphabet.length)]).join(""),
+			kind: random() < 0.5 ? ("pair" as const) : ("redeem" as const),
+			origin: origins[Math.floor(random() * origins.length)] ?? origins[0] ?? "",
+			server: servers[Math.floor(random() * servers.length)],
+		})),
+		({ code, kind, origin, server }) => {
+			const parsed = parseQuickConnectPayload(buildQuickConnectUrl(origin, { kind, code, server }));
+			const shown = `${code.slice(0, 4)}-${code.slice(4)}`;
+
+			expect(parsed).toEqual({ kind, code: shown, ...(server === undefined ? {} : { server: new URL(server).origin }) });
+		},
+		{ runs: 300, seed: 0x5152434f },
+	);
 });
