@@ -1,6 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
 import { ResourceActionsSchema } from "./contract/actions";
+import { LibraryTypeSchema } from "./library-type";
 import { MediaFileSchema } from "./media-file.types";
 import { EntitySchema } from "./schema-utils";
 
@@ -72,7 +73,7 @@ export const LibrarySchema = EntitySchema(
 	t.Object({
 		id: t.String(),
 		name: t.String(),
-		type: t.Union([t.Literal("movies"), t.Literal("tv_shows"), t.Literal("local_videos")]),
+		type: LibraryTypeSchema,
 		/** Optional library image; null falls back to the library name's initials in clients. */
 		imageId: t.Nullable(t.String()),
 		metadataStorageMode: MetadataStorageModeSchema,
@@ -100,9 +101,7 @@ export const LibrarySchema = EntitySchema(
 
 export type Library = typeof LibrarySchema.static;
 
-export const LibraryTypeSchema = LibrarySchema.properties.type;
-
-export type LibraryType = typeof LibraryTypeSchema.static;
+export { type LibraryType, LibraryTypeSchema } from "./library-type";
 
 export const LibraryPathSchema = EntitySchema(
 	t.Object({

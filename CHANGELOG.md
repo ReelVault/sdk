@@ -1,3 +1,16 @@
+# v1.6.0
+
+### Features
+
+- **Person details hints** — `MetadataProvider.getPersonDetails(externalId, hints?)` takes the same optional `ProviderRequestHints` as the other provider reads. The argument is optional, so existing providers keep compiling.
+- **Verified e-mail for auth providers** — `PluginAuthResult.emailVerified` says whether the provider verified `email`. The host links a provider identity to an existing local account by e-mail only when it is `true`.
+- **Quick connect request** — `auth.getQuickConnectRequest(code)` sends `POST /auth/quick-connect/request` with the code in the body and returns `QuickConnectRequestResponse`. It carries an optional `initiator` (`QuickConnectInitiator`: `userAgent`, `address` and `initiatedAt`) that the authorizing user reads before approving. Responses without it stay valid.
+
+### Fixes
+
+- **Enum filter types** — `EnumFilterSchema` types its union from the literal values, so its static type is just the union of those literals. It had been `TUnion<TSchema[]> & TSchema & …`, which caused TS2589 (excessively deep type) in consumers such as `SearchResultTypeSchema`.
+- **Library type in media files** — the media file's embedded `library.type` accepts `local_videos`, as the library schema does. Both use `LibraryTypeSchema`, now defined in `common/library-type.ts` and still exported from `library.types`.
+
 # v1.5.0
 
 ### Features

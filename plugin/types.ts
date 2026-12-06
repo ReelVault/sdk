@@ -300,7 +300,7 @@ export interface MetadataProvider {
 		episodeNumber: number,
 		hints?: ProviderRequestHints,
 	): Promise<ProviderEpisodeResult | null>;
-	getPersonDetails?(externalId: string): Promise<ProviderPersonResult | null>;
+	getPersonDetails?(externalId: string, hints?: ProviderRequestHints): Promise<ProviderPersonResult | null>;
 	/** Optional curated feeds (trending/popular/upcoming/recommendations…). */
 	discover?(request: ProviderDiscoveryRequest): Promise<ProviderDiscoveryPage>;
 	/** Optional genre catalogue used by discovery filtering. */
@@ -641,6 +641,11 @@ export interface PluginAuthResult {
 	displayName?: string | undefined;
 	/** Verified address, when the provider supplies one. */
 	email?: string | undefined;
+	/**
+	 * True only when the provider has verified `email`. The host links this provider identity to an existing local
+	 * account by e-mail only when this is true; otherwise the identity is never matched by address.
+	 */
+	emailVerified?: boolean | undefined;
 }
 
 /** One sign-in flow advertised by an auth provider. Ids are unique within a provider. */

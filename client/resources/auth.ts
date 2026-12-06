@@ -8,6 +8,7 @@ import type {
 	QuickConnectCheckResponse,
 	QuickConnectGenerateResponse,
 	QuickConnectInitiateResponse,
+	QuickConnectRequestResponse,
 	RegisterRequest,
 	RegisterResponse,
 	TwoFactorBackupCodesStatus,
@@ -96,6 +97,13 @@ export class AuthClient extends BaseResource {
 
 	quickConnectAuthorize(code: string): Promise<{ success: boolean }> {
 		return this._post("/auth/quick-connect/authorize", {
+			body: { code },
+		});
+	}
+
+	/** The request a device started with this code, including the device that initiated it. Read it before authorizing the code. The code travels in the body, not the URL. */
+	getQuickConnectRequest(code: string): Promise<QuickConnectRequestResponse> {
+		return this._post("/auth/quick-connect/request", {
 			body: { code },
 		});
 	}

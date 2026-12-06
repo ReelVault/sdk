@@ -1,3 +1,4 @@
+import type { TLiteral } from "@sinclair/typebox";
 import { type Static, type TSchema, t } from "elysia";
 
 /** Repeated query keys or a comma-separated value; a filter accepts up to 50 ids. */
@@ -73,14 +74,6 @@ function escapeRegExp(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** The schema factory loses the literal tuple on `.map`; reclaim it at this boundary. */
-function assertEnumFilter<Values extends EnumValues>(
-	_schema: TSchema,
-	_witness?: Values[number],
-): asserts _schema is TSchema & { static: Values[number] } {
-	// Type-level narrowing of a runtime-built union of literals.
-}
-
 function assertEnumList<Values extends EnumValues>(
 	_schema: TSchema,
 	_witness?: Values[number],
@@ -90,10 +83,9 @@ function assertEnumList<Values extends EnumValues>(
 
 /** A single enum value. The static type is the literal union of `values`. */
 export function EnumFilterSchema<const Values extends EnumValues>(values: Values) {
-	const schema = t.Union(values.map((value) => t.Literal(value)) as TSchema[]);
+	const literals = values.map((value) => t.Literal(value)) as Array<TLiteral<Values[number]>>;
 
-	assertEnumFilter<Values>(schema);
-	return schema;
+	return t.Union(literals);
 }
 
 export type EnumFilter<Values extends EnumValues> = Values[number];

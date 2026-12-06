@@ -2,6 +2,7 @@ import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
 import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema } from "./contract/filters";
+import { LibraryTypeSchema } from "./library-type";
 import { EntitySchema } from "./schema-utils";
 import { SubtitleEntitySchema } from "./subtitle.types";
 
@@ -86,9 +87,7 @@ export const MediaFileAudioStreamSchema = t.Object({
 	isVisualImpaired: t.Optional(t.Boolean()),
 });
 
-const librarySchema = EntitySchema(
-	t.Object({ id: t.String(), name: t.String(), type: t.Union([t.Literal("movies"), t.Literal("tv_shows")]) }),
-);
+const librarySchema = EntitySchema(t.Object({ id: t.String(), name: t.String(), type: LibraryTypeSchema }));
 
 export const MediaFileWithRelationSchema = t.Composite([
 	MediaFileSchema,

@@ -164,6 +164,26 @@ export const QuickConnectAuthorizeRequestSchema = t.Object({
 	code: t.String({ minLength: 4, maxLength: 32 }),
 });
 
+/** The device that started a quick connect request. Shown to the user who authorizes the code, so they can tell which device is asking. */
+export const QuickConnectInitiatorSchema = t.Object({
+	/** The initiating device's user agent, or null when it sent none. */
+	userAgent: t.Nullable(t.String()),
+	/** The initiating device's client address, or null when the server does not know it. */
+	address: t.Nullable(t.String()),
+	/** When the device initiated the request. */
+	initiatedAt: t.String({ format: "date-time" }),
+});
+
+export type QuickConnectInitiator = typeof QuickConnectInitiatorSchema.static;
+
+/** `POST /auth/quick-connect/request`: what a user reads about a code before authorizing it. `initiator` is absent from servers that do not send it. */
+export const QuickConnectRequestResponseSchema = t.Object({
+	code: t.String(),
+	initiator: t.Optional(QuickConnectInitiatorSchema),
+});
+
+export type QuickConnectRequestResponse = typeof QuickConnectRequestResponseSchema.static;
+
 export const QuickConnectGenerateResponseSchema = t.Object({
 	code: t.String(),
 	expiresIn: t.Number(),
