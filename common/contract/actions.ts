@@ -61,6 +61,9 @@ export const BootstrapResponseSchema = t.Object({
 		required: t.Boolean(),
 		tokenRequired: t.Boolean(),
 		next: t.String(),
+		/** The same LAN fields as `SetupStatus`: present only while setup is required and no public URL is configured. */
+		lanAddresses: t.Optional(t.Array(t.String())),
+		discoveryEnabled: t.Optional(t.Boolean()),
 	}),
 	session: t.Nullable(
 		t.Object({

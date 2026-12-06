@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { QuickConnectRequestResponseSchema } from "./auth";
+import { QuickConnectRequestResponseSchema, SetupStatusSchema } from "./auth";
+import { BootstrapResponseSchema } from "./contract/actions";
 import { EnumFilterSchema } from "./contract/filters";
 import { CreateLibrarySchema, UpdateLibrarySchema } from "./library.types";
 import { type MediaFileWithRelation, MediaFileWithRelationSchema } from "./media-file.types";
@@ -105,5 +106,44 @@ describe("library icon", () => {
 
 	test("the update request accepts clearing the icon back to the type default", () => {
 		expect(Value.Check(UpdateLibrarySchema, { icon: null })).toBe(true);
+	});
+});
+
+describe("setup status LAN addresses", () => {
+	test("reads a setup status that lists the LAN addresses and discovery state", () => {
+		const response = {
+			required: true,
+			tokenRequired: false,
+			lanAddresses: ["http://192.168.1.10:3030", "http://10.0.0.5:3030"],
+			discoveryEnabled: true,
+		};
+
+		expect(Value.Check(SetupStatusSchema, response)).toBe(true);
+	});
+
+	test("keeps a setup status without the LAN fields valid, for servers with a public URL or after setup", () => {
+		expect(Value.Check(SetupStatusSchema, { required: false, tokenRequired: false })).toBe(true);
+	});
+
+	test("refuses LAN addresses that are not strings", () => {
+		expect(Value.Check(SetupStatusSchema, { required: true, tokenRequired: false, lanAddresses: [3030] })).toBe(false);
+	});
+});
+
+describe("bootstrap setup LAN addresses", () => {
+	test("reads the bootstrap setup block with the LAN addresses and discovery state", () => {
+		const setup = {
+			required: true,
+			tokenRequired: false,
+			next: "setup",
+			lanAddresses: ["http://192.168.1.10:3030"],
+			discoveryEnabled: false,
+		};
+
+		expect(Value.Check(BootstrapResponseSchema.properties.setup, setup)).toBe(true);
+	});
+
+	test("keeps a bootstrap setup block without the LAN fields valid", () => {
+		expect(Value.Check(BootstrapResponseSchema.properties.setup, { required: false, tokenRequired: false, next: "login" })).toBe(true);
 	});
 });

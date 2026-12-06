@@ -9,6 +9,7 @@
 - **Plugin events for accounts, playback, downloads and libraries** — `PluginEventDataMap` gains small id-based payloads for `user.*`, `profile.*`, `playback.seeked`, `download.completed` and `download.failed`, `watchlist.changed`, `rating.changed`, `library.created` and `library.deleted`, `settings.updated`, and `media.file.reassigned` and `media.file.deleted`. `playback.completed` accepts an optional `metadataId`; `playback.paused` and `playback.resumed` keep their 1.4.0 shape. `PLUGIN_EVENT_NAMES` and the generated contract list the new names.
 - **Wider access decisions** — `PluginAccessContext.action` accepts `download` and `read` as well as `play`, for the `download` and `subtitle` resources. Existing contexts stay valid.
 - **Library icon** — `Library.icon` is `"lucide:<icon-name>"`, `"upload:<iso-timestamp>"` or null for the type's default icon. `CreateLibrary` and `UpdateLibrary` accept an optional `icon`. `libraries.uploadLibraryIcon(id, file)` uploads an icon with PUT, `libraries.deleteLibraryIcon(id)` removes it, and `libraries.libraryIconUrl(id, version?)` builds the image URL, with the icon value as a cache-busting `v` parameter.
+- **Setup screen addresses** — `SetupStatus` gains optional `lanAddresses` (the server's LAN URLs with its port) and `discoveryEnabled`, and the bootstrap `setup` block carries the same two fields. They are sent only while setup is required and no public URL is set, so the first-run screen can show where to connect from other devices. Responses without them stay valid.
 
 ### Fixes
 
