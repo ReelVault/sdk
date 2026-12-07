@@ -51,6 +51,10 @@ Requires Bun 1.4.2 or newer, or Node.js 20 or newer.
 | `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable)                      |
 | `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests         |
 
+Every module under an entry point is also importable on its own, for example `@reelvault/sdk/common/discovery` or
+`@reelvault/sdk/client/core/errors`. The entry point remains the stable surface; a deep import names one module
+without loading its whole barrel.
+
 ## Usage
 
 ### API client

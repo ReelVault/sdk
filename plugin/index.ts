@@ -24,6 +24,7 @@ export type {
 	PluginEventInput,
 	PluginEventMap,
 	PluginEventName,
+	PluginEventPayload,
 	PluginEvents,
 } from "./events";
 export { createPluginEventPayload, PLUGIN_EVENT_NAMES } from "./events";
@@ -210,6 +211,7 @@ export type {
 	ProviderDiscoveryResult,
 	ProviderEpisodeResult,
 	ProviderImageResult,
+	ProviderImageType,
 	ProviderMediaType,
 	ProviderMetadataResult,
 	ProviderPersonGender,

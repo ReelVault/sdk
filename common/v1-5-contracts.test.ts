@@ -66,20 +66,22 @@ describe("LAN discovery", () => {
 		expect(SERVER_DISCOVERY_DEFAULT_PORT).toBe(7878);
 	});
 
-	test("a reply names the server, its address and its two versions", () => {
-		const reply = {
-			name: "Living room",
-			id: "server-1",
-			address: "http://192.168.1.20:3030",
-			version: "1.5.0",
-			apiContractVersion: "1.5.0",
-		};
+	test("a reply carries the server id and address, and the older display fields stay optional", () => {
+		const reply = { id: "server-1", address: "http://192.168.1.20:3030" };
 
 		expect(Value.Check(ServerDiscoveryReplySchema, reply)).toBe(true);
+		expect(
+			Value.Check(ServerDiscoveryReplySchema, {
+				...reply,
+				name: "Living room",
+				version: "1.5.0",
+				apiContractVersion: "1.5.0",
+			}),
+		).toBe(true);
 		expect(Value.Check(ServerDiscoveryReplySchema, { ...reply, address: "" })).toBe(false);
 
-		const { apiContractVersion: _omitted, ...withoutContract } = reply;
-		expect(Value.Check(ServerDiscoveryReplySchema, withoutContract)).toBe(false);
+		const { id: _omitted, ...withoutId } = reply;
+		expect(Value.Check(ServerDiscoveryReplySchema, withoutId)).toBe(false);
 	});
 });
 

@@ -117,6 +117,56 @@
 				"types": "./dist/common/images.d.cts",
 				"default": "./dist/common/images.cjs"
 			}
+		},
+		"./client/*": {
+			"import": {
+				"types": "./dist/client/*.d.mts",
+				"default": "./dist/client/*.mjs"
+			},
+			"require": {
+				"types": "./dist/client/*.d.cts",
+				"default": "./dist/client/*.cjs"
+			}
+		},
+		"./common/*": {
+			"import": {
+				"types": "./dist/common/*.d.mts",
+				"default": "./dist/common/*.mjs"
+			},
+			"require": {
+				"types": "./dist/common/*.d.cts",
+				"default": "./dist/common/*.cjs"
+			}
+		},
+		"./plugin/*": {
+			"import": {
+				"types": "./dist/plugin/*.d.mts",
+				"default": "./dist/plugin/*.mjs"
+			},
+			"require": {
+				"types": "./dist/plugin/*.d.cts",
+				"default": "./dist/plugin/*.cjs"
+			}
+		},
+		"./testing/*": {
+			"import": {
+				"types": "./dist/testing/*.d.mts",
+				"default": "./dist/testing/*.mjs"
+			},
+			"require": {
+				"types": "./dist/testing/*.d.cts",
+				"default": "./dist/testing/*.cjs"
+			}
+		},
+		"./ui/*": {
+			"import": {
+				"types": "./dist/ui/*.d.mts",
+				"default": "./dist/ui/*.mjs"
+			},
+			"require": {
+				"types": "./dist/ui/*.d.cts",
+				"default": "./dist/ui/*.cjs"
+			}
 		}
 	},
 	"scripts": {

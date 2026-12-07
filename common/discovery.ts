@@ -7,16 +7,20 @@ export const SERVER_DISCOVERY_PROBE = "REELVAULT_DISCOVER_V1";
 export const SERVER_DISCOVERY_DEFAULT_PORT = 7878;
 
 /**
- * A server's answer to the discovery probe: enough to list it and to check its version. It carries no user,
- * library or token data.
+ * A server's answer to the discovery probe: the identity and address a client needs to list and reach it. Older
+ * servers also announce `name`, `version` and `apiContractVersion`; a client accepts a reply without them. It carries
+ * no user, library or token data.
  */
 export const ServerDiscoveryReplySchema = t.Object({
-	name: t.String({ minLength: 1 }),
 	id: t.String({ minLength: 1 }),
 	/** Base URL the server answers on, such as `http://192.168.1.20:3030`. */
 	address: t.String({ minLength: 1 }),
-	version: t.String({ minLength: 1 }),
-	apiContractVersion: t.String({ minLength: 1 }),
+	/** Display name, sent by older servers. */
+	name: t.Optional(t.String({ minLength: 1 })),
+	/** Server version, sent by older servers. */
+	version: t.Optional(t.String({ minLength: 1 })),
+	/** API contract version, sent by older servers. */
+	apiContractVersion: t.Optional(t.String({ minLength: 1 })),
 });
 
 export type ServerDiscoveryReply = typeof ServerDiscoveryReplySchema.static;

@@ -90,8 +90,22 @@ export type {
 	UpcomingQuery,
 } from "@sdk/common/discover.types";
 export { ReelVaultClient } from "./core/app-client";
-export { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./core/errors";
-export type { ClientConfig, Fetcher, ResourceConfig } from "./core/types";
+export { BaseResource } from "./core/base-resource";
+export type { ValidationFieldError } from "./core/errors";
+export { isRetryableStatus, NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./core/errors";
+export type { HttpRequestSpec } from "./core/http-client";
+export { HttpClient } from "./core/http-client";
+export type { RetryDecision } from "./core/retry";
+export { canRetry, isRetryableError } from "./core/retry";
+export type {
+	ClientConfig,
+	Fetcher,
+	HeadersInput,
+	QueryParams,
+	RequestInterceptor,
+	ResourceConfig,
+	ResponseInterceptor,
+} from "./core/types";
 export { AdminClient } from "./resources/admin";
 /** `@deprecated` Use the plugin entry point's `PluginAuthProvider` for host providers, or `PluginLoginProvider` for this login view. */
 export type { PluginLoginBody, PluginLoginProvider as PluginAuthProvider, PluginLoginProvider } from "./resources/auth";

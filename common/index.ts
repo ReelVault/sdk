@@ -76,6 +76,7 @@ export * from "./quick-connect";
 export * from "./realtime";
 export * from "./remote-access";
 export * from "./scheduled-tasks";
+export * from "./schema-utils";
 export * from "./search";
 export * from "./season.types";
 export * from "./series-preferences";

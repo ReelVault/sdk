@@ -55,6 +55,7 @@ export {
 	button,
 	card,
 	checkboxField,
+	code,
 	dateField,
 	defineSchema,
 	embed,
