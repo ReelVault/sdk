@@ -22,27 +22,6 @@ export function custom<T>(generate: (random: () => number) => T): Arbitrary<T> {
 	return { generate };
 }
 
-export function integer(min: number, max: number): Arbitrary<number> {
-	return custom((random) => min + Math.floor(random() * (max - min + 1)));
-}
-
-export function oneOf<T>(first: T, ...rest: T[]): Arbitrary<T> {
-	const values = [first, ...rest];
-
-	return custom((random) => values[Math.floor(random() * values.length)] ?? first);
-}
-
-export function arrayOf<T>(element: Arbitrary<T>, options: { minLength?: number; maxLength?: number } = {}): Arbitrary<T[]> {
-	const minLength = options.minLength ?? 0;
-	const maxLength = options.maxLength ?? 8;
-
-	return custom((random) => {
-		const length = minLength + Math.floor(random() * (maxLength - minLength + 1));
-
-		return Array.from({ length }, () => element.generate(random));
-	});
-}
-
 const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, index) => String.fromCharCode(32 + index)).join("");
 
 export function stringOf(

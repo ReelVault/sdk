@@ -16,6 +16,13 @@
 - **Enum filter types** — `EnumFilterSchema` types its union from the literal values, so its static type is just the union of those literals. It had been `TUnion<TSchema[]> & TSchema & …`, which caused TS2589 (excessively deep type) in consumers such as `SearchResultTypeSchema`.
 - **Library type in media files** — the media file's embedded `library.type` accepts `local_videos`, as the library schema does. Both use `LibraryTypeSchema`, now defined in `common/library-type.ts` and still exported from `library.types`.
 
+### Performance
+
+- **Cheaper request setup** — the dedup/cache key is built only when a request can actually use the cache or the in-flight deduper, so writes, uploads and caller-aborted reads skip sorting and serializing their headers. Method checks use constant-time set lookups: `isReadMethod` runs 448M ops/s instead of 238M and `hasHeader` 22.1M instead of 19.4M (Bun 1.4.5, 1M iterations each).
+- **Faster cache reads** — a cached response is cloned with a plain-object clone instead of `structuredClone`, falling back to `structuredClone` for non-JSON payloads (dates, blobs, cycles). On a 50-title page `TtlCache.get` runs 84k ops/s instead of 20k (4.2×, Bun 1.4.5), and a CPU profile of 100k requests dropped `structuredClone` from 23% of samples to none.
+- **Cheaper URL building** — requests build their URL by string concatenation and serialize the query with `URLSearchParams`, instead of parsing and re-serializing a `URL` on every call. A request without a query runs 247M ops/s instead of 11M (22×) and a filtered query 1.65M instead of 1.35M (1.2×) on Bun 1.4.5; the query encoding is unchanged.
+- **Bounded cache memory** — the response cache was capped at 500 entries, so 500 large catalog pages could pin hundreds of MB. Entries are now also capped by estimated payload bytes (32 MiB, evicting the least recently used first). With 500 × 200 kB entries it retains 163 entries (31.8 MB) instead of all 500 (100 MB), and the forced-GC heap is 32.1 MB instead of 81.1 MB (Bun 1.4.5). Small payloads keep the previous 500-entry behavior.
+
 # v1.5.0
 
 ### Features

@@ -4,8 +4,7 @@ import { canRetry } from "./retry";
 import { TokenManager } from "./token-manager";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
 import {
-	appendQueryParams,
-	buildUrl,
+	buildRequestUrl,
 	createRequestKey,
 	getAbortReason,
 	getRetryDelay,
@@ -114,8 +113,9 @@ export class HttpClient {
 		// others), not out of the cache: a cached result involves no request to abort.
 		const useDedup = read && !options.signal && !options.skipDeduplication;
 		const useCache = read && this.enableCache && !options.skipCache;
-
-		const requestKey = createRequestKey(spec.method, spec.url, spec.headers, this.config.accessToken);
+		// Writes and caller-aborted reads never touch the cache or the deduper, so
+		// building (and sorting) the key would be pure per-request overhead.
+		const requestKey = useDedup || useCache ? createRequestKey(spec.method, spec.url, spec.headers, this.config.accessToken) : "";
 
 		if (useCache) {
 			const cached = this.cache.get(requestKey);
@@ -170,12 +170,11 @@ export class HttpClient {
 	}
 
 	private resolve(options: HttpRequestSpec): ResolvedSpec {
-		const url = buildUrl(this.config.baseUrl, options.path);
-		if (options.query) appendQueryParams(url, options.query);
+		const url = buildRequestUrl(this.config.baseUrl, options.path, options.query);
 
 		return {
 			method: (options.method ?? "GET").toUpperCase(),
-			url: url.toString(),
+			url,
 			headers: normalizeHeaders(options.headers),
 			body: options.body,
 			signal: options.signal,

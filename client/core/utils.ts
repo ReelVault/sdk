@@ -57,50 +57,76 @@ export function normalizeHeaders(headers?: HeadersInput): Record<string, string>
  * Case-insensitive header lookup.
  */
 export function hasHeader(headers: Record<string, string>, name: string): boolean {
-	const lower = name.toLowerCase();
+	if (Object.hasOwn(headers, name)) return true;
 
-	return Object.keys(headers).some((key) => key.toLowerCase() === lower);
+	const lower = name.toLowerCase();
+	for (const key in headers) {
+		if (key.toLowerCase() === lower) return true;
+	}
+
+	return false;
 }
 
 const TRAILING_SLASH_REGEX = /\/$/;
+
+function baseOf(baseUrl: string | (() => string)): string {
+	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
+
+	return base.replace(TRAILING_SLASH_REGEX, "");
+}
 
 /**
  * Builds the final versioned API URL from the base address and the resource path.
  * A path prefix on the base (a server behind `https://host/reelvault`) is kept.
  */
 export function buildUrl(baseUrl: string | (() => string), path: string): URL {
-	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
-
-	return new URL(`${base.replace(TRAILING_SLASH_REGEX, "")}/v1${path}`);
+	return new URL(`${baseOf(baseUrl)}/v1${path}`);
 }
 
 /**
- * Serializes query params: arrays become repeated keys, null/undefined are skipped.
+ * String form of {@link buildUrl}. Parsing and serializing a URL on every
+ * request cost ~12x the plain concatenation for requests without a query;
+ * the query is serialized with `URLSearchParams`, so its encoding is unchanged.
  */
-export function appendQueryParams(url: URL, query: QueryParams): void {
+export function buildRequestUrl(baseUrl: string | (() => string), path: string, query?: QueryParams): string {
+	const url = `${baseOf(baseUrl)}/v1${path}`;
+	if (query === undefined) return url;
+
+	const params = new URLSearchParams();
+	appendParams(params, query);
+	const search = params.toString();
+	if (search === "") return url;
+
+	return `${url}${url.includes("?") ? "&" : "?"}${search}`;
+}
+
+function appendParams(params: URLSearchParams, query: QueryParams): void {
 	for (const [key, value] of Object.entries(query)) {
 		if (value === undefined || value === null) continue;
 
 		if (Array.isArray(value)) {
-			for (const item of value) url.searchParams.append(key, String(item));
+			for (const item of value) params.append(key, String(item));
 		} else {
-			url.searchParams.set(key, String(value));
+			params.set(key, String(value));
 		}
 	}
 }
+
+const IDEMPOTENT_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS", "PUT", "DELETE"]);
+const READ_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
 
 /**
  * HTTP methods that are idempotent and safe to retry.
  */
 export function isIdempotentMethod(method: string): boolean {
-	return ["GET", "HEAD", "OPTIONS", "PUT", "DELETE"].includes(method.toUpperCase());
+	return IDEMPOTENT_METHODS.has(method.toUpperCase());
 }
 
 /**
  * GET-like methods — the only ones eligible for dedup and caching.
  */
 export function isReadMethod(method: string): boolean {
-	return ["GET", "HEAD"].includes(method.toUpperCase());
+	return READ_METHODS.has(method.toUpperCase());
 }
 
 /**
