@@ -21,9 +21,7 @@ export const SeasonWithEpisodesSchema = t.Composite([
 
 export type SeasonWithEpisodes = typeof SeasonWithEpisodesSchema.static;
 
-/**
- * Composite View for Full Player Initialisation
- */
+/** Composite view for full player initialisation. */
 export const PlaybackViewResponseSchema = t.Object({
 	// Full row, not a projection — the player UI works on the strict shape and
 	// the view service always returns the complete aggregate.
@@ -52,9 +50,7 @@ export const PlaybackViewResponseSchema = t.Object({
 
 export type PlaybackViewResponse = typeof PlaybackViewResponseSchema.static;
 
-/**
- * Composite View for Movie / TV Show Details Screen
- */
+/** Composite view for the movie / TV show details screen. */
 // Full rows, not field projections — the details service always returns the
 // complete aggregate, so every field is required in the contract.
 export const MetadataDetailsViewResponseSchema = t.Object({

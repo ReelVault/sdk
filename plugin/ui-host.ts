@@ -39,7 +39,7 @@ export interface PluginUiPlayerContext {
 	rate?: number | undefined;
 	/** Player volume, on the host's own scale (may exceed 1 with audio boost). */
 	volume?: number | undefined;
-	/** Ranges the player has actually buffered. */
+	/** Ranges the player has buffered. */
 	buffered?: PluginUiBufferedRange[] | undefined;
 }
 

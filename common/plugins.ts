@@ -120,7 +120,7 @@ export const PluginQuotaUsageSchema = t.Object({
 
 export type PluginQuotaUsage = typeof PluginQuotaUsageSchema.static;
 
-/** Read-only admin view: what the manifest promises, what the runtime actually registered, and quota use. */
+/** Read-only admin view: what the manifest promises, what the runtime registered, and quota use. */
 export const PluginContributionsViewSchema = t.Object({
 	declared: PluginContributionSummarySchema,
 	runtime: PluginContributionSummarySchema,
@@ -138,8 +138,6 @@ export const PluginContributionsViewSchema = t.Object({
 });
 
 export type PluginContributionsView = typeof PluginContributionsViewSchema.static;
-
-/** Redacted plugin configuration values exposed to administrators. */
 
 /** Plain text, or a locale map such as `{ en: "Language", pl: "Język" }`, the same as plugin UI text. */
 export const PluginLocalizedTextSchema = t.Union([t.String(), t.Record(t.String(), t.String())]);
@@ -164,6 +162,7 @@ export const PluginConfigFieldSchema = t.Object({
 	options: t.Optional(t.Array(PluginConfigFieldOptionSchema)),
 });
 
+/** Redacted plugin configuration values exposed to administrators. */
 export const PluginConfigDetailsSchema = t.Object({
 	id: t.String(),
 	name: t.String(),

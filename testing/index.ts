@@ -375,7 +375,7 @@ async function withTimeout<T>(work: () => T | Promise<T>, timeoutMs: number): Pr
 	}
 }
 
-/** Core publishers fire events without waiting for plugin handlers, just like production. */
+/** Core publishers fire events without waiting for plugin handlers, as in production. */
 function detach(promise: Promise<unknown>): void {
 	promise.catch(() => {
 		// emit isolates handler failures, so there is nothing to handle here.
@@ -1203,8 +1203,8 @@ export class PluginTestHost implements PluginHost {
 	}
 
 	/**
-	 * Test driver: fires one event at the registered handlers. Production never
-	 * lets a failing or slow handler reach the publisher, and neither do we.
+	 * Test driver: fires one event at the registered handlers. As in production,
+	 * a failing or slow handler never reaches the publisher.
 	 */
 	async emit<TEvent extends PluginEventName>(event: TEvent, input: PluginEventInput<TEvent>): Promise<void> {
 		const handlers = this.eventHandlers.get(event);

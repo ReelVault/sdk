@@ -15,16 +15,16 @@
 
 </div>
 
-This is the typed TypeScript SDK for [ReelVault](https://github.com/ReelVault/reelvault), the self-hosted media server. The server and its clients use the same schemas, so the types you code against always match what the server sends back.
+The typed TypeScript SDK for [ReelVault](https://github.com/ReelVault/reelvault), the self-hosted media server. Server and clients share the same schemas, so the types you code against match what the server sends back.
 
 ## What's inside
 
 |                               |                                                                                                                           |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 🌐 **A typed API client**     | `ReelVaultClient` covers the whole API, with autocomplete as you type and responses you can trust.                        |
-| 📐 **Shared contracts**       | One set of schemas on both sides. Change a shape once and server and clients all see the same change.                     |
+| 🌐 **A typed API client**     | `ReelVaultClient` covers the whole API, with autocomplete and fully typed responses.                                      |
+| 📐 **Shared contracts**       | One set of schemas on both sides. Change a shape once and server and clients see the same change.                         |
 | 🧩 **Plugin building blocks** | `definePlugin`, the host API and manifest types have everything you need to add features inside the server.               |
-| 🎨 **A UI kit for plugins**   | Put a page, dialog or tab in the admin panel with custom elements, or describe it with a schema the host renders for you. |
+| 🎨 **A UI kit for plugins**   | Add a page, dialog or tab to the admin panel with custom elements, or describe it with a schema the host renders.         |
 | 🧪 **An in-memory test host** | `PluginTestHost` lets you unit-test a plugin without starting a server.                                                   |
 | 📦 **ESM and CommonJS**       | Every entry point ships in both formats, with full TypeScript declarations.                                               |
 
@@ -52,8 +52,8 @@ Requires Bun 1.4.2 or newer, or Node.js 20 or newer.
 | `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests         |
 
 Every module under an entry point is also importable on its own, for example `@reelvault/sdk/common/discovery` or
-`@reelvault/sdk/client/core/errors`. The entry point remains the stable surface; a deep import names one module
-without loading its whole barrel.
+`@reelvault/sdk/client/core/errors`. Entry points remain the stable surface; a deep import loads one module
+instead of its whole barrel.
 
 ## Usage
 
@@ -80,7 +80,7 @@ import type { MovieDetail, RealtimeEventMap } from "@reelvault/sdk/common";
 const wsUrl = api.events.getWebSocketUrl({ compact: true });
 ```
 
-Compact sockets receive only `data` and `timestamp`. The `payload` / `occurredAt` fields are optional legacy aliases: clients that do not opt in still receive both. Read `data` / `timestamp` regardless of the negotiated shape.
+Compact sockets receive only `data` and `timestamp`. `payload`/`occurredAt` are optional legacy aliases, still sent to clients that don't opt in. Read `data`/`timestamp` regardless of the negotiated shape.
 
 ### Plugin
 

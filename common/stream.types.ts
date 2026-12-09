@@ -22,8 +22,8 @@ export interface TranscodeConfig {
  * direct-stream → FFmpeg remux (-c copy) to HLS. Fast, lossless.
  * transcode     → FFmpeg re-encode (libx264/aac) to HLS. Slow, CPU-heavy.
  *
- * Note: direct-play is intentionally NOT supported. All files are segmented via
- * FFmpeg regardless of size — serving a raw 12GB file over HTTP is not viable.
+ * direct-play is intentionally not supported: every file is segmented through
+ * FFmpeg regardless of size, because serving a raw 12GB file over HTTP is not viable.
  */
 export type PlaybackMode = typeof PlaybackModeSchema.static;
 

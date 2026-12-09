@@ -107,12 +107,12 @@ export class MediaFileClient extends BaseResource {
 		return this._post("/media-files/refresh", { body: undefined });
 	}
 
-	/** Queues a technical refresh for several media files in turn; the outcome of each id comes back in `results`. */
 	/** Removes several media file records in turn; a delete held back by active streams needs `force`. */
 	bulkDelete(mediaFileIds: string[], options: { force?: boolean | undefined } = {}): Promise<BulkDeleteResult> {
 		return this._post("/media-files/bulk-delete", { body: { ids: mediaFileIds, force: options.force } });
 	}
 
+	/** Queues a technical refresh for several media files in turn; the outcome of each id comes back in `results`. */
 	bulkRefresh(mediaFileIds: string[]): Promise<BulkRefreshResult> {
 		return this._post("/media-files/bulk-refresh", { body: { ids: mediaFileIds } });
 	}

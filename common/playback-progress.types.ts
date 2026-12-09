@@ -7,7 +7,7 @@ export interface UpdatePlaybackProgress {
 	audioStreamIndex?: number | null | undefined;
 	subtitleId?: string | null | undefined;
 	/**
-	 * Languages of the tracks the user actually picked (null = cleared / subtitles
+	 * Languages of the tracks the user picked (null = cleared / subtitles
 	 * off). Stored per title/series so the next episode starts the same way.
 	 */
 	audioLanguage?: string | null | undefined;

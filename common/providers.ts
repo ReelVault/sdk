@@ -22,15 +22,15 @@ export const MetadataProviderConfigurationSchema = t.Object({
 
 export type MetadataProviderConfiguration = typeof MetadataProviderConfigurationSchema.static;
 
+export const ReorderMetadataProvidersSchema = t.Object({
+	providerIds: t.Array(t.String({ minLength: 1 }), { minItems: 1 }),
+});
+
 /**
  * Either a title (with optional year) or a providerId + externalId pair must be
  * provided — enforced in the service, not here: clients may send empty strings
  * for the unused mode, and the wire schema must not reject those outright.
  */
-export const ReorderMetadataProvidersSchema = t.Object({
-	providerIds: t.Array(t.String({ minLength: 1 }), { minItems: 1 }),
-});
-
 export const MetadataProviderSearchRequestSchema = t.Object({
 	type: CatalogMediaTypeSchema,
 	title: t.Optional(t.String()),

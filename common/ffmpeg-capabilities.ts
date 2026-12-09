@@ -17,7 +17,7 @@ export const FfmpegHwaccelInfoSchema = t.Object({
 	hevcEncoder: t.String(),
 });
 
-/** Result of the startup test encode proving the effective encoder can actually run. */
+/** Result of the startup test encode proving the effective encoder can run. */
 export const FfmpegVerificationSchema = t.Object({
 	encoder: t.String(),
 	ok: t.Boolean(),
@@ -43,7 +43,7 @@ export const AdminFfmpegCapabilitiesSchema = t.Object({
 	binaryPath: t.String(),
 	/** hwaccel setting chosen in the admin panel ("auto" means server-side detection). */
 	configured: t.Union([t.Literal("auto"), FfmpegHwaccelTypeSchema]),
-	/** Accelerator the server actually uses for streaming/transcoding right now. */
+	/** Accelerator the server uses for streaming/transcoding right now. */
 	effective: FfmpegHwaccelInfoSchema,
 	/** Test-encode verification of the detected accelerator (null when nothing to verify). */
 	verification: t.Nullable(FfmpegVerificationSchema),

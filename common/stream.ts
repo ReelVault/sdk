@@ -57,7 +57,7 @@ export const TranscodeRangeSchema = t.Object({
 
 export type TranscodeRange = typeof TranscodeRangeSchema.static;
 
-/** How far the server has gotten transcoding/remuxing the file — NOT what the player has buffered. */
+/** How far the server has transcoded or remuxed the file, not how far the player has buffered. */
 export const TranscodeProgressResponseSchema = t.Object({
 	sessionId: t.String(),
 	mediaFileId: t.String(),

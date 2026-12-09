@@ -24,8 +24,8 @@ export const SetupStatusSchema = t.Object({
 	// Whether POST /setup expects the x-setup-token header (SETUP_TOKEN_ENABLED=true).
 	tokenRequired: t.Boolean(),
 	/**
-	 * Full http URLs of the server's LAN addresses with the configured port, for example
-	 * "http://192.168.1.10:3030". Present only while setup is required and no public URL is configured.
+	 * Full HTTP URLs of the server's LAN addresses, including the configured port, for example
+	 * `http://192.168.1.10:3030`. Present only while setup is required and no public URL is configured.
 	 */
 	lanAddresses: t.Optional(t.Array(t.String())),
 	/**

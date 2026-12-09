@@ -27,7 +27,7 @@ export function isFiniteNumber(value: unknown): value is number {
 }
 
 /**
- * Normalizes headers to Record<string, string>.
+ * Normalizes any supported header input to a plain `Record<string, string>`.
  */
 export function normalizeHeaders(headers?: HeadersInput): Record<string, string> {
 	if (!headers) return {};
@@ -54,7 +54,7 @@ export function normalizeHeaders(headers?: HeadersInput): Record<string, string>
 }
 
 /**
- * Case-insensitive header lookup.
+ * Checks whether `headers` contains `name`, ignoring case.
  */
 export function hasHeader(headers: Record<string, string>, name: string): boolean {
 	if (Object.hasOwn(headers, name)) return true;
@@ -197,7 +197,7 @@ export function isTextContentType(contentType: string): boolean {
 }
 
 /**
- * Heuristic — parses a JSON body even when the content-type is wrong.
+ * Heuristic: true when the trimmed text starts with `{` or `[`, even if the content type says otherwise.
  */
 export function looksLikeJson(text: string): boolean {
 	const trimmed = text.trim();

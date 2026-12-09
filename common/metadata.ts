@@ -61,8 +61,8 @@ export interface MetadataItem {
 	releaseDate: string;
 	status?: string | undefined;
 	/**
-	 * Content/advisory rating (e.g. `TV-MA`); null when unknown and writable
-	 * through `host.metadataWrite.update` when the host supports it. Older
+	 * Content/advisory rating (e.g. `TV-MA`); null when unknown. Writable
+	 * through `host.metadataWrite.update` when the host supports it; older
 	 * servers omit it.
 	 */
 	contentRating?: string | null | undefined;

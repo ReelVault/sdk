@@ -4,10 +4,10 @@ import { PaginationQuerySchema } from "./pagination";
 import { SortQuerySchema } from "./sorting";
 
 /**
- * Query contracts for the admin list routes (WP A4b). Each exported type is
- * derived from its schema so the client type and the validatable contract
- * cannot drift. They are additive: existing callers keep sending the same
- * keys, and the new filters/sorts/projections are all optional.
+ * Query contracts for the admin list routes. Each exported type is derived
+ * from its schema so the client type and the validatable contract cannot
+ * drift. They are additive: existing callers keep sending the same keys, and
+ * the new filters/sorts/projections are all optional.
  *
  * Shared controls come from the 1.4.0 primitives: offset paging, `fields`,
  * `q`, `sortOrder`, ISO 8601 date bounds and bounded id/name lists.

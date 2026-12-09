@@ -2,7 +2,7 @@ import { t } from "elysia";
 
 export const RemoteAccessCheckSchema = t.Object({
 	id: t.String(),
-	/** true = pass, false = action needed, null = informational warning. */
+	/** `true` = pass, `false` = action needed, `null` = informational warning. */
 	ok: t.Union([t.Boolean(), t.Null()]),
 	/** Stable message code; the client owns all translated text. */
 	code: t.String(),

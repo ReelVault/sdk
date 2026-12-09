@@ -24,7 +24,7 @@ const ProfilePreferenceFields = {
 	autoForcedSubtitles: t.Boolean(),
 	preferHearingImpaired: t.Boolean(),
 	continueWatchingMinutes: t.Number({ minimum: 0, maximum: 240 }),
-	/** Seconds the player rewinds when resuming a title, so you regain context. */
+	/** Seconds the player rewinds when resuming a title, to restore context. */
 	resumeRewindSeconds: t.Number({ minimum: 0, maximum: 30 }),
 	/** Removes a title from the watchlist once this profile has watched it. */
 	watchlistAutoRemoveWatched: t.Boolean(),

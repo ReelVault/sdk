@@ -138,8 +138,8 @@ export abstract class BaseResource {
 	}
 
 	/**
-	 * Returns the raw `Response` (without parsing the body) — useful for
-	 * streaming large files or reading response headers.
+	 * Returns the raw `Response` without parsing the body, for streaming large
+	 * files or reading response headers.
 	 */
 	protected _requestRaw(path: string, options?: Omit<HttpRequestSpec, "path">): Promise<Response> {
 		const error = this.rejectOnInvalid(path, options?.method ?? "GET");

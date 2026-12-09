@@ -230,7 +230,7 @@ export interface WorkerDefinition<TData = unknown, TResult = unknown> {
 	concurrency?: number | undefined;
 	timeoutMs?: number | undefined;
 	attempts?: number | undefined;
-	/** Queue priority applied when an enqueued item does not pass its own (lower runs first). */
+	/** Queue priority used when an enqueued item does not set its own (lower runs first). */
 	defaultPriority?: number | undefined;
 	backoff?: { type: WorkerBackoffType; delayMs: number } | undefined;
 	removeOnComplete?: boolean | number | undefined;

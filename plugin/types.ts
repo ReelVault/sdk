@@ -124,7 +124,7 @@ export interface ProviderResultProductionCompany {
 /**
  * Curated discovery feed a provider may expose on top of search/details.
  * Categories map to the provider's own endpoints; providers that do not
- * support a category simply omit it (`discover` returns null / empty items).
+ * support a category omit it (`discover` returns null / empty items).
  */
 export type ProviderDiscoveryCategory = "trending" | "popular" | "upcoming" | "top_rated" | "now_playing" | "recommendations" | "similar";
 
@@ -275,8 +275,8 @@ export interface MetadataProviderContext {
 
 /**
  * Optional per-request hints the host derives from context (currently the
- * library a file belongs to). Providers should prefer them over their own
- * static config; older plugins simply ignore the extra argument.
+ * request language). Providers should prefer them over their own static
+ * config; older plugins ignore the extra argument.
  */
 export interface ProviderRequestHints {
 	language?: string | undefined;

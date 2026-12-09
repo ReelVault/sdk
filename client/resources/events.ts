@@ -5,7 +5,7 @@ const HTTP_PROTOCOL_REGEX = /^http/;
 export class EventsClient extends BaseResource {
 	/**
 	 * Returns the absolute WebSocket URL for real-time events.
-	 * Converts the configured baseUrl (http/https) to ws/wss and appends /v1/events/ws.
+	 * Converts the configured `baseUrl` (http/https) to ws/wss and appends `/v1/events/ws`.
 	 */
 	getWebSocketUrl(query?: {
 		profileId?: string | undefined;

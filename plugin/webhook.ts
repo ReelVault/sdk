@@ -1,5 +1,5 @@
 /**
- * Pure SDK helper for verifying signed inbound webhooks (X112).
+ * Pure SDK helper for verifying signed inbound webhooks.
  *
  * This is not a host capability: a plugin registers an ordinary `httpRoute`
  * and calls this verifier itself. The helper computes HMAC-SHA256 over the raw

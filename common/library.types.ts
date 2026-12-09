@@ -196,7 +196,6 @@ export const LibraryDetailSchema = t.Composite([
 ]);
 
 /** Interface (not the schema static) so `SelectFields` mapping relates it to `LibraryWithRelations`. */
-/** Interface (not the schema static) so `SelectFields` mapping relates it to `LibraryWithRelations`. */
 export interface LibraryDetail extends LibraryWithRelations {
 	siblings?: LibraryWithRelations[];
 }

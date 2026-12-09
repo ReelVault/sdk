@@ -131,8 +131,8 @@ export interface PluginUiManifest {
 	/** Plugin version. */
 	version: string;
 	/**
-	 * Locale the plugin falls back to when the host locale is not provided in a
-	 * localized text (e.g. `"en"`). Defaults to the first entry of each map.
+	 * Locale the plugin falls back to when a localized text has no entry for the
+	 * host locale (e.g. `"en"`). Defaults to the first entry of each map.
 	 */
 	defaultLocale?: string | undefined;
 	/**

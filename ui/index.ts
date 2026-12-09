@@ -127,7 +127,7 @@ export abstract class ReelVaultElement extends HTMLElement {
 	protected abstract onHost(host: PluginUiHost): (() => void) | undefined;
 }
 
-/** Registers `tag`; it is safe to call more than once (idempotent). */
+/** Registers `tag`; calling it more than once is safe (idempotent). */
 export function definePluginElement(tag: string, setup: PluginElementSetup): void {
 	if (typeof customElements === "undefined" || customElements.get(tag)) return;
 

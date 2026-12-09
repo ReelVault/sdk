@@ -30,7 +30,7 @@ export const UpNextResponseSchema = t.Object({
 
 export type UpNextResponse = typeof UpNextResponseSchema.static;
 
-/** The player's "X z N" position, cached with the idempotent session creation result. */
+/** The player's "X of N" position, cached with the idempotent session creation result. */
 export const SessionQueueSchema = t.Object({
 	position: t.Integer({ minimum: 1 }),
 	total: t.Integer({ minimum: 1 }),
