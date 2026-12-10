@@ -1,3 +1,9 @@
+# v1.6.1
+
+### Performance
+
+- **Shared limits and value lists no longer pull in Elysia** — `MAX_PLAYLISTS_PER_PROFILE`, `MAX_PLAYLIST_ITEMS` and `METADATA_RESOLUTION_VALUES` live in modules that do not import `elysia`, are still exported from the same places, and the package declares `"sideEffects": false`. A browser app that reads one of these values no longer bundles Elysia and TypeBox: the web UI's build dropped a 264 KB (59 KB gzip) chunk, and its JavaScript shrank by 77 KB gzip across all chunks.
+
 # v1.6.0
 
 ### Features

@@ -1,11 +1,9 @@
 import { t } from "elysia";
 import { PaginatedResponseSchema } from "./api";
 
-/** Most playlists one profile may own. */
-export const MAX_PLAYLISTS_PER_PROFILE = 100;
+import { MAX_PLAYLIST_ITEMS } from "./playlists.constants";
 
-/** Most items one playlist may hold. */
-export const MAX_PLAYLIST_ITEMS = 500;
+export { MAX_PLAYLIST_ITEMS, MAX_PLAYLISTS_PER_PROFILE } from "./playlists.constants";
 
 export const PlaylistSchema = t.Object({
 	id: t.String(),

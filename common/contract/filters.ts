@@ -1,5 +1,6 @@
 import type { TLiteral } from "@sinclair/typebox";
 import { type Static, type TSchema, t } from "elysia";
+import { METADATA_RESOLUTION_VALUES } from "./filter-values";
 
 /** Repeated query keys or a comma-separated value; a filter accepts up to 50 ids. */
 export const IdListSchema = t.Union([t.String({ minLength: 1 }), t.Array(t.String({ minLength: 1 }), { maxItems: 50 })]);
@@ -152,7 +153,7 @@ export type FieldsQueryContract = Static<typeof FieldsQuerySchema>;
  * Resolution buckets of the catalog facet. A selected bucket is sent back as a
  * `resolution` filter, so the filter and the facet share these values.
  */
-export const METADATA_RESOLUTION_VALUES = ["480p", "720p", "1080p", "2160p", "other"] as const;
+export { METADATA_RESOLUTION_VALUES } from "./filter-values";
 
 /** One selectable resolution bucket of the metadata catalog facet. */
 export type MetadataResolutionFilter = (typeof METADATA_RESOLUTION_VALUES)[number];

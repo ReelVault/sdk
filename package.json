@@ -1,6 +1,7 @@
 {
 	"name": "@reelvault/sdk",
-	"version": "1.6.0",
+	"version": "1.6.1",
+	"sideEffects": false,
 	"author": "ReelVault",
 	"description": "Typed SDK for ReelVault — HTTP client, shared contracts, plugin host and UI kit.",
 	"license": "GPL-3.0-only",
