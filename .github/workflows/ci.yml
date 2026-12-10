@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # The merge queue runs the full suite before anything reaches main.
+  merge_group:
+  # The publish workflow runs this as a fallback when the tagged commit has no CI result.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # One machine, every check side by side, and the step prints each failure: the
+  # whole repo takes about three seconds, so four jobs would only add setup time.
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # A blobless clone skips the file contents of history.
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache node_modules
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-${{ runner.arch }}-node_modules-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-node_modules-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint, types, tests and build
+        run: |
+          set -uo pipefail
+          status=0
+          bun run lint > lint.log 2>&1 & p1=$!
+          bun run check-types > types.log 2>&1 & p2=$!
+          bun test --randomize > tests.log 2>&1 & p3=$!
+          bun run build > build.log 2>&1 & p4=$!
+          for p in "$p1" "$p2" "$p3" "$p4"; do wait "$p" || status=1; done
+          for f in lint types tests build; do
+            echo "━━ $f ━━"
+            cat "$f.log"
+          done
+          exit "$status"
+
+  # A single required check name for branch protection. It stays green only when every check passed.
+  quality-gate:
+    name: Code quality and tests
+    needs: checks
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all checks passed
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+        run: test "$CHECKS_RESULT" = "success"
