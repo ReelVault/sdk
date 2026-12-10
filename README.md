@@ -19,14 +19,14 @@ The typed TypeScript SDK for [ReelVault](https://github.com/ReelVault/reelvault)
 
 ## What's inside
 
-|                               |                                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 🌐 **A typed API client**     | `ReelVaultClient` covers the whole API, with autocomplete and fully typed responses.                                      |
-| 📐 **Shared contracts**       | One set of schemas on both sides. Change a shape once and server and clients see the same change.                         |
-| 🧩 **Plugin building blocks** | `definePlugin`, the host API and manifest types have everything you need to add features inside the server.               |
-| 🎨 **A UI kit for plugins**   | Add a page, dialog or tab to the admin panel with custom elements, or describe it with a schema the host renders.         |
-| 🧪 **An in-memory test host** | `PluginTestHost` lets you unit-test a plugin without starting a server.                                                   |
-| 📦 **ESM and CommonJS**       | Every entry point ships in both formats, with full TypeScript declarations.                                               |
+|                               |                                                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 🌐 **A typed API client**     | `ReelVaultClient` covers the whole API, with autocomplete and fully typed responses.                              |
+| 📐 **Shared contracts**       | One set of schemas on both sides. Change a shape once and server and clients see the same change.                 |
+| 🧩 **Plugin building blocks** | `definePlugin`, the host API and manifest types have everything you need to add features inside the server.       |
+| 🎨 **A UI kit for plugins**   | Add a page, dialog or tab to the admin panel with custom elements, or describe it with a schema the host renders. |
+| 🧪 **An in-memory test host** | `PluginTestHost` lets you unit-test a plugin without starting a server.                                           |
+| 📦 **ESM and CommonJS**       | Every entry point ships in both formats, with full TypeScript declarations.                                       |
 
 ## Install
 
