@@ -326,7 +326,7 @@ describe("auth and plugin routes", () => {
 
 		const result = await client.plugins.dispatch<{ ok: boolean }>("org.example/app", { query: { view: "grid" } });
 
-		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/plugins/org.example%2Fapp?view=grid`, body: undefined }]);
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/ext/org.example%2Fapp?view=grid`, body: undefined }]);
 		expect(result.ok).toBe(true);
 	});
 

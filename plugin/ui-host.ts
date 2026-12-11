@@ -82,7 +82,7 @@ export interface PluginUiApiCallOptions {
 }
 
 export interface PluginUiApi {
-	/** Calls one of the plugin's own backend routes (`/v1/plugins/<id>/<path>`). */
+	/** Calls one of the plugin's own backend routes (`/v1/ext/<id>/<path>`). */
 	call<TResult = unknown>(path: string, options?: PluginUiApiCallOptions): Promise<TResult>;
 }
 

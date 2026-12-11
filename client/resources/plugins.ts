@@ -28,7 +28,7 @@ export class PluginsClient extends BaseResource {
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		const url = `/plugins/${pluginId}/${cleanPath}`;
+		const url = `/ext/${pluginId}/${cleanPath}`;
 
 		if (method === "GET") return this._get<TResponse>(url, { query: options?.query });
 
@@ -46,16 +46,16 @@ export class PluginsClient extends BaseResource {
 	dispatch<TResponse = unknown>(pluginId: string, options?: PluginDispatchOptions): Promise<TResponse> {
 		const id = encodeURIComponent(pluginId);
 		const method = options?.method ?? "GET";
-		if (method === "GET") return this._get<TResponse>(`/plugins/${id}`, { query: options?.query });
+		if (method === "GET") return this._get<TResponse>(`/ext/${id}`, { query: options?.query });
 
 		const request = { body: options?.body, query: options?.query };
-		if (method === "DELETE") return this._delete<TResponse>(`/plugins/${id}`, request);
+		if (method === "DELETE") return this._delete<TResponse>(`/ext/${id}`, request);
 
-		if (method === "PUT") return this._put<TResponse>(`/plugins/${id}`, request);
+		if (method === "PUT") return this._put<TResponse>(`/ext/${id}`, request);
 
-		if (method === "PATCH") return this._patch<TResponse>(`/plugins/${id}`, request);
+		if (method === "PATCH") return this._patch<TResponse>(`/ext/${id}`, request);
 
-		return this._post<TResponse>(`/plugins/${id}`, request);
+		return this._post<TResponse>(`/ext/${id}`, request);
 	}
 
 	/**
@@ -66,7 +66,7 @@ export class PluginsClient extends BaseResource {
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		const url = `/plugins/${encodeURIComponent(pluginId)}/${cleanPath}`;
+		const url = `/ext/${encodeURIComponent(pluginId)}/${cleanPath}`;
 
 		return this._requestRaw(url, {
 			method: options?.method,
@@ -89,7 +89,7 @@ export class PluginsClient extends BaseResource {
 const URL_SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:/i;
 
 /**
- * Plugin API paths are addressed relative to `/v1/plugins/<pluginId>/`. Reject
+ * Plugin API paths are addressed relative to `/v1/ext/<pluginId>/`. Reject
  * anything that could escape that prefix (absolute URL, `//host`, `..`, a
  * query/fragment, backslashes) so a malicious schema cannot make an admin's
  * authenticated browser call arbitrary host endpoints.

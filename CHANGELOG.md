@@ -24,6 +24,7 @@
 - **Admin client gains `listRegistrationInvites`, `createRegistrationInvite` and `revokeRegistrationInvite`; `previewProgressTransfer` sends `dryRun`.**
 - **`playbackSessions.listMine` and `releaseMine` call `/me/playback-sessions`.**
 - **`downloads.bulk` calls `bulk-cancel`, `bulk-retry` or `bulk-delete` by its action.**
+- **`plugins.call`, `callRaw` and `dispatch` address plugin routes under `/ext/:pluginId/*`.**
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1

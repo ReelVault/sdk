@@ -152,7 +152,7 @@ export interface PluginUiManifest {
 	/**
 	 * Declares that this plugin supplies pre-play content for the player (e.g.
 	 * cinema-mode trailers). `endpoint` is a plugin route (relative, mounted
-	 * under `/v1/plugins/<pluginId>/`) returning the pre-roll entries; the host
+	 * under `/v1/ext/<pluginId>/`) returning the pre-roll entries; the host
 	 * consults the first such plugin before starting playback.
 	 */
 	playbackPreRoll?: { endpoint: string } | undefined;
