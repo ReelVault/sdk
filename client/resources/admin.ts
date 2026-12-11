@@ -358,15 +358,15 @@ export class AdminClient extends BaseResource {
 
 	/** A user's sessions that have not expired, newest first; tokens are never included. */
 	getUserSessions(userId: string, query?: { page?: number; limit?: number }): Promise<AdminUserSessionsPage> {
-		return this._get(`/admin/users/${userId}/sessions`, { query });
+		return this._get("/admin/sessions", { query: { ...query, userId } });
 	}
 
 	revokeUserSession(userId: string, sessionId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/users/${userId}/sessions/${sessionId}`);
+		return this._delete(`/admin/sessions/${sessionId}`);
 	}
 
 	revokeUsersSessions(body: RevokeUsersSessions): Promise<RevokeUsersSessionsResult> {
-		return this._post("/admin/users/sessions/revoke", { body });
+		return this._post("/admin/sessions/bulk-revoke", { body });
 	}
 
 	getUser(userId: string): Promise<AdminUser> {

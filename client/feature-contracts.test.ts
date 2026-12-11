@@ -139,7 +139,8 @@ describe("1.3.0 admin and resource request contracts", () => {
 
 		await client.admin.getUserSessions("user-1", { page: 1, limit: 10 });
 
-		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/admin/users/user-1/sessions");
+		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/admin/sessions");
+		expect(param(sent[0], "userId")).toBe("user-1");
 		expect(param(sent[0], "limit")).toBe("10");
 	});
 

@@ -80,7 +80,7 @@ export const AdminUserSessionsPageSchema = PaginatedResponseSchema(AdminUserSess
 
 export type AdminUserSessionsPage = typeof AdminUserSessionsPageSchema.static;
 
-/** `POST /admin/users/sessions/revoke` — explicit ids and/or a resolved scope; dry run changes nothing. */
+/** `POST /admin/sessions/bulk-revoke` — explicit ids and/or a resolved scope; dry run changes nothing. */
 export const RevokeUsersSessionsSchema = t.Object(
 	{
 		userIds: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 64 }), { minItems: 1, maxItems: 100 })),
