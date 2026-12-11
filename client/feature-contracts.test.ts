@@ -107,12 +107,12 @@ describe("1.3.0 admin and resource request contracts", () => {
 		expect(param(sent[0], "limit")).toBe("5");
 	});
 
-	test("a worker's scheduled runs are switched with a PUT that carries the flag", async () => {
+	test("a worker's scheduled runs are switched with a PATCH that carries the flag", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.setWorkerScheduleEnabled("check-updates", false);
+		await client.admin.updateWorker("check-updates", { enabled: false });
 
-		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/admin/workers/check-updates/enabled`, body: { enabled: false } }]);
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/admin/workers/check-updates`, body: { enabled: false } }]);
 	});
 
 	test("a failed worker job is retried through its job route", async () => {

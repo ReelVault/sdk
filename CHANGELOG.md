@@ -18,6 +18,7 @@
 - **Admin client follows the regular routes** — `setUserPassword` uses `PUT`, the audit options use `/admin/audit/facets`, and the trickplay report is read from `/admin/operations/:operationId/report`.
 - **Admin client follows the jobs and operations routes** — job and operation methods call `/admin/jobs` and `/admin/operations`, and the bulk cancels call `bulk-cancel`.
 - **`admin.runWorkerCategory` calls `POST /admin/workers/bulk-run`.**
+- **`admin.updateWorker(workerId, { enabled?, triggers? })` replaces `updateWorkerTriggers` and `setWorkerScheduleEnabled`** and returns the schedule state.
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1

@@ -192,7 +192,29 @@ export const WorkerSummarySchema = t.Object(
 
 export type WorkerSummary = typeof WorkerSummarySchema.static;
 
-export const WorkerScheduleEnabledRequestSchema = t.Object({ enabled: t.Boolean() }, { $id: "WorkerScheduleEnabledRequest" });
+/** `PATCH /admin/workers/:workerId` — the schedule fields to change; at least one is required. */
+export const UpdateWorkerBodySchema = t.Object(
+	{
+		enabled: t.Optional(t.Boolean({ description: "Pause (false) or resume (true) the worker's scheduled runs." })),
+		triggers: t.Optional(t.Array(TaskTriggerSchema, { description: "Replace the worker's triggers." })),
+	},
+	{ $id: "UpdateWorkerBody", minProperties: 1 },
+);
+
+export type UpdateWorkerBody = typeof UpdateWorkerBodySchema.static;
+
+/** The schedule state a `PATCH /admin/workers/:workerId` left behind; `triggers` is present when they were changed. */
+export const UpdateWorkerResultSchema = t.Object(
+	{
+		workerId: t.String(),
+		enabled: t.Boolean(),
+		nextRunAt: t.Nullable(t.String({ format: "date-time" })),
+		triggers: t.Optional(t.Array(TaskTriggerSchema)),
+	},
+	{ $id: "UpdateWorkerResult" },
+);
+
+export type UpdateWorkerResult = typeof UpdateWorkerResultSchema.static;
 
 export const WorkerScheduleStateSchema = t.Object(
 	{

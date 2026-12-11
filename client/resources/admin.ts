@@ -112,7 +112,6 @@ import type {
 	SidecarRebuildResult,
 	SystemSettingsExport,
 	SystemSettingsGrouped,
-	TaskTrigger,
 	TrickplayDeleteResult,
 	TrickplayOrphanDeleteRequest,
 	TrickplayOrphanDeleteResult,
@@ -126,13 +125,14 @@ import type {
 	UpdatePluginRepositoryBody,
 	UpdatePluginUiSettingsBody,
 	UpdateSystemSettings,
+	UpdateWorkerBody,
+	UpdateWorkerResult,
 	WorkerCategory,
 	WorkerCategoryRunResponse,
 	WorkerJob,
 	WorkerOperation,
 	WorkerOperationJobsResponse,
 	WorkerRetryResponse,
-	WorkerScheduleState,
 	WorkerSummary,
 	WorkerWatchdogState,
 } from "@sdk/common";
@@ -288,12 +288,9 @@ export class AdminClient extends BaseResource {
 		return this._post(`/admin/operations/${operationId}/resume`, { body: undefined });
 	}
 
-	updateWorkerTriggers(workerId: string, triggers: TaskTrigger[]): Promise<TaskTrigger[]> {
-		return this._put(`/admin/workers/${workerId}/triggers`, { body: { triggers } });
-	}
-
-	setWorkerScheduleEnabled(workerId: string, enabled: boolean): Promise<WorkerScheduleState> {
-		return this._put(`/admin/workers/${workerId}/enabled`, { body: { enabled } });
+	/** Pauses or resumes a worker's scheduled runs and/or replaces its triggers; returns the resulting schedule state. */
+	updateWorker(workerId: string, body: UpdateWorkerBody): Promise<UpdateWorkerResult> {
+		return this._patch(`/admin/workers/${workerId}`, { body });
 	}
 
 	purgeWorkerHistory(options?: PurgeWorkerHistoryOptions): Promise<PurgeWorkerHistoryResponse> {

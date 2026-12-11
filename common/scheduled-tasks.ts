@@ -20,15 +20,6 @@ export const TaskTriggerSchema = t.Object(
 
 export type TaskTrigger = Static<typeof TaskTriggerSchema>;
 
-export const UpdateTaskTriggersRequestSchema = t.Object(
-	{
-		triggers: t.Array(TaskTriggerSchema),
-	},
-	{ $id: "UpdateTaskTriggersRequest" },
-);
-
-export type UpdateTaskTriggersRequest = Static<typeof UpdateTaskTriggersRequestSchema>;
-
 export const ScheduledTaskCategorySchema = t.Union([t.Literal("library"), t.Literal("application"), t.Literal("plugins")], {
 	$id: "ScheduledTaskCategory",
 });
