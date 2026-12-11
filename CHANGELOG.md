@@ -26,6 +26,7 @@
 - **`downloads.bulk` calls `bulk-cancel`, `bulk-retry` or `bulk-delete` by its action.**
 - **`plugins.call`, `callRaw` and `dispatch` address plugin routes under `/ext/:pluginId/*`.**
 - **Admin client follows the `/admin/system`, `/admin/directories` and `/admin/backup-targets` routes**, and `purgeImageCache` sends `dryRun` as a query.
+- **Maintenance previews and applies share one route** — `previewSettingsImport`, `previewSettingsReset`, `previewDatabaseRestore`, `previewUpdateInstall`, `previewUpdateRollback` and `previewInstallAll` send `dryRun: true`, and the matching apply methods send `dryRun: false`. `getUpdateStatus` calls `GET /admin/update`.
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1

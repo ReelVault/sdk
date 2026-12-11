@@ -861,27 +861,6 @@ export const AdminUpdateCancelResponseSchema = t.Object(
 
 export type AdminUpdateCancelResponse = typeof AdminUpdateCancelResponseSchema.static;
 
-/** Body of `POST /admin/update/install-all/preview`. The plan covers the server and the web UI together. */
-export const AdminUpdateInstallAllPreviewRequestSchema = t.Object(
-	{
-		force: t.Optional(t.Boolean()),
-	},
-	{ $id: "AdminUpdateInstallAllPreviewRequest" },
-);
-
-export type AdminUpdateInstallAllPreviewRequest = typeof AdminUpdateInstallAllPreviewRequestSchema.static;
-
-/** Body of `POST /admin/update/install-all`. The token comes from the preview and confirms both components in one step. */
-export const AdminUpdateInstallAllRequestSchema = t.Object(
-	{
-		force: t.Optional(t.Boolean()),
-		confirmToken: t.Optional(t.String({ minLength: 1 })),
-	},
-	{ $id: "AdminUpdateInstallAllRequest" },
-);
-
-export type AdminUpdateInstallAllRequest = typeof AdminUpdateInstallAllRequestSchema.static;
-
 /** One component of a combined install: the version it runs now (null when none is recorded) and the version it will run. */
 export const AdminUpdateInstallAllComponentSchema = t.Object(
 	{

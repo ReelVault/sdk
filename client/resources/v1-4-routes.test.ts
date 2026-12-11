@@ -217,7 +217,7 @@ describe("admin routes", () => {
 			pathRemap: [{ from: "/old", to: "/new" }],
 		});
 
-		expect(sent[0]?.body).toEqual({ fileName: "backup.sqlite", pathRemap: [{ from: "/old", to: "/new" }] });
+		expect(sent[0]?.body).toEqual({ fileName: "backup.sqlite", pathRemap: [{ from: "/old", to: "/new" }], dryRun: true });
 		expect(preview.manifestStatus).toBe("valid");
 		expect(preview.blockedByStreams).toBe(false);
 	});

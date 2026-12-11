@@ -138,20 +138,20 @@ describe("1.5.0 playlist request contracts", () => {
 });
 
 describe("1.5.0 combined update request contracts", () => {
-	test("the combined preview posts the force flag to its own preview route", async () => {
+	test("the combined preview posts the force flag as a dry-run install of every component", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.admin.previewInstallAll({ force: true });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/update/install-all/preview`, body: { force: true } }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/update/install`, body: { target: "all", force: true, dryRun: true } }]);
 	});
 
-	test("the combined preview with no options sends an empty body", async () => {
+	test("the combined preview with no options still names every component and the dry run", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.admin.previewInstallAll();
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/update/install-all/preview`, body: {} }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/update/install`, body: { target: "all", dryRun: true } }]);
 	});
 
 	test("the combined install sends its confirmation token to the install route", async () => {
@@ -159,6 +159,8 @@ describe("1.5.0 combined update request contracts", () => {
 
 		await client.admin.installAll({ confirmToken: "token-1" });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/update/install-all`, body: { confirmToken: "token-1" } }]);
+		expect(sent).toEqual([
+			{ method: "POST", url: `${BASE_URL}/admin/update/install`, body: { target: "all", confirmToken: "token-1", dryRun: false } },
+		]);
 	});
 });

@@ -194,7 +194,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	previewSettingsImport(body: ImportSystemSettings): Promise<MaintenancePreviewResponse> {
-		return this._post("/admin/settings/import/preview", { body });
+		return this._post("/admin/settings/import", { body: { ...body, dryRun: true } });
 	}
 
 	importSystemSettings(body: ImportSystemSettings & MaintenanceConfirmBody): Promise<SystemSettingsGrouped> {
@@ -202,7 +202,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	previewSettingsReset(body?: ResetSystemSettings): Promise<MaintenancePreviewResponse> {
-		return this._post("/admin/settings/reset/preview", { body });
+		return this._post("/admin/settings/reset", { body: { ...body, dryRun: true } });
 	}
 
 	resetSystemSettings(body?: ResetSystemSettings & Partial<MaintenanceConfirmBody>): Promise<SystemSettingsGrouped> {
@@ -215,7 +215,7 @@ export class AdminClient extends BaseResource {
 
 	// ─── System Updates ───────────────────────────────────────────────────────
 	getUpdateStatus(): Promise<AdminUpdateStatus> {
-		return this._get("/admin/update/status");
+		return this._get("/admin/update");
 	}
 
 	checkForUpdates(): Promise<AdminUpdateStatus> {
@@ -223,7 +223,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	previewUpdateInstall(target: AdminUpdateTarget, options: { force?: boolean | undefined } = {}): Promise<MaintenancePreviewResponse> {
-		return this._post("/admin/update/install/preview", { body: { target, force: options.force } });
+		return this._post("/admin/update/install", { body: { target, force: options.force, dryRun: true } });
 	}
 
 	/** A server install waits while streams play (`update.blocked_active_streams`); `force` restarts anyway, ending them. */
@@ -231,11 +231,13 @@ export class AdminClient extends BaseResource {
 		target: AdminUpdateTarget,
 		options: { force?: boolean | undefined; confirmToken?: string | undefined } = {},
 	): Promise<AdminUpdateInstallResponse> {
-		return this._post("/admin/update/install", { body: { target, force: options.force, confirmToken: options.confirmToken } });
+		return this._post("/admin/update/install", {
+			body: { target, force: options.force, confirmToken: options.confirmToken, dryRun: false },
+		});
 	}
 
 	previewUpdateRollback(target: AdminUpdateTarget, options: { force?: boolean | undefined } = {}): Promise<MaintenancePreviewResponse> {
-		return this._post("/admin/update/rollback/preview", { body: { target, force: options.force } });
+		return this._post("/admin/update/rollback", { body: { target, force: options.force, dryRun: true } });
 	}
 
 	/** Same stream guard as `installUpdate` for a server rollback. */
@@ -243,7 +245,9 @@ export class AdminClient extends BaseResource {
 		target: AdminUpdateTarget,
 		options: { force?: boolean | undefined; confirmToken?: string | undefined } = {},
 	): Promise<AdminUpdateInstallResponse> {
-		return this._post("/admin/update/rollback", { body: { target, force: options.force, confirmToken: options.confirmToken } });
+		return this._post("/admin/update/rollback", {
+			body: { target, force: options.force, confirmToken: options.confirmToken, dryRun: false },
+		});
 	}
 
 	/** Stops an install that is still downloading, verifying or extracting; refused once files are being replaced. */
@@ -257,12 +261,14 @@ export class AdminClient extends BaseResource {
 
 	/** Plans the server and the web UI as one install. The returned token confirms both components. */
 	previewInstallAll(options: { force?: boolean | undefined } = {}): Promise<AdminUpdateInstallAllPreviewResponse> {
-		return this._post("/admin/update/install-all/preview", { body: { force: options.force } });
+		return this._post("/admin/update/install", { body: { target: "all", force: options.force, dryRun: true } });
 	}
 
 	/** Installs both components under one confirmation. `force` restarts the server while streams play, as in `installUpdate`. */
 	installAll(options: { force?: boolean | undefined; confirmToken?: string | undefined } = {}): Promise<AdminUpdateInstallAllResponse> {
-		return this._post("/admin/update/install-all", { body: { force: options.force, confirmToken: options.confirmToken } });
+		return this._post("/admin/update/install", {
+			body: { target: "all", force: options.force, confirmToken: options.confirmToken, dryRun: false },
+		});
 	}
 
 	// ─── Workers & Schedules ──────────────────────────────────────────────────
@@ -721,7 +727,7 @@ export class AdminClient extends BaseResource {
 		} = {},
 	): Promise<AdminDatabaseRestoreWithManifest> {
 		return this._post("/admin/database/restore", {
-			body: { fileName, force: options.force, pathRemap: options.pathRemap, confirmToken: options.confirmToken },
+			body: { fileName, force: options.force, pathRemap: options.pathRemap, confirmToken: options.confirmToken, dryRun: false },
 		});
 	}
 
@@ -983,7 +989,7 @@ export class AdminClient extends BaseResource {
 		force?: boolean | undefined;
 		pathRemap?: Array<{ from: string; to: string }> | undefined;
 	}): Promise<AdminDatabaseRestorePreview & MaintenancePreviewResponse> {
-		return this._post("/admin/database/restore/preview", { body });
+		return this._post("/admin/database/restore", { body: { ...body, dryRun: true } });
 	}
 
 	getDownloadsAutoDeletePreview(): Promise<AutoDeletePreview> {

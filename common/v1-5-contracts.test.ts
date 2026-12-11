@@ -2,9 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import {
 	AdminUpdateInstallAllPlanSchema,
-	AdminUpdateInstallAllPreviewRequestSchema,
 	AdminUpdateInstallAllPreviewResponseSchema,
-	AdminUpdateInstallAllRequestSchema,
 	AdminUpdateInstallAllResponseSchema,
 	AdminUpdateStatusSchema,
 	AdminUpdateTargetSchema,
@@ -241,14 +239,6 @@ describe("combined server and web update", () => {
 		expect(Value.Check(MaintenanceActionSchema, "update-install")).toBe(true);
 		expect(Value.Check(MaintenanceActionSchema, "update-all")).toBe(false);
 		expect(Value.Check(AdminUpdateTargetSchema, "all")).toBe(false);
-	});
-
-	test("the preview request and the install request take an optional force flag, and the install takes its token", () => {
-		expect(Value.Check(AdminUpdateInstallAllPreviewRequestSchema, {})).toBe(true);
-		expect(Value.Check(AdminUpdateInstallAllPreviewRequestSchema, { force: true })).toBe(true);
-		expect(Value.Check(AdminUpdateInstallAllPreviewRequestSchema, { force: "yes" })).toBe(false);
-		expect(Value.Check(AdminUpdateInstallAllRequestSchema, { force: true, confirmToken: "token-1" })).toBe(true);
-		expect(Value.Check(AdminUpdateInstallAllRequestSchema, { confirmToken: "" })).toBe(false);
 	});
 
 	const plan = {
