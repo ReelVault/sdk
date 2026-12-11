@@ -7,7 +7,7 @@ export const LibraryScanAllResponseQueuedItemSchema = t.Object(
 
 export type LibraryScanAllResponseQueuedItem = typeof LibraryScanAllResponseQueuedItemSchema.static;
 
-/** `POST /libraries/scan` — one scan queued per library, in library order; the scan worker runs them one at a time. */
+/** `POST /libraries/bulk-scan` — one scan queued per library, in library order; the scan worker runs them one at a time. */
 export const LibraryScanAllResponseSchema = t.Object(
 	{
 		queued: t.Array(LibraryScanAllResponseQueuedItemSchema),
@@ -17,7 +17,7 @@ export const LibraryScanAllResponseSchema = t.Object(
 
 export type LibraryScanAllResponse = Static<typeof LibraryScanAllResponseSchema>;
 
-/** `POST /libraries/:libraryId/scan/cancel` — how many of the library's scans were cancelled. */
+/** `DELETE /libraries/:libraryId/scan` — how many of the library's scans were cancelled. */
 export const LibraryScanCancelResponseSchema = t.Object(
 	{
 		cancelled: t.Integer({ minimum: 0 }),

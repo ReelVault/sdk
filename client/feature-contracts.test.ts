@@ -308,7 +308,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 
 		await client.libraries.cancelScans("lib-1");
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/libraries/lib-1/scan/cancel`, body: undefined }]);
+		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/libraries/lib-1/scan`, body: undefined }]);
 	});
 
 	test("a download is cancelled or retried through its job routes", async () => {

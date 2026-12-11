@@ -46,7 +46,7 @@ export class LibrariesClient extends BaseResource {
 		const body = new FormData();
 		body.set("file", file, "library.upload");
 
-		return this._post(`/libraries/${libraryId}/image`, { body, skipRetry: true });
+		return this._put(`/libraries/${libraryId}/image`, { body, skipRetry: true });
 	}
 
 	/** Removes the library image; clients fall back to the library name's initials. */
@@ -80,11 +80,11 @@ export class LibrariesClient extends BaseResource {
 	}
 
 	scanAll(): Promise<LibraryScanAllResponse> {
-		return this._post("/libraries/scan", { body: undefined });
+		return this._post("/libraries/bulk-scan", { body: undefined });
 	}
 
 	cancelScans(libraryId: string): Promise<LibraryScanCancelResponse> {
-		return this._post(`/libraries/${libraryId}/scan/cancel`, { body: undefined });
+		return this._delete(`/libraries/${libraryId}/scan`);
 	}
 
 	scanPath(libraryId: string, pathId: string): Promise<OperationQueuedResponse> {
@@ -97,7 +97,7 @@ export class LibrariesClient extends BaseResource {
 	}
 
 	getIgnoredAssets(libraryId: string): Promise<Array<{ path: string; fileName: string; reason: string }>> {
-		return this._get(`/libraries/${libraryId}/metadata-sidecars/assets`);
+		return this._get(`/libraries/${libraryId}/sidecar-assets`);
 	}
 
 	/** Libraries whose scan is queued or running, with its progress; empty when no scan is active. */
