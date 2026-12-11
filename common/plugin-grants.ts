@@ -24,6 +24,25 @@ export const PluginGrantStatusSchema = t.Union(
 );
 
 export type PluginGrantStatus = typeof PluginGrantStatusSchema.static;
+export const PluginGrantViewPermissionsItemSchema = t.Object(
+	{
+		name: t.String(),
+		reason: t.String(),
+	},
+	{ $id: "PluginGrantViewPermissionsItem" },
+);
+
+export type PluginGrantViewPermissionsItem = typeof PluginGrantViewPermissionsItemSchema.static;
+
+export const PluginGrantViewActionsSchema = t.Object(
+	{
+		approve: ActionDecisionSchema,
+		revoke: ActionDecisionSchema,
+	},
+	{ $id: "PluginGrantViewActions" },
+);
+
+export type PluginGrantViewActions = typeof PluginGrantViewActionsSchema.static;
 
 /**
  * Consent view: the declarations from the manifest, the hash they produce and
@@ -34,19 +53,11 @@ export const PluginGrantViewSchema = t.Object(
 		pluginId: t.String({ minLength: 1, maxLength: 128 }),
 		apiVersion: t.Union([t.Literal(1), t.Literal(2)]),
 		capabilities: t.Array(t.String()),
-		permissions: t.Array(
-			t.Object({
-				name: t.String(),
-				reason: t.String(),
-			}),
-		),
+		permissions: t.Array(PluginGrantViewPermissionsItemSchema),
 		currentHash: t.String(),
 		status: PluginGrantStatusSchema,
 		grant: t.Union([PluginGrantStoredSchema, t.Null()]),
-		actions: t.Object({
-			approve: ActionDecisionSchema,
-			revoke: ActionDecisionSchema,
-		}),
+		actions: PluginGrantViewActionsSchema,
 	},
 	{ $id: "PluginGrantView" },
 );

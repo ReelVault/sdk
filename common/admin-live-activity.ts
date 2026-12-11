@@ -93,13 +93,19 @@ export const AdminLiveWarningSchema = t.Object(
 	},
 	{ $id: "AdminLiveWarning" },
 );
+export const AdminLiveActivityResponseCapacitySchema = t.Object(
+	{ limit: t.Integer({ minimum: 0 }), active: t.Integer({ minimum: 0 }) },
+	{ $id: "AdminLiveActivityResponseCapacity" },
+);
+
+export type AdminLiveActivityResponseCapacity = typeof AdminLiveActivityResponseCapacitySchema.static;
 
 export const AdminLiveActivityResponseSchema = t.Object(
 	{
 		activeStreams: t.Array(AdminLiveStreamItemSchema),
 		activeDevices: t.Array(AdminActiveDeviceItemSchema),
 		/** Stream slots: `active` sessions hold one now, `limit` is the server-wide maximum. */
-		capacity: t.Object({ limit: t.Integer({ minimum: 0 }), active: t.Integer({ minimum: 0 }) }),
+		capacity: AdminLiveActivityResponseCapacitySchema,
 		canSafelyUpdate: t.Boolean(),
 		/** Machine code + params — the frontend renders the warning text. */
 		warning: t.Optional(t.Nullable(AdminLiveWarningSchema)),
@@ -121,6 +127,17 @@ export const BulkTerminateSessionsSchema = t.Object(
 );
 
 export type BulkTerminateSessions = Static<typeof BulkTerminateSessionsSchema>;
+export const BulkTerminateSessionsResultResultsItemSchema = t.Object(
+	{
+		sessionId: t.String(),
+		success: t.Boolean(),
+		/** Stable code of the failure (e.g. `stream.session_not_found`); absent on success. */
+		errorCode: t.Optional(t.String()),
+	},
+	{ $id: "BulkTerminateSessionsResultResultsItem" },
+);
+
+export type BulkTerminateSessionsResultResultsItem = typeof BulkTerminateSessionsResultResultsItemSchema.static;
 
 export const BulkTerminateSessionsResultSchema = t.Object(
 	{
@@ -129,14 +146,7 @@ export const BulkTerminateSessionsResultSchema = t.Object(
 		wouldTerminate: t.Optional(t.Integer({ minimum: 0 })),
 		terminated: t.Integer({ minimum: 0 }),
 		failed: t.Integer({ minimum: 0 }),
-		results: t.Array(
-			t.Object({
-				sessionId: t.String(),
-				success: t.Boolean(),
-				/** Stable code of the failure (e.g. `stream.session_not_found`); absent on success. */
-				errorCode: t.Optional(t.String()),
-			}),
-		),
+		results: t.Array(BulkTerminateSessionsResultResultsItemSchema),
 	},
 	{ $id: "BulkTerminateSessionsResult" },
 );

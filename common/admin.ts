@@ -94,18 +94,22 @@ export const RevokeUsersSessionsSchema = t.Object(
 );
 
 export type RevokeUsersSessions = typeof RevokeUsersSessionsSchema.static;
+export const RevokeUsersSessionsResultResultsItemSchema = t.Object(
+	{
+		id: t.String(),
+		status: t.Union([t.Literal("revoked"), t.Literal("would_revoke"), t.Literal("skipped")]),
+		errorCode: t.Optional(t.String()),
+	},
+	{ $id: "RevokeUsersSessionsResultResultsItem" },
+);
+
+export type RevokeUsersSessionsResultResultsItem = typeof RevokeUsersSessionsResultResultsItemSchema.static;
 
 export const RevokeUsersSessionsResultSchema = t.Object(
 	{
 		matched: t.Integer({ minimum: 0 }),
 		affected: t.Integer({ minimum: 0 }),
-		results: t.Array(
-			t.Object({
-				id: t.String(),
-				status: t.Union([t.Literal("revoked"), t.Literal("would_revoke"), t.Literal("skipped")]),
-				errorCode: t.Optional(t.String()),
-			}),
-		),
+		results: t.Array(RevokeUsersSessionsResultResultsItemSchema),
 	},
 	{ $id: "RevokeUsersSessionsResult" },
 );
@@ -158,65 +162,103 @@ export const AdminSetUserPasswordSchema = t.Object(
 );
 
 export type AdminSetUserPassword = typeof AdminSetUserPasswordSchema.static;
+export const AdminStatsMemorySchema = t.Object(
+	{
+		rss: t.Number({ minimum: 0 }),
+		heapTotal: t.Number({ minimum: 0 }),
+		heapUsed: t.Number({ minimum: 0 }),
+		heapLimit: t.Optional(t.Number({ minimum: 0 })),
+		external: t.Number({ minimum: 0 }),
+		arrayBuffers: t.Number({ minimum: 0 }),
+	},
+	{ $id: "AdminStatsMemory" },
+);
+
+export type AdminStatsMemory = typeof AdminStatsMemorySchema.static;
+
+export const AdminStatsSystemMemorySchema = t.Object(
+	{
+		usedMb: t.Number({ minimum: 0 }),
+		totalMb: t.Number({ minimum: 0 }),
+		percent: t.Number({ minimum: 0, maximum: 100 }),
+	},
+	{ $id: "AdminStatsSystemMemory" },
+);
+
+export type AdminStatsSystemMemory = typeof AdminStatsSystemMemorySchema.static;
+
+export const AdminStatsStreamingSchema = t.Object(
+	{
+		activeSessions: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "AdminStatsStreaming" },
+);
+
+export type AdminStatsStreaming = typeof AdminStatsStreamingSchema.static;
+
+export const AdminStatsWorkersSchema = t.Object(
+	{
+		active: t.Integer({ minimum: 0 }),
+		waiting: t.Integer({ minimum: 0 }),
+		completed: t.Integer({ minimum: 0 }),
+		failed: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "AdminStatsWorkers" },
+);
+
+export type AdminStatsWorkers = typeof AdminStatsWorkersSchema.static;
+
+export const AdminStatsMediaSchema = t.Object(
+	{
+		totalFiles: t.Integer({ minimum: 0 }),
+		totalSize: t.Integer({ minimum: 0 }),
+		moviesCount: t.Integer({ minimum: 0 }),
+		episodesCount: t.Integer({ minimum: 0 }),
+		withQualityCount: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "AdminStatsMedia" },
+);
+
+export type AdminStatsMedia = typeof AdminStatsMediaSchema.static;
+
+export const AdminStatsMetadataSchema = t.Object(
+	{
+		totalCount: t.Integer({ minimum: 0 }),
+		moviesCount: t.Integer({ minimum: 0 }),
+		tvShowsCount: t.Integer({ minimum: 0 }),
+		lowConfidenceCount: t.Integer({ minimum: 0 }),
+		missingTranslationCount: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "AdminStatsMetadata" },
+);
+
+export type AdminStatsMetadata = typeof AdminStatsMetadataSchema.static;
+
+export const AdminStatsMarkersSchema = t.Object(
+	{
+		totalCount: t.Integer({ minimum: 0 }),
+		introsCount: t.Integer({ minimum: 0 }),
+		creditsCount: t.Integer({ minimum: 0 }),
+		highlightsCount: t.Integer({ minimum: 0 }),
+		fromPluginsCount: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "AdminStatsMarkers" },
+);
+
+export type AdminStatsMarkers = typeof AdminStatsMarkersSchema.static;
 
 export const AdminStatsSchema = t.Object(
 	{
 		uptime: t.Number({ minimum: 0 }),
-		memory: t.Object({
-			rss: t.Number({ minimum: 0 }),
-			heapTotal: t.Number({ minimum: 0 }),
-			heapUsed: t.Number({ minimum: 0 }),
-			heapLimit: t.Optional(t.Number({ minimum: 0 })),
-			external: t.Number({ minimum: 0 }),
-			arrayBuffers: t.Number({ minimum: 0 }),
-		}),
-		systemMemory: t.Optional(
-			t.Object({
-				usedMb: t.Number({ minimum: 0 }),
-				totalMb: t.Number({ minimum: 0 }),
-				percent: t.Number({ minimum: 0, maximum: 100 }),
-			}),
-		),
+		memory: AdminStatsMemorySchema,
+		systemMemory: t.Optional(AdminStatsSystemMemorySchema),
 		pressure: t.Optional(t.Union([t.Literal("low"), t.Literal("medium"), t.Literal("high"), t.Literal("critical")])),
-		streaming: t.Object({
-			activeSessions: t.Integer({ minimum: 0 }),
-		}),
+		streaming: AdminStatsStreamingSchema,
 		timestamp: t.String({ format: "date-time" }),
-		workers: t.Optional(
-			t.Object({
-				active: t.Integer({ minimum: 0 }),
-				waiting: t.Integer({ minimum: 0 }),
-				completed: t.Integer({ minimum: 0 }),
-				failed: t.Integer({ minimum: 0 }),
-			}),
-		),
-		media: t.Optional(
-			t.Object({
-				totalFiles: t.Integer({ minimum: 0 }),
-				totalSize: t.Integer({ minimum: 0 }),
-				moviesCount: t.Integer({ minimum: 0 }),
-				episodesCount: t.Integer({ minimum: 0 }),
-				withQualityCount: t.Integer({ minimum: 0 }),
-			}),
-		),
-		metadata: t.Optional(
-			t.Object({
-				totalCount: t.Integer({ minimum: 0 }),
-				moviesCount: t.Integer({ minimum: 0 }),
-				tvShowsCount: t.Integer({ minimum: 0 }),
-				lowConfidenceCount: t.Integer({ minimum: 0 }),
-				missingTranslationCount: t.Integer({ minimum: 0 }),
-			}),
-		),
-		markers: t.Optional(
-			t.Object({
-				totalCount: t.Integer({ minimum: 0 }),
-				introsCount: t.Integer({ minimum: 0 }),
-				creditsCount: t.Integer({ minimum: 0 }),
-				highlightsCount: t.Integer({ minimum: 0 }),
-				fromPluginsCount: t.Integer({ minimum: 0 }),
-			}),
-		),
+		workers: t.Optional(AdminStatsWorkersSchema),
+		media: t.Optional(AdminStatsMediaSchema),
+		metadata: t.Optional(AdminStatsMetadataSchema),
+		markers: t.Optional(AdminStatsMarkersSchema),
 	},
 	{ $id: "AdminStats" },
 );
@@ -230,25 +272,36 @@ export const AdminCacheDirStatsSchema = t.Object(
 	},
 	{ $id: "AdminCacheDirStats" },
 );
+export const AdminCacheStatsDiskSchema = t.Object(
+	{
+		transcodes: AdminCacheDirStatsSchema,
+		images: AdminCacheDirStatsSchema,
+		subtitles: AdminCacheDirStatsSchema,
+	},
+	{ $id: "AdminCacheStatsDisk" },
+);
+
+export type AdminCacheStatsDisk = typeof AdminCacheStatsDiskSchema.static;
+
+export const AdminCacheStatsMemoryItemSchema = t.Object(
+	{
+		name: t.String({ maxLength: 100 }),
+		entries: t.Integer({ minimum: 0 }),
+		maxSize: t.Nullable(t.Integer({ minimum: 1 })),
+		hits: t.Integer({ minimum: 0 }),
+		misses: t.Integer({ minimum: 0 }),
+		hitRate: t.Nullable(t.Number({ minimum: 0, maximum: 1 })),
+	},
+	{ $id: "AdminCacheStatsMemoryItem" },
+);
+
+export type AdminCacheStatsMemoryItem = typeof AdminCacheStatsMemoryItemSchema.static;
 
 export const AdminCacheStatsSchema = t.Object(
 	{
 		timestamp: t.String({ format: "date-time" }),
-		disk: t.Object({
-			transcodes: AdminCacheDirStatsSchema,
-			images: AdminCacheDirStatsSchema,
-			subtitles: AdminCacheDirStatsSchema,
-		}),
-		memory: t.Array(
-			t.Object({
-				name: t.String({ maxLength: 100 }),
-				entries: t.Integer({ minimum: 0 }),
-				maxSize: t.Nullable(t.Integer({ minimum: 1 })),
-				hits: t.Integer({ minimum: 0 }),
-				misses: t.Integer({ minimum: 0 }),
-				hitRate: t.Nullable(t.Number({ minimum: 0, maximum: 1 })),
-			}),
-		),
+		disk: AdminCacheStatsDiskSchema,
+		memory: t.Array(AdminCacheStatsMemoryItemSchema),
 	},
 	{ $id: "AdminCacheStats" },
 );
@@ -341,52 +394,87 @@ export const AdminWorkerAllocationSchema = t.Object(
 );
 
 export type AdminWorkerAllocation = typeof AdminWorkerAllocationSchema.static;
+export const AdminResourcesResponseCurrentCpuSchema = t.Object(
+	{
+		usedPercent: t.Number({ minimum: 0, maximum: 100 }),
+		loadAvg: t.Tuple([t.Number(), t.Number(), t.Number()]),
+	},
+	{ $id: "AdminResourcesResponseCurrentCpu" },
+);
+
+export type AdminResourcesResponseCurrentCpu = typeof AdminResourcesResponseCurrentCpuSchema.static;
+
+export const AdminResourcesResponseCurrentMemorySchema = t.Object(
+	{
+		usedMb: t.Number({ minimum: 0 }),
+		totalMb: t.Number({ minimum: 0 }),
+		percent: t.Number({ minimum: 0, maximum: 100 }),
+	},
+	{ $id: "AdminResourcesResponseCurrentMemory" },
+);
+
+export type AdminResourcesResponseCurrentMemory = typeof AdminResourcesResponseCurrentMemorySchema.static;
+
+export const AdminResourcesResponseCurrentDiskSchema = t.Object(
+	{
+		usedGb: t.Number({ minimum: 0 }),
+		totalGb: t.Number({ minimum: 0 }),
+		percent: t.Number({ minimum: 0, maximum: 100 }),
+	},
+	{ $id: "AdminResourcesResponseCurrentDisk" },
+);
+
+export type AdminResourcesResponseCurrentDisk = typeof AdminResourcesResponseCurrentDiskSchema.static;
+
+export const AdminResourcesResponseCurrentSchema = t.Object(
+	{
+		timestamp: t.Number(),
+		cpu: AdminResourcesResponseCurrentCpuSchema,
+		memory: AdminResourcesResponseCurrentMemorySchema,
+		disk: AdminResourcesResponseCurrentDiskSchema,
+		pressure: t.Union([t.Literal("low"), t.Literal("medium"), t.Literal("high"), t.Literal("critical")]),
+		activeStreams: t.Number({ minimum: 0 }),
+		workers: t.Record(t.String(), t.Number()),
+	},
+	{ $id: "AdminResourcesResponseCurrent" },
+);
+
+export type AdminResourcesResponseCurrent = typeof AdminResourcesResponseCurrentSchema.static;
+
+export const AdminResourcesResponseHistoryItemSchema = t.Object(
+	{
+		id: t.Union([t.String(), t.Integer()]),
+		timestamp: t.String(),
+		cpu: t.Number(),
+		memory: t.Number(),
+		disk: t.Number(),
+		pressure: t.String(),
+		workersJson: t.Optional(t.String()),
+	},
+	{ $id: "AdminResourcesResponseHistoryItem" },
+);
+
+export type AdminResourcesResponseHistoryItem = typeof AdminResourcesResponseHistoryItemSchema.static;
+
+export const AdminResourcesResponseConfigSchema = t.Object(
+	{
+		monitoringEnabled: t.Boolean(),
+		memoryThresholdPercent: t.Number({ minimum: 0, maximum: 100 }),
+		diskThresholdPercent: t.Number({ minimum: 0, maximum: 100 }),
+		enableDynamicThrottling: t.Boolean(),
+	},
+	{ $id: "AdminResourcesResponseConfig" },
+);
+
+export type AdminResourcesResponseConfig = typeof AdminResourcesResponseConfigSchema.static;
 
 export const AdminResourcesResponseSchema = t.Object(
 	{
-		current: t.Optional(
-			t.Nullable(
-				t.Object({
-					timestamp: t.Number(),
-					cpu: t.Object({
-						usedPercent: t.Number({ minimum: 0, maximum: 100 }),
-						loadAvg: t.Tuple([t.Number(), t.Number(), t.Number()]),
-					}),
-					memory: t.Object({
-						usedMb: t.Number({ minimum: 0 }),
-						totalMb: t.Number({ minimum: 0 }),
-						percent: t.Number({ minimum: 0, maximum: 100 }),
-					}),
-					disk: t.Object({
-						usedGb: t.Number({ minimum: 0 }),
-						totalGb: t.Number({ minimum: 0 }),
-						percent: t.Number({ minimum: 0, maximum: 100 }),
-					}),
-					pressure: t.Union([t.Literal("low"), t.Literal("medium"), t.Literal("high"), t.Literal("critical")]),
-					activeStreams: t.Number({ minimum: 0 }),
-					workers: t.Record(t.String(), t.Number()),
-				}),
-			),
-		),
-		history: t.Array(
-			t.Object({
-				id: t.Union([t.String(), t.Integer()]),
-				timestamp: t.String(),
-				cpu: t.Number(),
-				memory: t.Number(),
-				disk: t.Number(),
-				pressure: t.String(),
-				workersJson: t.Optional(t.String()),
-			}),
-		),
+		current: t.Optional(t.Nullable(AdminResourcesResponseCurrentSchema)),
+		history: t.Array(AdminResourcesResponseHistoryItemSchema),
 		alerts: t.Array(AdminResourceAlertSchema),
 		aggregates: AdminResourceAggregatesSchema,
-		config: t.Object({
-			monitoringEnabled: t.Boolean(),
-			memoryThresholdPercent: t.Number({ minimum: 0, maximum: 100 }),
-			diskThresholdPercent: t.Number({ minimum: 0, maximum: 100 }),
-			enableDynamicThrottling: t.Boolean(),
-		}),
+		config: AdminResourcesResponseConfigSchema,
 		systemCpu: t.Optional(AdminSystemCpuSchema),
 		rescue: t.Optional(AdminRescueStateSchema),
 		workerAllocations: t.Optional(t.Array(AdminWorkerAllocationSchema)),
@@ -501,12 +589,18 @@ export const AdminAuditSummarySchema = t.Object(
 );
 
 export type AdminAuditSummary = typeof AdminAuditSummarySchema.static;
+export const AdminAuditOptionsActorsItemSchema = t.Object(
+	{ actorUserId: t.String(), name: t.Nullable(t.String()) },
+	{ $id: "AdminAuditOptionsActorsItem" },
+);
+
+export type AdminAuditOptionsActorsItem = typeof AdminAuditOptionsActorsItemSchema.static;
 
 /** Values for the audit filter dropdowns: the resource types in the log and the administrators who wrote entries. */
 export const AdminAuditOptionsSchema = t.Object(
 	{
 		resourceTypes: t.Array(t.String()),
-		actors: t.Array(t.Object({ actorUserId: t.String(), name: t.Nullable(t.String()) })),
+		actors: t.Array(AdminAuditOptionsActorsItemSchema),
 	},
 	{ $id: "AdminAuditOptions" },
 );
@@ -559,6 +653,12 @@ export const DatabaseIntegritySchema = t.Object(
 );
 
 export type DatabaseIntegrity = typeof DatabaseIntegritySchema.static;
+export const DatabaseMigrationStatusMigrationsItemSchema = t.Object(
+	{ tag: t.String(), applied: t.Boolean() },
+	{ $id: "DatabaseMigrationStatusMigrationsItem" },
+);
+
+export type DatabaseMigrationStatusMigrationsItem = typeof DatabaseMigrationStatusMigrationsItemSchema.static;
 
 export const DatabaseMigrationStatusSchema = t.Object(
 	{
@@ -569,7 +669,7 @@ export const DatabaseMigrationStatusSchema = t.Object(
 		pending: t.Integer({ minimum: 0 }),
 		/** Tag of the newest applied migration; `null` before any was recorded. */
 		latest: t.Nullable(t.String()),
-		migrations: t.Array(t.Object({ tag: t.String(), applied: t.Boolean() })),
+		migrations: t.Array(DatabaseMigrationStatusMigrationsItemSchema),
 	},
 	{ $id: "DatabaseMigrationStatus" },
 );
@@ -790,14 +890,20 @@ export const AdminUpdateInstallAllComponentSchema = t.Object(
 	},
 	{ $id: "AdminUpdateInstallAllComponent" },
 );
+export const AdminUpdateInstallAllPlanComponentsSchema = t.Object(
+	{
+		server: AdminUpdateInstallAllComponentSchema,
+		web: AdminUpdateInstallAllComponentSchema,
+	},
+	{ $id: "AdminUpdateInstallAllPlanComponents" },
+);
+
+export type AdminUpdateInstallAllPlanComponents = typeof AdminUpdateInstallAllPlanComponentsSchema.static;
 
 /** The combined plan. Both components are required, so a plan that leaves one out does not validate. */
 export const AdminUpdateInstallAllPlanSchema = t.Object(
 	{
-		components: t.Object({
-			server: AdminUpdateInstallAllComponentSchema,
-			web: AdminUpdateInstallAllComponentSchema,
-		}),
+		components: AdminUpdateInstallAllPlanComponentsSchema,
 		/** The API contract version both components speak once the install has finished. */
 		apiContractVersion: t.String(),
 		/** Streams playing now. `force` lets the restart go ahead anyway. */
@@ -818,15 +924,21 @@ export const AdminUpdateInstallAllPreviewResponseSchema = t.Object(
 );
 
 export type AdminUpdateInstallAllPreviewResponse = typeof AdminUpdateInstallAllPreviewResponseSchema.static;
+export const AdminUpdateInstallAllResponseVersionsSchema = t.Object(
+	{
+		server: t.String(),
+		web: t.String(),
+	},
+	{ $id: "AdminUpdateInstallAllResponseVersions" },
+);
+
+export type AdminUpdateInstallAllResponseVersions = typeof AdminUpdateInstallAllResponseVersionsSchema.static;
 
 /** Acknowledges a combined install. `versions` names the version each component is installed at. */
 export const AdminUpdateInstallAllResponseSchema = t.Object(
 	{
 		started: t.Boolean(),
-		versions: t.Object({
-			server: t.String(),
-			web: t.String(),
-		}),
+		versions: AdminUpdateInstallAllResponseVersionsSchema,
 	},
 	{ $id: "AdminUpdateInstallAllResponse" },
 );
@@ -848,18 +960,24 @@ export const TrickplayStatsSchema = t.Object(
 );
 
 export type TrickplayStats = typeof TrickplayStatsSchema.static;
+export const DerivativesSummaryTrickplaySchema = t.Object(
+	{
+		generations: t.Integer({ minimum: 0 }),
+		global: t.Integer({ minimum: 0 }),
+		sidecar: t.Integer({ minimum: 0 }),
+		withManifest: t.Integer({ minimum: 0 }),
+		orphanDirectories: t.Integer({ minimum: 0 }),
+		orphanBytes: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "DerivativesSummaryTrickplay" },
+);
+
+export type DerivativesSummaryTrickplay = typeof DerivativesSummaryTrickplaySchema.static;
 
 /** Where generated previews live and how many old directories are unreachable. */
 export const DerivativesSummarySchema = t.Object(
 	{
-		trickplay: t.Object({
-			generations: t.Integer({ minimum: 0 }),
-			global: t.Integer({ minimum: 0 }),
-			sidecar: t.Integer({ minimum: 0 }),
-			withManifest: t.Integer({ minimum: 0 }),
-			orphanDirectories: t.Integer({ minimum: 0 }),
-			orphanBytes: t.Integer({ minimum: 0 }),
-		}),
+		trickplay: DerivativesSummaryTrickplaySchema,
 	},
 	{ $id: "DerivativesSummary" },
 );
@@ -880,21 +998,25 @@ export const TrickplayStorageMigrationRequestSchema = t.Object(
 );
 
 export type TrickplayStorageMigrationRequest = typeof TrickplayStorageMigrationRequestSchema.static;
+export const TrickplayStorageMigrationResultItemsItemSchema = t.Object(
+	{
+		mediaFileId: t.String(),
+		status: t.Union([t.Literal("moved"), t.Literal("skipped"), t.Literal("dry-run"), t.Literal("failed")]),
+		from: t.Optional(TrickplayStorageTargetSchema),
+		to: t.Optional(TrickplayStorageTargetSchema),
+		reason: t.Optional(t.String()),
+		code: t.Optional(t.String()),
+	},
+	{ $id: "TrickplayStorageMigrationResultItemsItem" },
+);
+
+export type TrickplayStorageMigrationResultItemsItem = typeof TrickplayStorageMigrationResultItemsItemSchema.static;
 
 export const TrickplayStorageMigrationResultSchema = t.Object(
 	{
 		to: TrickplayStorageTargetSchema,
 		dryRun: t.Boolean(),
-		items: t.Array(
-			t.Object({
-				mediaFileId: t.String(),
-				status: t.Union([t.Literal("moved"), t.Literal("skipped"), t.Literal("dry-run"), t.Literal("failed")]),
-				from: t.Optional(TrickplayStorageTargetSchema),
-				to: t.Optional(TrickplayStorageTargetSchema),
-				reason: t.Optional(t.String()),
-				code: t.Optional(t.String()),
-			}),
-		),
+		items: t.Array(TrickplayStorageMigrationResultItemsItemSchema),
 	},
 	{ $id: "TrickplayStorageMigrationResult" },
 );

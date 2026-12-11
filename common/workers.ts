@@ -145,12 +145,25 @@ export const WorkerCategorySchema = t.Union(
 	],
 	{ $id: "WorkerCategory" },
 );
+export const WorkerCategoryRunResponseStartedItemSchema = t.Object(
+	{ workerId: t.String(), jobId: t.String() },
+	{ $id: "WorkerCategoryRunResponseStartedItem" },
+);
+
+export type WorkerCategoryRunResponseStartedItem = typeof WorkerCategoryRunResponseStartedItemSchema.static;
+
+export const WorkerCategoryRunResponseSkippedItemSchema = t.Object(
+	{ workerId: t.String(), reason: t.String() },
+	{ $id: "WorkerCategoryRunResponseSkippedItem" },
+);
+
+export type WorkerCategoryRunResponseSkippedItem = typeof WorkerCategoryRunResponseSkippedItemSchema.static;
 
 export const WorkerCategoryRunResponseSchema = t.Object(
 	{
 		success: t.Literal(true),
-		started: t.Array(t.Object({ workerId: t.String(), jobId: t.String() })),
-		skipped: t.Array(t.Object({ workerId: t.String(), reason: t.String() })),
+		started: t.Array(WorkerCategoryRunResponseStartedItemSchema),
+		skipped: t.Array(WorkerCategoryRunResponseSkippedItemSchema),
 	},
 	{ $id: "WorkerCategoryRunResponse" },
 );

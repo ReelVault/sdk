@@ -101,6 +101,23 @@ export const EffectiveProfilePolicySchema = t.Object(
 );
 
 export type EffectiveProfilePolicy = typeof EffectiveProfilePolicySchema.static;
+export const ContentRatingCatalogRatingsItemSchema = t.Object(
+	{ value: t.String(), titleCount: t.Integer({ minimum: 0 }) },
+	{ $id: "ContentRatingCatalogRatingsItem" },
+);
+
+export type ContentRatingCatalogRatingsItem = typeof ContentRatingCatalogRatingsItemSchema.static;
+
+export const ContentRatingCatalogScalesItemSchema = t.Object(
+	{
+		id: t.String(),
+		/** Ordered from the youngest audience to the oldest. */
+		values: t.Array(t.String()),
+	},
+	{ $id: "ContentRatingCatalogScalesItem" },
+);
+
+export type ContentRatingCatalogScalesItem = typeof ContentRatingCatalogScalesItemSchema.static;
 
 /**
  * Ratings a policy editor can offer: every rating stored in the catalog with its
@@ -109,14 +126,8 @@ export type EffectiveProfilePolicy = typeof EffectiveProfilePolicySchema.static;
  */
 export const ContentRatingCatalogSchema = t.Object(
 	{
-		ratings: t.Array(t.Object({ value: t.String(), titleCount: t.Integer({ minimum: 0 }) })),
-		scales: t.Array(
-			t.Object({
-				id: t.String(),
-				/** Ordered from the youngest audience to the oldest. */
-				values: t.Array(t.String()),
-			}),
-		),
+		ratings: t.Array(ContentRatingCatalogRatingsItemSchema),
+		scales: t.Array(ContentRatingCatalogScalesItemSchema),
 	},
 	{ $id: "ContentRatingCatalog" },
 );

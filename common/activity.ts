@@ -55,6 +55,15 @@ export const GenreDistributionSchema = t.Object(
 );
 
 export type GenreDistribution = typeof GenreDistributionSchema.static;
+export const ProfileInsightsDailyActivityItemSchema = t.Object(
+	{
+		date: t.String(),
+		minutes: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "ProfileInsightsDailyActivityItem" },
+);
+
+export type ProfileInsightsDailyActivityItem = typeof ProfileInsightsDailyActivityItemSchema.static;
 
 export const ProfileInsightsSchema = t.Object(
 	{
@@ -72,17 +81,45 @@ export const ProfileInsightsSchema = t.Object(
 		topShows: t.Array(TopWatchedMediaSchema),
 		genresDistribution: t.Array(GenreDistributionSchema),
 		hourlyHeatmap: t.Array(HourlyHeatmapPointSchema),
-		dailyActivity: t.Array(
-			t.Object({
-				date: t.String(),
-				minutes: t.Integer({ minimum: 0 }),
-			}),
-		),
+		dailyActivity: t.Array(ProfileInsightsDailyActivityItemSchema),
 	},
 	{ $id: "ProfileInsights" },
 );
 
 export type ProfileInsights = typeof ProfileInsightsSchema.static;
+export const WrappedInsightsPeakMonthSchema = t.Object(
+	{
+		/** 0-based month index (January = 0); the frontend formats the label. */
+		month: t.Integer(),
+		minutes: t.Integer(),
+	},
+	{ $id: "WrappedInsightsPeakMonth" },
+);
+
+export type WrappedInsightsPeakMonth = typeof WrappedInsightsPeakMonthSchema.static;
+
+export const WrappedInsightsPeakDayOfWeekSchema = t.Object(
+	{
+		/** 0 = Sunday … 6 = Saturday; the frontend formats the label. */
+		dayOfWeek: t.Integer(),
+		minutes: t.Integer(),
+	},
+	{ $id: "WrappedInsightsPeakDayOfWeek" },
+);
+
+export type WrappedInsightsPeakDayOfWeek = typeof WrappedInsightsPeakDayOfWeekSchema.static;
+
+export const WrappedInsightsViewerPersonalitySchema = t.Object(
+	{
+		/** Stable personality code; the frontend renders title/description. */
+		code: t.String(),
+		/** Locale-independent emoji badge. */
+		badge: t.String(),
+	},
+	{ $id: "WrappedInsightsViewerPersonality" },
+);
+
+export type WrappedInsightsViewerPersonality = typeof WrappedInsightsViewerPersonalitySchema.static;
 
 export const WrappedInsightsSchema = t.Object(
 	{
@@ -98,27 +135,10 @@ export const WrappedInsightsSchema = t.Object(
 		topShows: t.Array(TopWatchedMediaSchema),
 		topGenres: t.Array(GenreDistributionSchema),
 		topActors: t.Array(RankedActivitySchema),
-		peakMonth: t.Nullable(
-			t.Object({
-				/** 0-based month index (January = 0); the frontend formats the label. */
-				month: t.Integer(),
-				minutes: t.Integer(),
-			}),
-		),
-		peakDayOfWeek: t.Nullable(
-			t.Object({
-				/** 0 = Sunday … 6 = Saturday; the frontend formats the label. */
-				dayOfWeek: t.Integer(),
-				minutes: t.Integer(),
-			}),
-		),
+		peakMonth: t.Nullable(WrappedInsightsPeakMonthSchema),
+		peakDayOfWeek: t.Nullable(WrappedInsightsPeakDayOfWeekSchema),
 		longestMarathonMinutes: t.Integer({ minimum: 0 }),
-		viewerPersonality: t.Object({
-			/** Stable personality code; the frontend renders title/description. */
-			code: t.String(),
-			/** Locale-independent emoji badge. */
-			badge: t.String(),
-		}),
+		viewerPersonality: WrappedInsightsViewerPersonalitySchema,
 	},
 	{ $id: "WrappedInsights" },
 );
@@ -153,6 +173,16 @@ export const AdminAnalyticsStreamHistoryItemSchema = t.Object(
 	},
 	{ $id: "AdminAnalyticsStreamHistoryItem" },
 );
+export const AdminAnalyticsDailyActivityItemSchema = t.Object(
+	{
+		date: t.String(),
+		minutes: t.Integer({ minimum: 0 }),
+		playCount: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "AdminAnalyticsDailyActivityItem" },
+);
+
+export type AdminAnalyticsDailyActivityItem = typeof AdminAnalyticsDailyActivityItemSchema.static;
 
 export const AdminAnalyticsSchema = t.Object(
 	{
@@ -166,13 +196,7 @@ export const AdminAnalyticsSchema = t.Object(
 		userLeaderboard: t.Array(AdminAnalyticsUserLeaderboardSchema),
 		recentPlays: t.Array(AdminAnalyticsStreamHistoryItemSchema),
 		hourlyActivity: t.Array(HourlyHeatmapPointSchema),
-		dailyActivity: t.Array(
-			t.Object({
-				date: t.String(),
-				minutes: t.Integer({ minimum: 0 }),
-				playCount: t.Integer({ minimum: 0 }),
-			}),
-		),
+		dailyActivity: t.Array(AdminAnalyticsDailyActivityItemSchema),
 	},
 	{ $id: "AdminAnalytics" },
 );

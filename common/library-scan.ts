@@ -1,10 +1,16 @@
 import type { Static } from "@sinclair/typebox";
 import { t } from "elysia";
+export const LibraryScanAllResponseQueuedItemSchema = t.Object(
+	{ libraryId: t.String(), operationId: t.String() },
+	{ $id: "LibraryScanAllResponseQueuedItem" },
+);
+
+export type LibraryScanAllResponseQueuedItem = typeof LibraryScanAllResponseQueuedItemSchema.static;
 
 /** `POST /libraries/scan` — one scan queued per library, in library order; the scan worker runs them one at a time. */
 export const LibraryScanAllResponseSchema = t.Object(
 	{
-		queued: t.Array(t.Object({ libraryId: t.String(), operationId: t.String() })),
+		queued: t.Array(LibraryScanAllResponseQueuedItemSchema),
 	},
 	{ $id: "LibraryScanAllResponse" },
 );

@@ -56,41 +56,73 @@ export const ResourceActionsSchema = t.Object(
 );
 
 export type ResourceActions = typeof ResourceActionsSchema.static;
+export const BootstrapResponseServerSchema = t.Object(
+	{
+		version: t.String(),
+		apiContractVersion: t.String(),
+		minWebVersion: t.String(),
+		status: t.String(),
+		capabilities: ServerCapabilitiesSchema,
+	},
+	{ $id: "BootstrapResponseServer" },
+);
+
+export type BootstrapResponseServer = typeof BootstrapResponseServerSchema.static;
+
+export const BootstrapResponseSetupSchema = t.Object(
+	{
+		required: t.Boolean(),
+		tokenRequired: t.Boolean(),
+		next: t.String(),
+		/** The same LAN fields as `SetupStatus`: present only while setup is required and no public URL is configured. */
+		lanAddresses: t.Optional(t.Array(t.String())),
+		discoveryEnabled: t.Optional(t.Boolean()),
+	},
+	{ $id: "BootstrapResponseSetup" },
+);
+
+export type BootstrapResponseSetup = typeof BootstrapResponseSetupSchema.static;
+
+export const BootstrapResponseSessionSchema = t.Object(
+	{
+		user: AuthUserSchema,
+		profile: t.Nullable(AuthProfileSchema),
+		permissions: t.Array(PermissionSchema),
+		capabilities: t.Record(t.String(), t.Boolean()),
+		profileSelectionRequired: t.Boolean(),
+	},
+	{ $id: "BootstrapResponseSession" },
+);
+
+export type BootstrapResponseSession = typeof BootstrapResponseSessionSchema.static;
+
+export const BootstrapResponseNavigationSchema = t.Object(
+	{
+		admin: t.Array(t.String()),
+		user: t.Array(t.String()),
+		hidden: t.Array(t.String()),
+		pluginPages: t.Array(t.String()),
+	},
+	{ $id: "BootstrapResponseNavigation" },
+);
+
+export type BootstrapResponseNavigation = typeof BootstrapResponseNavigationSchema.static;
+
+export const BootstrapResponsePreferencesSchema = t.Object(
+	{ effective: ProfilePreferencesSchema },
+	{ $id: "BootstrapResponsePreferences" },
+);
+
+export type BootstrapResponsePreferences = typeof BootstrapResponsePreferencesSchema.static;
 
 /** Public bootstrap payload: no authentication needed to learn the server state. */
 export const BootstrapResponseSchema = t.Object(
 	{
-		server: t.Object({
-			version: t.String(),
-			apiContractVersion: t.String(),
-			minWebVersion: t.String(),
-			status: t.String(),
-			capabilities: ServerCapabilitiesSchema,
-		}),
-		setup: t.Object({
-			required: t.Boolean(),
-			tokenRequired: t.Boolean(),
-			next: t.String(),
-			/** The same LAN fields as `SetupStatus`: present only while setup is required and no public URL is configured. */
-			lanAddresses: t.Optional(t.Array(t.String())),
-			discoveryEnabled: t.Optional(t.Boolean()),
-		}),
-		session: t.Nullable(
-			t.Object({
-				user: AuthUserSchema,
-				profile: t.Nullable(AuthProfileSchema),
-				permissions: t.Array(PermissionSchema),
-				capabilities: t.Record(t.String(), t.Boolean()),
-				profileSelectionRequired: t.Boolean(),
-			}),
-		),
-		navigation: t.Object({
-			admin: t.Array(t.String()),
-			user: t.Array(t.String()),
-			hidden: t.Array(t.String()),
-			pluginPages: t.Array(t.String()),
-		}),
-		preferences: t.Nullable(t.Object({ effective: ProfilePreferencesSchema })),
+		server: BootstrapResponseServerSchema,
+		setup: BootstrapResponseSetupSchema,
+		session: t.Nullable(BootstrapResponseSessionSchema),
+		navigation: BootstrapResponseNavigationSchema,
+		preferences: t.Nullable(BootstrapResponsePreferencesSchema),
 		/** The current announcement, null when none is published; older servers omit the field. */
 		announcement: t.Optional(t.Nullable(AnnouncementSchema)),
 	},

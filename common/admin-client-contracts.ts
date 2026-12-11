@@ -19,6 +19,9 @@ export const AdminAuditExportQuerySchema = t.Object(
 export type AdminAuditExportQuery = typeof AdminAuditExportQuerySchema.static;
 
 const SidecarTypeSchema = t.Union([t.Literal("nfo"), t.Literal("subtitle"), t.Literal("artwork")]);
+export const OrphanSidecarLibrarySchema = t.Object({ id: t.String(), name: t.String() }, { $id: "OrphanSidecarLibrary" });
+
+export type OrphanSidecarLibrary = typeof OrphanSidecarLibrarySchema.static;
 
 /** One ReelVault-managed sidecar with no owning media file. */
 export const OrphanSidecarSchema = t.Object(
@@ -27,7 +30,7 @@ export const OrphanSidecarSchema = t.Object(
 		type: SidecarTypeSchema,
 		size: t.Integer({ minimum: 0 }),
 		modifiedAt: t.String({ format: "date-time" }),
-		library: t.Object({ id: t.String(), name: t.String() }),
+		library: OrphanSidecarLibrarySchema,
 		actions: t.Array(t.Union([t.Literal("delete"), t.Literal("move"), t.Literal("export")])),
 	},
 	{ $id: "OrphanSidecar" },
@@ -93,20 +96,26 @@ const ChecklistItemStatusSchema = t.Union([t.Literal("ok"), t.Literal("blocked")
 
 const ChecklistItemSchema = <TCode extends string>(code: TCode) =>
 	t.Object({ code: t.Literal(code), status: ChecklistItemStatusSchema, details: t.Unknown() });
+export const PreMajorChecklistItemsSchema = t.Object(
+	{
+		backup: ChecklistItemSchema("backup"),
+		activeStreams: ChecklistItemSchema("active_streams"),
+		pendingMigrations: ChecklistItemSchema("pending_migrations"),
+		watchedHistory: ChecklistItemSchema("watched_history"),
+		counts: ChecklistItemSchema("counts"),
+		diskSpace: ChecklistItemSchema("disk_space"),
+	},
+	{ $id: "PreMajorChecklistItems" },
+);
+
+export type PreMajorChecklistItems = typeof PreMajorChecklistItemsSchema.static;
 
 /** Read-only pre-major readiness report; item codes and blocking reasons are stable API values. */
 export const PreMajorChecklistSchema = t.Object(
 	{
 		ready: t.Boolean(),
 		blockingReasons: t.Array(t.String()),
-		items: t.Object({
-			backup: ChecklistItemSchema("backup"),
-			activeStreams: ChecklistItemSchema("active_streams"),
-			pendingMigrations: ChecklistItemSchema("pending_migrations"),
-			watchedHistory: ChecklistItemSchema("watched_history"),
-			counts: ChecklistItemSchema("counts"),
-			diskSpace: ChecklistItemSchema("disk_space"),
-		}),
+		items: PreMajorChecklistItemsSchema,
 	},
 	{ $id: "PreMajorChecklist" },
 );

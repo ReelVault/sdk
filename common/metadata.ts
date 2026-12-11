@@ -11,35 +11,56 @@ export const MetadataStatusesResponseSchema = t.Object(
 );
 
 export type MetadataStatusesResponse = typeof MetadataStatusesResponseSchema.static;
+export const GlobalSearchResponseTitlesItemSchema = t.Object(
+	{
+		id: t.String(),
+		title: t.String(),
+		type: CatalogMediaTypeSchema,
+		imageId: t.Optional(t.Nullable(t.String())),
+		imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
+	},
+	{ $id: "GlobalSearchResponseTitlesItem" },
+);
+
+export type GlobalSearchResponseTitlesItem = typeof GlobalSearchResponseTitlesItemSchema.static;
+
+export const GlobalSearchResponsePeopleItemSchema = t.Object(
+	{
+		id: t.String(),
+		name: t.String(),
+		imageId: t.Optional(t.Nullable(t.String())),
+		imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
+	},
+	{ $id: "GlobalSearchResponsePeopleItem" },
+);
+
+export type GlobalSearchResponsePeopleItem = typeof GlobalSearchResponsePeopleItemSchema.static;
+
+export const GlobalSearchResponseCollectionsItemSchema = t.Object(
+	{
+		id: t.String(),
+		name: t.String(),
+		imageId: t.Optional(t.Nullable(t.String())),
+		imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
+	},
+	{ $id: "GlobalSearchResponseCollectionsItem" },
+);
+
+export type GlobalSearchResponseCollectionsItem = typeof GlobalSearchResponseCollectionsItemSchema.static;
+
+export const GlobalSearchResponseGenresItemSchema = t.Object(
+	{ id: t.String(), name: t.String() },
+	{ $id: "GlobalSearchResponseGenresItem" },
+);
+
+export type GlobalSearchResponseGenresItem = typeof GlobalSearchResponseGenresItemSchema.static;
 
 export const GlobalSearchResponseSchema = t.Object(
 	{
-		titles: t.Array(
-			t.Object({
-				id: t.String(),
-				title: t.String(),
-				type: CatalogMediaTypeSchema,
-				imageId: t.Optional(t.Nullable(t.String())),
-				imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
-			}),
-		),
-		people: t.Array(
-			t.Object({
-				id: t.String(),
-				name: t.String(),
-				imageId: t.Optional(t.Nullable(t.String())),
-				imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
-			}),
-		),
-		collections: t.Array(
-			t.Object({
-				id: t.String(),
-				name: t.String(),
-				imageId: t.Optional(t.Nullable(t.String())),
-				imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
-			}),
-		),
-		genres: t.Array(t.Object({ id: t.String(), name: t.String() })),
+		titles: t.Array(GlobalSearchResponseTitlesItemSchema),
+		people: t.Array(GlobalSearchResponsePeopleItemSchema),
+		collections: t.Array(GlobalSearchResponseCollectionsItemSchema),
+		genres: t.Array(GlobalSearchResponseGenresItemSchema),
 	},
 	{ $id: "GlobalSearchResponse" },
 );

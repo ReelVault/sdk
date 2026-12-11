@@ -13,17 +13,23 @@ export const RemoteAccessCheckSchema = t.Object(
 );
 
 export type RemoteAccessCheck = typeof RemoteAccessCheckSchema.static;
+export const RemoteAccessDiagnosticsGeneratedSchema = t.Object(
+	{
+		caddy: t.String(),
+		nginx: t.String(),
+		env: t.String(),
+	},
+	{ $id: "RemoteAccessDiagnosticsGenerated" },
+);
+
+export type RemoteAccessDiagnosticsGenerated = typeof RemoteAccessDiagnosticsGeneratedSchema.static;
 
 export const RemoteAccessDiagnosticsSchema = t.Object(
 	{
 		publicUrl: t.Nullable(t.String()),
 		bindHost: t.String(),
 		checks: t.Array(RemoteAccessCheckSchema),
-		generated: t.Object({
-			caddy: t.String(),
-			nginx: t.String(),
-			env: t.String(),
-		}),
+		generated: RemoteAccessDiagnosticsGeneratedSchema,
 	},
 	{ $id: "RemoteAccessDiagnostics" },
 );

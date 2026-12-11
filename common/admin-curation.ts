@@ -28,25 +28,38 @@ export type CurationReason = typeof CurationReasonSchema.static;
 export const CurationStatusSchema = t.Union([t.Literal("active"), t.Literal("ignored")], { $id: "CurationStatus" });
 
 export type CurationStatus = typeof CurationStatusSchema.static;
+export const CurationSuspectCurrentMetadataSchema = t.Object(
+	{
+		id: t.String(),
+		title: t.String(),
+		originalTitle: t.Nullable(t.String()),
+		releaseDate: t.Nullable(t.String()),
+		matchScore: t.Nullable(t.Number()),
+		seasonNumber: t.Nullable(t.Number()),
+		episodeNumber: t.Nullable(t.Number()),
+	},
+	{ $id: "CurationSuspectCurrentMetadata" },
+);
+
+export type CurationSuspectCurrentMetadata = typeof CurationSuspectCurrentMetadataSchema.static;
+
+export const CurationSuspectRecognizedSchema = t.Object(
+	{
+		title: t.String(),
+		year: t.Nullable(t.Number()),
+		season: t.Nullable(t.Number()),
+		episode: t.Nullable(t.Number()),
+	},
+	{ $id: "CurationSuspectRecognized" },
+);
+
+export type CurationSuspectRecognized = typeof CurationSuspectRecognizedSchema.static;
 
 /** Why the audit doubts an imported file's metadata match: what the file name says against what is assigned. */
 export const CurationSuspectSchema = t.Object(
 	{
-		currentMetadata: t.Object({
-			id: t.String(),
-			title: t.String(),
-			originalTitle: t.Nullable(t.String()),
-			releaseDate: t.Nullable(t.String()),
-			matchScore: t.Nullable(t.Number()),
-			seasonNumber: t.Nullable(t.Number()),
-			episodeNumber: t.Nullable(t.Number()),
-		}),
-		recognized: t.Object({
-			title: t.String(),
-			year: t.Nullable(t.Number()),
-			season: t.Nullable(t.Number()),
-			episode: t.Nullable(t.Number()),
-		}),
+		currentMetadata: CurationSuspectCurrentMetadataSchema,
+		recognized: CurationSuspectRecognizedSchema,
 		reasons: t.Array(MediaFileAuditReasonSchema),
 		similarityScore: t.Number(),
 	},

@@ -85,37 +85,56 @@ export const PluginAdminStatusSchema = t.Object(
 );
 
 export type PluginAdminStatus = typeof PluginAdminStatusSchema.static;
+export const PluginContributionSummaryRoutesItemSchema = t.Object(
+	{
+		method: t.String(),
+		path: t.String(),
+		access: t.String(),
+	},
+	{ $id: "PluginContributionSummaryRoutesItem" },
+);
+
+export type PluginContributionSummaryRoutesItem = typeof PluginContributionSummaryRoutesItemSchema.static;
+
+export const PluginContributionSummaryOperationsItemSchema = t.Object(
+	{
+		id: t.String(),
+		phase: t.String(),
+	},
+	{ $id: "PluginContributionSummaryOperationsItem" },
+);
+
+export type PluginContributionSummaryOperationsItem = typeof PluginContributionSummaryOperationsItemSchema.static;
+
+export const PluginContributionSummaryProvidersItemSchema = t.Object(
+	{
+		id: t.String(),
+		kind: t.String(),
+	},
+	{ $id: "PluginContributionSummaryProvidersItem" },
+);
+
+export type PluginContributionSummaryProvidersItem = typeof PluginContributionSummaryProvidersItemSchema.static;
+
+export const PluginContributionSummaryServicesItemSchema = t.Object(
+	{
+		id: t.String(),
+		version: t.String(),
+	},
+	{ $id: "PluginContributionSummaryServicesItem" },
+);
+
+export type PluginContributionSummaryServicesItem = typeof PluginContributionSummaryServicesItemSchema.static;
 
 /** One declared or runtime contribution set of a plugin. */
 export const PluginContributionSummarySchema = t.Object(
 	{
-		routes: t.Array(
-			t.Object({
-				method: t.String(),
-				path: t.String(),
-				access: t.String(),
-			}),
-		),
+		routes: t.Array(PluginContributionSummaryRoutesItemSchema),
 		events: t.Array(t.String()),
 		jobs: t.Array(t.String()),
-		operations: t.Array(
-			t.Object({
-				id: t.String(),
-				phase: t.String(),
-			}),
-		),
-		providers: t.Array(
-			t.Object({
-				id: t.String(),
-				kind: t.String(),
-			}),
-		),
-		services: t.Array(
-			t.Object({
-				id: t.String(),
-				version: t.String(),
-			}),
-		),
+		operations: t.Array(PluginContributionSummaryOperationsItemSchema),
+		providers: t.Array(PluginContributionSummaryProvidersItemSchema),
+		services: t.Array(PluginContributionSummaryServicesItemSchema),
 		hooks: t.Array(t.String()),
 		accessPolicies: t.Array(t.String()),
 	},
@@ -137,23 +156,34 @@ export const PluginQuotaUsageSchema = t.Object(
 );
 
 export type PluginQuotaUsage = typeof PluginQuotaUsageSchema.static;
+export const PluginContributionsViewQuotasDeclaredSchema = t.Object(
+	{
+		storageBytes: t.Optional(t.Number()),
+		httpRequestsPerMinute: t.Optional(t.Number()),
+		cpuMsPerCall: t.Optional(t.Number()),
+		memoryBytes: t.Optional(t.Number()),
+	},
+	{ $id: "PluginContributionsViewQuotasDeclared" },
+);
+
+export type PluginContributionsViewQuotasDeclared = typeof PluginContributionsViewQuotasDeclaredSchema.static;
+
+export const PluginContributionsViewQuotasSchema = t.Object(
+	{
+		declared: t.Optional(PluginContributionsViewQuotasDeclaredSchema),
+		usage: PluginQuotaUsageSchema,
+	},
+	{ $id: "PluginContributionsViewQuotas" },
+);
+
+export type PluginContributionsViewQuotas = typeof PluginContributionsViewQuotasSchema.static;
 
 /** Read-only admin view: what the manifest promises, what the runtime registered, and quota use. */
 export const PluginContributionsViewSchema = t.Object(
 	{
 		declared: PluginContributionSummarySchema,
 		runtime: PluginContributionSummarySchema,
-		quotas: t.Object({
-			declared: t.Optional(
-				t.Object({
-					storageBytes: t.Optional(t.Number()),
-					httpRequestsPerMinute: t.Optional(t.Number()),
-					cpuMsPerCall: t.Optional(t.Number()),
-					memoryBytes: t.Optional(t.Number()),
-				}),
-			),
-			usage: PluginQuotaUsageSchema,
-		}),
+		quotas: PluginContributionsViewQuotasSchema,
 	},
 	{ $id: "PluginContributionsView" },
 );
@@ -216,18 +246,22 @@ export const PluginBulkStateBodySchema = t.Object(
 );
 
 export type PluginBulkStateBody = typeof PluginBulkStateBodySchema.static;
+export const PluginBulkStateResultResultsItemSchema = t.Object(
+	{
+		pluginId: t.String(),
+		ok: t.Boolean(),
+		error: t.Optional(t.String()),
+		errorCode: t.Optional(t.String()),
+	},
+	{ $id: "PluginBulkStateResultResultsItem" },
+);
+
+export type PluginBulkStateResultResultsItem = typeof PluginBulkStateResultResultsItemSchema.static;
 
 /** One outcome per requested plugin, in request order. A failure does not stop the others. */
 export const PluginBulkStateResultSchema = t.Object(
 	{
-		results: t.Array(
-			t.Object({
-				pluginId: t.String(),
-				ok: t.Boolean(),
-				error: t.Optional(t.String()),
-				errorCode: t.Optional(t.String()),
-			}),
-		),
+		results: t.Array(PluginBulkStateResultResultsItemSchema),
 	},
 	{ $id: "PluginBulkStateResult" },
 );

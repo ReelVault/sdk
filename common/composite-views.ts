@@ -23,6 +23,15 @@ export const SeasonWithEpisodesSchema = t.Composite(
 );
 
 export type SeasonWithEpisodes = typeof SeasonWithEpisodesSchema.static;
+export const PlaybackViewResponseEffectivePreferencesSchema = t.Object(
+	{
+		maxStreamingBitrateKbps: t.Nullable(t.Integer({ minimum: 0 })),
+		hdrMode: t.Union([t.Literal("auto"), t.Literal("toneMapToSdr")]),
+	},
+	{ $id: "PlaybackViewResponseEffectivePreferences" },
+);
+
+export type PlaybackViewResponseEffectivePreferences = typeof PlaybackViewResponseEffectivePreferencesSchema.static;
 
 /** Composite view for full player initialisation. */
 export const PlaybackViewResponseSchema = t.Object(
@@ -37,10 +46,7 @@ export const PlaybackViewResponseSchema = t.Object(
 		progress: t.Nullable(PlaybackProgressItemSchema),
 		nextEpisode: t.Nullable(SmartPlaySuggestionSchema),
 		/** Limits the profile's streams run under: the lowest of the profile and server bitrate caps (null when neither is set) and the HDR mode. */
-		effectivePreferences: t.Object({
-			maxStreamingBitrateKbps: t.Nullable(t.Integer({ minimum: 0 })),
-			hdrMode: t.Union([t.Literal("auto"), t.Literal("toneMapToSdr")]),
-		}),
+		effectivePreferences: PlaybackViewResponseEffectivePreferencesSchema,
 		/** Server-owned policy for the actions the player may offer; absent means no actions are offered. */
 		actions: t.Optional(ResourceActionsSchema),
 		/** Container chapters, absent when the file has none. */
@@ -55,6 +61,19 @@ export const PlaybackViewResponseSchema = t.Object(
 );
 
 export type PlaybackViewResponse = typeof PlaybackViewResponseSchema.static;
+export const MetadataDetailsViewResponseUserStateSchema = t.Object(
+	{
+		inWatchlist: t.Boolean(),
+		/** Like/dislike bucket (0–2). `ratingValue` carries the precise 0–10 score when the server sends it. */
+		rating: t.Nullable(t.Number()),
+		ratingValue: t.Optional(t.Nullable(t.Number({ minimum: 0, maximum: 10 }))),
+		isWatched: t.Boolean(),
+		progress: t.Nullable(MetadataPlaybackProgressSchema),
+	},
+	{ $id: "MetadataDetailsViewResponseUserState" },
+);
+
+export type MetadataDetailsViewResponseUserState = typeof MetadataDetailsViewResponseUserStateSchema.static;
 
 /** Composite view for the movie / TV show details screen. */
 // Full rows, not field projections — the details service always returns the
@@ -64,14 +83,7 @@ export const MetadataDetailsViewResponseSchema = t.Object(
 		metadata: MetadataWithRelationSchema,
 		mediaFiles: t.Array(MediaFileSchema),
 		seasons: t.Array(SeasonWithEpisodesSchema),
-		userState: t.Object({
-			inWatchlist: t.Boolean(),
-			/** Like/dislike bucket (0–2). `ratingValue` carries the precise 0–10 score when the server sends it. */
-			rating: t.Nullable(t.Number()),
-			ratingValue: t.Optional(t.Nullable(t.Number({ minimum: 0, maximum: 10 }))),
-			isWatched: t.Boolean(),
-			progress: t.Nullable(MetadataPlaybackProgressSchema),
-		}),
+		userState: MetadataDetailsViewResponseUserStateSchema,
 		// Server-resolved smart play (resume/next episode) for this title.
 		smartPlay: t.Nullable(SmartPlaySuggestionSchema),
 		/** Server-owned policy for this title; `userState` already carries the facts, so state is not duplicated here. */

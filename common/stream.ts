@@ -175,26 +175,37 @@ export const ContinueWatchingQuerySchema = t.Composite(
 );
 
 export type ContinueWatchingQuery = typeof ContinueWatchingQuerySchema.static;
+export const ContinueWatchingItemMetadataSchema = t.Object(
+	{
+		id: t.String(),
+		title: t.String(),
+		type: CatalogMediaTypeSchema,
+	},
+	{ $id: "ContinueWatchingItemMetadata" },
+);
+
+export type ContinueWatchingItemMetadata = typeof ContinueWatchingItemMetadataSchema.static;
+
+export const ContinueWatchingItemEpisodeSchema = t.Object(
+	{
+		title: t.Nullable(t.String()),
+		episodeNumber: t.Integer(),
+		seasonNumber: t.Integer(),
+		absoluteNumber: t.Nullable(t.Integer()),
+	},
+	{ $id: "ContinueWatchingItemEpisode" },
+);
+
+export type ContinueWatchingItemEpisode = typeof ContinueWatchingItemEpisodeSchema.static;
 
 export const ContinueWatchingItemSchema = t.Object(
 	{
 		mediaFileId: t.String(),
-		metadata: t.Object({
-			id: t.String(),
-			title: t.String(),
-			type: CatalogMediaTypeSchema,
-		}),
+		metadata: ContinueWatchingItemMetadataSchema,
 		backdropId: t.Nullable(t.String()),
 		/** Version of the backdrop image — feeds the client's image cache key. */
 		backdropUpdatedAt: t.Nullable(t.Date()),
-		episode: t.Nullable(
-			t.Object({
-				title: t.Nullable(t.String()),
-				episodeNumber: t.Integer(),
-				seasonNumber: t.Integer(),
-				absoluteNumber: t.Nullable(t.Integer()),
-			}),
-		),
+		episode: t.Nullable(ContinueWatchingItemEpisodeSchema),
 		position: t.Number({ minimum: 0 }),
 		duration: t.Number({ minimum: 0 }),
 		progressPercent: t.Number({ minimum: 0, maximum: 100 }),
@@ -218,65 +229,81 @@ export const ContinueWatchingResponseSchema = t.Object(
 );
 
 export type ContinueWatchingResponse = typeof ContinueWatchingResponseSchema.static;
+export const PlaybackDiagnosticsSourceSchema = t.Object(
+	{
+		container: t.Nullable(t.String()),
+		sizeBytes: t.Nullable(t.Number({ minimum: 0 })),
+		duration: t.Nullable(t.Number({ minimum: 0 })),
+		bitrateKbps: t.Nullable(t.Number({ minimum: 0 })),
+		videoCodec: t.Nullable(t.String()),
+		videoProfile: t.Nullable(t.String()),
+		width: t.Nullable(t.Integer({ minimum: 0 })),
+		height: t.Nullable(t.Integer({ minimum: 0 })),
+		aspectRatio: t.Nullable(t.String()),
+		frameRate: t.Nullable(t.String()),
+		pixelFormat: t.Nullable(t.String()),
+		audioStreamIndex: t.Nullable(t.Integer({ minimum: 0 })),
+		audioCodec: t.Nullable(t.String()),
+		audioChannels: t.Nullable(t.Integer({ minimum: 0 })),
+		audioChannelLayout: t.Nullable(t.String()),
+		audioLanguage: t.Nullable(t.String()),
+		audioTitle: t.Nullable(t.String()),
+		audioBitrateKbps: t.Nullable(t.Number({ minimum: 0 })),
+	},
+	{ $id: "PlaybackDiagnosticsSource" },
+);
+
+export type PlaybackDiagnosticsSource = typeof PlaybackDiagnosticsSourceSchema.static;
+
+export const PlaybackDiagnosticsSessionSchema = t.Object(
+	{
+		operationId: t.Optional(t.String()),
+		mode: PlaybackModeSchema,
+		videoTranscode: t.Boolean(),
+		audioTranscode: t.Boolean(),
+		videoEncoder: t.String(),
+		audioEncoder: t.String(),
+		targetVideoBitrateKbps: t.Nullable(t.Number({ minimum: 0 })),
+		hwaccel: t.String(),
+		tonemapped: t.Optional(t.Boolean()),
+		toneMapMethod: t.Optional(t.Union([t.Literal("tonemapx"), t.Literal("zscale"), t.Literal("none")])),
+		reasons: PlaybackReasonsSchema,
+		startTime: t.Number({ minimum: 0 }),
+		startedAt: t.String({ format: "date-time" }),
+		lastActivityAt: t.String({ format: "date-time" }),
+		processId: t.Nullable(t.Integer()),
+		processExitCode: t.Nullable(t.Integer()),
+		/** ffmpeg encode position/speed from the transcode progress monitor. */
+		encodePositionSeconds: t.Nullable(t.Number({ minimum: 0 })),
+		encodePercent: t.Nullable(t.Number({ minimum: 0, maximum: 100 })),
+		encodeSpeed: t.Nullable(t.String()),
+	},
+	{ $id: "PlaybackDiagnosticsSession" },
+);
+
+export type PlaybackDiagnosticsSession = typeof PlaybackDiagnosticsSessionSchema.static;
+
+export const PlaybackDiagnosticsBufferSchema = t.Object(
+	{
+		state: t.Union([t.Literal("pending"), t.Literal("transcoding"), t.Literal("completed")]),
+		active: t.Boolean(),
+		bufferedSeconds: t.Number({ minimum: 0 }),
+		bufferedUntil: t.Number({ minimum: 0 }),
+		segments: t.Integer({ minimum: 0 }),
+		segmentDuration: t.Number({ exclusiveMinimum: 0 }),
+		progressPercent: t.Nullable(t.Number({ minimum: 0, maximum: 100 })),
+	},
+	{ $id: "PlaybackDiagnosticsBuffer" },
+);
+
+export type PlaybackDiagnosticsBuffer = typeof PlaybackDiagnosticsBufferSchema.static;
 
 export const PlaybackDiagnosticsSchema = t.Object(
 	{
 		mediaFileId: t.String(),
-		source: t.Object({
-			container: t.Nullable(t.String()),
-			sizeBytes: t.Nullable(t.Number({ minimum: 0 })),
-			duration: t.Nullable(t.Number({ minimum: 0 })),
-			bitrateKbps: t.Nullable(t.Number({ minimum: 0 })),
-			videoCodec: t.Nullable(t.String()),
-			videoProfile: t.Nullable(t.String()),
-			width: t.Nullable(t.Integer({ minimum: 0 })),
-			height: t.Nullable(t.Integer({ minimum: 0 })),
-			aspectRatio: t.Nullable(t.String()),
-			frameRate: t.Nullable(t.String()),
-			pixelFormat: t.Nullable(t.String()),
-			audioStreamIndex: t.Nullable(t.Integer({ minimum: 0 })),
-			audioCodec: t.Nullable(t.String()),
-			audioChannels: t.Nullable(t.Integer({ minimum: 0 })),
-			audioChannelLayout: t.Nullable(t.String()),
-			audioLanguage: t.Nullable(t.String()),
-			audioTitle: t.Nullable(t.String()),
-			audioBitrateKbps: t.Nullable(t.Number({ minimum: 0 })),
-		}),
-		session: t.Nullable(
-			t.Object({
-				operationId: t.Optional(t.String()),
-				mode: PlaybackModeSchema,
-				videoTranscode: t.Boolean(),
-				audioTranscode: t.Boolean(),
-				videoEncoder: t.String(),
-				audioEncoder: t.String(),
-				targetVideoBitrateKbps: t.Nullable(t.Number({ minimum: 0 })),
-				hwaccel: t.String(),
-				tonemapped: t.Optional(t.Boolean()),
-				toneMapMethod: t.Optional(t.Union([t.Literal("tonemapx"), t.Literal("zscale"), t.Literal("none")])),
-				reasons: PlaybackReasonsSchema,
-				startTime: t.Number({ minimum: 0 }),
-				startedAt: t.String({ format: "date-time" }),
-				lastActivityAt: t.String({ format: "date-time" }),
-				processId: t.Nullable(t.Integer()),
-				processExitCode: t.Nullable(t.Integer()),
-				/** ffmpeg encode position/speed from the transcode progress monitor. */
-				encodePositionSeconds: t.Nullable(t.Number({ minimum: 0 })),
-				encodePercent: t.Nullable(t.Number({ minimum: 0, maximum: 100 })),
-				encodeSpeed: t.Nullable(t.String()),
-			}),
-		),
-		buffer: t.Nullable(
-			t.Object({
-				state: t.Union([t.Literal("pending"), t.Literal("transcoding"), t.Literal("completed")]),
-				active: t.Boolean(),
-				bufferedSeconds: t.Number({ minimum: 0 }),
-				bufferedUntil: t.Number({ minimum: 0 }),
-				segments: t.Integer({ minimum: 0 }),
-				segmentDuration: t.Number({ exclusiveMinimum: 0 }),
-				progressPercent: t.Nullable(t.Number({ minimum: 0, maximum: 100 })),
-			}),
-		),
+		source: PlaybackDiagnosticsSourceSchema,
+		session: t.Nullable(PlaybackDiagnosticsSessionSchema),
+		buffer: t.Nullable(PlaybackDiagnosticsBufferSchema),
 	},
 	{ $id: "PlaybackDiagnostics" },
 );
@@ -322,17 +349,21 @@ export const SmartPlayResponseSchema = t.Object(
 	},
 	{ $id: "SmartPlayResponse" },
 );
+export const BatchSmartPlayResponseSuggestionsItemSchema = t.Object(
+	{
+		metadataId: t.String(),
+		suggestion: t.Nullable(SmartPlaySuggestionSchema),
+		inWatchlist: t.Boolean(),
+	},
+	{ $id: "BatchSmartPlayResponseSuggestionsItem" },
+);
+
+export type BatchSmartPlayResponseSuggestionsItem = typeof BatchSmartPlayResponseSuggestionsItemSchema.static;
 
 /** `GET /me/playback-suggestions?metadataIds=` — one call for grids/rails of cards. */
 export const BatchSmartPlayResponseSchema = t.Object(
 	{
-		suggestions: t.Array(
-			t.Object({
-				metadataId: t.String(),
-				suggestion: t.Nullable(SmartPlaySuggestionSchema),
-				inWatchlist: t.Boolean(),
-			}),
-		),
+		suggestions: t.Array(BatchSmartPlayResponseSuggestionsItemSchema),
 	},
 	{ $id: "BatchSmartPlayResponse" },
 );

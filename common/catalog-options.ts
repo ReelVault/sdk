@@ -27,6 +27,25 @@ export const CatalogFilterLibraryOptionSchema = t.Object(
 );
 
 export type CatalogFilterLibraryOption = typeof CatalogFilterLibraryOptionSchema.static;
+export const CatalogFilterOptionsYearsSchema = t.Object(
+	{
+		min: t.Integer(),
+		max: t.Integer(),
+	},
+	{ $id: "CatalogFilterOptionsYears" },
+);
+
+export type CatalogFilterOptionsYears = typeof CatalogFilterOptionsYearsSchema.static;
+
+export const CatalogFilterOptionsRatingsSchema = t.Object(
+	{
+		min: t.Number(),
+		max: t.Number(),
+	},
+	{ $id: "CatalogFilterOptionsRatings" },
+);
+
+export type CatalogFilterOptionsRatings = typeof CatalogFilterOptionsRatingsSchema.static;
 
 /**
  * Server-driven values for the catalog filters. All arrays are plain values
@@ -38,10 +57,7 @@ export const CatalogFilterOptionsSchema = t.Object(
 	{
 		genres: t.Array(CatalogFilterOptionSchema),
 		libraries: t.Array(CatalogFilterLibraryOptionSchema),
-		years: t.Object({
-			min: t.Integer(),
-			max: t.Integer(),
-		}),
+		years: CatalogFilterOptionsYearsSchema,
 		decades: t.Array(t.Integer()),
 		resolutions: t.Array(CatalogFilterOptionSchema),
 		hdr: t.Array(CatalogFilterOptionSchema),
@@ -50,10 +66,7 @@ export const CatalogFilterOptionsSchema = t.Object(
 		audioLanguages: t.Array(CatalogFilterOptionSchema),
 		subtitleLanguages: t.Array(CatalogFilterOptionSchema),
 		statuses: t.Array(CatalogFilterOptionSchema),
-		ratings: t.Object({
-			min: t.Number(),
-			max: t.Number(),
-		}),
+		ratings: CatalogFilterOptionsRatingsSchema,
 		updatedAt: t.String({ format: "date-time" }),
 	},
 	{ $id: "CatalogFilterOptions" },

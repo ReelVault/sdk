@@ -45,14 +45,20 @@ export const PluginOperationStatsEntrySchema = t.Object(
 );
 
 export type PluginOperationStatsEntry = typeof PluginOperationStatsEntrySchema.static;
+export const PluginOperationStatsViewActionsSchema = t.Object(
+	{
+		reset: ActionDecisionSchema,
+	},
+	{ $id: "PluginOperationStatsViewActions" },
+);
+
+export type PluginOperationStatsViewActions = typeof PluginOperationStatsViewActionsSchema.static;
 
 /** The stats response carries the server-owned reset decision; the client never decides policy. */
 export const PluginOperationStatsViewSchema = t.Object(
 	{
 		stats: t.Array(PluginOperationStatsEntrySchema),
-		actions: t.Object({
-			reset: ActionDecisionSchema,
-		}),
+		actions: PluginOperationStatsViewActionsSchema,
 	},
 	{ $id: "PluginOperationStatsView" },
 );

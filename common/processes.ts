@@ -22,16 +22,22 @@ export const AdminProcessSnapshotSchema = t.Object(
 	},
 	{ $id: "AdminProcessSnapshot" },
 );
+export const AdminProcessesResponseCountsSchema = t.Object(
+	{
+		streaming: t.Integer({ minimum: 0 }),
+		background: t.Integer({ minimum: 0 }),
+		probe: t.Integer({ minimum: 0 }),
+		diagnostic: t.Integer({ minimum: 0 }),
+		total: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "AdminProcessesResponseCounts" },
+);
+
+export type AdminProcessesResponseCounts = typeof AdminProcessesResponseCountsSchema.static;
 
 export const AdminProcessesResponseSchema = t.Object(
 	{
-		counts: t.Object({
-			streaming: t.Integer({ minimum: 0 }),
-			background: t.Integer({ minimum: 0 }),
-			probe: t.Integer({ minimum: 0 }),
-			diagnostic: t.Integer({ minimum: 0 }),
-			total: t.Integer({ minimum: 0 }),
-		}),
+		counts: AdminProcessesResponseCountsSchema,
 		processes: t.Array(AdminProcessSnapshotSchema),
 	},
 	{ $id: "AdminProcessesResponse" },
