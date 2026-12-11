@@ -49,7 +49,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	}
 
 	listMine(): Promise<MyPlaybackSessionsResponse> {
-		return this._get<MyPlaybackSessionsResponse>("/playback-sessions/mine");
+		return this._get<MyPlaybackSessionsResponse>("/me/playback-sessions");
 	}
 
 	create(body: CreatePlaybackSession, options?: { idempotencyKey?: string }): Promise<SessionQueueResponse> {
@@ -149,7 +149,7 @@ export class PlaybackSessionsClient extends BaseResource {
 
 	/** Ends every playback session of the calling profile (the close-all action on the remote-control page). */
 	releaseMine(): Promise<ClosedCountResponse> {
-		return this._delete("/playback-sessions/mine");
+		return this._post("/me/playback-sessions/bulk-delete", { body: { all: true } });
 	}
 
 	/** Replaces an active session in place with a new playlist using the requested tracks. */

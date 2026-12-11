@@ -78,12 +78,12 @@ describe("1.3.0 request contracts", () => {
 		]);
 	});
 
-	test("releasing the caller's playback sessions is one DELETE on the mine route", async () => {
+	test("releasing the caller's playback sessions is one bulk-delete POST on the caller's route", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.playbackSessions.releaseMine();
 
-		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/playback-sessions/mine`, body: undefined }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/playback-sessions/bulk-delete`, body: { all: true } }]);
 	});
 });
 
