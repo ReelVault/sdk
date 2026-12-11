@@ -272,10 +272,10 @@ describe("admin routes", () => {
 		await client.admin.previewMetadataSplit("meta/1", { mode: "folder", pathPrefix: "/library" });
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
-			`POST ${BASE_URL}/admin/metadata/meta%2F1/merge/preview`,
-			`POST ${BASE_URL}/admin/metadata/meta%2F1/split/preview`,
+			`POST ${BASE_URL}/admin/metadata/meta%2F1/merge`,
+			`POST ${BASE_URL}/admin/metadata/meta%2F1/split`,
 		]);
-		expect(sent[1]?.body).toEqual({ mode: "folder", pathPrefix: "/library" });
+		expect(sent[1]?.body).toEqual({ mode: "folder", pathPrefix: "/library", dryRun: true });
 	});
 
 	test("diagnostics and log bundle stay raw binary responses", async () => {

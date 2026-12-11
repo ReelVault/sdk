@@ -1101,7 +1101,7 @@ export class AdminClient extends BaseResource {
 
 	// ─── Metadata merge and split ────────────────────────────────────────────
 	previewMetadataMerge(metadataId: string, body: { sourceIds: string[] }): Promise<MetadataMergePreview> {
-		return this._post(`/admin/metadata/${encodeURIComponent(metadataId)}/merge/preview`, { body });
+		return this._post(`/admin/metadata/${encodeURIComponent(metadataId)}/merge`, { body: { ...body, dryRun: true } });
 	}
 
 	/** Merges up to 20 duplicate titles into the target in one transaction. */
@@ -1110,7 +1110,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	previewMetadataSplit(metadataId: string, body: MetadataSplitBody): Promise<MetadataSplitPreview> {
-		return this._post(`/admin/metadata/${encodeURIComponent(metadataId)}/split/preview`, { body });
+		return this._post(`/admin/metadata/${encodeURIComponent(metadataId)}/split`, { body: { ...body, dryRun: true } });
 	}
 
 	/** Splits one title into per-library or per-folder titles; the largest group keeps the original. */

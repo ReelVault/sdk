@@ -3,6 +3,7 @@ import { t } from "elysia";
 export const MetadataMergeBodySchema = t.Object(
 	{
 		sourceIds: t.Array(t.String({ minLength: 1 }), { minItems: 1, maxItems: 20 }),
+		dryRun: t.Optional(t.Boolean({ description: "Return what would change without writing anything." })),
 	},
 	{ $id: "MetadataMergeBody" },
 );
@@ -97,6 +98,7 @@ export const MetadataSplitBodySchema = t.Object(
 	{
 		mode: t.Union([t.Literal("library"), t.Literal("folder")]),
 		pathPrefix: t.Optional(t.String({ minLength: 1 })),
+		dryRun: t.Optional(t.Boolean({ description: "Return what would change without writing anything." })),
 	},
 	{ $id: "MetadataSplitBody" },
 );
