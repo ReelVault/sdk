@@ -85,7 +85,7 @@ describe("downloads list contracts", () => {
 
 describe("download mutation contracts", () => {
 	test("bulk body and response carry one outcome per job", () => {
-		expect(Value.Check(BulkDownloadsBodySchema, { action: "cancel", jobIds: ["job-1", "job-2"] })).toBe(true);
+		expect(Value.Check(BulkDownloadsBodySchema, { jobIds: ["job-1", "job-2"] })).toBe(true);
 		expect(
 			Value.Check(BulkDownloadsResponseSchema, {
 				results: [
@@ -94,8 +94,8 @@ describe("download mutation contracts", () => {
 				],
 			}),
 		).toBe(true);
-		expect(Value.Check(BulkDownloadsBodySchema, { action: "", jobIds: ["job-1"] })).toBe(false);
-		expect(Value.Check(BulkDownloadsBodySchema, { action: "cancel", jobIds: [""] })).toBe(false);
+		expect(Value.Check(BulkDownloadsBodySchema, { jobIds: "job-1" })).toBe(false);
+		expect(Value.Check(BulkDownloadsBodySchema, { jobIds: [""] })).toBe(false);
 	});
 
 	test("pin body and result keep the literal success flag", () => {

@@ -158,7 +158,7 @@ describe("download routes", () => {
 
 		const result = await client.downloads.bulk({ action: "cancel", jobIds: ["job-1"] });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/downloads/bulk`, body: { action: "cancel", jobIds: ["job-1"] } }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-cancel`, body: { jobIds: ["job-1"] } }]);
 		expect(result.results[0]?.ok).toBe(true);
 	});
 

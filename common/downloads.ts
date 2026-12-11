@@ -115,10 +115,9 @@ export const AutoDeletePreviewSchema = t.Object(
 
 export type AutoDeletePreview = typeof AutoDeletePreviewSchema.static;
 
-/** `POST /downloads/bulk` — one bounded action over up to 50 of the profile's jobs. */
+/** `POST /me/downloads/bulk-cancel`, `bulk-retry` and `bulk-delete` — one bounded action over up to 50 of the profile's jobs. */
 export const BulkDownloadsBodySchema = t.Object(
 	{
-		action: t.String({ minLength: 1, maxLength: 32 }),
 		jobIds: t.Array(t.String({ minLength: 1, maxLength: 64 })),
 	},
 	{ $id: "BulkDownloadsBody" },

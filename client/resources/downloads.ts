@@ -75,7 +75,11 @@ export class DownloadsClient extends BaseResource {
 
 	/** Applies one action to up to 50 of the active profile's jobs; each job reports its own outcome. */
 	bulk(body: { action: DownloadBulkAction; jobIds: string[] }): Promise<BulkDownloadsResponse> {
-		return this._post("/me/downloads/bulk", { body });
+		const payload = { jobIds: body.jobIds };
+		if (body.action === "cancel") return this._post("/me/downloads/bulk-cancel", { body: payload });
+		if (body.action === "retry") return this._post("/me/downloads/bulk-retry", { body: payload });
+
+		return this._post("/me/downloads/bulk-delete", { body: payload });
 	}
 
 	/** Previews the smart-download queue of a series without enqueuing anything. */
