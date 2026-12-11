@@ -29,6 +29,7 @@
 - **Maintenance previews and applies share one route** — `previewSettingsImport`, `previewSettingsReset`, `previewDatabaseRestore`, `previewUpdateInstall`, `previewUpdateRollback` and `previewInstallAll` send `dryRun: true`, and the matching apply methods send `dryRun: false`. `getUpdateStatus` calls `GET /admin/update`.
 - **Log file calls follow `/admin/log-files`** — `getLogFiles`, `downloadLog`, `deleteLogFile`, `getLogsBundle` and `cleanupLogs` (now a `POST` with `olderThanDays`).
 - **Sidecar calls follow the bulk and `dryRun` routes** — `deleteOrphanSidecars`, `moveOrphanSidecars`, `previewSidecarRebuild` and `saveSidecars` use `bulk-delete`, `bulk-move` and the single `rebuild` route.
+- **Trickplay, curation and admin download calls follow the new resource and bulk routes** — the method names do not change.
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1

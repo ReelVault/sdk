@@ -623,12 +623,12 @@ export class AdminClient extends BaseResource {
 	// ─── Trickplay ────────────────────────────────────────────────────────────
 	/** Removes the core trickplay previews of one media file. */
 	deleteTrickplay(mediaFileId: string): Promise<TrickplayDeleteResult> {
-		return this._delete(`/admin/trickplay/media/${mediaFileId}`);
+		return this._delete(`/admin/media-files/${encodeURIComponent(mediaFileId)}/trickplay`);
 	}
 
 	/** Removes the core trickplay previews of up to 500 media files at once. */
 	deleteTrickplayMany(mediaFileIds: string[], options: { dryRun?: boolean | undefined } = {}): Promise<TrickplayDeleteResult> {
-		return this._post("/admin/trickplay/media/delete", { body: { mediaFileIds, dryRun: options.dryRun } });
+		return this._post("/admin/trickplay/bulk-delete", { body: { mediaFileIds, dryRun: options.dryRun } });
 	}
 
 	/** Artifact rows per owner (core or plugin) and kind. */
@@ -646,15 +646,15 @@ export class AdminClient extends BaseResource {
 	}
 
 	migrateTrickplayStorage(body: TrickplayStorageMigrationRequest): Promise<TrickplayStorageMigrationResult> {
-		return this._post("/admin/derivatives/trickplay/migrate", { body });
+		return this._post("/admin/derivatives/trickplay/bulk-migrate", { body });
 	}
 
 	deleteOrphanTrickplayStorage(body: TrickplayOrphanDeleteRequest): Promise<TrickplayOrphanDeleteResult> {
-		return this._post("/admin/derivatives/trickplay/orphans", { body });
+		return this._post("/admin/derivatives/trickplay/orphans/bulk-delete", { body });
 	}
 
 	regenerateTrickplay(body: TrickplayRegenerateRequest): Promise<TrickplayRegenerationQueued> {
-		return this._post("/admin/trickplay/regenerate", { body });
+		return this._post("/admin/trickplay/bulk-regenerate", { body });
 	}
 
 	getTrickplayRegenerationReport(operationId: string): Promise<TrickplayRegenerationReport> {
@@ -662,7 +662,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	generateAllTrickplay(): Promise<EnqueuedCountResponse> {
-		return this._post("/admin/trickplay/generate-all", { body: undefined });
+		return this._post("/admin/trickplay/bulk-generate", { body: undefined });
 	}
 
 	/** The server queues the sweep (202); older servers still answer with a partial count (200). */
@@ -917,11 +917,11 @@ export class AdminClient extends BaseResource {
 	}
 
 	getDownloadJobs(query?: AdminDownloadJobsQuery): Promise<AdminDownloadsResponse> {
-		return this._get("/admin/downloads/jobs", { query });
+		return this._get("/admin/downloads", { query });
 	}
 
 	deleteDownloadJob(jobId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/downloads/jobs/${jobId}`);
+		return this._delete(`/admin/downloads/${encodeURIComponent(jobId)}`);
 	}
 
 	// ─── Announcement ─────────────────────────────────────────────────────────
@@ -993,7 +993,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	getDownloadsAutoDeletePreview(): Promise<AutoDeletePreview> {
-		return this._get("/admin/downloads/auto-delete/preview");
+		return this._get("/admin/downloads/auto-delete");
 	}
 
 	// ─── Logs and live sessions ───────────────────────────────────────────────
@@ -1058,7 +1058,7 @@ export class AdminClient extends BaseResource {
 
 	// ─── Trickplay, transfers, curation and worker jobs ──────────────────────
 	generateTrickplay(mediaFileId: string): Promise<GenerateTrickplayResponse> {
-		return this._post(`/admin/trickplay/generate/${encodeURIComponent(mediaFileId)}`, { body: undefined });
+		return this._post(`/admin/media-files/${encodeURIComponent(mediaFileId)}/trickplay`, { body: undefined });
 	}
 
 	previewProgressTransfer(userId: string, body: ProgressTransferBody): Promise<ProgressTransferPreview> {
@@ -1074,11 +1074,11 @@ export class AdminClient extends BaseResource {
 	}
 
 	matchCurationFindings(body: CurationMatchBody): Promise<CurationMatchResult> {
-		return this._post("/admin/curation/findings/match", { body });
+		return this._post("/admin/curation/findings/bulk-match", { body });
 	}
 
 	blockCurationPaths(body: CurationBlockBody): Promise<CurationBlockResult> {
-		return this._post("/admin/curation/block", { body });
+		return this._post("/admin/curation/findings/bulk-block", { body });
 	}
 
 	importCurationFinding(body: CurationImportBody): Promise<CurationImportResult> {
@@ -1087,7 +1087,7 @@ export class AdminClient extends BaseResource {
 
 	/** Ignores findings of one source until they are restored (`ignored: false`). */
 	ignoreCurationFindings(body: CurationIgnoreBody): Promise<CurationIgnoreResult> {
-		return this._post("/admin/curation/findings/ignore", { body });
+		return this._post("/admin/curation/findings/bulk-ignore", { body });
 	}
 
 	/** Searches the providers for the title parsed from a scan finding's file name; runs only when called. */

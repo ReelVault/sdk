@@ -260,7 +260,7 @@ describe("admin routes", () => {
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`POST ${BASE_URL}/admin/curation/audit`,
 			`POST ${BASE_URL}/admin/curation/decode-check`,
-			`POST ${BASE_URL}/admin/curation/findings/ignore`,
+			`POST ${BASE_URL}/admin/curation/findings/bulk-ignore`,
 		]);
 	});
 

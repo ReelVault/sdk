@@ -17,7 +17,7 @@ describe("admin requests", () => {
 		expect(sent).toEqual([
 			{
 				method: "POST",
-				url: `${BASE_URL}/admin/trickplay/regenerate`,
+				url: `${BASE_URL}/admin/trickplay/bulk-regenerate`,
 				body: { scope: "titles", ids: ["title-1", "title-2"], force: false },
 			},
 		]);
