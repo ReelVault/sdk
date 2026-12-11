@@ -273,7 +273,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	runWorkerCategory(category: WorkerCategory): Promise<WorkerCategoryRunResponse> {
-		return this._post(`/admin/workers/categories/${category}/run`, { body: undefined });
+		return this._post("/admin/workers/bulk-run", { body: { category } });
 	}
 
 	cancelWorker(workerId: string): Promise<CancelWorkerResponse> {
