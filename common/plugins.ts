@@ -268,15 +268,20 @@ export const PluginBulkStateResultSchema = t.Object(
 
 export type PluginBulkStateResult = typeof PluginBulkStateResultSchema.static;
 
-/** Keeps (`true`) or releases (`false`) the installed version of a plugin. */
-export const PluginPinUpdateBodySchema = t.Object({ pinned: t.Boolean() }, { $id: "PluginPinUpdateBody" });
+/** Partial update of one plugin: any combination of the three settings, at least one. */
+export const UpdatePluginBodySchema = t.Object(
+	{
+		/** Loads (`true`) or unloads (`false`) the plugin. */
+		enabled: t.Optional(t.Boolean()),
+		/** Keeps (`true`) or releases (`false`) the installed version. */
+		pinned: t.Optional(t.Boolean()),
+		/** Allows (`true`) or refuses (`false`) the CSP sources the plugin's manifest declares. */
+		cspEnabled: t.Optional(t.Boolean()),
+	},
+	{ $id: "UpdatePluginBody", minProperties: 1 },
+);
 
-export type PluginPinUpdateBody = typeof PluginPinUpdateBodySchema.static;
-
-/** Allows (`true`) or refuses (`false`) the CSP sources the plugin's manifest declares. */
-export const PluginCspUpdateBodySchema = t.Object({ enabled: t.Boolean() }, { $id: "PluginCspUpdateBody" });
-
-export type PluginCspUpdateBody = typeof PluginCspUpdateBodySchema.static;
+export type UpdatePluginBody = typeof UpdatePluginBodySchema.static;
 
 /** Restores the defaults for the listed fields, or for every stored value when `keys` is omitted. */
 export const ResetPluginConfigBodySchema = t.Object(

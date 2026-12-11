@@ -57,7 +57,7 @@ describe("admin requests", () => {
 		await client.admin.setPluginsEnabled({ enabled: false, pluginIds: ["plugin-1", "plugin-2"] });
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/admin/plugins/bulk`, body: { enabled: false, pluginIds: ["plugin-1", "plugin-2"] } },
+			{ method: "POST", url: `${BASE_URL}/admin/plugins/bulk-update`, body: { enabled: false, pluginIds: ["plugin-1", "plugin-2"] } },
 		]);
 	});
 });

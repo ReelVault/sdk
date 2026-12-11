@@ -25,11 +25,11 @@ test("the admin grant methods use the consent endpoints and return the server vi
 	expect(sent).toEqual([
 		{ method: "GET", url: `${BASE_URL}/admin/plugins/${grant.pluginId}/grant`, body: undefined },
 		{
-			method: "POST",
-			url: `${BASE_URL}/admin/plugins/${grant.pluginId}/grant/approve`,
+			method: "PUT",
+			url: `${BASE_URL}/admin/plugins/${grant.pluginId}/grant`,
 			body: { capabilities: ["eventHandler"] },
 		},
-		{ method: "POST", url: `${BASE_URL}/admin/plugins/${grant.pluginId}/grant/revoke`, body: undefined },
+		{ method: "DELETE", url: `${BASE_URL}/admin/plugins/${grant.pluginId}/grant`, body: undefined },
 	]);
 	expect(view.status).toBe("consent_required");
 	expect(view.permissions[0]?.reason).toBe("observe library events");

@@ -63,7 +63,7 @@ describe("installPluginArchive errors", () => {
 				name: "ReelVaultError",
 				status: 422,
 				code: "plugin.invalid_archive",
-				url: `${ORIGIN}/v1/admin/plugins/install-upload`,
+				url: `${ORIGIN}/v1/admin/plugins/uploads`,
 				requestId: "req-1",
 				method: "POST",
 			});

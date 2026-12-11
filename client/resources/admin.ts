@@ -556,19 +556,19 @@ export class AdminClient extends BaseResource {
 	}
 
 	setPluginsEnabled(body: PluginBulkStateBody): Promise<PluginBulkStateResult> {
-		return this._post("/admin/plugins/bulk", { body });
+		return this._post("/admin/plugins/bulk-update", { body });
 	}
 
 	setPluginPinned(pluginId: string, pinned: boolean): Promise<PluginAdminStatus> {
-		return this._put(`/admin/plugins/${pluginId}/pin`, { body: { pinned } });
+		return this._patch(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: { pinned } });
 	}
 
 	setPluginCsp(pluginId: string, enabled: boolean): Promise<PluginAdminStatus> {
-		return this._put(`/admin/plugins/${pluginId}/csp`, { body: { enabled } });
+		return this._patch(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: { cspEnabled: enabled } });
 	}
 
 	resetPluginConfig(pluginId: string, body: ResetPluginConfigBody = {}): Promise<PluginConfigDetails> {
-		return this._post(`/admin/plugins/${pluginId}/config/reset`, { body });
+		return this._delete(`/admin/plugins/${pluginId}/config`, { body });
 	}
 
 	exportPluginConfig(pluginId: string): Promise<PluginConfigExport> {
@@ -761,15 +761,15 @@ export class AdminClient extends BaseResource {
 	}
 
 	reloadPlugins(): Promise<PluginAdminStatus[]> {
-		return this._post("/admin/plugins/reload", { body: undefined });
+		return this._post("/admin/plugins/bulk-reload", { body: undefined });
 	}
 
 	enablePlugin(pluginId: string): Promise<PluginAdminStatus> {
-		return this._post(`/admin/plugins/${pluginId}/enable`, { body: undefined });
+		return this._patch(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: { enabled: true } });
 	}
 
 	disablePlugin(pluginId: string): Promise<PluginAdminStatus> {
-		return this._post(`/admin/plugins/${pluginId}/disable`, { body: undefined });
+		return this._patch(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: { enabled: false } });
 	}
 
 	/** The manifest declarations, stored consent and the server's approve/revoke decisions. */
@@ -779,11 +779,11 @@ export class AdminClient extends BaseResource {
 
 	/** Omitting `capabilities` grants every declared capability. */
 	approvePluginGrant(pluginId: string, body: ApprovePluginGrantBody = {}): Promise<PluginGrantView> {
-		return this._post(`/admin/plugins/${pluginId}/grant/approve`, { body });
+		return this._put(`/admin/plugins/${pluginId}/grant`, { body });
 	}
 
 	revokePluginGrant(pluginId: string): Promise<PluginGrantView> {
-		return this._post(`/admin/plugins/${pluginId}/grant/revoke`, { body: undefined });
+		return this._delete(`/admin/plugins/${pluginId}/grant`);
 	}
 
 	/**
@@ -791,12 +791,12 @@ export class AdminClient extends BaseResource {
 	 * `pluginId` narrows the snapshot to one plugin.
 	 */
 	getPluginOperationStats(pluginId?: string): Promise<PluginOperationStatsView> {
-		return this._get("/admin/plugins/operations/stats", { query: pluginId ? { pluginId } : undefined });
+		return this._get("/admin/plugins/call-stats", { query: pluginId ? { pluginId } : undefined });
 	}
 
 	/** Clears one operation's circuit, or every circuit of the plugin when `operation` is omitted. */
 	resetPluginOperationCircuits(pluginId: string, body: ResetPluginOperationBody = {}): Promise<PluginOperationStatsView> {
-		return this._post(`/admin/plugins/operations/${encodeURIComponent(pluginId)}/reset`, { body });
+		return this._delete(`/admin/plugins/${encodeURIComponent(pluginId)}/call-stats`, { body });
 	}
 
 	getPluginUiSettings(pluginId: string): Promise<PluginUiSettings> {
@@ -818,31 +818,31 @@ export class AdminClient extends BaseResource {
 
 	// ─── Plugin catalog ───────────────────────────────────────────────────────
 	getPluginRepositories(): Promise<PluginRepository[]> {
-		return this._get("/admin/plugins/repositories");
+		return this._get("/admin/plugin-repositories");
 	}
 
 	createPluginRepository(body: { name: string; url: string; token?: string }): Promise<PluginRepository> {
-		return this._post("/admin/plugins/repositories", { body });
+		return this._post("/admin/plugin-repositories", { body });
 	}
 
 	updatePluginRepository(repositoryId: string, body: UpdatePluginRepositoryBody): Promise<PluginRepository> {
-		return this._patch(`/admin/plugins/repositories/${repositoryId}`, { body });
+		return this._patch(`/admin/plugin-repositories/${repositoryId}`, { body });
 	}
 
 	deletePluginRepository(repositoryId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/plugins/repositories/${repositoryId}`);
+		return this._delete(`/admin/plugin-repositories/${repositoryId}`);
 	}
 
 	refreshPluginRepository(repositoryId: string): Promise<PluginRepository> {
-		return this._post(`/admin/plugins/repositories/${repositoryId}/refresh`, { body: undefined });
+		return this._post(`/admin/plugin-repositories/${repositoryId}/refresh`, { body: undefined });
 	}
 
 	getPluginCatalog(): Promise<PluginCatalogResult> {
-		return this._get("/admin/plugins/catalog");
+		return this._get("/admin/plugin-catalog");
 	}
 
 	installCatalogPlugin(body: InstallCatalogPluginBody): Promise<InstallCatalogPluginResponse> {
-		return this._post("/admin/plugins/catalog/install", { body });
+		return this._post("/admin/plugins", { body });
 	}
 
 	/** Dry run of an archive install: reports what would change, installs nothing. */
@@ -850,7 +850,7 @@ export class AdminClient extends BaseResource {
 		const form = new FormData();
 		form.append("file", file);
 
-		return this._post("/admin/plugins/validate", { body: form });
+		return this._post("/admin/plugins/uploads/validate", { body: form });
 	}
 
 	/**
@@ -865,7 +865,7 @@ export class AdminClient extends BaseResource {
 		onProgress?: (uploadedBytes: number, totalBytes: number) => void,
 	): Promise<InstallCatalogPluginResponse> {
 		const timeoutMs = 120_000;
-		const url = buildUrl(this.config.baseUrl, "/admin/plugins/install-upload").toString();
+		const url = buildUrl(this.config.baseUrl, "/admin/plugins/uploads").toString();
 
 		return new Promise((resolve, reject) => {
 			const request = new XMLHttpRequest();
@@ -913,7 +913,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	uninstallPlugin(pluginId: string, options: { dryRun?: boolean; confirm?: string } = {}): Promise<UninstallPluginResult> {
-		return this._post(`/admin/plugins/${pluginId}/uninstall`, { body: options });
+		return this._delete(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: options });
 	}
 
 	getDownloadJobs(query?: AdminDownloadJobsQuery): Promise<AdminDownloadsResponse> {
@@ -1016,7 +1016,7 @@ export class AdminClient extends BaseResource {
 		const body = new FormData();
 		body.set("file", file, "plugin.upload");
 
-		return this._post("/admin/plugins/install-upload", { body });
+		return this._post("/admin/plugins/uploads", { body });
 	}
 
 	getPlugin(pluginId: string): Promise<PluginAdminStatus> {

@@ -158,12 +158,12 @@ describe("1.3.0 admin and resource request contracts", () => {
 		expect(param(sent[0], "limit")).toBe("10");
 	});
 
-	test("a plugin's content-security-policy choice is a PUT of the enabled flag", async () => {
+	test("a plugin's content-security-policy choice is a PATCH of the cspEnabled flag", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.admin.setPluginCsp("org.example.plugin", false);
 
-		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/admin/plugins/org.example.plugin/csp`, body: { enabled: false } }]);
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/admin/plugins/org.example.plugin`, body: { cspEnabled: false } }]);
 	});
 
 	test("a plugin's configuration is exported, imported and reset through its config routes", async () => {
@@ -182,7 +182,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`GET ${BASE_URL}/admin/plugins/org.example.plugin/config/export`,
 			`POST ${BASE_URL}/admin/plugins/org.example.plugin/config/import`,
-			`POST ${BASE_URL}/admin/plugins/org.example.plugin/config/reset`,
+			`DELETE ${BASE_URL}/admin/plugins/org.example.plugin/config`,
 		]);
 		expect(sent[1]?.body).toEqual(exported);
 		expect(sent[2]?.body).toEqual({ keys: ["region"] });

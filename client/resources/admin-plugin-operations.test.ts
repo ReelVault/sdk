@@ -17,29 +17,29 @@ const view: PluginOperationStatsView = {
 	actions: { reset: { allowed: true } },
 };
 
-test("the stats method uses the operations endpoint with an optional plugin filter", async () => {
+test("the stats method uses the call-stats endpoint with an optional plugin filter", async () => {
 	const { client, sent } = recordingClient(view);
 
 	expect(await client.admin.getPluginOperationStats()).toEqual(view);
 	await client.admin.getPluginOperationStats("org.example.search");
 
 	expect(sent).toEqual([
-		{ method: "GET", url: `${BASE_URL}/admin/plugins/operations/stats`, body: undefined },
-		{ method: "GET", url: `${BASE_URL}/admin/plugins/operations/stats?pluginId=org.example.search`, body: undefined },
+		{ method: "GET", url: `${BASE_URL}/admin/plugins/call-stats`, body: undefined },
+		{ method: "GET", url: `${BASE_URL}/admin/plugins/call-stats?pluginId=org.example.search`, body: undefined },
 	]);
 });
 
-test("the reset method posts an optional operation to the plugin's reset endpoint", async () => {
+test("the reset method deletes the plugin's call stats with an optional operation", async () => {
 	const { client, sent } = recordingClient(view);
 
 	await client.admin.resetPluginOperationCircuits("org.example.search");
 	await client.admin.resetPluginOperationCircuits("org.example.search", { operation: "search.query" });
 
 	expect(sent).toEqual([
-		{ method: "POST", url: `${BASE_URL}/admin/plugins/operations/org.example.search/reset`, body: {} },
+		{ method: "DELETE", url: `${BASE_URL}/admin/plugins/org.example.search/call-stats`, body: {} },
 		{
-			method: "POST",
-			url: `${BASE_URL}/admin/plugins/operations/org.example.search/reset`,
+			method: "DELETE",
+			url: `${BASE_URL}/admin/plugins/org.example.search/call-stats`,
 			body: { operation: "search.query" },
 		},
 	]);
