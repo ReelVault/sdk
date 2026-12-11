@@ -283,7 +283,7 @@ describe("admin routes", () => {
 		const diagnostics = await client.admin.getDiagnostics();
 		const bundle = await client.admin.getLogsBundle();
 
-		expect(sent.map((request) => request.url)).toEqual([`${BASE_URL}/admin/system/diagnostics`, `${BASE_URL}/admin/logs/bundle`]);
+		expect(sent.map((request) => request.url)).toEqual([`${BASE_URL}/admin/system/diagnostics`, `${BASE_URL}/admin/log-files/bundle`]);
 		expect([...new Uint8Array(await diagnostics.arrayBuffer())]).toEqual([80, 75]);
 		expect([...new Uint8Array(await bundle.arrayBuffer())]).toEqual([80, 75]);
 	});
@@ -388,7 +388,7 @@ describe("error passthrough", () => {
 			status: 403,
 			code: "logs.forbidden",
 			method: "GET",
-			url: `${BASE_URL}/admin/logs/bundle`,
+			url: `${BASE_URL}/admin/log-files/bundle`,
 		});
 	});
 });

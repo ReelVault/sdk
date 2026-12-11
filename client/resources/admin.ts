@@ -580,7 +580,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	getLogFiles(): Promise<AdminLogFileInfo[]> {
-		return this._get("/admin/logs/files");
+		return this._get("/admin/log-files");
 	}
 
 	getLogs(query?: AdminLogsQuery): Promise<AdminLogsPage> {
@@ -610,14 +610,14 @@ export class AdminClient extends BaseResource {
 	}
 
 	deleteLogFile(fileId: string): Promise<SuccessResponse> {
-		return this._delete("/admin/logs", { query: { fileId } });
+		return this._delete(`/admin/log-files/${encodeURIComponent(fileId)}`);
 	}
 
 	/** With `dryRun` the call only counts the log files that would be removed. */
 	cleanupLogs(retentionDays?: number, options: { dryRun?: boolean | undefined } = {}): Promise<LogCleanupResult> {
-		const query = { ...(retentionDays ? { retentionDays } : {}), ...(options.dryRun ? { dryRun: true } : {}) };
+		const body = { ...(retentionDays ? { olderThanDays: retentionDays } : {}), ...(options.dryRun ? { dryRun: true } : {}) };
 
-		return this._delete("/admin/logs/cleanup", { query: Object.keys(query).length > 0 ? query : undefined });
+		return this._post("/admin/log-files/bulk-delete", { body });
 	}
 
 	// ─── Trickplay ────────────────────────────────────────────────────────────
@@ -1003,11 +1003,11 @@ export class AdminClient extends BaseResource {
 	}
 
 	getLogsBundle(): Promise<Response> {
-		return this._requestRaw("/admin/logs/bundle");
+		return this._requestRaw("/admin/log-files/bundle");
 	}
 
 	downloadLog(fileId: string): Promise<Response> {
-		return this._requestRaw("/admin/logs/download", { query: { fileId } });
+		return this._requestRaw(`/admin/log-files/${encodeURIComponent(fileId)}`);
 	}
 
 	// ─── Plugins ──────────────────────────────────────────────────────────────

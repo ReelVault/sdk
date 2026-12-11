@@ -38,13 +38,13 @@ describe("1.3.0 request contracts", () => {
 		expect(sent.map((request) => request.url)).toEqual([`${BASE_URL}/health/live`, `${BASE_URL}/health/ready`]);
 	});
 
-	test("a log cleanup dry run sends the flag in the query", async () => {
+	test("a log cleanup dry run posts the flag and the age in the body", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.admin.cleanupLogs(7, { dryRun: true });
 
-		expect(new URL(sent[0]?.url ?? "").searchParams.get("dryRun")).toBe("true");
-		expect(sent[0]?.method).toBe("DELETE");
+		expect(sent[0]?.body).toEqual({ olderThanDays: 7, dryRun: true });
+		expect(sent[0]?.method).toBe("POST");
 	});
 
 	test("the resource window is sent as the hours query", async () => {
