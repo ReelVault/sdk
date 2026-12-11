@@ -102,6 +102,8 @@ import type {
 	SeriesProgressTransferResult as ProgressTransferResult,
 	PurgeWorkerHistoryOptions,
 	PurgeWorkerHistoryResponse,
+	RegistrationInvite,
+	RegistrationInvitesPage,
 	ResetPluginConfigBody,
 	ResetPluginOperationBody,
 	ResetSystemSettings,
@@ -363,6 +365,20 @@ export class AdminClient extends BaseResource {
 
 	revokeUserSession(userId: string, sessionId: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/sessions/${sessionId}`);
+	}
+
+	/** Issues a single-use registration invite; the token is only in this reply. */
+	createRegistrationInvite(): Promise<RegistrationInvite> {
+		return this._post("/admin/registration-invites", { body: undefined });
+	}
+
+	/** The invites that can still be used, without their tokens. */
+	listRegistrationInvites(): Promise<RegistrationInvitesPage> {
+		return this._get("/admin/registration-invites");
+	}
+
+	revokeRegistrationInvite(inviteId: string): Promise<SuccessResponse> {
+		return this._delete(`/admin/registration-invites/${inviteId}`);
 	}
 
 	revokeUsersSessions(body: RevokeUsersSessions): Promise<RevokeUsersSessionsResult> {
@@ -1040,7 +1056,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	previewProgressTransfer(userId: string, body: ProgressTransferBody): Promise<ProgressTransferPreview> {
-		return this._post(`/admin/users/${encodeURIComponent(userId)}/profiles/progress-transfer/preview`, { body });
+		return this._post(`/admin/users/${encodeURIComponent(userId)}/profiles/progress-transfer`, { body: { ...body, dryRun: true } });
 	}
 
 	transferProgress(userId: string, body: ProgressTransferBody): Promise<ProgressTransferResult> {

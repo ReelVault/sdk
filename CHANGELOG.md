@@ -21,6 +21,7 @@
 - **`admin.updateWorker(workerId, { enabled?, triggers? })` replaces `updateWorkerTriggers` and `setWorkerScheduleEnabled`** and returns the schedule state.
 - **`admin.purgeWorkerHistory` calls `POST /admin/jobs/bulk-delete`.**
 - **Admin session methods call `/admin/sessions`** — `getUserSessions`, `revokeUserSession` and `revokeUsersSessions`.
+- **Admin client gains `listRegistrationInvites`, `createRegistrationInvite` and `revokeRegistrationInvite`; `previewProgressTransfer` sends `dryRun`.**
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1

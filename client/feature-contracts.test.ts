@@ -115,6 +115,20 @@ describe("1.3.0 admin and resource request contracts", () => {
 		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/admin/workers/check-updates`, body: { enabled: false } }]);
 	});
 
+	test("registration invites are issued, listed and withdrawn through their routes", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.admin.createRegistrationInvite();
+		await client.admin.listRegistrationInvites();
+		await client.admin.revokeRegistrationInvite("invite-1");
+
+		expect(sent.map((request) => `${request.method} ${new URL(request.url).pathname}`)).toEqual([
+			"POST /v1/admin/registration-invites",
+			"GET /v1/admin/registration-invites",
+			"DELETE /v1/admin/registration-invites/invite-1",
+		]);
+	});
+
 	test("a failed worker job is retried through its job route", async () => {
 		const { client, sent } = recordingClient();
 

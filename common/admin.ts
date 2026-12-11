@@ -1110,3 +1110,33 @@ export const TrickplayRegenerationReportSchema = t.Object(
 );
 
 export type TrickplayRegenerationReport = typeof TrickplayRegenerationReportSchema.static;
+
+/** A registration invite as `POST /admin/registration-invites` issues it; the token is shown once. */
+export const RegistrationInviteSchema = t.Object(
+	{
+		id: t.String(),
+		token: t.String({ description: "The single-use token to hand to the invited person. It cannot be read again." }),
+		expiresInHours: t.Integer({ minimum: 1 }),
+		expiresAt: t.String({ format: "date-time" }),
+	},
+	{ $id: "RegistrationInvite" },
+);
+
+export type RegistrationInvite = typeof RegistrationInviteSchema.static;
+
+/** An invite that can still be used, as `GET /admin/registration-invites` lists it (never the token). */
+export const RegistrationInviteSummarySchema = t.Object(
+	{
+		id: t.String(),
+		createdByUserId: t.Nullable(t.String()),
+		createdAt: t.String({ format: "date-time" }),
+		expiresAt: t.String({ format: "date-time" }),
+	},
+	{ $id: "RegistrationInviteSummary" },
+);
+
+export type RegistrationInviteSummary = typeof RegistrationInviteSummarySchema.static;
+
+export const RegistrationInvitesPageSchema = PaginatedResponseSchema(RegistrationInviteSummarySchema);
+
+export type RegistrationInvitesPage = typeof RegistrationInvitesPageSchema.static;

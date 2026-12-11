@@ -10,6 +10,7 @@ export const SeriesProgressTransferBodySchema = t.Object(
 		targetProfileId: t.String({ minLength: 1 }),
 		metadataId: t.String({ minLength: 1 }),
 		mode: SeriesProgressTransferModeSchema,
+		dryRun: t.Optional(t.Boolean({ description: "Report what the transfer would change and write nothing." })),
 	},
 	{ $id: "SeriesProgressTransferBody" },
 );
