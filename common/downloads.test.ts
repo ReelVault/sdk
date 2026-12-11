@@ -4,7 +4,6 @@ import {
 	AutoDeletePreviewSchema,
 	BulkDownloadsBodySchema,
 	BulkDownloadsResponseSchema,
-	DownloadPlanQuerySchema,
 	DownloadsListItemSchema,
 	DownloadsListQuerySchema,
 	DownloadsListResponseSchema,
@@ -131,11 +130,13 @@ describe("smart download contracts", () => {
 		expect(Value.Check(SmartDownloadPlanSchema, { ...plan, queue: [{ episodeId: "ep-3" }] })).toBe(false);
 	});
 
-	test("caps the bounded queue window in both request shapes", () => {
-		expect(Value.Check(DownloadPlanQuerySchema, { metadataId: "m1", limit: 20 })).toBe(true);
-		expect(Value.Check(DownloadPlanQuerySchema, { metadataId: "m1", limit: 21 })).toBe(false);
-		expect(Value.Check(SmartDownloadBodySchema, { metadataId: "meta-1", quality: "720p-mobile", limit: 5 })).toBe(true);
-		expect(Value.Check(SmartDownloadBodySchema, { metadataId: "", limit: 5 })).toBe(false);
-		expect(Value.Check(SmartDownloadBodySchema, { metadataId: "meta-1", limit: 0 })).toBe(false);
+	test("caps the bounded queue window of the next-episodes scope", () => {
+		expect(Value.Check(SmartDownloadBodySchema, { scope: "next-episodes", metadataId: "m1", limit: 20, dryRun: true })).toBe(true);
+		expect(Value.Check(SmartDownloadBodySchema, { scope: "next-episodes", metadataId: "m1", limit: 21 })).toBe(false);
+		expect(Value.Check(SmartDownloadBodySchema, { scope: "next-episodes", metadataId: "meta-1", quality: "720p-mobile", limit: 5 })).toBe(
+			true,
+		);
+		expect(Value.Check(SmartDownloadBodySchema, { scope: "next-episodes", metadataId: "", limit: 5 })).toBe(false);
+		expect(Value.Check(SmartDownloadBodySchema, { scope: "next-episodes", metadataId: "meta-1", limit: 0 })).toBe(false);
 	});
 });

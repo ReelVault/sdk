@@ -2,7 +2,6 @@ import type {
 	AutoDeletePreview,
 	BulkDownloadsResponse,
 	DownloadJob,
-	DownloadPlanQuery,
 	DownloadSeasonQueueResult,
 	DownloadsListQuery,
 	DownloadsListResponse,
@@ -29,8 +28,8 @@ export class DownloadsClient extends BaseResource {
 	}
 
 	/** Queues every episode of a season; the outcome of each episode comes back in `results`. */
-	queueSeason(body: QueueSeasonDownload): Promise<DownloadSeasonQueueResult> {
-		return this._post("/me/downloads/seasons", { body });
+	queueSeason(body: Omit<QueueSeasonDownload, "scope">): Promise<DownloadSeasonQueueResult> {
+		return this._post("/me/downloads/bulk-create", { body: { ...body, scope: "season" } });
 	}
 
 	/** The job, or `null` when it is missing or belongs to another profile (the server answers `404`). */
@@ -83,13 +82,13 @@ export class DownloadsClient extends BaseResource {
 	}
 
 	/** Previews the smart-download queue of a series without enqueuing anything. */
-	getSmartPlan(metadataId: string, query?: Omit<DownloadPlanQuery, "metadataId">): Promise<SmartDownloadPlan> {
-		return this._get("/me/downloads/plan", { query: { metadataId, ...query } });
+	getSmartPlan(metadataId: string, query?: { limit?: number | undefined }): Promise<SmartDownloadPlan> {
+		return this._post("/me/downloads/bulk-create", { body: { ...query, metadataId, scope: "next-episodes", dryRun: true } });
 	}
 
 	/** Queues a bounded FIFO window of a series' remaining episodes. */
-	queueSmart(body: SmartDownloadBody): Promise<SmartDownloadQueueResponse> {
-		return this._post("/me/downloads/smart", { body });
+	queueSmart(body: Omit<SmartDownloadBody, "scope" | "dryRun">): Promise<SmartDownloadQueueResponse> {
+		return this._post("/me/downloads/bulk-create", { body: { ...body, scope: "next-episodes", dryRun: false } });
 	}
 
 	/** Pinned downloads survive the daily watched-retention sweep. */

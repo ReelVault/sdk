@@ -173,16 +173,11 @@ export const SmartDownloadQueueResponseSchema = t.Object(
 
 export type SmartDownloadQueueResponse = typeof SmartDownloadQueueResponseSchema.static;
 
-/** `GET /me/downloads/plan` — the series to plan and how many episodes the window holds. */
-export const DownloadPlanQuerySchema = t.Object(
-	{ metadataId: t.String({ minLength: 1, maxLength: 64 }), limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })) },
-	{ $id: "DownloadPlanQuery" },
-);
-
-export type DownloadPlanQuery = typeof DownloadPlanQuerySchema.static;
-
+/** `POST /me/downloads/bulk-create` with `scope: "next-episodes"` — a bounded window of a series' remaining episodes; `dryRun` returns the plan instead of queueing. */
 export const SmartDownloadBodySchema = t.Object(
 	{
+		scope: t.Literal("next-episodes"),
+		dryRun: t.Optional(t.Boolean({ description: "Return the smart-download plan without queueing anything." })),
 		metadataId: t.String({ minLength: 1, maxLength: 64 }),
 		quality: t.Optional(t.String()),
 		limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })),
@@ -202,9 +197,10 @@ export const PrepareDownloadSchema = t.Object(
 
 export type PrepareDownload = typeof PrepareDownloadSchema.static;
 
-/** `POST /downloads/seasons` — every episode of a season is queued; `force` queues a season larger than the free storage. */
+/** `POST /me/downloads/bulk-create` with `scope: "season"` — every episode of a season is queued; `force` queues a season larger than the free storage. */
 export const QueueSeasonDownloadSchema = t.Object(
 	{
+		scope: t.Literal("season"),
 		seasonId: t.String({ minLength: 1, maxLength: 64 }),
 		quality: t.Optional(t.String()),
 		force: t.Optional(t.Boolean()),
@@ -213,6 +209,13 @@ export const QueueSeasonDownloadSchema = t.Object(
 );
 
 export type QueueSeasonDownload = typeof QueueSeasonDownloadSchema.static;
+
+/** Body of `POST /me/downloads/bulk-create`: queue many downloads at once by scope. */
+export const BulkCreateDownloadsBodySchema = t.Union([QueueSeasonDownloadSchema, SmartDownloadBodySchema], {
+	$id: "BulkCreateDownloadsBody",
+});
+
+export type BulkCreateDownloadsBody = typeof BulkCreateDownloadsBodySchema.static;
 
 /** One outcome per episode of the season: `id` is the episode id, `code` is set only when that episode was not queued. */
 export const DownloadSeasonQueueResultSchema = t.Object(

@@ -169,9 +169,10 @@ describe("download routes", () => {
 		await client.downloads.pin("job/1", true);
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
-			`GET ${BASE_URL}/me/downloads/plan?metadataId=meta%2F1&limit=5`,
+			`POST ${BASE_URL}/me/downloads/bulk-create`,
 			`PUT ${BASE_URL}/me/downloads/job%2F1/pin`,
 		]);
+		expect(sent[0]?.body).toEqual({ limit: 5, metadataId: "meta/1", scope: "next-episodes", dryRun: true });
 		expect(sent[1]?.body).toEqual({ pinned: true });
 	});
 

@@ -23,7 +23,6 @@ export type {
 	CurationSource,
 	CurationSuspect,
 	DetailsViewSection,
-	DownloadPlanQuery,
 	DownloadsListItem,
 	DownloadsListQuery,
 	DownloadsListResponse,

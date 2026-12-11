@@ -61,7 +61,9 @@ describe("1.3.0 request contracts", () => {
 
 		await client.downloads.queueSeason({ seasonId: "season-1" });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/downloads/seasons`, body: { seasonId: "season-1" } }]);
+		expect(sent).toEqual([
+			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-create`, body: { seasonId: "season-1", scope: "season" } },
+		]);
 	});
 
 	test("a password change sends the current and the new password", async () => {
