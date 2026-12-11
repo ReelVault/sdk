@@ -5,7 +5,7 @@ export const HistoryExportFormatSchema = t.Union([t.Literal("csv"), t.Literal("j
 
 export type HistoryExportFormat = typeof HistoryExportFormatSchema.static;
 
-/** Query of `GET /me/history/export`; omitted date bounds mean the whole history. */
+/** Query of `GET /me/watched-history/export`; omitted date bounds mean the whole history. */
 export const HistoryExportQuerySchema = t.Object(
 	{
 		format: t.Optional(HistoryExportFormatSchema),

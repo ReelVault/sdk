@@ -164,7 +164,7 @@ describe("continue-watching pin requests", () => {
 
 		const result = await client.me.pinContinueWatching("meta-1");
 
-		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/continue-watching/pins/meta-1` }]);
+		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/continue-watching/meta-1/pin` }]);
 		expect(result).toEqual({ success: true });
 	});
 
@@ -173,7 +173,7 @@ describe("continue-watching pin requests", () => {
 
 		const result = await client.me.unpinContinueWatching("meta-2");
 
-		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/pins/meta-2` }]);
+		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/meta-2/pin` }]);
 		expect(result).toEqual({ success: true });
 	});
 
@@ -184,8 +184,8 @@ describe("continue-watching pin requests", () => {
 		await client.me.unpinContinueWatching("meta/1 ?#2");
 
 		expect(sent).toEqual([
-			{ method: "PUT", url: `${BASE_URL}/me/continue-watching/pins/meta%2F1%20%3F%232` },
-			{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/pins/meta%2F1%20%3F%232` },
+			{ method: "PUT", url: `${BASE_URL}/me/continue-watching/meta%2F1%20%3F%232/pin` },
+			{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/meta%2F1%20%3F%232/pin` },
 		]);
 	});
 });

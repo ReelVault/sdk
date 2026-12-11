@@ -5,7 +5,7 @@ import { ReelVaultClient, ReelVaultError } from "../index";
 /** The export route streams bytes; the SDK must keep them and the download headers intact. */
 
 const ORIGIN = "http://reelvault.test";
-const EXPORT_URL = `${ORIGIN}/v1/me/history/export`;
+const EXPORT_URL = `${ORIGIN}/v1/me/watched-history/export`;
 
 function exportResponse(bytes: Uint8Array<ArrayBuffer>, contentType: string, filename?: string): Response {
 	const headers: Record<string, string> = { "content-type": contentType, "cache-control": "private, no-store" };
@@ -29,7 +29,7 @@ describe("watch-history export", () => {
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("GET");
 		const url = new URL(sent[0]?.url ?? "");
-		expect(url.pathname).toBe("/v1/me/history/export");
+		expect(url.pathname).toBe("/v1/me/watched-history/export");
 		expect(url.searchParams.get("format")).toBe("csv");
 		expect(url.searchParams.get("from")).toBe("2026-10-01");
 		expect(url.searchParams.get("to")).toBe("2026-10-31");

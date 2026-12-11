@@ -136,12 +136,12 @@ export class MeClient extends BaseResource {
 
 	/** Pins a title to the top of Continue Watching for the active profile. */
 	pinContinueWatching(metadataId: string): Promise<{ success: true }> {
-		return this._put(`/me/continue-watching/pins/${encodeURIComponent(metadataId)}`);
+		return this._put(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
 	}
 
 	/** Removes a title from the active profile's Continue Watching pins. */
 	unpinContinueWatching(metadataId: string): Promise<{ success: true }> {
-		return this._delete(`/me/continue-watching/pins/${encodeURIComponent(metadataId)}`);
+		return this._delete(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
 	}
 
 	/** Removes a title from Continue Watching; resume positions are kept and playing the title again brings it back. */
@@ -239,11 +239,11 @@ export class MeClient extends BaseResource {
 	}
 
 	getInsights(range: InsightsRange): Promise<ProfileInsights> {
-		return this._get("/me/watched-history/insights", { query: { range } });
+		return this._get("/me/insights", { query: { range } });
 	}
 
 	getWrapped(year?: number): Promise<WrappedInsights> {
-		return this._get("/me/watched-history/wrapped", { query: year ? { year } : undefined });
+		return this._get("/me/wrapped", { query: year ? { year } : undefined });
 	}
 
 	isWatched(metadataId: string): Promise<{ watched: boolean }> {
@@ -256,7 +256,7 @@ export class MeClient extends BaseResource {
 
 	/** Streams the active profile's history as raw bytes with the download's headers. */
 	async exportHistory(query?: HistoryExportQuery): Promise<HistoryExport> {
-		const response = await this._requestRaw("/me/history/export", { query });
+		const response = await this._requestRaw("/me/watched-history/export", { query });
 		const format = query?.format ?? "csv";
 
 		return {
