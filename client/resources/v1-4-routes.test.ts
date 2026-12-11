@@ -246,7 +246,7 @@ describe("admin routes", () => {
 			`${BASE_URL}/admin/curation/findings?status=active&blocked=false`,
 			`${BASE_URL}/admin/curation/findings/candidates?libraryId=lib-1&filePath=%2Fmedia%2Fa+b.mkv`,
 			`${BASE_URL}/admin/sidecars/orphans?type=nfo`,
-			`${BASE_URL}/admin/workers/jobs/job%2F1`,
+			`${BASE_URL}/admin/jobs/job%2F1`,
 		]);
 	});
 

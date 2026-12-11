@@ -55,7 +55,7 @@ export const AdminUsersQuerySchema = t.Composite(
 
 export type AdminUsersQuery = AdminQuery<typeof AdminUsersQuerySchema.static>;
 
-/** `GET /admin/workers/jobs` — job queue filters across all workers. */
+/** `GET /admin/jobs` — job queue filters across all workers. */
 export const AdminWorkerJobsQuerySchema = t.Composite(
 	[
 		PaginationQuerySchema,

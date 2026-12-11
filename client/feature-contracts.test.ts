@@ -120,7 +120,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 
 		await client.admin.retryWorkerJob("job-1");
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/workers/jobs/job-1/retry`, body: undefined }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/jobs/job-1/retry`, body: undefined }]);
 	});
 
 	test("the worker job list and the active operations are filtered by status on the server", async () => {
@@ -129,7 +129,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 		await client.admin.getWorkerJobs({ status: "failed", limit: 10 });
 		await client.admin.getWorkerOperations({ status: "active" });
 
-		expect(sent[0]?.url.startsWith(`${BASE_URL}/admin/workers/jobs?`)).toBe(true);
+		expect(sent[0]?.url.startsWith(`${BASE_URL}/admin/jobs?`)).toBe(true);
 		expect(param(sent[0], "status")).toBe("failed");
 		expect(param(sent[1], "status")).toBe("active");
 	});

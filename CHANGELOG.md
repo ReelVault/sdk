@@ -16,6 +16,7 @@
 - **Library client follows the regular routes** — `scanAll`, `cancelScans`, `uploadImage` and `getSidecarAssets` call the new library routes.
 - **Media, playback and subtitle clients follow the new names** — `media.scan` calls `/verify`, `playbackSessions.createCastUrl` calls `/cast-links`, and the subtitle provider methods call `/subtitle-providers`.
 - **Admin client follows the regular routes** — `setUserPassword` uses `PUT`, the audit options use `/admin/audit/facets`, and the trickplay report is read from `/admin/operations/:operationId/report`.
+- **Admin client follows the jobs and operations routes** — job and operation methods call `/admin/jobs` and `/admin/operations`, and the bulk cancels call `bulk-cancel`.
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1

@@ -281,11 +281,11 @@ export class AdminClient extends BaseResource {
 	}
 
 	cancelAllWorkers(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
-		return this._post("/admin/workers/cancel-all", { body: options });
+		return this._post("/admin/workers/bulk-cancel", { body: options });
 	}
 
 	resumeWorkerOperation(operationId: string): Promise<ResumeWorkerOperationResponse> {
-		return this._post(`/admin/workers/operations/${operationId}/resume`, { body: undefined });
+		return this._post(`/admin/operations/${operationId}/resume`, { body: undefined });
 	}
 
 	updateWorkerTriggers(workerId: string, triggers: TaskTrigger[]): Promise<TaskTrigger[]> {
@@ -302,15 +302,15 @@ export class AdminClient extends BaseResource {
 
 	// ─── Worker Jobs ──────────────────────────────────────────────────────────
 	getWorkerJobs(query?: AdminWorkerJobsQuery): Promise<PaginatedResponse<WorkerJob>> {
-		return this._get("/admin/workers/jobs", { query });
+		return this._get("/admin/jobs", { query });
 	}
 
 	cancelWorkerJob(jobId: string): Promise<SuccessResponse> {
-		return this._post(`/admin/workers/jobs/${jobId}/cancel`, { body: undefined });
+		return this._post(`/admin/jobs/${jobId}/cancel`, { body: undefined });
 	}
 
 	retryWorkerJob(jobId: string): Promise<WorkerRetryResponse> {
-		return this._post(`/admin/workers/jobs/${jobId}/retry`, { body: undefined });
+		return this._post(`/admin/jobs/${jobId}/retry`, { body: undefined });
 	}
 
 	getWorkerWatchdog(): Promise<WorkerWatchdogState> {
@@ -323,11 +323,11 @@ export class AdminClient extends BaseResource {
 		limit?: number | undefined;
 		status?: "pending" | "running" | "completed" | "failed" | "cancelled" | "active" | undefined;
 	}): Promise<PaginatedResponse<WorkerOperation>> {
-		return this._get("/admin/workers/operations", { query });
+		return this._get("/admin/operations", { query });
 	}
 
 	getWorkerOperation(operationId: string): Promise<WorkerOperation> {
-		return this._get(`/admin/workers/operations/${operationId}`);
+		return this._get(`/admin/operations/${operationId}`);
 	}
 
 	getWorkerOperationJobs(
@@ -339,15 +339,15 @@ export class AdminClient extends BaseResource {
 			q?: string | undefined;
 		},
 	): Promise<WorkerOperationJobsResponse> {
-		return this._get(`/admin/workers/operations/${operationId}/jobs`, { query });
+		return this._get(`/admin/operations/${operationId}/jobs`, { query });
 	}
 
 	cancelWorkerOperation(operationId: string): Promise<SuccessResponse> {
-		return this._post(`/admin/workers/operations/${operationId}/cancel`, { body: undefined });
+		return this._post(`/admin/operations/${operationId}/cancel`, { body: undefined });
 	}
 
 	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
-		return this._post("/admin/workers/operations/cancel-all", { body: options });
+		return this._post("/admin/operations/bulk-cancel", { body: options });
 	}
 
 	// ─── Background Processes ─────────────────────────────────────────────────
@@ -1087,7 +1087,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	getWorkerJob(jobId: string): Promise<WorkerJob> {
-		return this._get(`/admin/workers/jobs/${encodeURIComponent(jobId)}`);
+		return this._get(`/admin/jobs/${encodeURIComponent(jobId)}`);
 	}
 
 	// ─── Metadata merge and split ────────────────────────────────────────────
