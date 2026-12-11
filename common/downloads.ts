@@ -4,203 +4,259 @@ import { ResourceActionsSchema } from "./contract/actions";
 import { PaginationMetaSchema } from "./pagination";
 
 /** Lifecycle of an offline download job. */
-export const DownloadStatusSchema = t.Union([
-	t.Literal("pending"),
-	t.Literal("processing"),
-	t.Literal("completed"),
-	t.Literal("failed"),
-	t.Literal("cancelled"),
-]);
+export const DownloadStatusSchema = t.Union(
+	[t.Literal("pending"), t.Literal("processing"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],
+	{ $id: "DownloadStatus" },
+);
 
 export type DownloadStatus = typeof DownloadStatusSchema.static;
 
-export const DownloadJobSchema = t.Object({
-	id: t.String(),
-	mediaFileId: t.String(),
-	/** Title of the download's media file; null when the file is no longer linked to one. */
-	metadataId: t.Nullable(t.String()),
-	quality: t.String(),
-	status: DownloadStatusSchema,
-	progressPercent: t.Number(),
-	sizeBytes: t.Nullable(t.Number()),
-	fileName: t.Nullable(t.String()),
-	downloadUrl: t.Nullable(t.String()),
-	errorCode: t.Nullable(t.String()),
-	createdAt: t.String(),
-	updatedAt: t.String(),
-	/** Server-owned policy for this job; `status` already carries the lifecycle state. */
-	actions: t.Optional(ResourceActionsSchema),
-});
+export const DownloadJobSchema = t.Object(
+	{
+		id: t.String(),
+		mediaFileId: t.String(),
+		/** Title of the download's media file; null when the file is no longer linked to one. */
+		metadataId: t.Nullable(t.String()),
+		quality: t.String(),
+		status: DownloadStatusSchema,
+		progressPercent: t.Number(),
+		sizeBytes: t.Nullable(t.Number()),
+		fileName: t.Nullable(t.String()),
+		downloadUrl: t.Nullable(t.String()),
+		errorCode: t.Nullable(t.String()),
+		createdAt: t.String(),
+		updatedAt: t.String(),
+		/** Server-owned policy for this job; `status` already carries the lifecycle state. */
+		actions: t.Optional(ResourceActionsSchema),
+	},
+	{ $id: "DownloadJob" },
+);
 
 export type DownloadJob = typeof DownloadJobSchema.static;
 
 /** Storage the profile's finished downloads use; `maxBytes` 0 means no limit. */
-export const DownloadQuotaSchema = t.Object({
-	usedBytes: t.Integer({ minimum: 0 }),
-	maxBytes: t.Integer({ minimum: 0 }),
-});
+export const DownloadQuotaSchema = t.Object(
+	{
+		usedBytes: t.Integer({ minimum: 0 }),
+		maxBytes: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "DownloadQuota" },
+);
 
 export type DownloadQuota = typeof DownloadQuotaSchema.static;
 
-export const MyDownloadsResponseSchema = t.Object({ data: t.Array(DownloadJobSchema), quota: DownloadQuotaSchema });
+export const MyDownloadsResponseSchema = t.Object(
+	{ data: t.Array(DownloadJobSchema), quota: DownloadQuotaSchema },
+	{ $id: "MyDownloadsResponse" },
+);
 
 export type MyDownloadsResponse = typeof MyDownloadsResponseSchema.static;
 
 /** `GET /downloads` composes the job with its pin and display fields. */
-export const DownloadsListItemSchema = t.Composite([
-	DownloadJobSchema,
-	t.Object({
-		pinned: t.Boolean(),
-		type: t.Union([t.Literal("movie"), t.Literal("series")]),
-		mediaType: t.Union([t.Literal("movie"), t.Literal("tv_show"), t.Null()]),
-		title: t.String(),
-		seasonNumber: t.Union([t.Integer(), t.Null()]),
-		episodeNumber: t.Union([t.Integer(), t.Null()]),
-		episodeTitle: t.Union([t.String(), t.Null()]),
-	}),
-]);
+export const DownloadsListItemSchema = t.Composite(
+	[
+		DownloadJobSchema,
+		t.Object({
+			pinned: t.Boolean(),
+			type: t.Union([t.Literal("movie"), t.Literal("series")]),
+			mediaType: t.Union([t.Literal("movie"), t.Literal("tv_show"), t.Null()]),
+			title: t.String(),
+			seasonNumber: t.Union([t.Integer(), t.Null()]),
+			episodeNumber: t.Union([t.Integer(), t.Null()]),
+			episodeTitle: t.Union([t.String(), t.Null()]),
+		}),
+	],
+	{ $id: "DownloadsListItem" },
+);
 
 export type DownloadsListItem = typeof DownloadsListItemSchema.static;
 
-export const DownloadsListQuerySchema = t.Object({
-	page: t.Optional(t.Integer({ minimum: 1 })),
-	limit: t.Optional(t.Integer({ minimum: 1 })),
-	status: t.Optional(DownloadStatusSchema),
-	type: t.Optional(t.Union([t.Literal("movie"), t.Literal("series")])),
-	/** `fileName` is kept as an alias for the downloads manager's name-sort key. */
-	sortBy: t.Optional(t.Union([t.Literal("createdAt"), t.Literal("title"), t.Literal("size"), t.Literal("status"), t.Literal("fileName")])),
-	sortOrder: t.Optional(t.Union([t.Literal("asc"), t.Literal("desc")])),
-	q: t.Optional(t.String({ minLength: 1, maxLength: 200 })),
-});
+export const DownloadsListQuerySchema = t.Object(
+	{
+		page: t.Optional(t.Integer({ minimum: 1 })),
+		limit: t.Optional(t.Integer({ minimum: 1 })),
+		status: t.Optional(DownloadStatusSchema),
+		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("series")])),
+		/** `fileName` is kept as an alias for the downloads manager's name-sort key. */
+		sortBy: t.Optional(
+			t.Union([t.Literal("createdAt"), t.Literal("title"), t.Literal("size"), t.Literal("status"), t.Literal("fileName")]),
+		),
+		sortOrder: t.Optional(t.Union([t.Literal("asc"), t.Literal("desc")])),
+		q: t.Optional(t.String({ minLength: 1, maxLength: 200 })),
+	},
+	{ $id: "DownloadsListQuery" },
+);
 
 export type DownloadsListQuery = typeof DownloadsListQuerySchema.static;
 
 /** Server-paged list with the profile's storage quota; the browser never slices it locally. */
-export const DownloadsListResponseSchema = t.Object({
-	page: t.Integer({ minimum: 1 }),
-	limit: t.Integer({ minimum: 1, maximum: 100 }),
-	total: t.Integer({ minimum: 0 }),
-	totalPages: t.Integer({ minimum: 0 }),
-	hasMore: t.Boolean(),
-	data: t.Array(DownloadsListItemSchema),
-	quota: DownloadQuotaSchema,
-});
+export const DownloadsListResponseSchema = t.Object(
+	{
+		page: t.Integer({ minimum: 1 }),
+		limit: t.Integer({ minimum: 1, maximum: 100 }),
+		total: t.Integer({ minimum: 0 }),
+		totalPages: t.Integer({ minimum: 0 }),
+		hasMore: t.Boolean(),
+		data: t.Array(DownloadsListItemSchema),
+		quota: DownloadQuotaSchema,
+	},
+	{ $id: "DownloadsListResponse" },
+);
 
 export type DownloadsListResponse = typeof DownloadsListResponseSchema.static;
 
-export const AutoDeletePreviewSchema = t.Object({
-	count: t.Integer({ minimum: 0 }),
-	retentionDays: t.Integer({ minimum: 0, maximum: 365 }),
-});
+export const AutoDeletePreviewSchema = t.Object(
+	{
+		count: t.Integer({ minimum: 0 }),
+		retentionDays: t.Integer({ minimum: 0, maximum: 365 }),
+	},
+	{ $id: "AutoDeletePreview" },
+);
 
 export type AutoDeletePreview = typeof AutoDeletePreviewSchema.static;
 
 /** `POST /downloads/bulk` — one bounded action over up to 50 of the profile's jobs. */
-export const BulkDownloadsBodySchema = t.Object({
-	action: t.String({ minLength: 1, maxLength: 32 }),
-	jobIds: t.Array(t.String({ minLength: 1, maxLength: 64 })),
-});
+export const BulkDownloadsBodySchema = t.Object(
+	{
+		action: t.String({ minLength: 1, maxLength: 32 }),
+		jobIds: t.Array(t.String({ minLength: 1, maxLength: 64 })),
+	},
+	{ $id: "BulkDownloadsBody" },
+);
 
 export type BulkDownloadsBody = typeof BulkDownloadsBodySchema.static;
 
-export const BulkDownloadsResponseSchema = t.Object({ results: t.Array(BulkRefreshItemSchema) });
+export const BulkDownloadsResponseSchema = t.Object({ results: t.Array(BulkRefreshItemSchema) }, { $id: "BulkDownloadsResponse" });
 
 export type BulkDownloadsResponse = typeof BulkDownloadsResponseSchema.static;
 
-export const PinDownloadBodySchema = t.Object({ pinned: t.Boolean() });
+export const PinDownloadBodySchema = t.Object({ pinned: t.Boolean() }, { $id: "PinDownloadBody" });
 
 export type PinDownloadBody = typeof PinDownloadBodySchema.static;
 
-export const PinDownloadResultSchema = t.Object({ success: t.Literal(true), pinned: t.Boolean() });
+export const PinDownloadResultSchema = t.Object({ success: t.Literal(true), pinned: t.Boolean() }, { $id: "PinDownloadResult" });
 
 export type PinDownloadResult = typeof PinDownloadResultSchema.static;
 
-export const SmartDownloadEpisodeSchema = t.Object({
-	episodeId: t.String(),
-	mediaFileId: t.String(),
-	seasonNumber: t.Integer(),
-	episodeNumber: t.Integer(),
-});
+export const SmartDownloadEpisodeSchema = t.Object(
+	{
+		episodeId: t.String(),
+		mediaFileId: t.String(),
+		seasonNumber: t.Integer(),
+		episodeNumber: t.Integer(),
+	},
+	{ $id: "SmartDownloadEpisode" },
+);
 
 export type SmartDownloadEpisode = typeof SmartDownloadEpisodeSchema.static;
 
-export const SmartDownloadPlanSchema = t.Object({
-	metadataId: t.String(),
-	total: t.Integer({ minimum: 0 }),
-	downloaded: t.Integer({ minimum: 0 }),
-	remaining: t.Integer({ minimum: 0 }),
-	progress: t.String(),
-	queue: t.Array(SmartDownloadEpisodeSchema),
-});
+export const SmartDownloadPlanSchema = t.Object(
+	{
+		metadataId: t.String(),
+		total: t.Integer({ minimum: 0 }),
+		downloaded: t.Integer({ minimum: 0 }),
+		remaining: t.Integer({ minimum: 0 }),
+		progress: t.String(),
+		queue: t.Array(SmartDownloadEpisodeSchema),
+	},
+	{ $id: "SmartDownloadPlan" },
+);
 
 export type SmartDownloadPlan = typeof SmartDownloadPlanSchema.static;
 
-export const SmartDownloadQueueResponseSchema = t.Object({
-	plan: SmartDownloadPlanSchema,
-	results: t.Array(BulkRefreshItemSchema),
-});
+export const SmartDownloadQueueResponseSchema = t.Object(
+	{
+		plan: SmartDownloadPlanSchema,
+		results: t.Array(BulkRefreshItemSchema),
+	},
+	{ $id: "SmartDownloadQueueResponse" },
+);
 
 export type SmartDownloadQueueResponse = typeof SmartDownloadQueueResponseSchema.static;
 
-export const SmartDownloadLimitQuerySchema = t.Object({ limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })) });
+export const SmartDownloadLimitQuerySchema = t.Object(
+	{ limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })) },
+	{ $id: "SmartDownloadLimitQuery" },
+);
 
 export type SmartDownloadLimitQuery = typeof SmartDownloadLimitQuerySchema.static;
 
-export const SmartDownloadBodySchema = t.Object({
-	metadataId: t.String({ minLength: 1, maxLength: 64 }),
-	quality: t.Optional(t.String()),
-	limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })),
-});
+export const SmartDownloadBodySchema = t.Object(
+	{
+		metadataId: t.String({ minLength: 1, maxLength: 64 }),
+		quality: t.Optional(t.String()),
+		limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })),
+	},
+	{ $id: "SmartDownloadBody" },
+);
 
 export type SmartDownloadBody = typeof SmartDownloadBodySchema.static;
 
-export const PrepareDownloadSchema = t.Object({
-	mediaFileId: t.String({ minLength: 1 }),
-	quality: t.Optional(t.String()),
-});
+export const PrepareDownloadSchema = t.Object(
+	{
+		mediaFileId: t.String({ minLength: 1 }),
+		quality: t.Optional(t.String()),
+	},
+	{ $id: "PrepareDownload" },
+);
 
 export type PrepareDownload = typeof PrepareDownloadSchema.static;
 
 /** `POST /downloads/seasons` — every episode of a season is queued; `force` queues a season larger than the free storage. */
-export const QueueSeasonDownloadSchema = t.Object({
-	seasonId: t.String({ minLength: 1, maxLength: 64 }),
-	quality: t.Optional(t.String()),
-	force: t.Optional(t.Boolean()),
-});
+export const QueueSeasonDownloadSchema = t.Object(
+	{
+		seasonId: t.String({ minLength: 1, maxLength: 64 }),
+		quality: t.Optional(t.String()),
+		force: t.Optional(t.Boolean()),
+	},
+	{ $id: "QueueSeasonDownload" },
+);
 
 export type QueueSeasonDownload = typeof QueueSeasonDownloadSchema.static;
 
 /** One outcome per episode of the season: `id` is the episode id, `code` is set only when that episode was not queued. */
-export const DownloadSeasonQueueResultSchema = t.Object({
-	results: t.Array(BulkRefreshItemSchema),
-});
+export const DownloadSeasonQueueResultSchema = t.Object(
+	{
+		results: t.Array(BulkRefreshItemSchema),
+	},
+	{ $id: "DownloadSeasonQueueResult" },
+);
 
 export type DownloadSeasonQueueResult = typeof DownloadSeasonQueueResultSchema.static;
 
-export const AdminDownloadJobSchema = t.Composite([
-	DownloadJobSchema,
-	t.Object({
-		profileId: t.String(),
-	}),
-]);
+export const AdminDownloadJobSchema = t.Composite(
+	[
+		DownloadJobSchema,
+		t.Object({
+			profileId: t.String(),
+		}),
+	],
+	{ $id: "AdminDownloadJob" },
+);
 
 export type AdminDownloadJob = typeof AdminDownloadJobSchema.static;
 
 /** Downloads per status across every profile. */
-export const AdminDownloadStatusCountsSchema = t.Object({
-	pending: t.Integer({ minimum: 0 }),
-	processing: t.Integer({ minimum: 0 }),
-	completed: t.Integer({ minimum: 0 }),
-	failed: t.Integer({ minimum: 0 }),
-	cancelled: t.Integer({ minimum: 0 }),
-});
+export const AdminDownloadStatusCountsSchema = t.Object(
+	{
+		pending: t.Integer({ minimum: 0 }),
+		processing: t.Integer({ minimum: 0 }),
+		completed: t.Integer({ minimum: 0 }),
+		failed: t.Integer({ minimum: 0 }),
+		cancelled: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "AdminDownloadStatusCounts" },
+);
 
 export type AdminDownloadStatusCounts = typeof AdminDownloadStatusCountsSchema.static;
 
-export const AdminDownloadsResponseSchema = t.Object({
-	...PaginationMetaSchema.properties,
-	data: t.Array(AdminDownloadJobSchema),
-	counts: AdminDownloadStatusCountsSchema,
-});
+export const AdminDownloadsResponseSchema = t.Object(
+	{
+		...PaginationMetaSchema.properties,
+		data: t.Array(AdminDownloadJobSchema),
+		counts: AdminDownloadStatusCountsSchema,
+	},
+	{ $id: "AdminDownloadsResponse" },
+);
 
 export type AdminDownloadsResponse = typeof AdminDownloadsResponseSchema.static;

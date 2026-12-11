@@ -42,7 +42,7 @@ const ProfilePreferenceFields = {
 	subtitleBackground: t.Union([t.Literal("none"), t.Literal("semi"), t.Literal("solid")]),
 };
 
-export const ProfilePreferencesSchema = t.Object({ profileId: t.String(), ...ProfilePreferenceFields });
+export const ProfilePreferencesSchema = t.Object({ profileId: t.String(), ...ProfilePreferenceFields }, { $id: "ProfilePreferences" });
 
 export type ProfilePreferences = typeof ProfilePreferencesSchema.static;
 
@@ -54,11 +54,12 @@ export const UpdateProfilePreferencesSchema = t.Partial(
 		audioLanguage: t.Nullable(t.String({ maxLength: 16 })),
 		subtitleLanguage: t.Nullable(t.String({ maxLength: 16 })),
 	}),
+	{ $id: "UpdateProfilePreferences" },
 );
 
 export type UpdateProfilePreferences = typeof UpdateProfilePreferencesSchema.static;
 
 /** Server-side defaults a profile falls back to when it has no stored overrides. */
-export const ProfilePreferenceDefaultsSchema = t.Object(ProfilePreferenceFields);
+export const ProfilePreferenceDefaultsSchema = t.Object(ProfilePreferenceFields, { $id: "ProfilePreferenceDefaults" });
 
 export type ProfilePreferenceDefaults = typeof ProfilePreferenceDefaultsSchema.static;

@@ -24,7 +24,7 @@ export const SearchResultSchema = t.Object(
 		year: t.Optional(t.Integer()),
 		score: t.Optional(t.Number()),
 	},
-	{ additionalProperties: false },
+	{ $id: "SearchResult", additionalProperties: false },
 );
 
 export type SearchResult = typeof SearchResultSchema.static;
@@ -34,12 +34,15 @@ export type SearchResult = typeof SearchResultSchema.static;
  * type filters (comma-separated or repeated keys) and the shared paging and
  * projection controls.
  */
-export const UniversalSearchFiltersSchema = t.Object({
-	q: t.String({ minLength: 2, maxLength: 200 }),
-	types: t.Optional(EnumListSchema(SEARCH_RESULT_TYPES)),
-	...PaginationQuerySchema.properties,
-	...FieldsQuerySchema.properties,
-});
+export const UniversalSearchFiltersSchema = t.Object(
+	{
+		q: t.String({ minLength: 2, maxLength: 200 }),
+		types: t.Optional(EnumListSchema(SEARCH_RESULT_TYPES)),
+		...PaginationQuerySchema.properties,
+		...FieldsQuerySchema.properties,
+	},
+	{ $id: "UniversalSearchFilters" },
+);
 
 export type UniversalSearchFilters = typeof UniversalSearchFiltersSchema.static;
 

@@ -14,51 +14,63 @@ import { ClampedInteger } from "./schema-utils";
  * - `popular`: no viewing history yet; well rated and recently added.
  * - `taste`: a match without one nameable feature.
  */
-export const RecommendationReasonKindSchema = t.Union([
-	t.Literal("collection"),
-	t.Literal("keyword"),
-	t.Literal("genre"),
-	t.Literal("credit"),
-	t.Literal("person"),
-	t.Literal("seed"),
-	t.Literal("popular"),
-	t.Literal("taste"),
-]);
+export const RecommendationReasonKindSchema = t.Union(
+	[
+		t.Literal("collection"),
+		t.Literal("keyword"),
+		t.Literal("genre"),
+		t.Literal("credit"),
+		t.Literal("person"),
+		t.Literal("seed"),
+		t.Literal("popular"),
+		t.Literal("taste"),
+	],
+	{ $id: "RecommendationReasonKind" },
+);
 
-export const RecommendationReasonSchema = t.Object({
-	metadataId: t.String(),
-	kind: RecommendationReasonKindSchema,
-	label: t.Optional(t.String()),
-	/** The provider's job name for a `credit`, in the provider's language. */
-	role: t.Optional(t.String()),
-	seedId: t.Optional(t.String()),
-});
+export const RecommendationReasonSchema = t.Object(
+	{
+		metadataId: t.String(),
+		kind: RecommendationReasonKindSchema,
+		label: t.Optional(t.String()),
+		/** The provider's job name for a `credit`, in the provider's language. */
+		role: t.Optional(t.String()),
+		seedId: t.Optional(t.String()),
+	},
+	{ $id: "RecommendationReason" },
+);
 
-export const DiscoverResponseSchema = t.Object({
-	recentlyAddedMovies: t.Array(MetadataWithRelationSchema),
-	recentlyAddedShows: t.Array(MetadataWithRelationSchema),
-	/** Movies and shows in one list, kept for clients that show a single row. */
-	recommendations: t.Array(MetadataWithRelationSchema),
-	recommendedMovies: t.Optional(t.Array(MetadataWithRelationSchema)),
-	recommendedShows: t.Optional(t.Array(MetadataWithRelationSchema)),
-	/** One reason per title in `recommendations`, `recommendedMovies` and `recommendedShows`. */
-	recommendationReasons: t.Optional(t.Array(RecommendationReasonSchema)),
-	trending: t.Array(MetadataWithRelationSchema),
-});
+export const DiscoverResponseSchema = t.Object(
+	{
+		recentlyAddedMovies: t.Array(MetadataWithRelationSchema),
+		recentlyAddedShows: t.Array(MetadataWithRelationSchema),
+		/** Movies and shows in one list, kept for clients that show a single row. */
+		recommendations: t.Array(MetadataWithRelationSchema),
+		recommendedMovies: t.Optional(t.Array(MetadataWithRelationSchema)),
+		recommendedShows: t.Optional(t.Array(MetadataWithRelationSchema)),
+		/** One reason per title in `recommendations`, `recommendedMovies` and `recommendedShows`. */
+		recommendationReasons: t.Optional(t.Array(RecommendationReasonSchema)),
+		trending: t.Array(MetadataWithRelationSchema),
+	},
+	{ $id: "DiscoverResponse" },
+);
 
 export type RecommendationReasonKind = typeof RecommendationReasonKindSchema.static;
 export type RecommendationReason = typeof RecommendationReasonSchema.static;
 export type DiscoverResponse = typeof DiscoverResponseSchema.static;
 
 /** The metadata rows a discover view may contain. Every section is an array of the same title shape. */
-export const DiscoverSectionSchema = t.Union([
-	t.Literal("recommendations"),
-	t.Literal("recommendedMovies"),
-	t.Literal("recommendedShows"),
-	t.Literal("trending"),
-	t.Literal("recentlyAddedMovies"),
-	t.Literal("recentlyAddedShows"),
-]);
+export const DiscoverSectionSchema = t.Union(
+	[
+		t.Literal("recommendations"),
+		t.Literal("recommendedMovies"),
+		t.Literal("recommendedShows"),
+		t.Literal("trending"),
+		t.Literal("recentlyAddedMovies"),
+		t.Literal("recentlyAddedShows"),
+	],
+	{ $id: "DiscoverSection" },
+);
 
 export type DiscoverSection = typeof DiscoverSectionSchema.static;
 
@@ -90,77 +102,97 @@ export type DiscoverViewResponse<F extends string = string, S extends DiscoverSe
 	Partial<Pick<DiscoverMetadataRows<F>, Exclude<MetadataSection, S>>>;
 
 /** Optional call-out fields the server adds to discover cards. */
-export const MetadataNewContentFieldsSchema = t.Object({
-	/** ISO timestamp of the newest media file; null when the title has no media. */
-	latestMediaCreatedAt: t.Optional(t.Nullable(t.String())),
-	/** `"title"` for a newly added title, `"episodes"` for new media on an existing title. */
-	newContent: t.Optional(t.Union([t.Literal("title"), t.Literal("episodes"), t.Null()])),
-});
+export const MetadataNewContentFieldsSchema = t.Object(
+	{
+		/** ISO timestamp of the newest media file; null when the title has no media. */
+		latestMediaCreatedAt: t.Optional(t.Nullable(t.String())),
+		/** `"title"` for a newly added title, `"episodes"` for new media on an existing title. */
+		newContent: t.Optional(t.Union([t.Literal("title"), t.Literal("episodes"), t.Null()])),
+	},
+	{ $id: "MetadataNewContentFields" },
+);
 
 export type MetadataNewContentFields = typeof MetadataNewContentFieldsSchema.static;
 
 /** The metadata card shared by discover sections, Top 10 and upcoming items. */
-export const DiscoverMetadataSchema = t.Composite([MetadataWithRelationSchema, MetadataNewContentFieldsSchema]);
+export const DiscoverMetadataSchema = t.Composite([MetadataWithRelationSchema, MetadataNewContentFieldsSchema], {
+	$id: "DiscoverMetadata",
+});
 
 export type DiscoverMetadata = typeof DiscoverMetadataSchema.static;
 
-export const Top10WindowSchema = t.Union([t.Literal("week"), t.Literal("month")]);
+export const Top10WindowSchema = t.Union([t.Literal("week"), t.Literal("month")], { $id: "Top10Window" });
 
 export type Top10Window = typeof Top10WindowSchema.static;
 
 /** `GET /discover/top10` — a missing window defaults to `week`, the limit to 10. */
-export const Top10QuerySchema = t.Object({
-	window: t.Optional(Top10WindowSchema),
-	type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
-	limit: t.Optional(ClampedInteger(1, 50, 10)),
-});
+export const Top10QuerySchema = t.Object(
+	{
+		window: t.Optional(Top10WindowSchema),
+		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
+		limit: t.Optional(ClampedInteger(1, 50, 10)),
+	},
+	{ $id: "Top10Query" },
+);
 
 export type Top10Query = typeof Top10QuerySchema.static;
 
 /** One rank of the server-wide completion ranking; item order is the server's. */
-export const Top10ItemSchema = t.Object({
-	rank: t.Integer({ minimum: 1 }),
-	plays: t.Integer({ minimum: 1 }),
-	metadata: DiscoverMetadataSchema,
-});
+export const Top10ItemSchema = t.Object(
+	{
+		rank: t.Integer({ minimum: 1 }),
+		plays: t.Integer({ minimum: 1 }),
+		metadata: DiscoverMetadataSchema,
+	},
+	{ $id: "Top10Item" },
+);
 
 export type Top10Item = typeof Top10ItemSchema.static;
 
-export const Top10ResponseSchema = t.Object({
-	window: Top10WindowSchema,
-	/** ISO date-time strings on the wire; the server serializes Dates to JSON. */
-	since: t.String({ format: "date-time" }),
-	generatedAt: t.String({ format: "date-time" }),
-	items: t.Array(Top10ItemSchema),
-});
+export const Top10ResponseSchema = t.Object(
+	{
+		window: Top10WindowSchema,
+		/** ISO date-time strings on the wire; the server serializes Dates to JSON. */
+		since: t.String({ format: "date-time" }),
+		generatedAt: t.String({ format: "date-time" }),
+		items: t.Array(Top10ItemSchema),
+	},
+	{ $id: "Top10Response" },
+);
 
 export type Top10Response = typeof Top10ResponseSchema.static;
 
 /** The card shared by the upcoming calendar and the random pick. */
-export const DiscoverCardSchema = t.Object({
-	id: t.String(),
-	type: t.Union([t.Literal("movie"), t.Literal("episode")]),
-	title: t.String(),
-	subtitle: t.Nullable(t.String()),
-	imagePath: t.Nullable(t.String()),
-	year: t.Nullable(t.Integer()),
-	airDate: t.Nullable(t.String()),
-	seasonNumber: t.Nullable(t.Integer()),
-	episodeNumber: t.Nullable(t.Integer()),
-	absoluteNumber: t.Nullable(t.Integer()),
-	available: t.Boolean(),
-});
+export const DiscoverCardSchema = t.Object(
+	{
+		id: t.String(),
+		type: t.Union([t.Literal("movie"), t.Literal("episode")]),
+		title: t.String(),
+		subtitle: t.Nullable(t.String()),
+		imagePath: t.Nullable(t.String()),
+		year: t.Nullable(t.Integer()),
+		airDate: t.Nullable(t.String()),
+		seasonNumber: t.Nullable(t.Integer()),
+		episodeNumber: t.Nullable(t.Integer()),
+		absoluteNumber: t.Nullable(t.Integer()),
+		available: t.Boolean(),
+	},
+	{ $id: "DiscoverCard" },
+);
 
 export type DiscoverCard = typeof DiscoverCardSchema.static;
 
-export const UpcomingQuerySchema = t.Object({
-	from: t.Optional(t.String({ pattern: String.raw`^\d{4}-\d{2}-\d{2}$`, maxLength: 10 })),
-	to: t.Optional(t.String({ pattern: String.raw`^\d{4}-\d{2}-\d{2}$`, maxLength: 10 })),
-	libraryId: t.Optional(t.String({ minLength: 1, maxLength: 256 })),
-	type: t.Optional(t.Union([t.Literal("movie"), t.Literal("episode"), t.Literal("any")])),
-	page: t.Optional(t.Integer({ minimum: 1 })),
-	limit: t.Optional(ClampedInteger(1, 50, 20)),
-});
+export const UpcomingQuerySchema = t.Object(
+	{
+		from: t.Optional(t.String({ pattern: String.raw`^\d{4}-\d{2}-\d{2}$`, maxLength: 10 })),
+		to: t.Optional(t.String({ pattern: String.raw`^\d{4}-\d{2}-\d{2}$`, maxLength: 10 })),
+		libraryId: t.Optional(t.String({ minLength: 1, maxLength: 256 })),
+		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("episode"), t.Literal("any")])),
+		page: t.Optional(t.Integer({ minimum: 1 })),
+		limit: t.Optional(ClampedInteger(1, 50, 20)),
+	},
+	{ $id: "UpcomingQuery" },
+);
 
 export type UpcomingQuery = typeof UpcomingQuerySchema.static;
 
@@ -168,21 +200,27 @@ export const UpcomingPageSchema = PaginatedResponseSchema(DiscoverCardSchema);
 
 export type UpcomingPage = typeof UpcomingPageSchema.static;
 
-export const RandomPickQuerySchema = t.Object({
-	type: t.Optional(t.Union([t.Literal("movie"), t.Literal("episode"), t.Literal("any")])),
-	unwatched: t.Optional(t.Boolean()),
-	libraryId: t.Optional(t.String({ minLength: 1, maxLength: 256 })),
-	genreId: t.Optional(t.String({ minLength: 1, maxLength: 256 })),
-});
+export const RandomPickQuerySchema = t.Object(
+	{
+		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("episode"), t.Literal("any")])),
+		unwatched: t.Optional(t.Boolean()),
+		libraryId: t.Optional(t.String({ minLength: 1, maxLength: 256 })),
+		genreId: t.Optional(t.String({ minLength: 1, maxLength: 256 })),
+	},
+	{ $id: "RandomPickQuery" },
+);
 
 export type RandomPickQuery = typeof RandomPickQuerySchema.static;
 
-export const RandomPickSchema = t.Composite([
-	DiscoverCardSchema,
-	t.Object({
-		reason: t.Union([t.Literal("random"), t.Literal("unwatched")]),
-		source: t.Literal("library"),
-	}),
-]);
+export const RandomPickSchema = t.Composite(
+	[
+		DiscoverCardSchema,
+		t.Object({
+			reason: t.Union([t.Literal("random"), t.Literal("unwatched")]),
+			source: t.Literal("library"),
+		}),
+	],
+	{ $id: "RandomPick" },
+);
 
 export type RandomPick = typeof RandomPickSchema.static;

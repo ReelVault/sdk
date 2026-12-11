@@ -11,52 +11,70 @@ import { ActionDecisionSchema } from "./contract/actions";
  * The compile-time checks below keep them in sync with the plugin catalog.
  */
 
-export const PluginOperationIdSchema = t.Union([t.Literal("search.query"), t.Literal("recommendations.rank"), t.Literal("trending.rank")]);
+export const PluginOperationIdSchema = t.Union([t.Literal("search.query"), t.Literal("recommendations.rank"), t.Literal("trending.rank")], {
+	$id: "PluginOperationId",
+});
 
-export const PluginOperationPhaseSchema = t.Union([t.Literal("before"), t.Literal("around"), t.Literal("after")]);
+export const PluginOperationPhaseSchema = t.Union([t.Literal("before"), t.Literal("around"), t.Literal("after")], {
+	$id: "PluginOperationPhase",
+});
 
 type Assert<T extends true> = T;
 type CoversOperationIds = Assert<PluginOperationId extends typeof PluginOperationIdSchema.static ? true : false>;
 type CoversPhases = Assert<PluginOperationPhase extends typeof PluginOperationPhaseSchema.static ? true : false>;
 export type OperationSchemaCoverage = [CoversOperationIds, CoversPhases];
 
-export const PluginOperationCircuitStateSchema = t.Union([t.Literal("closed"), t.Literal("open"), t.Literal("half-open")]);
+export const PluginOperationCircuitStateSchema = t.Union([t.Literal("closed"), t.Literal("open"), t.Literal("half-open")], {
+	$id: "PluginOperationCircuitState",
+});
 
 export type PluginOperationCircuitState = typeof PluginOperationCircuitStateSchema.static;
 
 /** One plugin/operation/phase failure-isolation snapshot. */
-export const PluginOperationStatsEntrySchema = t.Object({
-	pluginId: t.String({ minLength: 1, maxLength: 128 }),
-	operation: PluginOperationIdSchema,
-	phase: PluginOperationPhaseSchema,
-	failures: t.Integer({ minimum: 0 }),
-	lastFailureAt: t.Union([t.Integer({ minimum: 0 }), t.Null()]),
-	circuitState: PluginOperationCircuitStateSchema,
-	skipped: t.Integer({ minimum: 0 }),
-});
+export const PluginOperationStatsEntrySchema = t.Object(
+	{
+		pluginId: t.String({ minLength: 1, maxLength: 128 }),
+		operation: PluginOperationIdSchema,
+		phase: PluginOperationPhaseSchema,
+		failures: t.Integer({ minimum: 0 }),
+		lastFailureAt: t.Union([t.Integer({ minimum: 0 }), t.Null()]),
+		circuitState: PluginOperationCircuitStateSchema,
+		skipped: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "PluginOperationStatsEntry" },
+);
 
 export type PluginOperationStatsEntry = typeof PluginOperationStatsEntrySchema.static;
 
 /** The stats response carries the server-owned reset decision; the client never decides policy. */
-export const PluginOperationStatsViewSchema = t.Object({
-	stats: t.Array(PluginOperationStatsEntrySchema),
-	actions: t.Object({
-		reset: ActionDecisionSchema,
-	}),
-});
+export const PluginOperationStatsViewSchema = t.Object(
+	{
+		stats: t.Array(PluginOperationStatsEntrySchema),
+		actions: t.Object({
+			reset: ActionDecisionSchema,
+		}),
+	},
+	{ $id: "PluginOperationStatsView" },
+);
 
 export type PluginOperationStatsView = typeof PluginOperationStatsViewSchema.static;
 
 /** Optional `pluginId` narrows the snapshot to one plugin; omitted means all tracked plugins. */
-export const PluginOperationStatsQuerySchema = t.Object({
-	pluginId: t.Optional(t.String({ minLength: 1, maxLength: 128 })),
-});
+export const PluginOperationStatsQuerySchema = t.Object(
+	{
+		pluginId: t.Optional(t.String({ minLength: 1, maxLength: 128 })),
+	},
+	{ $id: "PluginOperationStatsQuery" },
+);
 
 export type PluginOperationStatsQuery = typeof PluginOperationStatsQuerySchema.static;
 
 /** Omitting `operation` resets every circuit of the plugin. */
-export const ResetPluginOperationBodySchema = t.Object({
-	operation: t.Optional(PluginOperationIdSchema),
-});
+export const ResetPluginOperationBodySchema = t.Object(
+	{
+		operation: t.Optional(PluginOperationIdSchema),
+	},
+	{ $id: "ResetPluginOperationBody" },
+);
 
 export type ResetPluginOperationBody = typeof ResetPluginOperationBodySchema.static;

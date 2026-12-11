@@ -3,40 +3,46 @@ import type { CatalogMediaType, ExternalIdentity } from "./media";
 import { CatalogMediaTypeSchema } from "./providers";
 
 /** Distinct non-empty catalog statuses, sorted, for the status filter. */
-export const MetadataStatusesResponseSchema = t.Object({
-	statuses: t.Array(t.String()),
-});
+export const MetadataStatusesResponseSchema = t.Object(
+	{
+		statuses: t.Array(t.String()),
+	},
+	{ $id: "MetadataStatusesResponse" },
+);
 
 export type MetadataStatusesResponse = typeof MetadataStatusesResponseSchema.static;
 
-export const GlobalSearchResponseSchema = t.Object({
-	titles: t.Array(
-		t.Object({
-			id: t.String(),
-			title: t.String(),
-			type: CatalogMediaTypeSchema,
-			imageId: t.Optional(t.Nullable(t.String())),
-			imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
-		}),
-	),
-	people: t.Array(
-		t.Object({
-			id: t.String(),
-			name: t.String(),
-			imageId: t.Optional(t.Nullable(t.String())),
-			imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
-		}),
-	),
-	collections: t.Array(
-		t.Object({
-			id: t.String(),
-			name: t.String(),
-			imageId: t.Optional(t.Nullable(t.String())),
-			imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
-		}),
-	),
-	genres: t.Array(t.Object({ id: t.String(), name: t.String() })),
-});
+export const GlobalSearchResponseSchema = t.Object(
+	{
+		titles: t.Array(
+			t.Object({
+				id: t.String(),
+				title: t.String(),
+				type: CatalogMediaTypeSchema,
+				imageId: t.Optional(t.Nullable(t.String())),
+				imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
+			}),
+		),
+		people: t.Array(
+			t.Object({
+				id: t.String(),
+				name: t.String(),
+				imageId: t.Optional(t.Nullable(t.String())),
+				imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
+			}),
+		),
+		collections: t.Array(
+			t.Object({
+				id: t.String(),
+				name: t.String(),
+				imageId: t.Optional(t.Nullable(t.String())),
+				imageUpdatedAt: t.Optional(t.Nullable(t.Date())),
+			}),
+		),
+		genres: t.Array(t.Object({ id: t.String(), name: t.String() })),
+	},
+	{ $id: "GlobalSearchResponse" },
+);
 
 export type GlobalSearchResponse = typeof GlobalSearchResponseSchema.static;
 
@@ -80,14 +86,20 @@ export interface MetadataCandidate {
 	artwork: Artwork[];
 }
 
-export const RematchMetadataSchema = t.Object({
-	providerId: t.String(),
-	externalId: t.String(),
-	/** Overwrites the fields an administrator locked as well. Locked fields keep their stored values by default. */
-	overwriteLocked: t.Optional(t.Boolean()),
-});
+export const RematchMetadataSchema = t.Object(
+	{
+		providerId: t.String(),
+		externalId: t.String(),
+		/** Overwrites the fields an administrator locked as well. Locked fields keep their stored values by default. */
+		overwriteLocked: t.Optional(t.Boolean()),
+	},
+	{ $id: "RematchMetadata" },
+);
 
-export const LinkMetadataProviderSchema = t.Object({
-	providerId: t.String(),
-	externalId: t.String(),
-});
+export const LinkMetadataProviderSchema = t.Object(
+	{
+		providerId: t.String(),
+		externalId: t.String(),
+	},
+	{ $id: "LinkMetadataProvider" },
+);

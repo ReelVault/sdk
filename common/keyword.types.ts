@@ -6,27 +6,36 @@ export const KeywordSchema = EntitySchema(t.Object({ id: t.String(), stableKey: 
 
 export type Keyword = typeof KeywordSchema.static;
 
-export const CreateKeywordSchema = t.Object({
-	name: t.String({ minLength: 1 }),
-});
+export const CreateKeywordSchema = t.Object(
+	{
+		name: t.String({ minLength: 1 }),
+	},
+	{ $id: "CreateKeyword" },
+);
 
 export type CreateKeyword = typeof CreateKeywordSchema.static;
 
-export const UpdateKeywordSchema = t.Partial(CreateKeywordSchema);
+export const UpdateKeywordSchema = t.Partial(CreateKeywordSchema, { $id: "UpdateKeyword" });
 
 export type UpdateKeyword = typeof UpdateKeywordSchema.static;
 
-export const KeywordFiltersSchema = t.Object({
-	name: t.Optional(t.String()),
-});
+export const KeywordFiltersSchema = t.Object(
+	{
+		name: t.Optional(t.String()),
+	},
+	{ $id: "KeywordFilters" },
+);
 
 export type KeywordFilters = typeof KeywordFiltersSchema.static;
 
-export const KeywordSortingSchema = t.Composite([
-	SortQuerySchema,
-	t.Object({
-		sortBy: t.Optional(t.Union([t.Literal("name"), t.Literal("createdAt"), t.Literal("updatedAt")])),
-	}),
-]);
+export const KeywordSortingSchema = t.Composite(
+	[
+		SortQuerySchema,
+		t.Object({
+			sortBy: t.Optional(t.Union([t.Literal("name"), t.Literal("createdAt"), t.Literal("updatedAt")])),
+		}),
+	],
+	{ $id: "KeywordSorting" },
+);
 
 export type KeywordSorting = typeof KeywordSortingSchema.static;

@@ -3,7 +3,7 @@ import { type Static, type TSchema, t } from "elysia";
 import { METADATA_RESOLUTION_VALUES } from "./filter-values";
 
 /** Repeated query keys or a comma-separated value; a filter accepts up to 50 ids. */
-export const IdListSchema = t.Union([t.String({ minLength: 1 }), t.Array(t.String({ minLength: 1 }), { maxItems: 50 })]);
+export const IdListSchema = t.Union([t.String({ minLength: 1 }), t.Array(t.String({ minLength: 1 }), { maxItems: 50 })], { $id: "IdList" });
 
 export type IdList = typeof IdListSchema.static;
 
@@ -15,31 +15,40 @@ const ID_LIST_PATTERN = `^${ID_PATTERN}(,${ID_PATTERN}){0,49}$`;
  * as repeated keys (array) or one comma-separated value. Unlike the legacy
  * `IdListSchema`, both forms are bounded so an unbounded query cannot reach SQL.
  */
-export const IdQuerySchema = t.Union([
-	t.String({ minLength: 1, maxLength: 6449, pattern: ID_LIST_PATTERN }),
-	t.Array(t.String({ minLength: 1, maxLength: 128, pattern: `^${ID_PATTERN}$` }), { maxItems: 50 }),
-]);
+export const IdQuerySchema = t.Union(
+	[
+		t.String({ minLength: 1, maxLength: 6449, pattern: ID_LIST_PATTERN }),
+		t.Array(t.String({ minLength: 1, maxLength: 128, pattern: `^${ID_PATTERN}$` }), { maxItems: 50 }),
+	],
+	{ $id: "IdQuery" },
+);
 
 export type IdQuery = typeof IdQuerySchema.static;
 
 /** Query strings carry booleans as literals, so `false` cannot be lost as a missing value. */
-export const BooleanFilterSchema = t.Union([t.Boolean(), t.Literal("true"), t.Literal("false")]);
+export const BooleanFilterSchema = t.Union([t.Boolean(), t.Literal("true"), t.Literal("false")], { $id: "BooleanFilter" });
 
 export type BooleanFilter = typeof BooleanFilterSchema.static;
 
 /** ISO 8601 bounds; either side may be open and the server rejects `from > to`. */
-export const DateRangeSchema = t.Object({
-	from: t.Optional(t.String({ format: "date-time" })),
-	to: t.Optional(t.String({ format: "date-time" })),
-});
+export const DateRangeSchema = t.Object(
+	{
+		from: t.Optional(t.String({ format: "date-time" })),
+		to: t.Optional(t.String({ format: "date-time" })),
+	},
+	{ $id: "DateRange" },
+);
 
 export type DateRange = typeof DateRangeSchema.static;
 
 /** Inclusive numeric bounds; either side may be open and the server rejects `min > max`. */
-export const NumberRangeSchema = t.Object({
-	min: t.Optional(t.Number()),
-	max: t.Optional(t.Number()),
-});
+export const NumberRangeSchema = t.Object(
+	{
+		min: t.Optional(t.Number()),
+		max: t.Optional(t.Number()),
+	},
+	{ $id: "NumberRange" },
+);
 
 export type NumberRange = typeof NumberRangeSchema.static;
 
@@ -51,21 +60,27 @@ const NAME_LIST_PATTERN = `^${NAME_PATTERN}(,${NAME_PATTERN}){0,9}$`;
  * characters. The comma-separated form is bounded by the same pattern, so
  * `a,b,c` and `["a", "b", "c"]` have identical limits.
  */
-export const NameListSchema = t.Union([
-	t.String({ minLength: 1, maxLength: 649, pattern: NAME_LIST_PATTERN }),
-	t.Array(t.String({ minLength: 1, maxLength: 64, pattern: `^${NAME_PATTERN}$` }), { maxItems: 10 }),
-]);
+export const NameListSchema = t.Union(
+	[
+		t.String({ minLength: 1, maxLength: 649, pattern: NAME_LIST_PATTERN }),
+		t.Array(t.String({ minLength: 1, maxLength: 64, pattern: `^${NAME_PATTERN}$` }), { maxItems: 10 }),
+	],
+	{ $id: "NameList" },
+);
 
 export type NameList = typeof NameListSchema.static;
 
 /** Multi-value filters combine their values with `any` (default) or `all`. */
-export const ModeSchema = t.Union([t.Literal("any"), t.Literal("all")]);
+export const ModeSchema = t.Union([t.Literal("any"), t.Literal("all")], { $id: "Mode" });
 
 export type Mode = typeof ModeSchema.static;
 
-export const ModeQuerySchema = t.Object({
-	mode: t.Optional(ModeSchema),
-});
+export const ModeQuerySchema = t.Object(
+	{
+		mode: t.Optional(ModeSchema),
+	},
+	{ $id: "ModeQuery" },
+);
 
 export type ModeQuery = typeof ModeQuerySchema.static;
 
@@ -136,16 +151,22 @@ export function ExcludeQuerySchema<const Fields extends readonly string[]>(...fi
 	return schema;
 }
 
-export const ExcludeIdsQuerySchema = t.Object({
-	excludeIds: t.Optional(IdQuerySchema),
-});
+export const ExcludeIdsQuerySchema = t.Object(
+	{
+		excludeIds: t.Optional(IdQuerySchema),
+	},
+	{ $id: "ExcludeIdsQuery" },
+);
 
 export type ExcludeIdsQuery = typeof ExcludeIdsQuerySchema.static;
 
 /** Projected field paths; 2048 characters is the documented 1.4.0 ceiling. */
-export const FieldsQuerySchema = t.Object({
-	fields: t.Optional(t.String({ minLength: 1, maxLength: 2048 })),
-});
+export const FieldsQuerySchema = t.Object(
+	{
+		fields: t.Optional(t.String({ minLength: 1, maxLength: 2048 })),
+	},
+	{ $id: "FieldsQuery" },
+);
 
 export type FieldsQueryContract = Static<typeof FieldsQuerySchema>;
 
@@ -191,9 +212,12 @@ export const FacetNameSchema = EnumFilterSchema(FACET_NAMES);
 export const FacetNameListSchema = EnumListSchema(FACET_NAMES);
 
 /** Facets to return counts for, at most 10; each facet excludes its own filter. */
-export const FacetQuerySchema = t.Object({
-	facets: t.Optional(NameListSchema),
-});
+export const FacetQuerySchema = t.Object(
+	{
+		facets: t.Optional(NameListSchema),
+	},
+	{ $id: "FacetQuery" },
+);
 
 export type FacetQueryValue = typeof FacetQuerySchema.static;
 
@@ -207,22 +231,31 @@ export interface FacetQuery<F extends string = string> {
 }
 
 /** Facet counts for the metadata catalog, restricted to its known names. */
-export const MetadataFacetQuerySchema = t.Object({
-	facets: t.Optional(FacetNameListSchema),
-});
+export const MetadataFacetQuerySchema = t.Object(
+	{
+		facets: t.Optional(FacetNameListSchema),
+	},
+	{ $id: "MetadataFacetQuery" },
+);
 
 export type MetadataFacetQuery = typeof MetadataFacetQuerySchema.static;
 
 /** Free-text search; every resource declares the columns its `q` searches. */
-export const SearchQuerySchema = t.Object({
-	q: t.Optional(t.String({ maxLength: 200 })),
-});
+export const SearchQuerySchema = t.Object(
+	{
+		q: t.Optional(t.String({ maxLength: 200 })),
+	},
+	{ $id: "SearchQuery" },
+);
 
 export type SearchQuery = typeof SearchQuerySchema.static;
 
 /** Computed blocks (`state`, `actions`) and heavy relations, at most 10. */
-export const IncludeQuerySchema = t.Object({
-	include: t.Optional(NameListSchema),
-});
+export const IncludeQuerySchema = t.Object(
+	{
+		include: t.Optional(NameListSchema),
+	},
+	{ $id: "IncludeQuery" },
+);
 
 export type IncludeQuery = typeof IncludeQuerySchema.static;

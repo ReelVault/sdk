@@ -30,82 +30,97 @@ const LastActiveBoundsSchema = t.Object({
 type AdminQuery<T> = { [Key in keyof T]?: Exclude<T[Key], undefined> | undefined };
 
 /** `GET /admin/users` — user search, role/status filters and sorting. */
-export const AdminUsersQuerySchema = t.Composite([
-	PaginationQuerySchema,
-	FieldsQuerySchema,
-	SearchQuerySchema,
-	SortQuerySchema,
-	t.Object({
-		role: t.Optional(EnumFilterSchema(["admin", "user"])),
-		status: t.Optional(EnumFilterSchema(["active", "blocked"])),
-		sortBy: t.Optional(EnumFilterSchema(["name", "createdAt", "lastActiveAt"])),
-	}),
-	CreatedAtBoundsSchema,
-	LastActiveBoundsSchema,
-]);
+export const AdminUsersQuerySchema = t.Composite(
+	[
+		PaginationQuerySchema,
+		FieldsQuerySchema,
+		SearchQuerySchema,
+		SortQuerySchema,
+		t.Object({
+			role: t.Optional(EnumFilterSchema(["admin", "user"])),
+			status: t.Optional(EnumFilterSchema(["active", "blocked"])),
+			sortBy: t.Optional(EnumFilterSchema(["name", "createdAt", "lastActiveAt"])),
+		}),
+		CreatedAtBoundsSchema,
+		LastActiveBoundsSchema,
+	],
+	{ $id: "AdminUsersQuery" },
+);
 
 export type AdminUsersQuery = AdminQuery<typeof AdminUsersQuerySchema.static>;
 
 /** `GET /admin/workers/jobs` — job queue filters across all workers. */
-export const AdminWorkerJobsQuerySchema = t.Composite([
-	PaginationQuerySchema,
-	FieldsQuerySchema,
-	SearchQuerySchema,
-	SortQuerySchema,
-	t.Object({
-		workerId: t.Optional(IdListSchema),
-		status: t.Optional(EnumFilterSchema(["pending", "running", "completed", "failed", "cancelled"])),
-		sortBy: t.Optional(EnumFilterSchema(["createdAt", "updatedAt", "status"])),
-	}),
-	CreatedAtBoundsSchema,
-]);
+export const AdminWorkerJobsQuerySchema = t.Composite(
+	[
+		PaginationQuerySchema,
+		FieldsQuerySchema,
+		SearchQuerySchema,
+		SortQuerySchema,
+		t.Object({
+			workerId: t.Optional(IdListSchema),
+			status: t.Optional(EnumFilterSchema(["pending", "running", "completed", "failed", "cancelled"])),
+			sortBy: t.Optional(EnumFilterSchema(["createdAt", "updatedAt", "status"])),
+		}),
+		CreatedAtBoundsSchema,
+	],
+	{ $id: "AdminWorkerJobsQuery" },
+);
 
 export type AdminWorkerJobsQuery = AdminQuery<typeof AdminWorkerJobsQuerySchema.static>;
 
 /** `GET /admin/audit` — audit trail filters; paging stays on this route's own query. */
-export const AdminAuditQuerySchema = t.Composite([
-	FieldsQuerySchema,
-	SearchQuerySchema,
-	DateRangeSchema,
-	SortQuerySchema,
-	t.Object({
-		action: t.Optional(EnumFilterSchema(["create", "update", "delete"])),
-		resourceType: t.Optional(t.String()),
-		actorUserId: t.Optional(IdListSchema),
-		sortBy: t.Optional(EnumFilterSchema(["createdAt"])),
-	}),
-]);
+export const AdminAuditQuerySchema = t.Composite(
+	[
+		FieldsQuerySchema,
+		SearchQuerySchema,
+		DateRangeSchema,
+		SortQuerySchema,
+		t.Object({
+			action: t.Optional(EnumFilterSchema(["create", "update", "delete"])),
+			resourceType: t.Optional(t.String()),
+			actorUserId: t.Optional(IdListSchema),
+			sortBy: t.Optional(EnumFilterSchema(["createdAt"])),
+		}),
+	],
+	{ $id: "AdminAuditQuery" },
+);
 
 export type AdminAuditQuery = AdminQuery<typeof AdminAuditQuerySchema.static>;
 
 /** `GET /admin/logs` — tail-window filters; `exclude` names levels to leave out. */
-export const AdminLogsQuerySchema = t.Composite([
-	PaginationQuerySchema,
-	FieldsQuerySchema,
-	SearchQuerySchema,
-	DateRangeSchema,
-	t.Object({
-		fileId: t.Optional(IdListSchema),
-		level: t.Optional(t.String()),
-		module: t.Optional(t.String()),
-		exclude: t.Optional(NameListSchema),
-	}),
-]);
+export const AdminLogsQuerySchema = t.Composite(
+	[
+		PaginationQuerySchema,
+		FieldsQuerySchema,
+		SearchQuerySchema,
+		DateRangeSchema,
+		t.Object({
+			fileId: t.Optional(IdListSchema),
+			level: t.Optional(t.String()),
+			module: t.Optional(t.String()),
+			exclude: t.Optional(NameListSchema),
+		}),
+	],
+	{ $id: "AdminLogsQuery" },
+);
 
 export type AdminLogsQuery = AdminQuery<typeof AdminLogsQuerySchema.static>;
 
 /** `GET /admin/downloads/jobs` — download queue filters across every profile. */
-export const AdminDownloadJobsQuerySchema = t.Composite([
-	PaginationQuerySchema,
-	FieldsQuerySchema,
-	SearchQuerySchema,
-	DateRangeSchema,
-	SortQuerySchema,
-	t.Object({
-		status: t.Optional(EnumFilterSchema(["pending", "processing", "completed", "failed", "cancelled"])),
-		profileId: t.Optional(IdListSchema),
-		sortBy: t.Optional(EnumFilterSchema(["createdAt", "updatedAt", "status"])),
-	}),
-]);
+export const AdminDownloadJobsQuerySchema = t.Composite(
+	[
+		PaginationQuerySchema,
+		FieldsQuerySchema,
+		SearchQuerySchema,
+		DateRangeSchema,
+		SortQuerySchema,
+		t.Object({
+			status: t.Optional(EnumFilterSchema(["pending", "processing", "completed", "failed", "cancelled"])),
+			profileId: t.Optional(IdListSchema),
+			sortBy: t.Optional(EnumFilterSchema(["createdAt", "updatedAt", "status"])),
+		}),
+	],
+	{ $id: "AdminDownloadJobsQuery" },
+);
 
 export type AdminDownloadJobsQuery = AdminQuery<typeof AdminDownloadJobsQuerySchema.static>;

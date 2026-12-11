@@ -13,7 +13,10 @@ export const providerEntityTypes = [
 	"episode",
 ] as const;
 
-export const ProviderEntityTypeSchema = t.Union(providerEntityTypes.map((entityType) => t.Literal(entityType)));
+export const ProviderEntityTypeSchema = t.Union(
+	providerEntityTypes.map((entityType) => t.Literal(entityType)),
+	{ $id: "ProviderEntityType" },
+);
 
 export type ProviderEntityType = (typeof providerEntityTypes)[number];
 

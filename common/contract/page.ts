@@ -2,31 +2,37 @@ import { type Static, type TSchema, t } from "elysia";
 import { PaginationMetaSchema } from "../pagination";
 
 /** One group of a grouped catalog page; counts cover the whole filtered result, not just the page. */
-export const CatalogGroupSchema = t.Object({
-	key: t.String(),
-	label: t.String(),
-	count: t.Integer({ minimum: 0 }),
-});
+export const CatalogGroupSchema = t.Object(
+	{
+		key: t.String(),
+		label: t.String(),
+		count: t.Integer({ minimum: 0 }),
+	},
+	{ $id: "CatalogGroup" },
+);
 
 export type CatalogGroup = typeof CatalogGroupSchema.static;
 
 /** One bucket of a facet count: the value, its optional display label and the count. */
-export const FacetBucketSchema = t.Object({
-	value: t.String({ minLength: 1 }),
-	label: t.Optional(t.String()),
-	count: t.Integer({ minimum: 0 }),
-	exhaustive: t.Optional(t.Boolean()),
-});
+export const FacetBucketSchema = t.Object(
+	{
+		value: t.String({ minLength: 1 }),
+		label: t.Optional(t.String()),
+		count: t.Integer({ minimum: 0 }),
+		exhaustive: t.Optional(t.Boolean()),
+	},
+	{ $id: "FacetBucket" },
+);
 
 export type FacetBucket = typeof FacetBucketSchema.static;
 
 /** A single facet result: values mapped to their buckets. */
-export const FacetResultSchema = t.Record(t.String(), FacetBucketSchema);
+export const FacetResultSchema = t.Record(t.String(), FacetBucketSchema, { $id: "FacetResult" });
 
 export type FacetResult = typeof FacetResultSchema.static;
 
 /** All facets of a page, keyed by facet name. This is the default `facets` schema. */
-export const FacetResultsSchema = t.Record(t.String(), FacetResultSchema);
+export const FacetResultsSchema = t.Record(t.String(), FacetResultSchema, { $id: "FacetResults" });
 
 export type FacetResults = typeof FacetResultsSchema.static;
 

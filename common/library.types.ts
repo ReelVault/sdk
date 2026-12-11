@@ -5,67 +5,64 @@ import { LibraryTypeSchema } from "./library-type";
 import { MediaFileSchema } from "./media-file.types";
 import { EntitySchema } from "./schema-utils";
 
-export const MetadataStorageModeSchema = t.Union([t.Literal("database"), t.Literal("sidecar"), t.Literal("database_and_sidecar")]);
+export const MetadataStorageModeSchema = t.Union([t.Literal("database"), t.Literal("sidecar"), t.Literal("database_and_sidecar")], {
+	$id: "MetadataStorageMode",
+});
 
 export type MetadataStorageMode = typeof MetadataStorageModeSchema.static;
 
 /** Target dialect for sidecar NFO files. Kodi's format is the one Plex and Jellyfin also read. */
-export const SidecarFlavorSchema = t.Union([t.Literal("reelvault"), t.Literal("kodi")]);
+export const SidecarFlavorSchema = t.Union([t.Literal("reelvault"), t.Literal("kodi")], { $id: "SidecarFlavor" });
 
 export type SidecarFlavor = typeof SidecarFlavorSchema.static;
 
 /** Where trickplay previews are stored; null or omitted inherits the server-wide setting. */
-export const TrickplayStorageModeSchema = t.Union([t.Literal("global"), t.Literal("sidecar"), t.Null()]);
+export const TrickplayStorageModeSchema = t.Union([t.Literal("global"), t.Literal("sidecar"), t.Null()], { $id: "TrickplayStorageMode" });
 
 export type TrickplayStorageMode = typeof TrickplayStorageModeSchema.static;
 
 /** Per-library auto-generation override; null or omitted inherits the server-wide setting. */
-export const TrickplayAutoOnRefreshSchema = t.Union([t.Boolean(), t.Null()]);
+export const TrickplayAutoOnRefreshSchema = t.Union([t.Boolean(), t.Null()], { $id: "TrickplayAutoOnRefresh" });
 
 export type TrickplayAutoOnRefresh = typeof TrickplayAutoOnRefreshSchema.static;
 
-export const DownloadsPolicySchema = t.Union([t.Literal("inherit"), t.Literal("enabled"), t.Literal("disabled"), t.Null()]);
+export const DownloadsPolicySchema = t.Union([t.Literal("inherit"), t.Literal("enabled"), t.Literal("disabled"), t.Null()], {
+	$id: "DownloadsPolicy",
+});
 export type DownloadsPolicy = typeof DownloadsPolicySchema.static;
 
-export const MetadataRefreshPolicySchema = t.Union([
-	t.Literal("inherit"),
-	t.Literal("auto"),
-	t.Literal("manual"),
-	t.Literal("never"),
-	t.Null(),
-]);
+export const MetadataRefreshPolicySchema = t.Union(
+	[t.Literal("inherit"), t.Literal("auto"), t.Literal("manual"), t.Literal("never"), t.Null()],
+	{ $id: "MetadataRefreshPolicy" },
+);
 export type MetadataRefreshPolicy = typeof MetadataRefreshPolicySchema.static;
 
-export const RecognitionStrategySchema = t.Union([
-	t.Literal("inherit"),
-	t.Literal("auto"),
-	t.Literal("movies_first"),
-	t.Literal("series_first"),
-	t.Literal("name_only"),
-	t.Null(),
-]);
+export const RecognitionStrategySchema = t.Union(
+	[t.Literal("inherit"), t.Literal("auto"), t.Literal("movies_first"), t.Literal("series_first"), t.Literal("name_only"), t.Null()],
+	{ $id: "RecognitionStrategy" },
+);
 export type RecognitionStrategy = typeof RecognitionStrategySchema.static;
 
-export const ArtworkPolicySchema = t.Union([
-	t.Literal("inherit"),
-	t.Literal("download"),
-	t.Literal("local_only"),
-	t.Literal("none"),
-	t.Null(),
-]);
+export const ArtworkPolicySchema = t.Union(
+	[t.Literal("inherit"), t.Literal("download"), t.Literal("local_only"), t.Literal("none"), t.Null()],
+	{ $id: "ArtworkPolicy" },
+);
 export type ArtworkPolicy = typeof ArtworkPolicySchema.static;
 
 /** Per-library metadata provider override; omitted providers keep the global order. */
-export const LibraryProviderPrioritySchema = t.Object({
-	providerId: t.String({ minLength: 1 }),
-	priority: t.Integer({ minimum: 1, maximum: 10_000 }),
-	enabled: t.Boolean(),
-});
+export const LibraryProviderPrioritySchema = t.Object(
+	{
+		providerId: t.String({ minLength: 1 }),
+		priority: t.Integer({ minimum: 1, maximum: 10_000 }),
+		enabled: t.Boolean(),
+	},
+	{ $id: "LibraryProviderPriority" },
+);
 
 export type LibraryProviderPriority = typeof LibraryProviderPrioritySchema.static;
 
 /** Null or 0 means the server default; positive minutes cap one library's scan. */
-export const ScanTimeoutMinutesSchema = t.Union([t.Integer({ minimum: 0, maximum: 1440 }), t.Null()]);
+export const ScanTimeoutMinutesSchema = t.Union([t.Integer({ minimum: 0, maximum: 1440 }), t.Null()], { $id: "ScanTimeoutMinutes" });
 
 export type ScanTimeoutMinutes = typeof ScanTimeoutMinutesSchema.static;
 
@@ -130,70 +127,88 @@ export const LibraryPathSchema = EntitySchema(
 	}),
 );
 
-export const LibraryPathWithStatsSchema = t.Composite([
-	LibraryPathSchema,
-	t.Object({
-		fileCount: t.Optional(t.Integer()),
-		totalSize: t.Optional(t.Integer()),
-		size: t.Optional(t.Integer()),
-	}),
-]);
+export const LibraryPathWithStatsSchema = t.Composite(
+	[
+		LibraryPathSchema,
+		t.Object({
+			fileCount: t.Optional(t.Integer()),
+			totalSize: t.Optional(t.Integer()),
+			size: t.Optional(t.Integer()),
+		}),
+	],
+	{ $id: "LibraryPathWithStats" },
+);
 
-export const LibraryWithRelationsSchema = t.Composite([
-	LibrarySchema,
-	t.Object({
-		paths: t.Array(LibraryPathWithStatsSchema),
-		// Loaded only when `fields` includes mediaFiles (or in dedicated file
-		// endpoints) — row-level file lists on every library query would be
-		// prohibitive, so the contract cannot promise them unconditionally.
-		mediaFiles: t.Optional(t.Array(MediaFileSchema)),
-		totalMediaFiles: t.Optional(t.Integer()),
-		totalSize: t.Optional(t.Integer()),
-		mediaFileCount: t.Optional(t.Integer()),
-		providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
-		scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
-	}),
-]);
+export const LibraryWithRelationsSchema = t.Composite(
+	[
+		LibrarySchema,
+		t.Object({
+			paths: t.Array(LibraryPathWithStatsSchema),
+			// Loaded only when `fields` includes mediaFiles (or in dedicated file
+			// endpoints) — row-level file lists on every library query would be
+			// prohibitive, so the contract cannot promise them unconditionally.
+			mediaFiles: t.Optional(t.Array(MediaFileSchema)),
+			totalMediaFiles: t.Optional(t.Integer()),
+			totalSize: t.Optional(t.Integer()),
+			mediaFileCount: t.Optional(t.Integer()),
+			providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
+			scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
+		}),
+	],
+	{ $id: "LibraryWithRelations" },
+);
 
 export type LibraryWithRelations = typeof LibraryWithRelationsSchema.static;
 
 /** One path as it is now: on disk, and whether the filesystem watcher covers it. */
-export const LibraryPathHealthSchema = t.Object({
-	pathId: t.String(),
-	path: t.String(),
-	exists: t.Boolean(),
-	isDirectory: t.Boolean(),
-	/** `unwatchable` means a fallback scan runs on the path instead of live file events. */
-	watchStatus: t.Union([t.Literal("watching"), t.Literal("unwatchable")]),
-	/** Stable code of why the watcher gave up on the path (e.g. `library.path_missing`); the reason's text is never sent. */
-	unwatchableCode: t.Optional(t.String()),
-	unwatchableSince: t.Optional(t.String({ format: "date-time" })),
-});
+export const LibraryPathHealthSchema = t.Object(
+	{
+		pathId: t.String(),
+		path: t.String(),
+		exists: t.Boolean(),
+		isDirectory: t.Boolean(),
+		/** `unwatchable` means a fallback scan runs on the path instead of live file events. */
+		watchStatus: t.Union([t.Literal("watching"), t.Literal("unwatchable")]),
+		/** Stable code of why the watcher gave up on the path (e.g. `library.path_missing`); the reason's text is never sent. */
+		unwatchableCode: t.Optional(t.String()),
+		unwatchableSince: t.Optional(t.String({ format: "date-time" })),
+	},
+	{ $id: "LibraryPathHealth" },
+);
 
 export type LibraryPathHealth = typeof LibraryPathHealthSchema.static;
 
-export const LibraryHealthSchema = t.Object({
-	libraryId: t.String(),
-	/** Finished scan of the library, or null when it was never scanned. */
-	lastScanAt: t.Union([t.String({ format: "date-time" }), t.Null()]),
-	paths: t.Array(LibraryPathHealthSchema),
-});
+export const LibraryHealthSchema = t.Object(
+	{
+		libraryId: t.String(),
+		/** Finished scan of the library, or null when it was never scanned. */
+		lastScanAt: t.Union([t.String({ format: "date-time" }), t.Null()]),
+		paths: t.Array(LibraryPathHealthSchema),
+	},
+	{ $id: "LibraryHealth" },
+);
 
 export type LibraryHealth = typeof LibraryHealthSchema.static;
 
-export const LibraryHealthResponseSchema = t.Object({
-	data: t.Array(LibraryHealthSchema),
-});
+export const LibraryHealthResponseSchema = t.Object(
+	{
+		data: t.Array(LibraryHealthSchema),
+	},
+	{ $id: "LibraryHealthResponse" },
+);
 
 export type LibraryHealthResponse = typeof LibraryHealthResponseSchema.static;
 
 /** GET /libraries/:libraryId — `siblings` is attached only when `?siblings=true` is passed. */
-export const LibraryDetailSchema = t.Composite([
-	LibraryWithRelationsSchema,
-	t.Object({
-		siblings: t.Optional(t.Array(LibraryWithRelationsSchema)),
-	}),
-]);
+export const LibraryDetailSchema = t.Composite(
+	[
+		LibraryWithRelationsSchema,
+		t.Object({
+			siblings: t.Optional(t.Array(LibraryWithRelationsSchema)),
+		}),
+	],
+	{ $id: "LibraryDetail" },
+);
 
 /** Interface (not the schema static) so `SelectFields` mapping relates it to `LibraryWithRelations`. */
 export interface LibraryDetail extends LibraryWithRelations {
@@ -201,73 +216,88 @@ export interface LibraryDetail extends LibraryWithRelations {
 }
 
 /** `POST /libraries/:libraryId/image` — the uploaded image replaces any previous library image. */
-export const LibraryImageResponseSchema = t.Object({
-	imageId: t.String(),
-});
+export const LibraryImageResponseSchema = t.Object(
+	{
+		imageId: t.String(),
+	},
+	{ $id: "LibraryImageResponse" },
+);
 
 export type LibraryImageResponse = typeof LibraryImageResponseSchema.static;
 
-export const CreateLibraryPathSchema = t.Object({
-	path: t.String({ minLength: 1 }),
-	// null clears a per-path override back to the library default.
-	metadataStorageMode: t.Optional(t.Union([MetadataStorageModeSchema, t.Null()])),
-	trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
-	trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
-	subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
-	downloadsPolicy: t.Optional(DownloadsPolicySchema),
-	metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
-	recognitionStrategy: t.Optional(RecognitionStrategySchema),
-	artworkPolicy: t.Optional(ArtworkPolicySchema),
-	scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
-	scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
-	nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
-	nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
-});
+export const CreateLibraryPathSchema = t.Object(
+	{
+		path: t.String({ minLength: 1 }),
+		// null clears a per-path override back to the library default.
+		metadataStorageMode: t.Optional(t.Union([MetadataStorageModeSchema, t.Null()])),
+		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
+		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
+		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
+		downloadsPolicy: t.Optional(DownloadsPolicySchema),
+		metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
+		recognitionStrategy: t.Optional(RecognitionStrategySchema),
+		artworkPolicy: t.Optional(ArtworkPolicySchema),
+		scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
+		scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
+		nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
+		nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
+	},
+	{ $id: "CreateLibraryPath" },
+);
 
 export type CreateLibraryPath = typeof CreateLibraryPathSchema.static;
 
-export const CreateLibrarySchema = t.Object({
-	name: t.String({ minLength: 1 }),
-	type: LibraryTypeSchema,
-	metadataStorageMode: t.Optional(MetadataStorageModeSchema),
-	sidecarFlavor: t.Optional(SidecarFlavorSchema),
-	trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
-	trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
-	subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
-	downloadsPolicy: t.Optional(DownloadsPolicySchema),
-	metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
-	recognitionStrategy: t.Optional(RecognitionStrategySchema),
-	artworkPolicy: t.Optional(ArtworkPolicySchema),
-	scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
-	scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
-	nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
-	nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
-	metadataLanguage: t.Optional(t.Union([t.String(), t.Null()])),
-	providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
-	paths: t.Array(CreateLibraryPathSchema),
-	scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
-	/** Same values as `Library.icon`: `"lucide:<icon-name>"`, `"upload:<iso-timestamp>"`, or null for the type's default icon. */
-	icon: t.Optional(t.Union([t.String(), t.Null()])),
-});
+export const CreateLibrarySchema = t.Object(
+	{
+		name: t.String({ minLength: 1 }),
+		type: LibraryTypeSchema,
+		metadataStorageMode: t.Optional(MetadataStorageModeSchema),
+		sidecarFlavor: t.Optional(SidecarFlavorSchema),
+		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
+		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
+		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
+		downloadsPolicy: t.Optional(DownloadsPolicySchema),
+		metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
+		recognitionStrategy: t.Optional(RecognitionStrategySchema),
+		artworkPolicy: t.Optional(ArtworkPolicySchema),
+		scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
+		scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
+		nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
+		nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
+		metadataLanguage: t.Optional(t.Union([t.String(), t.Null()])),
+		providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
+		paths: t.Array(CreateLibraryPathSchema),
+		scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
+		/** Same values as `Library.icon`: `"lucide:<icon-name>"`, `"upload:<iso-timestamp>"`, or null for the type's default icon. */
+		icon: t.Optional(t.Union([t.String(), t.Null()])),
+	},
+	{ $id: "CreateLibrary" },
+);
 
 export type CreateLibrary = typeof CreateLibrarySchema.static;
 
-export const UpdateLibrarySchema = t.Partial(CreateLibrarySchema);
+export const UpdateLibrarySchema = t.Partial(CreateLibrarySchema, { $id: "UpdateLibrary" });
 
 export type UpdateLibrary = typeof UpdateLibrarySchema.static;
 
-export const LibraryFiltersSchema = t.Object({
-	name: t.Optional(t.String()),
-	type: t.Optional(LibraryTypeSchema),
-});
+export const LibraryFiltersSchema = t.Object(
+	{
+		name: t.Optional(t.String()),
+		type: t.Optional(LibraryTypeSchema),
+	},
+	{ $id: "LibraryFilters" },
+);
 
 export type LibraryFilters = typeof LibraryFiltersSchema.static;
 
-export const LibrarySortingSchema = t.Composite([
-	SortQuerySchema,
-	t.Object({
-		sortBy: t.Optional(t.Union([t.Literal("name"), t.Literal("type"), t.Literal("createdAt"), t.Literal("updatedAt")])),
-	}),
-]);
+export const LibrarySortingSchema = t.Composite(
+	[
+		SortQuerySchema,
+		t.Object({
+			sortBy: t.Optional(t.Union([t.Literal("name"), t.Literal("type"), t.Literal("createdAt"), t.Literal("updatedAt")])),
+		}),
+	],
+	{ $id: "LibrarySorting" },
+);
 
 export type LibrarySorting = typeof LibrarySortingSchema.static;

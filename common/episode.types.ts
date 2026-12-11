@@ -24,33 +24,42 @@ export const EpisodeTypeSchema = EpisodeSchema.properties.episodeType;
 
 export type EpisodeType = typeof EpisodeTypeSchema.static;
 
-export const EpisodeWithRelationsSchema = t.Composite([
-	EpisodeSchema,
-	t.Object({
-		mediaFiles: t.Array(MediaFileSchema),
-	}),
-]);
+export const EpisodeWithRelationsSchema = t.Composite(
+	[
+		EpisodeSchema,
+		t.Object({
+			mediaFiles: t.Array(MediaFileSchema),
+		}),
+	],
+	{ $id: "EpisodeWithRelations" },
+);
 
 export type EpisodeWithRelations = typeof EpisodeWithRelationsSchema.static;
 
-export const EpisodeFiltersSchema = t.Object({
-	seasonId: t.Optional(t.String()),
-	metadataId: t.Optional(t.String()),
-	episodeNumber: t.Optional(t.Number()),
-	title: t.Optional(t.String()),
-	type: t.Optional(EpisodeTypeSchema),
-	airDate: t.Optional(t.String()),
-});
+export const EpisodeFiltersSchema = t.Object(
+	{
+		seasonId: t.Optional(t.String()),
+		metadataId: t.Optional(t.String()),
+		episodeNumber: t.Optional(t.Number()),
+		title: t.Optional(t.String()),
+		type: t.Optional(EpisodeTypeSchema),
+		airDate: t.Optional(t.String()),
+	},
+	{ $id: "EpisodeFilters" },
+);
 
 export type EpisodeFilters = typeof EpisodeFiltersSchema.static;
 
-export const EpisodeSortingSchema = t.Composite([
-	SortQuerySchema,
-	t.Object({
-		sortBy: t.Optional(
-			t.Union([t.Literal("title"), t.Literal("episodeNumber"), t.Literal("airDate"), t.Literal("createdAt"), t.Literal("updatedAt")]),
-		),
-	}),
-]);
+export const EpisodeSortingSchema = t.Composite(
+	[
+		SortQuerySchema,
+		t.Object({
+			sortBy: t.Optional(
+				t.Union([t.Literal("title"), t.Literal("episodeNumber"), t.Literal("airDate"), t.Literal("createdAt"), t.Literal("updatedAt")]),
+			),
+		}),
+	],
+	{ $id: "EpisodeSorting" },
+);
 
 export type EpisodeSorting = typeof EpisodeSortingSchema.static;

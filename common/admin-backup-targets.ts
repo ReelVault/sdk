@@ -32,39 +32,48 @@ const SftpTargetSchema = t.Object({
 });
 
 /** A configured target; `secretAccessKey` is redacted in list responses. */
-export const BackupTargetSchema = t.Union([LocalTargetSchema, S3TargetSchema, SftpTargetSchema]);
+export const BackupTargetSchema = t.Union([LocalTargetSchema, S3TargetSchema, SftpTargetSchema], { $id: "BackupTarget" });
 
 export type BackupTarget = typeof BackupTargetSchema.static;
 
-export const BackupTargetStatusSchema = t.Object({
-	lastSuccessAt: t.Nullable(t.String()),
-	lastFailureAt: t.Nullable(t.String()),
-	lastErrorCode: t.Nullable(t.String()),
-	ageMs: t.Nullable(t.Integer()),
-});
+export const BackupTargetStatusSchema = t.Object(
+	{
+		lastSuccessAt: t.Nullable(t.String()),
+		lastFailureAt: t.Nullable(t.String()),
+		lastErrorCode: t.Nullable(t.String()),
+		ageMs: t.Nullable(t.Integer()),
+	},
+	{ $id: "BackupTargetStatus" },
+);
 
 export type BackupTargetStatus = typeof BackupTargetStatusSchema.static;
 
-export const BackupTargetViewSchema = t.Object({
-	target: BackupTargetSchema,
-	status: BackupTargetStatusSchema,
-});
+export const BackupTargetViewSchema = t.Object(
+	{
+		target: BackupTargetSchema,
+		status: BackupTargetStatusSchema,
+	},
+	{ $id: "BackupTargetView" },
+);
 
 export type BackupTargetView = typeof BackupTargetViewSchema.static;
 
-export const BackupTargetListSchema = t.Array(BackupTargetViewSchema);
+export const BackupTargetListSchema = t.Array(BackupTargetViewSchema, { $id: "BackupTargetList" });
 
 export type BackupTargetList = typeof BackupTargetListSchema.static;
 
-export const BackupTargetIdParamsSchema = t.Object({ id: t.String({ minLength: 1, maxLength: 64 }) });
+export const BackupTargetIdParamsSchema = t.Object({ id: t.String({ minLength: 1, maxLength: 64 }) }, { $id: "BackupTargetIdParams" });
 
 export type BackupTargetIdParams = typeof BackupTargetIdParamsSchema.static;
 
-export const BackupTargetResultSchema = t.Object({
-	id: t.String(),
-	ok: t.Boolean(),
-	code: t.Nullable(t.String()),
-	fileName: t.Nullable(t.String()),
-});
+export const BackupTargetResultSchema = t.Object(
+	{
+		id: t.String(),
+		ok: t.Boolean(),
+		code: t.Nullable(t.String()),
+		fileName: t.Nullable(t.String()),
+	},
+	{ $id: "BackupTargetResult" },
+);
 
 export type BackupTargetResult = typeof BackupTargetResultSchema.static;

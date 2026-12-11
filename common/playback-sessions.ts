@@ -17,74 +17,92 @@ export const CreatePlaybackSessionSchema = t.Object(
 		subtitlesEnabled: t.Optional(t.Nullable(t.Boolean())),
 		forcedSubtitlesOnly: t.Optional(t.Nullable(t.Boolean())),
 	},
-	{ additionalProperties: false },
+	{ $id: "CreatePlaybackSession", additionalProperties: false },
 );
 
 export type CreatePlaybackSession = typeof CreatePlaybackSessionSchema.static;
 
 /** Request body of `POST /playback-sessions/:sessionId/heartbeat` — optional
  * piggy-backed playback progress saves the client a second request per interval. */
-export const HeartbeatBodySchema = t.Object({
-	position: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
-	audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
-	subtitleId: t.Optional(t.Nullable(t.String())),
-	duration: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
-	isPaused: t.Optional(t.Nullable(t.Boolean())),
-});
+export const HeartbeatBodySchema = t.Object(
+	{
+		position: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
+		audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
+		subtitleId: t.Optional(t.Nullable(t.String())),
+		duration: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
+		isPaused: t.Optional(t.Nullable(t.Boolean())),
+	},
+	{ $id: "HeartbeatBody" },
+);
 
 export type HeartbeatBody = typeof HeartbeatBodySchema.static;
 
-export const PlaybackSessionSchema = t.Object({
-	operationId: t.String(),
-	mode: PlaybackModeSchema,
-	sessionId: t.String(),
-	reasons: PlaybackReasonsSchema,
-	audioStreamIndex: t.Nullable(t.Integer({ minimum: 0 })),
-	subtitleLanguage: t.Nullable(t.String()),
-	subtitlesEnabled: t.Boolean(),
-	forcedSubtitlesOnly: t.Boolean(),
-	subtitleId: t.Nullable(t.String()),
-	subtitleStreamIndex: t.Nullable(t.Integer({ minimum: 0 })),
-	subtitleType: t.Nullable(SubtitleTypeSchema),
-	/** How often the client sends a heartbeat; clients fall back to their own default when it is absent. */
-	heartbeatIntervalMs: t.Optional(t.Integer({ minimum: 1000 })),
-});
+export const PlaybackSessionSchema = t.Object(
+	{
+		operationId: t.String(),
+		mode: PlaybackModeSchema,
+		sessionId: t.String(),
+		reasons: PlaybackReasonsSchema,
+		audioStreamIndex: t.Nullable(t.Integer({ minimum: 0 })),
+		subtitleLanguage: t.Nullable(t.String()),
+		subtitlesEnabled: t.Boolean(),
+		forcedSubtitlesOnly: t.Boolean(),
+		subtitleId: t.Nullable(t.String()),
+		subtitleStreamIndex: t.Nullable(t.Integer({ minimum: 0 })),
+		subtitleType: t.Nullable(SubtitleTypeSchema),
+		/** How often the client sends a heartbeat; clients fall back to their own default when it is absent. */
+		heartbeatIntervalMs: t.Optional(t.Integer({ minimum: 1000 })),
+	},
+	{ $id: "PlaybackSession" },
+);
 
 export type PlaybackSession = typeof PlaybackSessionSchema.static;
 
 /** Active playback session of the calling profile — the remote-control page's row. */
-export const PlaybackSessionSummarySchema = t.Object({
-	sessionId: t.String(),
-	mediaFileId: t.String(),
-	title: t.Nullable(t.String()),
-	type: t.Nullable(t.String()),
-	posterImageId: t.Nullable(t.String()),
-	/** Version of the poster image — feeds the client's image cache key. */
-	posterImageUpdatedAt: t.Nullable(t.Date()),
-	mode: PlaybackModeSchema,
-	state: t.String(),
-	startedAt: t.Number({ minimum: 0 }),
-	lastActivity: t.Number({ minimum: 0 }),
-	positionSeconds: t.Nullable(t.Number({ minimum: 0 })),
-	paused: t.Nullable(t.Boolean()),
-});
+export const PlaybackSessionSummarySchema = t.Object(
+	{
+		sessionId: t.String(),
+		mediaFileId: t.String(),
+		title: t.Nullable(t.String()),
+		type: t.Nullable(t.String()),
+		posterImageId: t.Nullable(t.String()),
+		/** Version of the poster image — feeds the client's image cache key. */
+		posterImageUpdatedAt: t.Nullable(t.Date()),
+		mode: PlaybackModeSchema,
+		state: t.String(),
+		startedAt: t.Number({ minimum: 0 }),
+		lastActivity: t.Number({ minimum: 0 }),
+		positionSeconds: t.Nullable(t.Number({ minimum: 0 })),
+		paused: t.Nullable(t.Boolean()),
+	},
+	{ $id: "PlaybackSessionSummary" },
+);
 
 export type PlaybackSessionSummary = typeof PlaybackSessionSummarySchema.static;
 
-export const MyPlaybackSessionsResponseSchema = t.Object({
-	data: t.Array(PlaybackSessionSummarySchema),
-});
+export const MyPlaybackSessionsResponseSchema = t.Object(
+	{
+		data: t.Array(PlaybackSessionSummarySchema),
+	},
+	{ $id: "MyPlaybackSessionsResponse" },
+);
 
 export type MyPlaybackSessionsResponse = typeof MyPlaybackSessionsResponseSchema.static;
 
 /** Reply of `POST /playback-sessions/:sessionId/cast-url`: a stream link a cast receiver opens without cookies, valid until `expiresAt`. */
-export const CastUrlResponseSchema = t.Object({
-	url: t.String({ minLength: 1 }),
-	expiresAt: t.String({ format: "date-time" }),
-});
+export const CastUrlResponseSchema = t.Object(
+	{
+		url: t.String({ minLength: 1 }),
+		expiresAt: t.String({ format: "date-time" }),
+	},
+	{ $id: "CastUrlResponse" },
+);
 
 export type CastUrlResponse = typeof CastUrlResponseSchema.static;
 
-export const IdempotencyKeyHeadersSchema = t.Object({
-	"idempotency-key": t.String({ minLength: 1, maxLength: 255 }),
-});
+export const IdempotencyKeyHeadersSchema = t.Object(
+	{
+		"idempotency-key": t.String({ minLength: 1, maxLength: 255 }),
+	},
+	{ $id: "IdempotencyKeyHeaders" },
+);

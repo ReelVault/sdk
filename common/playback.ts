@@ -4,15 +4,18 @@ export const playbackArtifactKinds = ["trickplay", "chapters", "preview", "wavef
 
 export type PlaybackArtifactKind = (typeof playbackArtifactKinds)[number];
 
-export const PlaybackArtifactSchema = t.Object({
-	id: t.String(),
-	mediaFileId: t.String(),
-	pluginId: t.String(),
-	kind: t.Union([t.Literal("trickplay"), t.Literal("chapters"), t.Literal("preview"), t.Literal("waveform")]),
-	url: t.String(),
-	contentType: t.String(),
-	createdAt: t.String({ format: "date-time" }),
-});
+export const PlaybackArtifactSchema = t.Object(
+	{
+		id: t.String(),
+		mediaFileId: t.String(),
+		pluginId: t.String(),
+		kind: t.Union([t.Literal("trickplay"), t.Literal("chapters"), t.Literal("preview"), t.Literal("waveform")]),
+		url: t.String(),
+		contentType: t.String(),
+		createdAt: t.String({ format: "date-time" }),
+	},
+	{ $id: "PlaybackArtifact" },
+);
 
 export type PlaybackArtifact = typeof PlaybackArtifactSchema.static;
 

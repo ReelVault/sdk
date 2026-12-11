@@ -1,34 +1,37 @@
 import { t } from "elysia";
 import type { MaintenanceAction } from "./admin-maintenance";
 
-export const PlaybackCommandTypeSchema = t.Union([
-	t.Literal("play"),
-	t.Literal("pause"),
-	t.Literal("seek"),
-	t.Literal("stop"),
-	t.Literal("setVolume"),
-]);
+export const PlaybackCommandTypeSchema = t.Union(
+	[t.Literal("play"), t.Literal("pause"), t.Literal("seek"), t.Literal("stop"), t.Literal("setVolume")],
+	{ $id: "PlaybackCommandType" },
+);
 
 export type PlaybackCommandType = typeof PlaybackCommandTypeSchema.static;
 
-export const PlaybackCommandSchema = t.Object({
-	type: PlaybackCommandTypeSchema,
-	position: t.Optional(t.Number({ minimum: 0 })),
-	/** Relative seek offset in seconds (e.g. -10 or +10). */
-	relative: t.Optional(t.Number()),
-	/** Only for `setVolume` — target loudness in the 0..1 range. */
-	volume: t.Optional(t.Number({ minimum: 0, maximum: 1 })),
-});
+export const PlaybackCommandSchema = t.Object(
+	{
+		type: PlaybackCommandTypeSchema,
+		position: t.Optional(t.Number({ minimum: 0 })),
+		/** Relative seek offset in seconds (e.g. -10 or +10). */
+		relative: t.Optional(t.Number()),
+		/** Only for `setVolume` — target loudness in the 0..1 range. */
+		volume: t.Optional(t.Number({ minimum: 0, maximum: 1 })),
+	},
+	{ $id: "PlaybackCommand" },
+);
 
 export type PlaybackCommand = typeof PlaybackCommandSchema.static;
 
-export const PlaybackCommandResponseSchema = t.Object({
-	delivered: t.Boolean(),
-	command: PlaybackCommandTypeSchema,
-	position: t.Optional(t.Number()),
-	relative: t.Optional(t.Number()),
-	volume: t.Optional(t.Number({ minimum: 0, maximum: 1 })),
-});
+export const PlaybackCommandResponseSchema = t.Object(
+	{
+		delivered: t.Boolean(),
+		command: PlaybackCommandTypeSchema,
+		position: t.Optional(t.Number()),
+		relative: t.Optional(t.Number()),
+		volume: t.Optional(t.Number({ minimum: 0, maximum: 1 })),
+	},
+	{ $id: "PlaybackCommandResponse" },
+);
 
 export type PlaybackCommandResponse = typeof PlaybackCommandResponseSchema.static;
 

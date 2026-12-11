@@ -1,28 +1,37 @@
 import { t } from "elysia";
 
-export const SubsystemStatusSchema = t.Object({
-	name: t.String(),
-	status: t.Union([t.Literal("healthy"), t.Literal("degraded"), t.Literal("unavailable")]),
-	message: t.Optional(t.String()),
-});
+export const SubsystemStatusSchema = t.Object(
+	{
+		name: t.String(),
+		status: t.Union([t.Literal("healthy"), t.Literal("degraded"), t.Literal("unavailable")]),
+		message: t.Optional(t.String()),
+	},
+	{ $id: "SubsystemStatus" },
+);
 
 export type SubsystemStatus = typeof SubsystemStatusSchema.static;
 
-export const HealthResponseSchema = t.Object({
-	status: t.Union([t.Literal("ok"), t.Literal("degraded")]),
-	timestamp: t.String({ format: "date-time" }),
-	uptime: t.Number(),
-	environment: t.String(),
-	subsystems: t.Array(SubsystemStatusSchema),
-	apiContractVersion: t.Optional(t.String()),
-});
+export const HealthResponseSchema = t.Object(
+	{
+		status: t.Union([t.Literal("ok"), t.Literal("degraded")]),
+		timestamp: t.String({ format: "date-time" }),
+		uptime: t.Number(),
+		environment: t.String(),
+		subsystems: t.Array(SubsystemStatusSchema),
+		apiContractVersion: t.Optional(t.String()),
+	},
+	{ $id: "HealthResponse" },
+);
 
 export type HealthStatus = typeof HealthResponseSchema.static;
 
 /** Liveness: the process is up and serving HTTP. No dependency is probed, so it never flaps. */
-export const HealthLiveResponseSchema = t.Object({
-	status: t.Literal("ok"),
-	uptime: t.Number(),
-});
+export const HealthLiveResponseSchema = t.Object(
+	{
+		status: t.Literal("ok"),
+		uptime: t.Number(),
+	},
+	{ $id: "HealthLiveResponse" },
+);
 
 export type HealthLive = typeof HealthLiveResponseSchema.static;

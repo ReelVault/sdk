@@ -55,13 +55,16 @@ export interface PaginatedResponse<T> {
  * envelopes both derive their counters, including the required `hasMore` flag,
  * from this definition.
  */
-export const PaginationMetaSchema = t.Object({
-	page: t.Integer({ minimum: 1 }),
-	limit: t.Integer({ minimum: 1 }),
-	total: t.Integer({ minimum: 0 }),
-	totalPages: t.Integer({ minimum: 0 }),
-	hasMore: t.Boolean(),
-});
+export const PaginationMetaSchema = t.Object(
+	{
+		page: t.Integer({ minimum: 1 }),
+		limit: t.Integer({ minimum: 1 }),
+		total: t.Integer({ minimum: 0 }),
+		totalPages: t.Integer({ minimum: 0 }),
+		hasMore: t.Boolean(),
+	},
+	{ $id: "PaginationMeta" },
+);
 
 export type PaginationMeta = typeof PaginationMetaSchema.static;
 
@@ -71,17 +74,23 @@ export type PaginationMeta = typeof PaginationMetaSchema.static;
  * the per-field maxima cannot encode that cross-field rule, so clients that read
  * deeper should send `cursor` instead of a large `page`.
  */
-export const PaginationQuerySchema = t.Object({
-	page: t.Optional(t.Integer({ minimum: 1, maximum: 100_000 })),
-	limit: t.Optional(t.Integer({ minimum: 1, maximum: 500 })),
-});
+export const PaginationQuerySchema = t.Object(
+	{
+		page: t.Optional(t.Integer({ minimum: 1, maximum: 100_000 })),
+		limit: t.Optional(t.Integer({ minimum: 1, maximum: 500 })),
+	},
+	{ $id: "PaginationQuery" },
+);
 
 export type PaginationQueryContract = typeof PaginationQuerySchema.static;
 
 /** Opaque keyset cursor, bounded so it cannot be used as an unbounded blob. */
-export const CursorQuerySchema = t.Object({
-	cursor: t.Optional(t.String({ minLength: 1, maxLength: 512 })),
-});
+export const CursorQuerySchema = t.Object(
+	{
+		cursor: t.Optional(t.String({ minLength: 1, maxLength: 512 })),
+	},
+	{ $id: "CursorQuery" },
+);
 
 export type CursorQuery = typeof CursorQuerySchema.static;
 

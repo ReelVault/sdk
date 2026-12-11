@@ -66,12 +66,15 @@ export const ProjectedResponseSchema = <Schema extends TSchema>(schema: Schema) 
 };
 
 /** One member of the RFC 9457 `errors` extension returned by the server. */
-export const ApiProblemErrorSchema = t.Object({
-	pointer: t.Optional(t.String()),
-	parameter: t.Optional(t.String()),
-	code: t.Optional(t.String()),
-	detail: t.Optional(t.String()),
-});
+export const ApiProblemErrorSchema = t.Object(
+	{
+		pointer: t.Optional(t.String()),
+		parameter: t.Optional(t.String()),
+		code: t.Optional(t.String()),
+		detail: t.Optional(t.String()),
+	},
+	{ $id: "ApiProblemError" },
+);
 
 export type ApiProblemError = typeof ApiProblemErrorSchema.static;
 
@@ -81,25 +84,31 @@ export type ApiProblemError = typeof ApiProblemErrorSchema.static;
  * deliberately no user-facing `message` field. RFC 9457 problem members are
  * additive: older responses carry only `statusCode`/`code`/`params`/`details`.
  */
-export const ApiErrorResponseSchema = t.Object({
-	statusCode: t.Integer({ minimum: 400, maximum: 599 }),
-	code: t.String(),
-	params: t.Optional(t.Record(t.String(), t.Union([t.String(), t.Number(), t.Boolean(), t.Null()]))),
-	requestId: t.Optional(t.String()),
-	details: t.Optional(t.Unknown()),
-	type: t.Optional(t.String()),
-	title: t.Optional(t.String()),
-	status: t.Optional(t.Number()),
-	detail: t.Optional(t.String()),
-	instance: t.Optional(t.String()),
-	errors: t.Optional(t.Array(ApiProblemErrorSchema)),
-});
+export const ApiErrorResponseSchema = t.Object(
+	{
+		statusCode: t.Integer({ minimum: 400, maximum: 599 }),
+		code: t.String(),
+		params: t.Optional(t.Record(t.String(), t.Union([t.String(), t.Number(), t.Boolean(), t.Null()]))),
+		requestId: t.Optional(t.String()),
+		details: t.Optional(t.Unknown()),
+		type: t.Optional(t.String()),
+		title: t.Optional(t.String()),
+		status: t.Optional(t.Number()),
+		detail: t.Optional(t.String()),
+		instance: t.Optional(t.String()),
+		errors: t.Optional(t.Array(ApiProblemErrorSchema)),
+	},
+	{ $id: "ApiErrorResponse" },
+);
 
 export type ApiErrorResponse = typeof ApiErrorResponseSchema.static;
 
-export const SuccessResponseSchema = t.Object({
-	success: t.Boolean(),
-});
+export const SuccessResponseSchema = t.Object(
+	{
+		success: t.Boolean(),
+	},
+	{ $id: "SuccessResponse" },
+);
 
 export type SuccessResponse = typeof SuccessResponseSchema.static;
 

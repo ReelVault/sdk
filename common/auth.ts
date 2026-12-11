@@ -3,58 +3,73 @@ import { PaginatedResponseSchema } from "./api";
 import type { PaginatedResponse } from "./pagination";
 import { EffectiveProfilePolicySchema } from "./profile-policy.types";
 
-export const RegisterRequestSchema = t.Object({
-	email: t.String({ format: "email" }),
-	password: t.String({ minLength: 8 }),
-	username: t.String({ minLength: 3 }),
-});
+export const RegisterRequestSchema = t.Object(
+	{
+		email: t.String({ format: "email" }),
+		password: t.String({ minLength: 8 }),
+		username: t.String({ minLength: 3 }),
+	},
+	{ $id: "RegisterRequest" },
+);
 
 export type RegisterRequest = typeof RegisterRequestSchema.static;
 
-export const SetupAdminRequestSchema = t.Object({
-	name: t.String({ minLength: 1 }),
-	email: t.String({ format: "email" }),
-	password: t.String({ minLength: 8 }),
-});
+export const SetupAdminRequestSchema = t.Object(
+	{
+		name: t.String({ minLength: 1 }),
+		email: t.String({ format: "email" }),
+		password: t.String({ minLength: 8 }),
+	},
+	{ $id: "SetupAdminRequest" },
+);
 
 export type SetupAdminRequest = typeof SetupAdminRequestSchema.static;
 
-export const SetupStatusSchema = t.Object({
-	required: t.Boolean(),
-	// Whether POST /setup expects the x-setup-token header (SETUP_TOKEN_ENABLED=true).
-	tokenRequired: t.Boolean(),
-	/**
-	 * Full HTTP URLs of the server's LAN addresses, including the configured port, for example
-	 * `http://192.168.1.10:3030`. Present only while setup is required and no public URL is configured.
-	 */
-	lanAddresses: t.Optional(t.Array(t.String())),
-	/**
-	 * Whether LAN discovery is on, so clients can find the server without typing an address.
-	 * Present only while setup is required and no public URL is configured.
-	 */
-	discoveryEnabled: t.Optional(t.Boolean()),
-});
+export const SetupStatusSchema = t.Object(
+	{
+		required: t.Boolean(),
+		// Whether POST /setup expects the x-setup-token header (SETUP_TOKEN_ENABLED=true).
+		tokenRequired: t.Boolean(),
+		/**
+		 * Full HTTP URLs of the server's LAN addresses, including the configured port, for example
+		 * `http://192.168.1.10:3030`. Present only while setup is required and no public URL is configured.
+		 */
+		lanAddresses: t.Optional(t.Array(t.String())),
+		/**
+		 * Whether LAN discovery is on, so clients can find the server without typing an address.
+		 * Present only while setup is required and no public URL is configured.
+		 */
+		discoveryEnabled: t.Optional(t.Boolean()),
+	},
+	{ $id: "SetupStatus" },
+);
 
 export type SetupStatus = typeof SetupStatusSchema.static;
 
-export const LoginRequestSchema = t.Object({
-	email: t.String({ format: "email" }),
-	password: t.String(),
-});
+export const LoginRequestSchema = t.Object(
+	{
+		email: t.String({ format: "email" }),
+		password: t.String(),
+	},
+	{ $id: "LoginRequest" },
+);
 
 export type LoginRequest = typeof LoginRequestSchema.static;
 
-export const AuthUserSchema = t.Object({
-	id: t.String(),
-	name: t.String(),
-	email: t.String({ format: "email" }),
-	emailVerified: t.Boolean(),
-	image: t.Nullable(t.String()),
-	role: t.String(),
-	twoFactorEnabled: t.Boolean(),
-	createdAt: t.String({ format: "date-time" }),
-	updatedAt: t.String({ format: "date-time" }),
-});
+export const AuthUserSchema = t.Object(
+	{
+		id: t.String(),
+		name: t.String(),
+		email: t.String({ format: "email" }),
+		emailVerified: t.Boolean(),
+		image: t.Nullable(t.String()),
+		role: t.String(),
+		twoFactorEnabled: t.Boolean(),
+		createdAt: t.String({ format: "date-time" }),
+		updatedAt: t.String({ format: "date-time" }),
+	},
+	{ $id: "AuthUser" },
+);
 
 export type AuthUser = typeof AuthUserSchema.static;
 
@@ -66,20 +81,23 @@ export const AuthSessionSchema = t.Object(
 		createdAt: t.String({ format: "date-time" }),
 		updatedAt: t.String({ format: "date-time" }),
 	},
-	{ additionalProperties: false },
+	{ $id: "AuthSession", additionalProperties: false },
 );
 
 export type AuthSession = typeof AuthSessionSchema.static;
 
-export const ActiveSessionSchema = t.Object({
-	id: t.String(),
-	ipAddress: t.Nullable(t.String()),
-	userAgent: t.Nullable(t.String()),
-	createdAt: t.String({ format: "date-time" }),
-	updatedAt: t.String({ format: "date-time" }),
-	expiresAt: t.String({ format: "date-time" }),
-	isCurrent: t.Boolean(),
-});
+export const ActiveSessionSchema = t.Object(
+	{
+		id: t.String(),
+		ipAddress: t.Nullable(t.String()),
+		userAgent: t.Nullable(t.String()),
+		createdAt: t.String({ format: "date-time" }),
+		updatedAt: t.String({ format: "date-time" }),
+		expiresAt: t.String({ format: "date-time" }),
+		isCurrent: t.Boolean(),
+	},
+	{ $id: "ActiveSession" },
+);
 
 export type ActiveSession = typeof ActiveSessionSchema.static;
 
@@ -99,125 +117,170 @@ export const AuthProfileSchema = t.Object(
 		createdAt: t.String({ format: "date-time" }),
 		updatedAt: t.String({ format: "date-time" }),
 	},
-	{ additionalProperties: false },
+	{ $id: "AuthProfile", additionalProperties: false },
 );
 
 export type AuthProfile = typeof AuthProfileSchema.static;
 
-export const RegisterResponseSchema = t.Object({
-	token: t.Nullable(t.String()),
-	user: AuthUserSchema,
-});
+export const RegisterResponseSchema = t.Object(
+	{
+		token: t.Nullable(t.String()),
+		user: AuthUserSchema,
+	},
+	{ $id: "RegisterResponse" },
+);
 
 export type RegisterResponse = typeof RegisterResponseSchema.static;
 
-export const LoginResponseSchema = t.Object({
-	token: t.String(),
-	user: AuthUserSchema,
-	redirect: t.Boolean(),
-	url: t.Optional(t.String()),
-	twoFactorRedirect: t.Optional(t.Boolean()),
-	twoFactorMethods: t.Optional(t.Array(t.String())),
-});
+export const LoginResponseSchema = t.Object(
+	{
+		token: t.String(),
+		user: AuthUserSchema,
+		redirect: t.Boolean(),
+		url: t.Optional(t.String()),
+		twoFactorRedirect: t.Optional(t.Boolean()),
+		twoFactorMethods: t.Optional(t.Array(t.String())),
+	},
+	{ $id: "LoginResponse" },
+);
 
 export type LoginResponse = typeof LoginResponseSchema.static;
 
-export const ChangePasswordRequestSchema = t.Object({
-	currentPassword: t.String({ minLength: 1 }),
-	newPassword: t.String({ minLength: 8 }),
-});
+export const ChangePasswordRequestSchema = t.Object(
+	{
+		currentPassword: t.String({ minLength: 1 }),
+		newPassword: t.String({ minLength: 8 }),
+	},
+	{ $id: "ChangePasswordRequest" },
+);
 
 export type ChangePasswordRequest = typeof ChangePasswordRequestSchema.static;
 
 /** Every other session is revoked; the current one continues under the returned token. */
-export const ChangePasswordResponseSchema = t.Object({
-	token: t.Nullable(t.String()),
-	user: AuthUserSchema,
-});
+export const ChangePasswordResponseSchema = t.Object(
+	{
+		token: t.Nullable(t.String()),
+		user: AuthUserSchema,
+	},
+	{ $id: "ChangePasswordResponse" },
+);
 
 export type ChangePasswordResponse = typeof ChangePasswordResponseSchema.static;
 
-export const LogoutResponseSchema = t.Object({
-	success: t.Boolean(),
-});
+export const LogoutResponseSchema = t.Object(
+	{
+		success: t.Boolean(),
+	},
+	{ $id: "LogoutResponse" },
+);
 
 export type LogoutResponse = typeof LogoutResponseSchema.static;
 
-export const SessionResponseSchema = t.Object({
-	session: t.Nullable(AuthSessionSchema),
-	user: t.Nullable(AuthUserSchema),
-	profile: t.Nullable(AuthProfileSchema),
-});
+export const SessionResponseSchema = t.Object(
+	{
+		session: t.Nullable(AuthSessionSchema),
+		user: t.Nullable(AuthUserSchema),
+		profile: t.Nullable(AuthProfileSchema),
+	},
+	{ $id: "SessionResponse" },
+);
 
 export type SessionResponse = typeof SessionResponseSchema.static;
 
-export const QuickConnectInitiateResponseSchema = t.Object({
-	code: t.String(),
-	secret: t.String(),
-	expiresIn: t.Number(),
-	/** The link that encodes the code for a QR scan, when the server sends one. See `buildQuickConnectUrl`. */
-	url: t.Optional(t.String({ minLength: 1 })),
-});
+export const QuickConnectInitiateResponseSchema = t.Object(
+	{
+		code: t.String(),
+		secret: t.String(),
+		expiresIn: t.Number(),
+		/** The link that encodes the code for a QR scan, when the server sends one. See `buildQuickConnectUrl`. */
+		url: t.Optional(t.String({ minLength: 1 })),
+	},
+	{ $id: "QuickConnectInitiateResponse" },
+);
 
 export type QuickConnectInitiateResponse = typeof QuickConnectInitiateResponseSchema.static;
 
-export const QuickConnectCheckResponseSchema = t.Object({
-	authenticated: t.Boolean(),
-	token: t.Optional(t.String()),
-	user: t.Optional(AuthUserSchema),
-	redirect: t.Optional(t.Boolean()),
-});
+export const QuickConnectCheckResponseSchema = t.Object(
+	{
+		authenticated: t.Boolean(),
+		token: t.Optional(t.String()),
+		user: t.Optional(AuthUserSchema),
+		redirect: t.Optional(t.Boolean()),
+	},
+	{ $id: "QuickConnectCheckResponse" },
+);
 
 export type QuickConnectCheckResponse = typeof QuickConnectCheckResponseSchema.static;
 
-export const QuickConnectAuthorizeRequestSchema = t.Object({
-	code: t.String({ minLength: 4, maxLength: 32 }),
-});
+export const QuickConnectAuthorizeRequestSchema = t.Object(
+	{
+		code: t.String({ minLength: 4, maxLength: 32 }),
+	},
+	{ $id: "QuickConnectAuthorizeRequest" },
+);
 
 /** The device that started a quick connect request. Shown to the user who authorizes the code, so they can tell which device is asking. */
-export const QuickConnectInitiatorSchema = t.Object({
-	/** The initiating device's user agent, or null when it sent none. */
-	userAgent: t.Nullable(t.String()),
-	/** The initiating device's client address, or null when the server does not know it. */
-	address: t.Nullable(t.String()),
-	/** When the device initiated the request. */
-	initiatedAt: t.String({ format: "date-time" }),
-});
+export const QuickConnectInitiatorSchema = t.Object(
+	{
+		/** The initiating device's user agent, or null when it sent none. */
+		userAgent: t.Nullable(t.String()),
+		/** The initiating device's client address, or null when the server does not know it. */
+		address: t.Nullable(t.String()),
+		/** When the device initiated the request. */
+		initiatedAt: t.String({ format: "date-time" }),
+	},
+	{ $id: "QuickConnectInitiator" },
+);
 
 export type QuickConnectInitiator = typeof QuickConnectInitiatorSchema.static;
 
 /** `POST /auth/quick-connect/request`: what a user reads about a code before authorizing it. `initiator` is absent from servers that do not send it. */
-export const QuickConnectRequestResponseSchema = t.Object({
-	code: t.String(),
-	initiator: t.Optional(QuickConnectInitiatorSchema),
-});
+export const QuickConnectRequestResponseSchema = t.Object(
+	{
+		code: t.String(),
+		initiator: t.Optional(QuickConnectInitiatorSchema),
+	},
+	{ $id: "QuickConnectRequestResponse" },
+);
 
 export type QuickConnectRequestResponse = typeof QuickConnectRequestResponseSchema.static;
 
-export const QuickConnectGenerateResponseSchema = t.Object({
-	code: t.String(),
-	expiresIn: t.Number(),
-});
+export const QuickConnectGenerateResponseSchema = t.Object(
+	{
+		code: t.String(),
+		expiresIn: t.Number(),
+	},
+	{ $id: "QuickConnectGenerateResponse" },
+);
 
 export type QuickConnectGenerateResponse = typeof QuickConnectGenerateResponseSchema.static;
 
-export const QuickConnectRedeemRequestSchema = t.Object({
-	code: t.String({ minLength: 4, maxLength: 32 }),
-});
+export const QuickConnectRedeemRequestSchema = t.Object(
+	{
+		code: t.String({ minLength: 4, maxLength: 32 }),
+	},
+	{ $id: "QuickConnectRedeemRequest" },
+);
 
 /** Backup codes the signed-in account can still use. `remaining` is null when the record cannot be read; the codes themselves are never returned. */
-export const TwoFactorBackupCodesStatusSchema = t.Object({
-	remaining: t.Nullable(t.Integer({ minimum: 0 })),
-});
+export const TwoFactorBackupCodesStatusSchema = t.Object(
+	{
+		remaining: t.Nullable(t.Integer({ minimum: 0 })),
+	},
+	{ $id: "TwoFactorBackupCodesStatus" },
+);
 
 export type TwoFactorBackupCodesStatus = typeof TwoFactorBackupCodesStatusSchema.static;
 
 /** `POST /auth/two-factor/verify-totp` and `/verify-backup-code` on sign-in: the new session token (also set as a cookie) and the signed-in user. */
-export const TwoFactorSignInResponseSchema = t.Object({ token: t.Nullable(t.String()), user: AuthUserSchema });
+export const TwoFactorSignInResponseSchema = t.Object(
+	{ token: t.Nullable(t.String()), user: AuthUserSchema },
+	{ $id: "TwoFactorSignInResponse" },
+);
 
 export type TwoFactorSignInResponse = typeof TwoFactorSignInResponseSchema.static;
 
 /** `POST /auth/two-factor/disable`. */
-export const TwoFactorDisableResponseSchema = t.Object({ status: t.Literal(true) });
+export const TwoFactorDisableResponseSchema = t.Object({ status: t.Literal(true) }, { $id: "TwoFactorDisableResponse" });
 
 export type TwoFactorDisableResponse = typeof TwoFactorDisableResponseSchema.static;

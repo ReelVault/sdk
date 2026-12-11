@@ -44,148 +44,160 @@ export const MetadataTypeSchema = MetadataSchema.properties.type;
 
 export type MetadataType = typeof MetadataTypeSchema.static;
 
-export const MetadataRatingSchema = t.Object({
-	metadataId: t.String(),
-	source: t.String(),
-	label: t.Nullable(t.String()),
-	value: t.Number(),
-	votes: t.Integer({ minimum: 0 }),
-	maxValue: t.Integer({ minimum: 1 }),
-	url: t.Nullable(t.String()),
-});
+export const MetadataRatingSchema = t.Object(
+	{
+		metadataId: t.String(),
+		source: t.String(),
+		label: t.Nullable(t.String()),
+		value: t.Number(),
+		votes: t.Integer({ minimum: 0 }),
+		maxValue: t.Integer({ minimum: 1 }),
+		url: t.Nullable(t.String()),
+	},
+	{ $id: "MetadataRating" },
+);
 
-export const MetadataWithRelationSchema = t.Composite([
-	MetadataSchema,
-	t.Object({
-		collections: t.Array(CollectionSchema),
-		companies: t.Array(CompanySchema),
-		genres: t.Array(GenreSchema),
-		keywords: t.Array(KeywordSchema),
-		cast: t.Array(
-			t.Object({
-				role: t.String(),
-				character: t.Nullable(t.String()),
-				sortOrder: t.Integer({ minimum: -1 }),
-				data: t.Nullable(PersonSchema),
+export const MetadataWithRelationSchema = t.Composite(
+	[
+		MetadataSchema,
+		t.Object({
+			collections: t.Array(CollectionSchema),
+			companies: t.Array(CompanySchema),
+			genres: t.Array(GenreSchema),
+			keywords: t.Array(KeywordSchema),
+			cast: t.Array(
+				t.Object({
+					role: t.String(),
+					character: t.Nullable(t.String()),
+					sortOrder: t.Integer({ minimum: -1 }),
+					data: t.Nullable(PersonSchema),
+				}),
+			),
+			crew: t.Array(
+				t.Object({
+					job: t.String(),
+					department: t.String(),
+					data: t.Nullable(PersonSchema),
+				}),
+			),
+			images: t.Array(
+				t.Object({
+					imageType: t.String(),
+					data: t.Nullable(ImageSchema),
+				}),
+			),
+			rating: t.Object({
+				avgScore: t.Number(),
+				scores: t.Array(MetadataRatingSchema),
 			}),
-		),
-		crew: t.Array(
-			t.Object({
-				job: t.String(),
-				department: t.String(),
-				data: t.Nullable(PersonSchema),
-			}),
-		),
-		images: t.Array(
-			t.Object({
-				imageType: t.String(),
-				data: t.Nullable(ImageSchema),
-			}),
-		),
-		rating: t.Object({
-			avgScore: t.Number(),
-			scores: t.Array(MetadataRatingSchema),
+			providers: t.Array(ProviderSchema),
+			lockedFields: t.Array(t.String()),
 		}),
-		providers: t.Array(ProviderSchema),
-		lockedFields: t.Array(t.String()),
-	}),
-]);
+	],
+	{ $id: "MetadataWithRelation" },
+);
 
 export type MetadataWithRelation = typeof MetadataWithRelationSchema.static;
 
-export const CreateMetadataSchema = t.Object({
-	title: t.String({ minLength: 1 }),
-	sortTitle: t.Optional(t.Nullable(t.String())),
-	numberingMode: t.Optional(t.Nullable(t.Union([t.Literal("seasonal"), t.Literal("absolute")]))),
-	// null clears an optional field; an absent key leaves it unchanged.
-	originalTitle: t.Optional(t.Nullable(t.String())),
-	overview: t.Optional(t.Nullable(t.String())),
-	tagline: t.Optional(t.Nullable(t.String())),
-	type: MetadataTypeSchema,
-	status: t.Optional(t.Nullable(t.String())),
-	releaseDate: t.String(),
-	budget: t.Optional(t.Nullable(t.Numeric({ minimum: 0 }))),
-	revenue: t.Optional(t.Nullable(t.Numeric({ minimum: 0 }))),
-	matchScore: t.Optional(t.Numeric({ minimum: 0, maximum: 1 })),
-	hasMissingTranslation: t.Optional(t.Boolean()),
-	lockedFields: t.Optional(t.Array(t.String())),
-});
+export const CreateMetadataSchema = t.Object(
+	{
+		title: t.String({ minLength: 1 }),
+		sortTitle: t.Optional(t.Nullable(t.String())),
+		numberingMode: t.Optional(t.Nullable(t.Union([t.Literal("seasonal"), t.Literal("absolute")]))),
+		// null clears an optional field; an absent key leaves it unchanged.
+		originalTitle: t.Optional(t.Nullable(t.String())),
+		overview: t.Optional(t.Nullable(t.String())),
+		tagline: t.Optional(t.Nullable(t.String())),
+		type: MetadataTypeSchema,
+		status: t.Optional(t.Nullable(t.String())),
+		releaseDate: t.String(),
+		budget: t.Optional(t.Nullable(t.Numeric({ minimum: 0 }))),
+		revenue: t.Optional(t.Nullable(t.Numeric({ minimum: 0 }))),
+		matchScore: t.Optional(t.Numeric({ minimum: 0, maximum: 1 })),
+		hasMissingTranslation: t.Optional(t.Boolean()),
+		lockedFields: t.Optional(t.Array(t.String())),
+	},
+	{ $id: "CreateMetadata" },
+);
 
 export type CreateMetadata = typeof CreateMetadataSchema.static;
 
-export const UpdateMetadataSchema = t.Partial(CreateMetadataSchema);
+export const UpdateMetadataSchema = t.Partial(CreateMetadataSchema, { $id: "UpdateMetadata" });
 
 export type UpdateMetadata = typeof UpdateMetadataSchema.static;
 
 /** How a metadata list groups its rows; `none` leaves the flat order untouched. */
-export const MetadataGroupBySchema = t.Union([t.Literal("decade"), t.Literal("genre"), t.Literal("none")]);
+export const MetadataGroupBySchema = t.Union([t.Literal("decade"), t.Literal("genre"), t.Literal("none")], { $id: "MetadataGroupBy" });
 
 export type MetadataGroupBy = typeof MetadataGroupBySchema.static;
 
-export const MetadataFiltersSchema = t.Object({
-	title: t.Optional(t.String()),
-	startsWith: t.Optional(
-		t.String({
-			maxLength: 1,
-			description: "First-letter browse: A–Z matches the title's first character, # matches any non-alphabetic start.",
-		}),
-	),
-	type: t.Optional(MetadataTypeSchema),
-	yearFrom: t.Optional(t.Numeric()),
-	yearTo: t.Optional(t.Numeric()),
-	status: t.Optional(t.String()),
-	hasMediaFiles: t.Optional(t.Union([t.Boolean(), t.BooleanString()])),
-	minMatchScore: t.Optional(t.Numeric({ minimum: 0, maximum: 1 })),
-	maxMatchScore: t.Optional(t.Numeric({ minimum: 0, maximum: 1 })),
-	lowConfidence: t.Optional(t.Union([t.Boolean(), t.BooleanString()])),
-	missingTranslation: t.Optional(t.Union([t.Boolean(), t.BooleanString()])),
+export const MetadataFiltersSchema = t.Object(
+	{
+		title: t.Optional(t.String()),
+		startsWith: t.Optional(
+			t.String({
+				maxLength: 1,
+				description: "First-letter browse: A–Z matches the title's first character, # matches any non-alphabetic start.",
+			}),
+		),
+		type: t.Optional(MetadataTypeSchema),
+		yearFrom: t.Optional(t.Numeric()),
+		yearTo: t.Optional(t.Numeric()),
+		status: t.Optional(t.String()),
+		hasMediaFiles: t.Optional(t.Union([t.Boolean(), t.BooleanString()])),
+		minMatchScore: t.Optional(t.Numeric({ minimum: 0, maximum: 1 })),
+		maxMatchScore: t.Optional(t.Numeric({ minimum: 0, maximum: 1 })),
+		lowConfidence: t.Optional(t.Union([t.Boolean(), t.BooleanString()])),
+		missingTranslation: t.Optional(t.Union([t.Boolean(), t.BooleanString()])),
 
-	// Playback-derived filters — duration comes from the linked media files,
-	// watched/rating are scoped to the caller's profile server-side.
-	minDurationMinutes: t.Optional(t.Numeric({ minimum: 0 })),
-	maxDurationMinutes: t.Optional(t.Numeric({ minimum: 0 })),
-	watchedStatus: t.Optional(t.Union([t.Literal("watched"), t.Literal("unwatched"), t.Literal("in_progress")])),
-	userRating: t.Optional(t.Union([t.Literal("liked"), t.Literal("disliked"), t.Literal("unrated")])),
+		// Playback-derived filters — duration comes from the linked media files,
+		// watched/rating are scoped to the caller's profile server-side.
+		minDurationMinutes: t.Optional(t.Numeric({ minimum: 0 })),
+		maxDurationMinutes: t.Optional(t.Numeric({ minimum: 0 })),
+		watchedStatus: t.Optional(t.Union([t.Literal("watched"), t.Literal("unwatched"), t.Literal("in_progress")])),
+		userRating: t.Optional(t.Union([t.Literal("liked"), t.Literal("disliked"), t.Literal("unrated")])),
 
-	// comma-separated IDs
-	metadataIds: t.Optional(t.String()),
-	libraryIds: t.Optional(t.String()),
-	companyIds: t.Optional(t.String()),
-	genreIds: t.Optional(t.String()),
-	keywordIds: t.Optional(t.String()),
-	collectionIds: t.Optional(t.String()),
-	castIds: t.Optional(t.String()),
-	crewIds: t.Optional(t.String()),
-	personIds: t.Optional(t.String()),
-	fileIds: t.Optional(t.String()),
+		// comma-separated IDs
+		metadataIds: t.Optional(t.String()),
+		libraryIds: t.Optional(t.String()),
+		companyIds: t.Optional(t.String()),
+		genreIds: t.Optional(t.String()),
+		keywordIds: t.Optional(t.String()),
+		collectionIds: t.Optional(t.String()),
+		castIds: t.Optional(t.String()),
+		crewIds: t.Optional(t.String()),
+		personIds: t.Optional(t.String()),
+		fileIds: t.Optional(t.String()),
 
-	// 1.4.0 catalog filters. Booleans use the shared query primitive so `false`
-	// survives parsing; dates are ISO 8601 and either range side may be open.
-	q: t.Optional(t.String({ maxLength: 200 })),
-	decade: t.Optional(t.Integer()),
-	releaseDateFrom: t.Optional(t.String({ format: "date-time" })),
-	releaseDateTo: t.Optional(t.String({ format: "date-time" })),
-	addedFrom: t.Optional(t.String({ format: "date-time" })),
-	addedTo: t.Optional(t.String({ format: "date-time" })),
-	hasPoster: t.Optional(BooleanFilterSchema),
-	available: t.Optional(BooleanFilterSchema),
-	watchlist: t.Optional(BooleanFilterSchema),
-	originCountry: t.Optional(t.String()),
-	statuses: t.Optional(t.String()),
-	genreMode: t.Optional(t.Union([t.Literal("any"), t.Literal("all")])),
-	excludeGenreIds: t.Optional(t.String()),
-	ratingFrom: t.Optional(t.Numeric()),
-	ratingTo: t.Optional(t.Numeric()),
-	runtimeFrom: t.Optional(t.Numeric()),
-	runtimeTo: t.Optional(t.Numeric()),
-	lastWatchedFrom: t.Optional(t.String({ format: "date-time" })),
-	lastWatchedTo: t.Optional(t.String({ format: "date-time" })),
+		// 1.4.0 catalog filters. Booleans use the shared query primitive so `false`
+		// survives parsing; dates are ISO 8601 and either range side may be open.
+		q: t.Optional(t.String({ maxLength: 200 })),
+		decade: t.Optional(t.Integer()),
+		releaseDateFrom: t.Optional(t.String({ format: "date-time" })),
+		releaseDateTo: t.Optional(t.String({ format: "date-time" })),
+		addedFrom: t.Optional(t.String({ format: "date-time" })),
+		addedTo: t.Optional(t.String({ format: "date-time" })),
+		hasPoster: t.Optional(BooleanFilterSchema),
+		available: t.Optional(BooleanFilterSchema),
+		watchlist: t.Optional(BooleanFilterSchema),
+		originCountry: t.Optional(t.String()),
+		statuses: t.Optional(t.String()),
+		genreMode: t.Optional(t.Union([t.Literal("any"), t.Literal("all")])),
+		excludeGenreIds: t.Optional(t.String()),
+		ratingFrom: t.Optional(t.Numeric()),
+		ratingTo: t.Optional(t.Numeric()),
+		runtimeFrom: t.Optional(t.Numeric()),
+		runtimeTo: t.Optional(t.Numeric()),
+		lastWatchedFrom: t.Optional(t.String({ format: "date-time" })),
+		lastWatchedTo: t.Optional(t.String({ format: "date-time" })),
 
-	// Stream-derived facet selections, echoed back as catalog filters.
-	resolution: t.Optional(MetadataResolutionFilterSchema),
-	audioLanguage: t.Optional(t.String()),
-	subtitleLanguage: t.Optional(t.String()),
-});
+		// Stream-derived facet selections, echoed back as catalog filters.
+		resolution: t.Optional(MetadataResolutionFilterSchema),
+		audioLanguage: t.Optional(t.String()),
+		subtitleLanguage: t.Optional(t.String()),
+	},
+	{ $id: "MetadataFilters" },
+);
 
 export type MetadataFilters = typeof MetadataFiltersSchema.static;
 
@@ -194,39 +206,45 @@ export type MetadataFilters = typeof MetadataFiltersSchema.static;
  * sort modifier rather than a filter, and `foldersFirst` orders by library path
  * before the requested sort.
  */
-export const MetadataGroupingSchema = t.Object({
-	groupBy: t.Optional(MetadataGroupBySchema),
-	foldersFirst: t.Optional(t.Boolean()),
-	unwatchedFirst: t.Optional(t.Boolean()),
-});
+export const MetadataGroupingSchema = t.Object(
+	{
+		groupBy: t.Optional(MetadataGroupBySchema),
+		foldersFirst: t.Optional(t.Boolean()),
+		unwatchedFirst: t.Optional(t.Boolean()),
+	},
+	{ $id: "MetadataGrouping" },
+);
 
 export type MetadataGrouping = typeof MetadataGroupingSchema.static;
 
-export const MetadataSortingSchema = t.Composite([
-	SortQuerySchema,
-	t.Object({
-		sortBy: t.Optional(
-			t.Union([
-				t.Literal("title"),
-				t.Literal("sortTitle"),
-				t.Literal("releaseDate"),
-				t.Literal("budget"),
-				t.Literal("revenue"),
-				t.Literal("popularity"),
-				t.Literal("matchScore"),
-				t.Literal("createdAt"),
-				t.Literal("updatedAt"),
-				t.Literal("recentlyAdded", {
-					description: "Order by when a media file was last added to the title, so a show moves up when it gets new episodes.",
-				}),
-				t.Literal("collectionOrder", { description: "Order by the manual position within a single collection." }),
-				t.Literal("castOrder", { description: "Order by role prominence of the actor in the cast." }),
-				t.Literal("rating", { description: "Order by the denormalized average rating." }),
-				t.Literal("runtime", { description: "Order by the denormalized runtime." }),
-				t.Literal("addedAt", { description: "Order by when the title was added." }),
-			]),
-		),
-	}),
-]);
+export const MetadataSortingSchema = t.Composite(
+	[
+		SortQuerySchema,
+		t.Object({
+			sortBy: t.Optional(
+				t.Union([
+					t.Literal("title"),
+					t.Literal("sortTitle"),
+					t.Literal("releaseDate"),
+					t.Literal("budget"),
+					t.Literal("revenue"),
+					t.Literal("popularity"),
+					t.Literal("matchScore"),
+					t.Literal("createdAt"),
+					t.Literal("updatedAt"),
+					t.Literal("recentlyAdded", {
+						description: "Order by when a media file was last added to the title, so a show moves up when it gets new episodes.",
+					}),
+					t.Literal("collectionOrder", { description: "Order by the manual position within a single collection." }),
+					t.Literal("castOrder", { description: "Order by role prominence of the actor in the cast." }),
+					t.Literal("rating", { description: "Order by the denormalized average rating." }),
+					t.Literal("runtime", { description: "Order by the denormalized runtime." }),
+					t.Literal("addedAt", { description: "Order by when the title was added." }),
+				]),
+			),
+		}),
+	],
+	{ $id: "MetadataSorting" },
+);
 
 export type MetadataSorting = typeof MetadataSortingSchema.static;
