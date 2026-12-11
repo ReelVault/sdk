@@ -369,7 +369,7 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/sessions", { query: { ...query, userId } });
 	}
 
-	revokeUserSession(userId: string, sessionId: string): Promise<SuccessResponse> {
+	revokeUserSession(sessionId: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/sessions/${sessionId}`);
 	}
 
