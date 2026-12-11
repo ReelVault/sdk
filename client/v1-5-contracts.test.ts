@@ -71,7 +71,7 @@ describe("1.5.0 playlist request contracts", () => {
 
 		await client.playlists.list({ page: 2, limit: 10 });
 
-		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/playlists");
+		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/me/playlists");
 		expect(sent[0]?.method).toBe("GET");
 		expect(param(sent[0], "page")).toBe("2");
 		expect(param(sent[0], "limit")).toBe("10");
@@ -82,7 +82,7 @@ describe("1.5.0 playlist request contracts", () => {
 
 		await client.playlists.create({ name: "Weekend", description: null });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/playlists`, body: { name: "Weekend", description: null } }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/playlists`, body: { name: "Weekend", description: null } }]);
 	});
 
 	test("a playlist is renamed with a PATCH on its route, and deleted with a DELETE on the same route", async () => {
@@ -92,8 +92,8 @@ describe("1.5.0 playlist request contracts", () => {
 		await client.playlists.delete("playlist-1");
 
 		expect(sent).toEqual([
-			{ method: "PATCH", url: `${BASE_URL}/playlists/playlist-1`, body: { name: "Sunday" } },
-			{ method: "DELETE", url: `${BASE_URL}/playlists/playlist-1`, body: undefined },
+			{ method: "PATCH", url: `${BASE_URL}/me/playlists/playlist-1`, body: { name: "Sunday" } },
+			{ method: "DELETE", url: `${BASE_URL}/me/playlists/playlist-1`, body: undefined },
 		]);
 	});
 
@@ -102,7 +102,7 @@ describe("1.5.0 playlist request contracts", () => {
 
 		await client.playlists.listItems("playlist-1", { page: 1, limit: 50 });
 
-		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/playlists/playlist-1/items");
+		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/me/playlists/playlist-1/items");
 		expect(param(sent[0], "page")).toBe("1");
 		expect(param(sent[0], "limit")).toBe("50");
 	});
@@ -114,8 +114,8 @@ describe("1.5.0 playlist request contracts", () => {
 		await client.playlists.removeItem("playlist-1", "item-1");
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/playlists/playlist-1/items`, body: { metadataId: "title-1" } },
-			{ method: "DELETE", url: `${BASE_URL}/playlists/playlist-1/items/item-1`, body: undefined },
+			{ method: "POST", url: `${BASE_URL}/me/playlists/playlist-1/items`, body: { metadataId: "title-1" } },
+			{ method: "DELETE", url: `${BASE_URL}/me/playlists/playlist-1/items/item-1`, body: undefined },
 		]);
 	});
 
@@ -124,7 +124,7 @@ describe("1.5.0 playlist request contracts", () => {
 
 		await client.playlists.reorder("playlist-1", { itemIds: ["item-2", "item-1"] });
 
-		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/playlists/playlist-1/items/order`, body: { itemIds: ["item-2", "item-1"] } }]);
+		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/playlists/playlist-1/items/order`, body: { itemIds: ["item-2", "item-1"] } }]);
 	});
 
 	test("an item removal without an item id is refused before any request is sent", async () => {
