@@ -1,7 +1,6 @@
 import { AdminClient } from "../resources/admin";
+import { AnnouncementClient } from "../resources/announcement";
 import { AuthClient } from "../resources/auth";
-import { BootstrapClient } from "../resources/bootstrap";
-import { CapabilitiesClient } from "../resources/capabilities";
 import { CatalogClient } from "../resources/catalog";
 import { CollectionsClient } from "../resources/collections";
 import { CompaniesClient } from "../resources/companies";
@@ -26,6 +25,7 @@ import { ProfilesClient } from "../resources/profiles";
 import { ProvidersClient } from "../resources/providers";
 import { SearchClient } from "../resources/search";
 import { SeasonsClient } from "../resources/seasons";
+import { ServerClient } from "../resources/server";
 import { SetupClient } from "../resources/setup";
 import { SubtitlesClient } from "../resources/subtitles";
 import type { BaseResource } from "./base-resource";
@@ -75,8 +75,8 @@ export class ReelVaultClient {
 
 	// Utilities
 	public readonly health: HealthClient;
-	public readonly capabilities: CapabilitiesClient;
-	public readonly bootstrap: BootstrapClient;
+	public readonly server: ServerClient;
+	public readonly announcement: AnnouncementClient;
 
 	private readonly resourceConfig: ResourceConfig;
 	private readonly http: HttpClient;
@@ -140,8 +140,8 @@ export class ReelVaultClient {
 		this.events = this.createResource(EventsClient);
 
 		this.health = this.createResource(HealthClient);
-		this.capabilities = this.createResource(CapabilitiesClient);
-		this.bootstrap = this.createResource(BootstrapClient);
+		this.server = this.createResource(ServerClient);
+		this.announcement = this.createResource(AnnouncementClient);
 	}
 
 	setAccessToken(token: string | undefined): void {

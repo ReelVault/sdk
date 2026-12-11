@@ -25,27 +25,6 @@ export const SetupAdminRequestSchema = t.Object(
 
 export type SetupAdminRequest = typeof SetupAdminRequestSchema.static;
 
-export const SetupStatusSchema = t.Object(
-	{
-		required: t.Boolean(),
-		// Whether POST /setup expects the x-setup-token header (SETUP_TOKEN_ENABLED=true).
-		tokenRequired: t.Boolean(),
-		/**
-		 * Full HTTP URLs of the server's LAN addresses, including the configured port, for example
-		 * `http://192.168.1.10:3030`. Present only while setup is required and no public URL is configured.
-		 */
-		lanAddresses: t.Optional(t.Array(t.String())),
-		/**
-		 * Whether LAN discovery is on, so clients can find the server without typing an address.
-		 * Present only while setup is required and no public URL is configured.
-		 */
-		discoveryEnabled: t.Optional(t.Boolean()),
-	},
-	{ $id: "SetupStatus" },
-);
-
-export type SetupStatus = typeof SetupStatusSchema.static;
-
 export const LoginRequestSchema = t.Object(
 	{
 		email: t.String({ format: "email" }),

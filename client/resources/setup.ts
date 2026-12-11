@@ -1,10 +1,10 @@
-import type { RegisterResponse, SetupAdminRequest, SetupStatus } from "@sdk/common";
+import type { RegisterResponse, SetupAdminRequest, SetupState } from "@sdk/common";
 
 import { BaseResource } from "../core/base-resource";
 
 export class SetupClient extends BaseResource {
-	getStatus(): Promise<SetupStatus> {
-		return this._get("/setup/status");
+	get(): Promise<SetupState> {
+		return this._get("/setup");
 	}
 
 	createAdmin(body: SetupAdminRequest, setupToken?: string): Promise<RegisterResponse> {

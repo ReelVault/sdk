@@ -8,16 +8,15 @@ import {
 	type Announcement,
 	AnnouncementSchema,
 } from "./announcement";
-import { type BootstrapResponse, BootstrapResponseSchema } from "./contract/actions";
 
 /**
- * The announcement is published by the server in the bootstrap payload and
+ * The announcement is published by the server at `GET /announcement` and
  * written by an administrator. Both shapes must stay compatible with servers
  * that do not know the banner yet.
  */
 
 // Compile-time assignments: these fail `check-types` if the public types drift
-// away from the schemas or from the bootstrap field.
+// away from the schemas.
 const announcement: Announcement = {
 	id: "announcement-1",
 	title: "Scheduled maintenance",
@@ -37,25 +36,6 @@ const createBody: AdminCreateAnnouncement = {
 };
 
 const updateBody: AdminUpdateAnnouncement = { active: false };
-
-const anonymousBootstrap = {
-	server: {
-		version: "1.3.2",
-		apiContractVersion: "1.4.0",
-		minWebVersion: "1.4.0",
-		status: "ok",
-		capabilities: { trickplay: true, downloads: false },
-	},
-	setup: { required: false, tokenRequired: false, next: "/library" },
-	session: null,
-	navigation: { admin: [], user: ["/home"], hidden: [], pluginPages: [] },
-	preferences: null,
-};
-
-const bootstrapWithAnnouncement: BootstrapResponse = { ...anonymousBootstrap, announcement };
-const bootstrapWithoutAnnouncement: BootstrapResponse = anonymousBootstrap;
-const bootstrapWithNoAnnouncement: BootstrapResponse = { ...anonymousBootstrap, announcement: null };
-const fromBootstrap: Announcement | null | undefined = bootstrapWithAnnouncement.announcement;
 
 describe("announcement", () => {
 	test("a published announcement carries its identity, text, level and ISO timestamp", () => {
@@ -106,22 +86,13 @@ describe("admin announcement writes", () => {
 	});
 });
 
-describe("bootstrap announcement field", () => {
-	test("an older bootstrap without an announcement still validates", () => {
-		expect(Value.Check(BootstrapResponseSchema, bootstrapWithoutAnnouncement)).toBe(true);
+describe("announcement resource", () => {
+	test("the public read returns a valid announcement", () => {
+		expect(Value.Check(AnnouncementSchema, announcement)).toBe(true);
 	});
 
-	test("a published announcement is returned in the bootstrap payload", () => {
-		expect(Value.Check(BootstrapResponseSchema, bootstrapWithAnnouncement)).toBe(true);
-		expect(fromBootstrap).toEqual(announcement);
-	});
-
-	test("a bootstrap with no active announcement carries null", () => {
-		expect(Value.Check(BootstrapResponseSchema, bootstrapWithNoAnnouncement)).toBe(true);
-	});
-
-	test("a malformed announcement makes the bootstrap invalid", () => {
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymousBootstrap, announcement: { ...announcement, level: "notice" } })).toBe(false);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymousBootstrap, announcement: 42 })).toBe(false);
+	test("a malformed announcement is invalid", () => {
+		expect(Value.Check(AnnouncementSchema, { ...announcement, level: "notice" })).toBe(false);
+		expect(Value.Check(AnnouncementSchema, 42)).toBe(false);
 	});
 });

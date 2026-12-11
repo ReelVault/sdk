@@ -1,9 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import type { ProfilePreferences } from "../profile-preferences.types";
-import { ActionDecisionSchema, BootstrapResponseSchema, PermissionSchema, ResourceActionsSchema } from "./actions";
+import {
+	ActionDecisionSchema,
+	MeNavigationSchema,
+	MePermissionsSchema,
+	PermissionSchema,
+	ResourceActionsSchema,
+	ServerInfoSchema,
+	SetupStateSchema,
+} from "./actions";
 
-/** Server-owned permissions, action decisions and the public bootstrap payload. */
+/** Server-owned permissions, action decisions and the server state resources. */
 
 const allPermissions = [
 	"admin.access",
@@ -21,43 +28,6 @@ const allPermissions = [
 	"playback.play",
 	"watchlist.manage.own",
 ];
-
-const user = {
-	id: "user-1",
-	name: "Ann",
-	email: "ann@example.com",
-	emailVerified: true,
-	image: null,
-	role: "user",
-	twoFactorEnabled: false,
-	createdAt: "2026-01-01T00:00:00.000Z",
-	updatedAt: "2026-01-01T00:00:00.000Z",
-};
-
-const profile = {
-	id: "profile-1",
-	userId: "user-1",
-	name: "Ann",
-	avatarUrl: null,
-	policyId: null,
-	policy: { id: null, name: null, rules: { "playback.block": false } },
-	createdAt: "2026-01-01T00:00:00.000Z",
-	updatedAt: "2026-01-01T00:00:00.000Z",
-};
-
-const anonymous = {
-	server: {
-		version: "1.3.2",
-		apiContractVersion: "1.4.0",
-		minWebVersion: "1.4.0",
-		status: "ok",
-		capabilities: { trickplay: true, downloads: false },
-	},
-	setup: { required: false, tokenRequired: false, next: "/library" },
-	session: null,
-	navigation: { admin: [], user: ["/home"], hidden: [], pluginPages: [] },
-	preferences: null,
-};
 
 describe("permissions", () => {
 	test("the documented permission strings are accepted", () => {
@@ -103,84 +73,38 @@ describe("resource actions", () => {
 	});
 });
 
-describe("bootstrap response", () => {
-	test("an anonymous server reports setup, navigation and capabilities", () => {
-		expect(Value.Check(BootstrapResponseSchema, anonymous)).toBe(true);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, session: { user } })).toBe(false);
+describe("server state resources", () => {
+	const server = { version: "1.7.0", apiContractVersion: "1.7.0", minWebVersion: "1.7.0", status: "ok" };
+	const navigation = { admin: ["dashboard"], user: ["home"], hidden: [], pluginPages: [] };
+
+	test("the server core carries version, contract, minimum web version and status; capabilities only on include", () => {
+		const { apiContractVersion: _omitted, ...withoutVersion } = server;
+
+		expect(Value.Check(ServerInfoSchema, server)).toBe(true);
+		expect(Value.Check(ServerInfoSchema, { ...server, capabilities: { downloads: true, trickplay: false } })).toBe(true);
+		expect(Value.Check(ServerInfoSchema, withoutVersion)).toBe(false);
 	});
 
-	test("the contract version, setup token flag and navigation pages are required", () => {
-		const { apiContractVersion: _omitted, ...withoutVersion } = anonymous.server;
-
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, server: withoutVersion })).toBe(false);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, setup: { required: false, next: "/library" } })).toBe(false);
-		const { hidden: _hidden, ...withoutHidden } = anonymous.navigation;
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, navigation: withoutHidden })).toBe(false);
+	test("setup state names the screen to open next", () => {
+		expect(Value.Check(SetupStateSchema, { required: false, tokenRequired: false, next: "login" })).toBe(true);
+		expect(Value.Check(SetupStateSchema, { required: false, tokenRequired: false, next: "/library" })).toBe(false);
+		expect(
+			Value.Check(SetupStateSchema, { required: true, tokenRequired: false, next: "setup", lanAddresses: ["http://192.168.1.2:3030"] }),
+		).toBe(true);
 	});
 
-	test("a signed-in session carries the server-owned permissions and capabilities", () => {
-		const session = {
-			user,
-			profile: null,
-			permissions: allPermissions,
-			capabilities: { downloads: true, trickplay: false },
-			profileSelectionRequired: true,
-		};
+	test("permissions are the server-owned union and capabilities are booleans", () => {
+		const permissions = { permissions: allPermissions, capabilities: { downloads: true }, profileSelectionRequired: false };
 
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, session })).toBe(true);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, session: { ...session, profile } })).toBe(true);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, session: { ...session, permissions: ["admin.all"] } })).toBe(false);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, session: { ...session, capabilities: { downloads: "yes" } } })).toBe(false);
+		expect(Value.Check(MePermissionsSchema, permissions)).toBe(true);
+		expect(Value.Check(MePermissionsSchema, { ...permissions, permissions: ["admin.all"] })).toBe(false);
+		expect(Value.Check(MePermissionsSchema, { ...permissions, capabilities: { downloads: "yes" } })).toBe(false);
 	});
 
-	test("effective preferences are the stored profile preferences, or null", () => {
-		const effective: ProfilePreferences = {
-			profileId: "profile-1",
-			language: "en",
-			theme: "system",
-			autoplay: true,
-			autoSkipIntro: true,
-			autoSkipCredits: true,
-			autoSkipRecap: true,
-			audioLanguage: null,
-			audioLanguageMode: "pinned",
-			subtitleLanguage: "en",
-			subtitleFallbackLanguages: null,
-			subtitlesEnabled: true,
-			forcedSubtitlesOnly: false,
-			autoForcedSubtitles: true,
-			preferHearingImpaired: false,
-			continueWatchingMinutes: 30,
-			resumeRewindSeconds: 5,
-			watchlistAutoRemoveWatched: false,
-			hideRatingOverlay: false,
-			hdrMode: "auto",
-			maxStreamingBitrateKbps: 0,
-			mutedNotificationTypes: "",
-			hiddenPages: "",
-			subtitleSize: "normal",
-			subtitlePosition: "bottom",
-			subtitleColor: "white",
-			subtitleBackground: "semi",
-		};
+	test("navigation needs every list", () => {
+		const { hidden: _hidden, ...withoutHidden } = navigation;
 
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, preferences: { effective } })).toBe(true);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, preferences: { effective: {} } })).toBe(false);
-	});
-
-	test("an announcement is additive: omitted or null when none, valid when published", () => {
-		const announcement = {
-			id: "announcement-1",
-			title: "Scheduled maintenance",
-			message: "ReelVault will be unavailable between 02:00 and 03:00 UTC.",
-			level: "warning",
-			active: true,
-			updatedAt: "2026-11-29T09:00:00.000Z",
-		};
-
-		expect(Value.Check(BootstrapResponseSchema, anonymous)).toBe(true);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, announcement: null })).toBe(true);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, announcement })).toBe(true);
-		expect(Value.Check(BootstrapResponseSchema, { ...anonymous, announcement: { ...announcement, level: "notice" } })).toBe(false);
+		expect(Value.Check(MeNavigationSchema, navigation)).toBe(true);
+		expect(Value.Check(MeNavigationSchema, withoutHidden)).toBe(false);
 	});
 });

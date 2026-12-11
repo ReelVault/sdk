@@ -107,11 +107,10 @@ export type {
 	ResponseInterceptor,
 } from "./core/types";
 export { AdminClient } from "./resources/admin";
+export { AnnouncementClient } from "./resources/announcement";
 /** `@deprecated` Use the plugin entry point's `PluginAuthProvider` for host providers, or `PluginLoginProvider` for this login view. */
 export type { PluginLoginBody, PluginLoginProvider as PluginAuthProvider, PluginLoginProvider } from "./resources/auth";
 export { AuthClient } from "./resources/auth";
-export { BootstrapClient } from "./resources/bootstrap";
-export { CapabilitiesClient } from "./resources/capabilities";
 export { CatalogClient } from "./resources/catalog";
 export { CollectionsClient } from "./resources/collections";
 export { CompaniesClient } from "./resources/companies";
@@ -131,26 +130,18 @@ export type { MarkerExportQuery } from "./resources/media";
 export { MediaFileClient } from "./resources/media";
 export type { UpNextEntry } from "./resources/metadata";
 export { MetadataClient } from "./resources/metadata";
-
 export { NotificationsClient } from "./resources/notifications";
-
 export { PeopleClient } from "./resources/people";
-
 export type { LiveSwitchBody, LiveSwitchResult } from "./resources/playback-sessions";
 export { PlaybackSessionsClient } from "./resources/playback-sessions";
-
 export { PlaylistsClient } from "./resources/playlists";
-
 export type { PluginDispatchOptions } from "./resources/plugins";
 export { PluginsClient } from "./resources/plugins";
-
 export { ProfilesClient } from "./resources/profiles";
-
 export { ProvidersClient } from "./resources/providers";
-
 export { SearchClient } from "./resources/search";
-
 export { SeasonsClient } from "./resources/seasons";
+export { type GetServerOptions, ServerClient, type ServerInclude } from "./resources/server";
 
 export { SetupClient } from "./resources/setup";
 

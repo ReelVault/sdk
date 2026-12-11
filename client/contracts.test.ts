@@ -154,13 +154,32 @@ describe("library requests", () => {
 	});
 });
 
-describe("bootstrap requests", () => {
-	test("bootstrap is a public GET, sent without configuring an access token", async () => {
+describe("server state requests", () => {
+	test("server, capabilities, setup and announcement are public GETs", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.bootstrap.get();
+		await client.server.get();
+		await client.server.get({ include: ["capabilities"] });
+		await client.server.capabilities();
+		await client.setup.get();
+		await client.announcement.get();
 
-		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/bootstrap`, body: undefined }]);
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`GET ${BASE_URL}/server`,
+			`GET ${BASE_URL}/server?include=capabilities`,
+			`GET ${BASE_URL}/server/capabilities`,
+			`GET ${BASE_URL}/setup`,
+			`GET ${BASE_URL}/announcement`,
+		]);
+	});
+
+	test("the caller's permissions and navigation are separate reads", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.me.getPermissions();
+		await client.me.getNavigation();
+
+		expect(sent.map((request) => request.url)).toEqual([`${BASE_URL}/me/permissions`, `${BASE_URL}/me/navigation`]);
 	});
 });
 

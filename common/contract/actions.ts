@@ -1,8 +1,5 @@
 import { t } from "elysia";
-import { AnnouncementSchema } from "../announcement";
-import { AuthProfileSchema, AuthUserSchema } from "../auth";
 import { ServerCapabilitiesSchema } from "../capabilities";
-import { ProfilePreferencesSchema } from "../profile-preferences.types";
 
 /** Permissions come from the server; the server still enforces them on every route. */
 export const PermissionSchema = t.Union(
@@ -56,77 +53,64 @@ export const ResourceActionsSchema = t.Object(
 );
 
 export type ResourceActions = typeof ResourceActionsSchema.static;
-export const BootstrapResponseServerSchema = t.Object(
+/** `GET /server` core: what a client needs to decide whether it can talk to this server. Frozen; growth is by `include`. */
+export const ServerInfoSchema = t.Object(
 	{
-		version: t.String(),
-		apiContractVersion: t.String(),
-		minWebVersion: t.String(),
-		status: t.String(),
-		capabilities: ServerCapabilitiesSchema,
+		version: t.String({ description: "Server release, for example `1.7.0`." }),
+		apiContractVersion: t.String({ description: "Version of the HTTP contract the server implements." }),
+		minWebVersion: t.String({ description: "Oldest web client the server still serves." }),
+		status: t.String({ description: "Aggregate health: `ok`, `degraded` or `down`." }),
+		/** Present only with `include=capabilities`. */
+		capabilities: t.Optional(ServerCapabilitiesSchema),
 	},
-	{ $id: "BootstrapResponseServer" },
+	{ $id: "ServerInfo" },
 );
 
-export type BootstrapResponseServer = typeof BootstrapResponseServerSchema.static;
+export type ServerInfo = typeof ServerInfoSchema.static;
 
-export const BootstrapResponseSetupSchema = t.Object(
+/** The first screen to show: `setup`, `login`, `profiles` or `app`. */
+export const SetupNextSchema = t.Union([t.Literal("setup"), t.Literal("login"), t.Literal("profiles"), t.Literal("app")], {
+	$id: "SetupNext",
+});
+
+export type SetupNext = typeof SetupNextSchema.static;
+
+/** `GET /setup`: first-run state plus where this caller should go next. */
+export const SetupStateSchema = t.Object(
 	{
 		required: t.Boolean(),
 		tokenRequired: t.Boolean(),
-		next: t.String(),
+		next: SetupNextSchema,
 		/** The same LAN fields as `SetupStatus`: present only while setup is required and no public URL is configured. */
 		lanAddresses: t.Optional(t.Array(t.String())),
 		discoveryEnabled: t.Optional(t.Boolean()),
 	},
-	{ $id: "BootstrapResponseSetup" },
+	{ $id: "SetupState" },
 );
 
-export type BootstrapResponseSetup = typeof BootstrapResponseSetupSchema.static;
+export type SetupState = typeof SetupStateSchema.static;
 
-export const BootstrapResponseSessionSchema = t.Object(
+/** `GET /me/permissions`: the decisions the server enforces for the active profile. */
+export const MePermissionsSchema = t.Object(
 	{
-		user: AuthUserSchema,
-		profile: t.Nullable(AuthProfileSchema),
 		permissions: t.Array(PermissionSchema),
 		capabilities: t.Record(t.String(), t.Boolean()),
 		profileSelectionRequired: t.Boolean(),
 	},
-	{ $id: "BootstrapResponseSession" },
+	{ $id: "MePermissions" },
 );
 
-export type BootstrapResponseSession = typeof BootstrapResponseSessionSchema.static;
+export type MePermissions = typeof MePermissionsSchema.static;
 
-export const BootstrapResponseNavigationSchema = t.Object(
+/** `GET /me/navigation`: page ids the active profile may open, hidden ones and plugin pages. */
+export const MeNavigationSchema = t.Object(
 	{
 		admin: t.Array(t.String()),
 		user: t.Array(t.String()),
 		hidden: t.Array(t.String()),
 		pluginPages: t.Array(t.String()),
 	},
-	{ $id: "BootstrapResponseNavigation" },
+	{ $id: "MeNavigation" },
 );
 
-export type BootstrapResponseNavigation = typeof BootstrapResponseNavigationSchema.static;
-
-export const BootstrapResponsePreferencesSchema = t.Object(
-	{ effective: ProfilePreferencesSchema },
-	{ $id: "BootstrapResponsePreferences" },
-);
-
-export type BootstrapResponsePreferences = typeof BootstrapResponsePreferencesSchema.static;
-
-/** Public bootstrap payload: no authentication needed to learn the server state. */
-export const BootstrapResponseSchema = t.Object(
-	{
-		server: BootstrapResponseServerSchema,
-		setup: BootstrapResponseSetupSchema,
-		session: t.Nullable(BootstrapResponseSessionSchema),
-		navigation: BootstrapResponseNavigationSchema,
-		preferences: t.Nullable(BootstrapResponsePreferencesSchema),
-		/** The current announcement, null when none is published; older servers omit the field. */
-		announcement: t.Optional(t.Nullable(AnnouncementSchema)),
-	},
-	{ $id: "BootstrapResponse" },
-);
-
-export type BootstrapResponse = typeof BootstrapResponseSchema.static;
+export type MeNavigation = typeof MeNavigationSchema.static;

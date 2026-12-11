@@ -7,6 +7,8 @@ import type {
 	HydratedWatchlistItem,
 	InsightsRange,
 	MediaSubtitleDelayResponse,
+	MeNavigation,
+	MePermissions,
 	MetadataPlaybackProgress,
 	NextUpMaxAgeBody,
 	NextUpMaxAgeResult,
@@ -62,6 +64,16 @@ export class MeClient extends BaseResource {
 	// Account & Session
 	get(): Promise<SessionResponse> {
 		return this._get("/me");
+	}
+
+	/** The permissions and capability decisions the server enforces for the active profile. */
+	getPermissions(): Promise<MePermissions> {
+		return this._get("/me/permissions");
+	}
+
+	/** The page ids the active profile may open. */
+	getNavigation(): Promise<MeNavigation> {
+		return this._get("/me/navigation");
 	}
 
 	// Playback & Progress
