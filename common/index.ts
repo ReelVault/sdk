@@ -55,6 +55,7 @@ export * from "./metadata-images";
 export * from "./movie.types";
 export * from "./next-up";
 export * from "./notification.types";
+export * from "./operation-results";
 export * from "./pagination";
 export * from "./people.types";
 export * from "./playback";

@@ -7,6 +7,7 @@ import type {
 	OperationQueuedResponse,
 	PlaybackArtifact,
 } from "@sdk/common";
+import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -17,6 +18,7 @@ import type {
 	ReassignMediaFile,
 	UpdateMediaFile,
 } from "@sdk/common/media-file.types";
+import type { MediaFileScanResult } from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultValidationError } from "../core/errors";
@@ -79,7 +81,7 @@ export class MediaFileClient extends BaseResource {
 		return this._post(`/media-files/${mediaFileId}/markers`, { body: { markers } });
 	}
 
-	deleteMarkers(mediaFileId: string): Promise<{ success: boolean }> {
+	deleteMarkers(mediaFileId: string): Promise<SuccessResponse> {
 		return this._delete(`/media-files/${mediaFileId}/markers`);
 	}
 
@@ -87,19 +89,7 @@ export class MediaFileClient extends BaseResource {
 		return this._post(`/media-files/${mediaFileId}/refresh`, { body: undefined });
 	}
 
-	scan(
-		mediaFileId: string,
-		options?: { durationSeconds?: number | null },
-	): Promise<{
-		exists: boolean;
-		readable: boolean;
-		sizeBytes: number | null;
-		probeSuccess: boolean;
-		probeErrorCode: string | null;
-		decodeSuccess: boolean;
-		decodeErrorCode: string | null;
-		isEnabled: boolean;
-	}> {
+	scan(mediaFileId: string, options?: { durationSeconds?: number | null }): Promise<MediaFileScanResult> {
 		return this._post(`/media-files/${mediaFileId}/scan`, { body: options });
 	}
 
@@ -133,7 +123,7 @@ export class MediaFileClient extends BaseResource {
 		return this._post(`/media-files/${mediaFileId}/reassign`, { body, query });
 	}
 
-	delete(mediaFileId: string): Promise<{ success: boolean }> {
+	delete(mediaFileId: string): Promise<SuccessResponse> {
 		return this._delete(`/media-files/${mediaFileId}`);
 	}
 }

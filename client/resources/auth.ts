@@ -11,6 +11,7 @@ import type {
 	TwoFactorSignInResponse,
 	TwoFactorVerifyRequest,
 } from "@sdk/common";
+import type { SuccessResponse } from "@sdk/common/api";
 
 import { BaseResource } from "../core/base-resource";
 
@@ -52,7 +53,7 @@ export class AuthClient extends BaseResource {
 		return this._post("/auth/quick-connect/check", { body: { secret } });
 	}
 
-	quickConnectAuthorize(code: string): Promise<{ success: boolean }> {
+	quickConnectAuthorize(code: string): Promise<SuccessResponse> {
 		return this._post("/auth/quick-connect/authorize", {
 			body: { code },
 		});

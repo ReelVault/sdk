@@ -10,12 +10,14 @@ import type {
 	UpNextQuery,
 	UpNextResponse,
 } from "@sdk/common";
+import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { GlobalSearchResponse, MetadataStatusesResponse } from "@sdk/common/metadata";
 import type { MetadataFilters, MetadataGrouping, MetadataSorting, MetadataWithRelation, UpdateMetadata } from "@sdk/common/metadata.types";
 import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metadata-images";
+import type { MergeMetadataResponse } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import { BaseResource } from "../core/base-resource";
@@ -55,12 +57,12 @@ export class MetadataClient extends BaseResource {
 	}
 
 	/** Records a completed viewing; repeating the same day and media file is a no-op. */
-	addHistory(metadataId: string, body: AddTitleHistoryEntry): Promise<{ success: true }> {
+	addHistory(metadataId: string, body: AddTitleHistoryEntry): Promise<SuccessResponse> {
 		return this._post(`/metadata/${encodeURIComponent(metadataId)}/history`, { body });
 	}
 
 	/** Removes one of the active profile's own viewing rows of this title. */
-	deleteHistory(metadataId: string, historyId: string): Promise<{ success: true }> {
+	deleteHistory(metadataId: string, historyId: string): Promise<SuccessResponse> {
 		return this._delete(`/metadata/${encodeURIComponent(metadataId)}/history/${encodeURIComponent(historyId)}`);
 	}
 
@@ -93,11 +95,11 @@ export class MetadataClient extends BaseResource {
 		return this._get(`/metadata/${metadataId}/images/options`);
 	}
 
-	selectImage(metadataId: string, body: SelectMetadataImage): Promise<{ success: boolean }> {
+	selectImage(metadataId: string, body: SelectMetadataImage): Promise<SuccessResponse> {
 		return this._post(`/metadata/${metadataId}/images/select`, { body });
 	}
 
-	uploadImage(metadataId: string, type: "poster" | "backdrop", file: Blob): Promise<{ success: boolean }> {
+	uploadImage(metadataId: string, type: "poster" | "backdrop", file: Blob): Promise<SuccessResponse> {
 		const body = new FormData();
 		body.set("type", type);
 		body.set("file", file, `${type}.upload`);
@@ -105,7 +107,7 @@ export class MetadataClient extends BaseResource {
 		return this._post(`/metadata/${metadataId}/images/upload`, { body });
 	}
 
-	refreshImages(metadataId: string, body?: { force?: boolean }): Promise<{ success: boolean }> {
+	refreshImages(metadataId: string, body?: { force?: boolean }): Promise<SuccessResponse> {
 		return this._post(`/metadata/${metadataId}/refresh-images`, { body });
 	}
 
@@ -119,11 +121,11 @@ export class MetadataClient extends BaseResource {
 		return this._post("/metadata/bulk-refresh-images", { body: { ids: metadataIds } });
 	}
 
-	merge(metadataId: string, sourceMetadataId: string): Promise<{ success: true; targetId: string }> {
+	merge(metadataId: string, sourceMetadataId: string): Promise<MergeMetadataResponse> {
 		return this._post(`/metadata/${metadataId}/merge`, { body: { sourceMetadataId } });
 	}
 
-	delete(metadataId: string): Promise<{ success: boolean }> {
+	delete(metadataId: string): Promise<SuccessResponse> {
 		return this._delete(`/metadata/${metadataId}`);
 	}
 

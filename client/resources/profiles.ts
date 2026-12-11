@@ -1,4 +1,6 @@
+import type { SuccessResponse } from "@sdk/common/api";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { ProfileAvatarResponse, SwitchProfileResponse } from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	CreateProfile,
@@ -31,7 +33,7 @@ export class ProfilesClient extends BaseResource {
 		return this._patch(`/me/profiles/${id}`, { body, query });
 	}
 
-	delete(id: string): Promise<{ success: boolean }> {
+	delete(id: string): Promise<SuccessResponse> {
 		return this._delete(`/me/profiles/${id}`);
 	}
 
@@ -41,7 +43,7 @@ export class ProfilesClient extends BaseResource {
 	}
 
 	/** `unlockToken` is sent only to native shells (`x-client-shell: native`), which cannot keep the unlock cookie. */
-	switch(body: SwitchProfile): Promise<{ success: boolean; unlockToken?: string }> {
+	switch(body: SwitchProfile): Promise<SwitchProfileResponse> {
 		return this._patch("/me/sessions/current", { body });
 	}
 
@@ -66,7 +68,7 @@ export class ProfilesClient extends BaseResource {
 		return this._post(`/me/profiles/${id}/preferences/copy`, { body: { sourceProfileId } });
 	}
 
-	uploadAvatar(id: string, file: Blob): Promise<{ avatarUrl: string }> {
+	uploadAvatar(id: string, file: Blob): Promise<ProfileAvatarResponse> {
 		const body = new FormData();
 		body.set("file", file, "avatar.upload");
 

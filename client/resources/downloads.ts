@@ -13,6 +13,7 @@ import type {
 	SmartDownloadPlan,
 	SmartDownloadQueueResponse,
 } from "@sdk/common";
+import type { SuccessResponse } from "@sdk/common/api";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultError } from "../core/errors";
 
@@ -54,7 +55,7 @@ export class DownloadsClient extends BaseResource {
 		return this._requestRaw(`/me/downloads/${encodeURIComponent(jobId)}/file`);
 	}
 
-	cancel(jobId: string): Promise<{ success: boolean }> {
+	cancel(jobId: string): Promise<SuccessResponse> {
 		if (!jobId) return Promise.reject(new Error("jobId is required"));
 
 		return this._post<{ success: boolean }>(`/me/downloads/${jobId}/cancel`, { body: undefined });
@@ -66,7 +67,7 @@ export class DownloadsClient extends BaseResource {
 		return this._post<DownloadJob>(`/me/downloads/${jobId}/retry`, { body: undefined });
 	}
 
-	remove(jobId: string): Promise<{ success: boolean }> {
+	remove(jobId: string): Promise<SuccessResponse> {
 		if (!jobId) return Promise.reject(new Error("jobId is required"));
 
 		return this._delete<{ success: boolean }>(`/me/downloads/${jobId}`);

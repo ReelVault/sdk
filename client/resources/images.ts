@@ -1,3 +1,4 @@
+import type { SuccessResponse } from "@sdk/common/api";
 import type { ImageQuery } from "@sdk/common/images";
 import { BaseResource } from "../core/base-resource";
 
@@ -17,7 +18,7 @@ export class ImagesClient extends BaseResource {
 		return url.toString();
 	}
 
-	delete(imageId: string, deleteFile?: boolean): Promise<{ success: boolean }> {
+	delete(imageId: string, deleteFile?: boolean): Promise<SuccessResponse> {
 		return this._delete(`/images/${imageId}`, {
 			query: deleteFile ? { deleteFile: "true" } : undefined,
 		});

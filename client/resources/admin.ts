@@ -53,6 +53,7 @@ import type {
 	BulkTerminateSessionsResult,
 	CreateApiKeyRequest,
 	CurationBlockBody,
+	CurationBlockResult,
 	CurationCandidatesQuery,
 	CurationCandidatesResponse,
 	CurationDecodeCheckBody,
@@ -61,8 +62,9 @@ import type {
 	CurationIgnoreBody,
 	CurationIgnoreResult,
 	CurationImportBody,
-	CurationItemResult,
+	CurationImportResult,
 	CurationMatchBody,
+	CurationMatchResult,
 	DatabaseIntegrity,
 	DatabaseMigrationStatus,
 	DerivativesSummary,
@@ -134,6 +136,22 @@ import type {
 	WorkerSummary,
 	WorkerWatchdogState,
 } from "@sdk/common";
+import type { SuccessResponse } from "@sdk/common/api";
+import type {
+	AdminUserFull,
+	CancelAllResponse,
+	CancelWorkerResponse,
+	DeletedOrphanSidecarsResponse,
+	DeleteProfilePolicyResponse,
+	EnqueuedCountResponse,
+	GenerateTrickplayResponse,
+	LogCleanupResult,
+	MovedOrphanSidecarsResponse,
+	PluginArtifactStats,
+	ResumeWorkerOperationResponse,
+	RunWorkerResponse,
+	UninstallPluginResult,
+} from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	ContentRatingCatalog,
@@ -145,7 +163,6 @@ import type {
 } from "@sdk/common/profile-policy.types";
 import type { ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
 import type { RemoteAccessDiagnostics } from "@sdk/common/remote-access";
-
 import { BaseResource } from "../core/base-resource";
 import { NetworkError, ReelVaultError, TimeoutError } from "../core/errors";
 import { buildUrl } from "../core/utils";
@@ -251,7 +268,7 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/workers");
 	}
 
-	runWorker(workerId: string, data?: unknown): Promise<{ success: boolean; jobId: string; operationId?: string }> {
+	runWorker(workerId: string, data?: unknown): Promise<RunWorkerResponse> {
 		return this._post(`/admin/workers/${workerId}/run`, { body: data });
 	}
 
@@ -259,20 +276,15 @@ export class AdminClient extends BaseResource {
 		return this._post(`/admin/workers/categories/${category}/run`, { body: undefined });
 	}
 
-	cancelWorker(workerId: string): Promise<{ success: boolean; cancelledCount: number }> {
+	cancelWorker(workerId: string): Promise<CancelWorkerResponse> {
 		return this._post(`/admin/workers/${workerId}/cancel`, { body: undefined });
 	}
 
-	cancelAllWorkers(options: { dryRun?: boolean } = {}): Promise<{
-		success: boolean;
-		dryRun?: boolean;
-		cancelledCount: number;
-		byWorker?: Array<{ workerId: string; count: number }>;
-	}> {
+	cancelAllWorkers(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
 		return this._post("/admin/workers/cancel-all", { body: options });
 	}
 
-	resumeWorkerOperation(operationId: string): Promise<{ success: boolean; resumed: number }> {
+	resumeWorkerOperation(operationId: string): Promise<ResumeWorkerOperationResponse> {
 		return this._post(`/admin/workers/operations/${operationId}/resume`, { body: undefined });
 	}
 
@@ -293,7 +305,7 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/workers/jobs", { query });
 	}
 
-	cancelWorkerJob(jobId: string): Promise<{ success: boolean }> {
+	cancelWorkerJob(jobId: string): Promise<SuccessResponse> {
 		return this._post(`/admin/workers/jobs/${jobId}/cancel`, { body: undefined });
 	}
 
@@ -330,16 +342,11 @@ export class AdminClient extends BaseResource {
 		return this._get(`/admin/workers/operations/${operationId}/jobs`, { query });
 	}
 
-	cancelWorkerOperation(operationId: string): Promise<{ success: boolean }> {
+	cancelWorkerOperation(operationId: string): Promise<SuccessResponse> {
 		return this._post(`/admin/workers/operations/${operationId}/cancel`, { body: undefined });
 	}
 
-	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}): Promise<{
-		success: boolean;
-		dryRun?: boolean;
-		cancelledCount: number;
-		byWorker?: Array<{ workerId: string; count: number }>;
-	}> {
+	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
 		return this._post("/admin/workers/operations/cancel-all", { body: options });
 	}
 
@@ -357,7 +364,7 @@ export class AdminClient extends BaseResource {
 		return this._get(`/admin/users/${userId}/sessions`, { query });
 	}
 
-	revokeUserSession(userId: string, sessionId: string): Promise<{ success: boolean }> {
+	revokeUserSession(userId: string, sessionId: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/users/${userId}/sessions/${sessionId}`);
 	}
 
@@ -369,7 +376,7 @@ export class AdminClient extends BaseResource {
 		return this._get(`/admin/users/${userId}`);
 	}
 
-	getUserFull(userId: string): Promise<{ user: AdminUser; profiles: AdminUserProfile[] }> {
+	getUserFull(userId: string): Promise<AdminUserFull> {
 		return this._get(`/admin/users/${userId}/full`);
 	}
 
@@ -381,11 +388,11 @@ export class AdminClient extends BaseResource {
 		return this._patch(`/admin/users/${userId}`, { body });
 	}
 
-	setUserPassword(userId: string, body: AdminSetUserPassword): Promise<{ success: boolean }> {
+	setUserPassword(userId: string, body: AdminSetUserPassword): Promise<SuccessResponse> {
 		return this._post(`/admin/users/${userId}/password`, { body });
 	}
 
-	deleteUser(userId: string): Promise<{ success: boolean }> {
+	deleteUser(userId: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/users/${userId}`);
 	}
 
@@ -407,7 +414,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	/** Profiles that used the policy become unrestricted. */
-	deleteProfilePolicy(id: string): Promise<{ success: boolean; releasedProfiles: number }> {
+	deleteProfilePolicy(id: string): Promise<DeleteProfilePolicyResponse> {
 		return this._delete(`/admin/profile-policies/${encodeURIComponent(id)}`);
 	}
 
@@ -432,7 +439,7 @@ export class AdminClient extends BaseResource {
 		return this._patch(`/admin/users/${userId}/profiles/${profileId}`, { body });
 	}
 
-	deleteUserProfile(userId: string, profileId: string): Promise<{ success: boolean }> {
+	deleteUserProfile(userId: string, profileId: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/users/${userId}/profiles/${profileId}`);
 	}
 
@@ -505,7 +512,7 @@ export class AdminClient extends BaseResource {
 		return this._post("/admin/live-activity/terminate", { body });
 	}
 
-	terminateLiveStream(sessionId: string, reason?: string): Promise<{ success: boolean }> {
+	terminateLiveStream(sessionId: string, reason?: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/live-activity/${sessionId}`, { query: reason ? { reason } : undefined });
 	}
 
@@ -583,15 +590,12 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/audit/options");
 	}
 
-	deleteLogFile(fileId: string): Promise<{ success: boolean }> {
+	deleteLogFile(fileId: string): Promise<SuccessResponse> {
 		return this._delete("/admin/logs", { query: { fileId } });
 	}
 
 	/** With `dryRun` the call only counts the log files that would be removed. */
-	cleanupLogs(
-		retentionDays?: number,
-		options: { dryRun?: boolean | undefined } = {},
-	): Promise<{ scannedCount: number; deletedCount: number; freedBytes: number; retentionDays: number; dryRun: boolean }> {
+	cleanupLogs(retentionDays?: number, options: { dryRun?: boolean | undefined } = {}): Promise<LogCleanupResult> {
 		const query = { ...(retentionDays ? { retentionDays } : {}), ...(options.dryRun ? { dryRun: true } : {}) };
 
 		return this._delete("/admin/logs/cleanup", { query: Object.keys(query).length > 0 ? query : undefined });
@@ -609,7 +613,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	/** Artifact rows per owner (core or plugin) and kind. */
-	getArtifactStats(): Promise<{ artifacts: Array<{ pluginId: string; kind: string; count: number }> }> {
+	getArtifactStats(): Promise<PluginArtifactStats> {
 		return this._get("/admin/trickplay/artifacts/stats");
 	}
 
@@ -638,7 +642,7 @@ export class AdminClient extends BaseResource {
 		return this._get(`/admin/trickplay/operations/${operationId}/report`);
 	}
 
-	generateAllTrickplay(): Promise<{ enqueued: number }> {
+	generateAllTrickplay(): Promise<EnqueuedCountResponse> {
 		return this._post("/admin/trickplay/generate-all", { body: undefined });
 	}
 
@@ -687,11 +691,11 @@ export class AdminClient extends BaseResource {
 	}
 
 	/** Refreshes SQLite's planner statistics (`PRAGMA optimize`). */
-	optimizeDatabase(): Promise<{ success: true }> {
+	optimizeDatabase(): Promise<SuccessResponse> {
 		return this._post("/admin/database/optimize", { body: undefined });
 	}
 
-	deleteDatabaseBackup(fileName: string): Promise<{ success: boolean }> {
+	deleteDatabaseBackup(fileName: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/database/backups/${fileName}`);
 	}
 
@@ -724,7 +728,7 @@ export class AdminClient extends BaseResource {
 		return this._post(`/admin/api-keys/${id}/rotate`, { body: undefined });
 	}
 
-	revokeApiKey(id: string): Promise<{ success: boolean }> {
+	revokeApiKey(id: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/api-keys/${id}`);
 	}
 
@@ -806,7 +810,7 @@ export class AdminClient extends BaseResource {
 		return this._patch(`/admin/plugins/repositories/${repositoryId}`, { body });
 	}
 
-	deletePluginRepository(repositoryId: string): Promise<{ success: boolean }> {
+	deletePluginRepository(repositoryId: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/plugins/repositories/${repositoryId}`);
 	}
 
@@ -889,10 +893,7 @@ export class AdminClient extends BaseResource {
 		});
 	}
 
-	uninstallPlugin(
-		pluginId: string,
-		options: { dryRun?: boolean; confirm?: string } = {},
-	): Promise<{ success: boolean } | { pluginId: string; dryRun: true; directories: string[]; dataKeys: string[] }> {
+	uninstallPlugin(pluginId: string, options: { dryRun?: boolean; confirm?: string } = {}): Promise<UninstallPluginResult> {
 		return this._post(`/admin/plugins/${pluginId}/uninstall`, { body: options });
 	}
 
@@ -900,7 +901,7 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/downloads/jobs", { query });
 	}
 
-	deleteDownloadJob(jobId: string): Promise<{ success: boolean }> {
+	deleteDownloadJob(jobId: string): Promise<SuccessResponse> {
 		return this._delete(`/admin/downloads/jobs/${jobId}`);
 	}
 
@@ -918,7 +919,7 @@ export class AdminClient extends BaseResource {
 		return this._put("/admin/announcement", { body });
 	}
 
-	deleteAnnouncement(): Promise<{ success: boolean }> {
+	deleteAnnouncement(): Promise<SuccessResponse> {
 		return this._delete("/admin/announcement");
 	}
 
@@ -1008,15 +1009,15 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/sidecars/orphans", { query });
 	}
 
-	deleteOrphanSidecars(body: { libraryId: string; paths: string[]; confirm?: boolean | undefined }): Promise<{ deletedCount: number }> {
+	deleteOrphanSidecars(body: {
+		libraryId: string;
+		paths: string[];
+		confirm?: boolean | undefined;
+	}): Promise<DeletedOrphanSidecarsResponse> {
 		return this._delete("/admin/sidecars/orphans", { body });
 	}
 
-	moveOrphanSidecars(body: {
-		libraryId: string;
-		paths: string[];
-		targetFolder: string;
-	}): Promise<{ movedCount: number; targetFolder: string }> {
+	moveOrphanSidecars(body: { libraryId: string; paths: string[]; targetFolder: string }): Promise<MovedOrphanSidecarsResponse> {
 		return this._post("/admin/sidecars/orphans/move", { body });
 	}
 
@@ -1037,7 +1038,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	// ─── Trickplay, transfers, curation and worker jobs ──────────────────────
-	generateTrickplay(mediaFileId: string): Promise<{ success: true; operationId: string; status: "pending" }> {
+	generateTrickplay(mediaFileId: string): Promise<GenerateTrickplayResponse> {
 		return this._post(`/admin/trickplay/generate/${encodeURIComponent(mediaFileId)}`, { body: undefined });
 	}
 
@@ -1053,15 +1054,15 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/curation/findings", { query });
 	}
 
-	matchCurationFindings(body: CurationMatchBody): Promise<{ metadataId: string; results: CurationItemResult[] }> {
+	matchCurationFindings(body: CurationMatchBody): Promise<CurationMatchResult> {
 		return this._post("/admin/curation/findings/match", { body });
 	}
 
-	blockCurationPaths(body: CurationBlockBody): Promise<{ results: CurationItemResult[]; changedPaths: string[] }> {
+	blockCurationPaths(body: CurationBlockBody): Promise<CurationBlockResult> {
 		return this._post("/admin/curation/block", { body });
 	}
 
-	importCurationFinding(body: CurationImportBody): Promise<{ metadataId: string; mediaFileId: string | null; created: boolean }> {
+	importCurationFinding(body: CurationImportBody): Promise<CurationImportResult> {
 		return this._post("/admin/curation/import", { body });
 	}
 

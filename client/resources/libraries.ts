@@ -6,8 +6,10 @@ import type {
 	LibraryScanProgressResponse,
 	OperationQueuedResponse,
 } from "@sdk/common";
+import type { SuccessResponse } from "@sdk/common/api";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { CreateLibrary, LibraryFilters, LibrarySorting, LibraryWithRelations, UpdateLibrary } from "@sdk/common/library.types";
+import type { LibraryIconResponse } from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-resource";
 
@@ -31,11 +33,11 @@ export class LibrariesClient extends BaseResource {
 	}
 
 	/** Sets the order libraries are listed in: each id's position becomes its sort order. Name every library exactly once. */
-	reorder(libraryIds: string[]): Promise<{ success: boolean }> {
+	reorder(libraryIds: string[]): Promise<SuccessResponse> {
 		return this._put("/libraries/order", { body: { libraryIds } });
 	}
 
-	delete(libraryId: string): Promise<{ success: boolean }> {
+	delete(libraryId: string): Promise<SuccessResponse> {
 		return this._delete(`/libraries/${libraryId}`);
 	}
 
@@ -48,12 +50,12 @@ export class LibrariesClient extends BaseResource {
 	}
 
 	/** Removes the library image; clients fall back to the library name's initials. */
-	removeImage(libraryId: string): Promise<{ success: boolean }> {
+	removeImage(libraryId: string): Promise<SuccessResponse> {
 		return this._delete(`/libraries/${libraryId}/image`);
 	}
 
 	/** Uploads the library icon image, replacing the previous uploaded icon. The reply carries the stored `icon` value. */
-	uploadLibraryIcon(libraryId: string, file: Blob): Promise<{ icon: string }> {
+	uploadLibraryIcon(libraryId: string, file: Blob): Promise<LibraryIconResponse> {
 		const body = new FormData();
 		body.set("file", file, "library-icon.upload");
 
@@ -61,7 +63,7 @@ export class LibrariesClient extends BaseResource {
 	}
 
 	/** Removes the uploaded icon; the library falls back to the default icon of its type. */
-	deleteLibraryIcon(libraryId: string): Promise<{ success: boolean }> {
+	deleteLibraryIcon(libraryId: string): Promise<SuccessResponse> {
 		return this._delete(`/libraries/${libraryId}/icon`);
 	}
 

@@ -1,3 +1,4 @@
+import type { SuccessResponse } from "@sdk/common/api";
 import type { CollectionFilters, CollectionWithRelations, UpdateCollection } from "@sdk/common/collection.types";
 
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -24,7 +25,7 @@ export class CollectionsClient extends BaseResource {
 		return this._patch(`/admin/collections/${collectionId}`, { body, query });
 	}
 
-	updateOrder(collectionId: string, metadataIds: string[]): Promise<{ success: boolean }> {
+	updateOrder(collectionId: string, metadataIds: string[]): Promise<SuccessResponse> {
 		return this._put(`/admin/collections/${collectionId}/order`, { body: { metadataIds } });
 	}
 }

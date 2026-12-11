@@ -5,6 +5,7 @@ import type {
 	PushDeviceRegistration,
 	RegisterPushDeviceRequest,
 } from "@sdk/common/notification.types";
+import type { DeletedCountResponse, UnreadNotificationCount } from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-resource";
 
@@ -17,28 +18,28 @@ export class NotificationsClient extends BaseResource {
 	}
 
 	/** The number of unread notifications: the `total` of an unread page of one. */
-	async getUnreadCount(): Promise<{ count: number }> {
+	async getUnreadCount(): Promise<UnreadNotificationCount> {
 		const page = await this.getPage({ page: 1, limit: 1, unreadOnly: true });
 
 		return { count: page.total };
 	}
 
-	markRead(id: string): Promise<{ success: true }> {
+	markRead(id: string): Promise<SuccessResponse> {
 		return this._patch(`/me/notifications/${id}`, { body: { read: true } });
 	}
 
 	/** Marks the caller's notifications read; with `type`, only the notifications of that type. */
-	markAllRead(type?: string): Promise<{ success: true }> {
+	markAllRead(type?: string): Promise<SuccessResponse> {
 		return this._post("/me/notifications/bulk-update", { body: { all: true, type, patch: { read: true } } });
 	}
 
 	/** Removes one notification from the caller's list. */
-	delete(id: string): Promise<{ deleted: number }> {
+	delete(id: string): Promise<DeletedCountResponse> {
 		return this._delete(`/me/notifications/${id}`);
 	}
 
 	/** Removes up to 200 notifications from the caller's list in one request. */
-	deleteMany(ids: string[]): Promise<{ deleted: number }> {
+	deleteMany(ids: string[]): Promise<DeletedCountResponse> {
 		return this._post("/me/notifications/bulk-delete", { body: { ids } });
 	}
 

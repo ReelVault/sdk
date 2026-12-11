@@ -9,9 +9,8 @@ import type {
 	StreamSeekResponse,
 	TranscodeProgressResponse,
 } from "@sdk/common";
-
+import type { ClosedCountResponse } from "@sdk/common/operation-results";
 import type { PlaybackCommand, PlaybackCommandResponse } from "@sdk/common/realtime";
-
 import { BaseResource } from "../core/base-resource";
 
 export interface LiveSwitchBody {
@@ -149,7 +148,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	}
 
 	/** Ends every playback session of the calling profile (the close-all action on the remote-control page). */
-	releaseMine(): Promise<{ closed: number }> {
+	releaseMine(): Promise<ClosedCountResponse> {
 		return this._delete("/playback-sessions/mine");
 	}
 

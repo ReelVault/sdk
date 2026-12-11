@@ -35,6 +35,7 @@ import type {
 	WrappedInsights,
 } from "@sdk/common";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { WatchedState, WatchlistMembership } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	StreamPrefs,
@@ -128,17 +129,17 @@ export class MeClient extends BaseResource {
 	}
 
 	/** Pins a title to the top of Continue Watching for the active profile. */
-	pinContinueWatching(metadataId: string): Promise<{ success: true }> {
+	pinContinueWatching(metadataId: string): Promise<SuccessResponse> {
 		return this._put(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
 	}
 
 	/** Removes a title from the active profile's Continue Watching pins. */
-	unpinContinueWatching(metadataId: string): Promise<{ success: true }> {
+	unpinContinueWatching(metadataId: string): Promise<SuccessResponse> {
 		return this._delete(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
 	}
 
 	/** Removes a title from Continue Watching; resume positions are kept and playing the title again brings it back. */
-	dismissContinueWatching(metadataId: string): Promise<{ success: true }> {
+	dismissContinueWatching(metadataId: string): Promise<SuccessResponse> {
 		return this._delete(`/me/continue-watching/${metadataId}`);
 	}
 
@@ -146,12 +147,12 @@ export class MeClient extends BaseResource {
 		return this._get(`/me/playback-progress/${metadataId}`);
 	}
 
-	updatePlaybackProgress(mediaFileId: string, body: UpdatePlaybackProgress): Promise<{ success: true }> {
+	updatePlaybackProgress(mediaFileId: string, body: UpdatePlaybackProgress): Promise<SuccessResponse> {
 		return this._put(`/me/media-files/${mediaFileId}/playback-progress`, { body });
 	}
 
 	/** `scope` defaults to `title` on the server: every file of the title, not just this one. */
-	resetPlaybackProgress(mediaFileId: string, options?: { scope?: WatchStateScope | undefined }): Promise<{ success: true }> {
+	resetPlaybackProgress(mediaFileId: string, options?: { scope?: WatchStateScope | undefined }): Promise<SuccessResponse> {
 		return this._delete(`/me/media-files/${mediaFileId}/playback-progress`, {
 			query: options?.scope ? { scope: options.scope } : undefined,
 		});
@@ -187,11 +188,11 @@ export class MeClient extends BaseResource {
 		return this._get("/me/watchlist", { query });
 	}
 
-	addToWatchlist(metadataId: string): Promise<{ success: boolean }> {
+	addToWatchlist(metadataId: string): Promise<SuccessResponse> {
 		return this._put(`/me/watchlist/${encodeURIComponent(metadataId)}`);
 	}
 
-	removeFromWatchlist(metadataId: string): Promise<{ success: boolean }> {
+	removeFromWatchlist(metadataId: string): Promise<SuccessResponse> {
 		return this._delete(`/me/watchlist/${metadataId}`);
 	}
 
@@ -210,7 +211,7 @@ export class MeClient extends BaseResource {
 		return this._delete("/me/watchlist");
 	}
 
-	isInWatchlist(metadataId: string): Promise<{ inWatchlist: boolean }> {
+	isInWatchlist(metadataId: string): Promise<WatchlistMembership> {
 		return this._get(`/me/watchlist/${metadataId}`);
 	}
 
@@ -228,7 +229,7 @@ export class MeClient extends BaseResource {
 		return this._get("/me/watched-history", { query });
 	}
 
-	syncWatchedHistory(body: CreateWatchedHistory): Promise<{ success: true }> {
+	syncWatchedHistory(body: CreateWatchedHistory): Promise<SuccessResponse> {
 		return this._post("/me/watched-history", { body });
 	}
 
@@ -240,11 +241,11 @@ export class MeClient extends BaseResource {
 		return this._get("/me/wrapped", { query: year ? { year } : undefined });
 	}
 
-	isWatched(metadataId: string): Promise<{ watched: boolean }> {
+	isWatched(metadataId: string): Promise<WatchedState> {
 		return this._get(`/me/watched-history/${metadataId}/watched`);
 	}
 
-	clearWatchedHistory(): Promise<{ success: true }> {
+	clearWatchedHistory(): Promise<SuccessResponse> {
 		return this._delete("/me/watched-history");
 	}
 
@@ -272,7 +273,7 @@ export class MeClient extends BaseResource {
 		return this._put(`/me/ratings/${encodeURIComponent(metadataId)}`, { body });
 	}
 
-	deleteRating(metadataId: string): Promise<{ success: boolean }> {
+	deleteRating(metadataId: string): Promise<SuccessResponse> {
 		return this._delete(`/me/ratings/${metadataId}`);
 	}
 
