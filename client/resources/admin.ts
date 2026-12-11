@@ -389,7 +389,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	setUserPassword(userId: string, body: AdminSetUserPassword): Promise<SuccessResponse> {
-		return this._post(`/admin/users/${userId}/password`, { body });
+		return this._put(`/admin/users/${userId}/password`, { body });
 	}
 
 	deleteUser(userId: string): Promise<SuccessResponse> {
@@ -587,7 +587,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	getAuditOptions(): Promise<AdminAuditOptions> {
-		return this._get("/admin/audit/options");
+		return this._get("/admin/audit/facets");
 	}
 
 	deleteLogFile(fileId: string): Promise<SuccessResponse> {
@@ -639,7 +639,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	getTrickplayRegenerationReport(operationId: string): Promise<TrickplayRegenerationReport> {
-		return this._get(`/admin/trickplay/operations/${operationId}/report`);
+		return this._get(`/admin/operations/${operationId}/report`);
 	}
 
 	generateAllTrickplay(): Promise<EnqueuedCountResponse> {

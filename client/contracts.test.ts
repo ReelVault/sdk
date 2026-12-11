@@ -28,7 +28,7 @@ describe("admin requests", () => {
 
 		await client.admin.getTrickplayRegenerationReport("op-1");
 
-		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/trickplay/operations/op-1/report`, body: undefined }]);
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/operations/op-1/report`, body: undefined }]);
 	});
 
 	test("live stream termination sends the session ids and the reason", async () => {
