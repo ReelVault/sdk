@@ -120,7 +120,7 @@ describe("profile requests", () => {
 
 		await client.profiles.create({ name: "Kids", policyId: "policy-kids" });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/profiles`, body: { name: "Kids", policyId: "policy-kids" } }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/profiles`, body: { name: "Kids", policyId: "policy-kids" } }]);
 	});
 
 	test("updating a profile sends the policy id unchanged", async () => {
@@ -128,7 +128,7 @@ describe("profile requests", () => {
 
 		await client.profiles.update("p-1", { policyId: null });
 
-		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/profiles/p-1`, body: { policyId: null } }]);
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/me/profiles/p-1`, body: { policyId: null } }]);
 	});
 
 	test("admin profile writes send the policy id unchanged", async () => {

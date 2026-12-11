@@ -17,14 +17,6 @@ describe("1.3.0 request contracts", () => {
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/title-1`, body: undefined }]);
 	});
 
-	test("the PIN status of a profile is read from its PIN route", async () => {
-		const { client, sent } = recordingClient();
-
-		await client.profiles.getPinStatus("profile-1");
-
-		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/profiles/profile-1/pin`, body: undefined }]);
-	});
-
 	test("the catalog statuses and the two-factor state are read from their routes", async () => {
 		const { client, sent } = recordingClient();
 
@@ -305,7 +297,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 		await client.profiles.copyPreferences("profile-1", "profile-2");
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/profiles/profile-1/preferences/copy`, body: { sourceProfileId: "profile-2" } },
+			{ method: "POST", url: `${BASE_URL}/me/profiles/profile-1/preferences/copy`, body: { sourceProfileId: "profile-2" } },
 		]);
 	});
 

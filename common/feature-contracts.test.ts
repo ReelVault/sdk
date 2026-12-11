@@ -11,7 +11,7 @@ import { MediaMarkerFiltersSchema } from "./media-markers";
 import { MetadataStatusesResponseSchema } from "./metadata";
 import { PluginCatalogResultSchema } from "./plugin-catalog";
 import { PluginAdminStatusSchema, PluginConfigFieldSchema, PluginUiSettingsSchema } from "./plugins";
-import { ProfilePinStatusSchema } from "./profile.types";
+import { ProfileWithPinSchema } from "./profile.types";
 import { ProfilePreferenceDefaultsSchema, ProfilePreferencesSchema, UpdateProfilePreferencesSchema } from "./profile-preferences.types";
 import { SystemSettingItemViewSchema } from "./settings";
 import { SubtitleFiltersSchema } from "./subtitles";
@@ -104,9 +104,20 @@ describe("catalog and profile lookups", () => {
 		expect(Value.Check(MetadataStatusesResponseSchema, { statuses: [1] })).toBe(false);
 	});
 
-	test("the profile PIN status is a boolean", () => {
-		expect(Value.Check(ProfilePinStatusSchema, { hasPin: true })).toBe(true);
-		expect(Value.Check(ProfilePinStatusSchema, { hasPin: "yes" })).toBe(false);
+	test("a profile reports whether it has a PIN, never the PIN", () => {
+		const profile = {
+			id: "p1",
+			userId: "u1",
+			name: "Ada",
+			avatarUrl: null,
+			pin: null,
+			hasPin: true,
+			createdAt: new Date(0),
+			updatedAt: new Date(0),
+		};
+
+		expect(Value.Check(ProfileWithPinSchema, profile)).toBe(true);
+		expect(Value.Check(ProfileWithPinSchema, { ...profile, hasPin: "yes" })).toBe(false);
 	});
 
 	test("the server capabilities list trickplay and downloads", () => {

@@ -2,10 +2,9 @@ import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	CreateProfile,
-	Profile,
 	ProfileFilters,
-	ProfilePinStatus,
 	ProfileSorting,
+	ProfileWithPin,
 	SwitchProfile,
 	UpdateProfile,
 } from "@sdk/common/profile.types";
@@ -16,65 +15,61 @@ import { BaseResource } from "../core/base-resource";
 export class ProfilesClient extends BaseResource {
 	getAll<F extends string>(
 		query?: PaginationQuery & FieldsQuery<F> & ProfileFilters & ProfileSorting,
-	): Promise<PaginatedResponse<SelectFields<Profile, F>>> {
-		return this._get("/profiles", { query });
+	): Promise<PaginatedResponse<SelectFields<ProfileWithPin, F>>> {
+		return this._get("/me/profiles", { query });
 	}
 
-	create<F extends string>(body: CreateProfile, query?: FieldsQuery<F>): Promise<SelectFields<Profile, F>> {
-		return this._post("/profiles", { body, query });
+	create<F extends string>(body: CreateProfile, query?: FieldsQuery<F>): Promise<SelectFields<ProfileWithPin, F>> {
+		return this._post("/me/profiles", { body, query });
 	}
 
-	getById<F extends string>(id: string, query?: FieldsQuery<F>): Promise<SelectFields<Profile, F>> {
-		return this._get(`/profiles/${id}`, { query });
+	getById<F extends string>(id: string, query?: FieldsQuery<F>): Promise<SelectFields<ProfileWithPin, F>> {
+		return this._get(`/me/profiles/${id}`, { query });
 	}
 
-	update<F extends string>(id: string, body: UpdateProfile, query?: FieldsQuery<F>): Promise<SelectFields<Profile, F>> {
-		return this._patch(`/profiles/${id}`, { body, query });
+	update<F extends string>(id: string, body: UpdateProfile, query?: FieldsQuery<F>): Promise<SelectFields<ProfileWithPin, F>> {
+		return this._patch(`/me/profiles/${id}`, { body, query });
 	}
 
 	delete(id: string): Promise<{ success: boolean }> {
-		return this._delete(`/profiles/${id}`);
+		return this._delete(`/me/profiles/${id}`);
 	}
 
 	/** Policies the administrator defined; a profile without a policy may assign one to any profile of its account. */
 	listPolicies(): Promise<ProfilePolicy[]> {
-		return this._get("/profiles/policies");
+		return this._get("/profile-policies");
 	}
 
 	/** `unlockToken` is sent only to native shells (`x-client-shell: native`), which cannot keep the unlock cookie. */
 	switch(body: SwitchProfile): Promise<{ success: boolean; unlockToken?: string }> {
-		return this._post("/profiles/switch", { body });
-	}
-
-	getPinStatus(id: string): Promise<ProfilePinStatus> {
-		return this._get(`/profiles/${id}/pin`);
+		return this._patch("/me/sessions/current", { body });
 	}
 
 	getPreferences(id: string): Promise<ProfilePreferences> {
-		return this._get(`/profiles/${id}/preferences`);
+		return this._get(`/me/profiles/${id}/preferences`);
 	}
 
 	updatePreferences(id: string, body: UpdateProfilePreferences): Promise<ProfilePreferences> {
-		return this._patch(`/profiles/${id}/preferences`, { body });
+		return this._patch(`/me/profiles/${id}/preferences`, { body });
 	}
 
 	getPreferenceDefaults(): Promise<ProfilePreferenceDefaults> {
-		return this._get("/profiles/preferences/defaults");
+		return this._get("/preferences/defaults");
 	}
 
 	resetPreferences(id: string): Promise<ProfilePreferences> {
-		return this._delete(`/profiles/${id}/preferences`);
+		return this._delete(`/me/profiles/${id}/preferences`);
 	}
 
 	/** Replaces this profile's preference overrides with a copy of another profile's (same account). */
 	copyPreferences(id: string, sourceProfileId: string): Promise<ProfilePreferences> {
-		return this._post(`/profiles/${id}/preferences/copy`, { body: { sourceProfileId } });
+		return this._post(`/me/profiles/${id}/preferences/copy`, { body: { sourceProfileId } });
 	}
 
 	uploadAvatar(id: string, file: Blob): Promise<{ avatarUrl: string }> {
 		const body = new FormData();
 		body.set("file", file, "avatar.upload");
 
-		return this._post(`/profiles/${id}/avatar`, { body, skipRetry: true });
+		return this._put(`/me/profiles/${id}/avatar`, { body, skipRetry: true });
 	}
 }

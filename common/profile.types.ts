@@ -16,6 +16,11 @@ export const ProfileSchema = EntitySchema(
 
 export type Profile = typeof ProfileSchema.static;
 
+/** A profile as the API returns it: the PIN is never sent, `hasPin` tells a client a switch will ask for one. */
+export const ProfileWithPinSchema = t.Composite([ProfileSchema, t.Object({ hasPin: t.Boolean() })], { $id: "ProfileWithPin" });
+
+export type ProfileWithPin = typeof ProfileWithPinSchema.static;
+
 /** `POST /profiles/:id/preferences/copy` — the profile takes over another profile's preference overrides. */
 export const CopyProfilePreferencesSchema = t.Object(
 	{
@@ -57,11 +62,6 @@ export const UpdateProfileSchema = t.Object(
 );
 
 export type UpdateProfile = typeof UpdateProfileSchema.static;
-
-/** Whether the owner's profile has a PIN set; the PIN itself is never returned. */
-export const ProfilePinStatusSchema = t.Object({ hasPin: t.Boolean() }, { $id: "ProfilePinStatus" });
-
-export type ProfilePinStatus = typeof ProfilePinStatusSchema.static;
 
 export const SwitchProfileSchema = t.Object(
 	{
