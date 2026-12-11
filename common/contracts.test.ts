@@ -5,7 +5,7 @@ import { BulkTerminateSessionsSchema } from "./admin-live-activity";
 import { BulkDeleteBodySchema } from "./bulk-delete";
 import { BulkRefreshBodySchema } from "./bulk-refresh";
 import { LibraryScanProgressResponseSchema } from "./library-scan";
-import { WatchStateBulkSchema } from "./playback-progress.types";
+import { WatchStateBulkIdsSchema } from "./playback-progress.types";
 import { PluginValidationIssueSchema } from "./plugin-catalog";
 import { PluginBulkStateBodySchema } from "./plugins";
 import { type PlaybackDecisionContract, PlaybackDecisionSchema } from "./stream";
@@ -68,8 +68,8 @@ describe("bulk id lists", () => {
 	});
 
 	test("watch state changes take up to 500 files", () => {
-		expect(Value.Check(WatchStateBulkSchema, { mediaFileIds: ids(500, "file"), watched: true })).toBe(true);
-		expect(Value.Check(WatchStateBulkSchema, { mediaFileIds: ids(501, "file"), watched: true })).toBe(false);
+		expect(Value.Check(WatchStateBulkIdsSchema, { mediaFileIds: ids(500, "file") })).toBe(true);
+		expect(Value.Check(WatchStateBulkIdsSchema, { mediaFileIds: ids(501, "file") })).toBe(false);
 	});
 
 	test("a watchlist bulk request takes 1 to 500 titles", () => {

@@ -144,22 +144,24 @@ export class MeClient extends BaseResource {
 	}
 
 	getPlaybackProgress(metadataId: string): Promise<MetadataPlaybackProgress> {
-		return this._get(`/me/playback-progress/${metadataId}`);
+		return this._get("/me/playback-progress", { query: { metadataId } });
 	}
 
 	updatePlaybackProgress(mediaFileId: string, body: UpdatePlaybackProgress): Promise<SuccessResponse> {
-		return this._put(`/me/media-files/${mediaFileId}/playback-progress`, { body });
+		return this._put(`/me/playback-progress/${encodeURIComponent(mediaFileId)}`, { body });
 	}
 
 	/** `scope` defaults to `title` on the server: every file of the title, not just this one. */
 	resetPlaybackProgress(mediaFileId: string, options?: { scope?: WatchStateScope | undefined }): Promise<SuccessResponse> {
-		return this._delete(`/me/media-files/${mediaFileId}/playback-progress`, {
+		return this._delete(`/me/playback-progress/${encodeURIComponent(mediaFileId)}`, {
 			query: options?.scope ? { scope: options.scope } : undefined,
 		});
 	}
 
 	setWatchStateBulk(body: WatchStateBulk): Promise<WatchStateBulkResult> {
-		return this._post("/me/watch-state/bulk", { body });
+		const path = body.watched ? "/me/watched-history/bulk-create" : "/me/watched-history/bulk-delete";
+
+		return this._post(path, { body: { mediaFileIds: body.mediaFileIds } });
 	}
 
 	getStreamPrefs(mediaFileId: string): Promise<StreamPrefs> {

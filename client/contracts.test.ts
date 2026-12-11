@@ -96,7 +96,7 @@ describe("bulk requests", () => {
 
 		await client.me.setWatchStateBulk({ mediaFileIds: ["media-1"], watched: true });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/watch-state/bulk`, body: { mediaFileIds: ["media-1"], watched: true } }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/watched-history/bulk-create`, body: { mediaFileIds: ["media-1"] } }]);
 	});
 
 	test("a playback command is sent once through the event command route", async () => {

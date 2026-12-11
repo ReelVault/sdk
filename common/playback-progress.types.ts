@@ -37,16 +37,18 @@ export const WatchStateScopeSchema = t.Union([t.Literal("file"), t.Literal("titl
 
 export type WatchStateScope = typeof WatchStateScopeSchema.static;
 
-/** Request body of `POST /me/watch-state/bulk`: mark the files watched (finished) or unwatched. */
-export const WatchStateBulkSchema = t.Object(
+/** Request body of `POST /me/watched-history/bulk-create` (mark watched) and `/bulk-delete` (mark unwatched). */
+export const WatchStateBulkIdsSchema = t.Object(
 	{
 		mediaFileIds: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 500 }),
-		watched: t.Boolean(),
 	},
-	{ $id: "WatchStateBulk" },
+	{ $id: "WatchStateBulkIds" },
 );
 
-export type WatchStateBulk = typeof WatchStateBulkSchema.static;
+export type WatchStateBulkIds = typeof WatchStateBulkIdsSchema.static;
+
+/** Input of `setWatchStateBulk`: the ids plus the direction of the change. */
+export type WatchStateBulk = WatchStateBulkIds & { watched: boolean };
 
 export const WatchStateBulkResultSchema = t.Object(
 	{

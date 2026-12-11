@@ -34,6 +34,7 @@
 - **`getDashboard` and `getDashboardView` are removed** — read stats, libraries, operations, audit, logs and update status directly. `downloadDatabaseBackup` and `getMaintenanceStatus` follow the new paths.
 - **Season and smart download calls share `POST /me/downloads/bulk-create`** — `queueSeason`, `queueSmart` and `getSmartPlan` keep their names; the request schemas carry `scope`, and `DownloadPlanQuery` is removed.
 - **Merge and split previews send `dryRun: true`** to the merge and split routes (`MetadataMergeBody` and `MetadataSplitBody` gain `dryRun`).
+- **Playback progress and watch-state calls use the new routes** — `WatchStateBulk` is now a type; the request schema is `WatchStateBulkIds`.
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1
