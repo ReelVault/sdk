@@ -1,6 +1,6 @@
 import { t } from "elysia";
 
-const LanguageCodeSchema = t.String({ minLength: 2, maxLength: 16 });
+export const LanguageCodeSchema = t.String({ minLength: 2, maxLength: 16 });
 
 /**
  * Every preference a profile can set, defined once. The stored preferences, the update body and
@@ -63,3 +63,5 @@ export type UpdateProfilePreferences = typeof UpdateProfilePreferencesSchema.sta
 export const ProfilePreferenceDefaultsSchema = t.Object(ProfilePreferenceFields, { $id: "ProfilePreferenceDefaults" });
 
 export type ProfilePreferenceDefaults = typeof ProfilePreferenceDefaultsSchema.static;
+
+export type LanguageCode = typeof LanguageCodeSchema.static;

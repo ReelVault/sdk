@@ -18,7 +18,7 @@ export const AdminAuditExportQuerySchema = t.Object(
 
 export type AdminAuditExportQuery = typeof AdminAuditExportQuerySchema.static;
 
-const SidecarTypeSchema = t.Union([t.Literal("nfo"), t.Literal("subtitle"), t.Literal("artwork")]);
+export const SidecarTypeSchema = t.Union([t.Literal("nfo"), t.Literal("subtitle"), t.Literal("artwork")], { $id: "SidecarType" });
 export const OrphanSidecarLibrarySchema = t.Object({ id: t.String(), name: t.String() }, { $id: "OrphanSidecarLibrary" });
 
 export type OrphanSidecarLibrary = typeof OrphanSidecarLibrarySchema.static;
@@ -92,7 +92,7 @@ export const SidecarRebuildPreviewSchema = t.Object(
 
 export type SidecarRebuildPreview = typeof SidecarRebuildPreviewSchema.static;
 
-const ChecklistItemStatusSchema = t.Union([t.Literal("ok"), t.Literal("blocked")]);
+export const ChecklistItemStatusSchema = t.Union([t.Literal("ok"), t.Literal("blocked")], { $id: "ChecklistItemStatus" });
 
 const ChecklistItemSchema = <TCode extends string>(code: TCode) =>
 	t.Object({ code: t.Literal(code), status: ChecklistItemStatusSchema, details: t.Unknown() });
@@ -136,3 +136,7 @@ export const AdminDashboardSchema = t.Object(
 );
 
 export type AdminDashboard = typeof AdminDashboardSchema.static;
+
+export type SidecarType = typeof SidecarTypeSchema.static;
+
+export type ChecklistItemStatus = typeof ChecklistItemStatusSchema.static;

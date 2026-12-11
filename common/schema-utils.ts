@@ -1,9 +1,12 @@
 import { t } from "elysia";
 
-const TimestampSchema = t.Object({
-	createdAt: t.Date(),
-	updatedAt: t.Date(),
-});
+export const TimestampSchema = t.Object(
+	{
+		createdAt: t.Date(),
+		updatedAt: t.Date(),
+	},
+	{ $id: "Timestamp" },
+);
 
 export const EntitySchema = <T extends Parameters<typeof t.Composite>[0][number]>(schema: T) => t.Composite([schema, TimestampSchema]);
 
@@ -13,3 +16,5 @@ export const ClampedInteger = (minimum: number, maximum: number, defaultValue: n
 		.Transform(t.Integer({ default: defaultValue }))
 		.Decode((value) => Math.min(maximum, Math.max(minimum, value)))
 		.Encode((value) => value);
+
+export type Timestamp = typeof TimestampSchema.static;

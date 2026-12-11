@@ -13,15 +13,21 @@ import { SortQuerySchema } from "./sorting";
  * `q`, `sortOrder`, ISO 8601 date bounds and bounded id/name lists.
  */
 
-const CreatedAtBoundsSchema = t.Object({
-	createdFrom: t.Optional(t.String({ format: "date-time" })),
-	createdTo: t.Optional(t.String({ format: "date-time" })),
-});
+export const CreatedAtBoundsSchema = t.Object(
+	{
+		createdFrom: t.Optional(t.String({ format: "date-time" })),
+		createdTo: t.Optional(t.String({ format: "date-time" })),
+	},
+	{ $id: "CreatedAtBounds" },
+);
 
-const LastActiveBoundsSchema = t.Object({
-	lastActiveFrom: t.Optional(t.String({ format: "date-time" })),
-	lastActiveTo: t.Optional(t.String({ format: "date-time" })),
-});
+export const LastActiveBoundsSchema = t.Object(
+	{
+		lastActiveFrom: t.Optional(t.String({ format: "date-time" })),
+		lastActiveTo: t.Optional(t.String({ format: "date-time" })),
+	},
+	{ $id: "LastActiveBounds" },
+);
 
 /**
  * Every query key is optional and accepts an explicit `undefined`, matching
@@ -124,3 +130,7 @@ export const AdminDownloadJobsQuerySchema = t.Composite(
 );
 
 export type AdminDownloadJobsQuery = AdminQuery<typeof AdminDownloadJobsQuerySchema.static>;
+
+export type CreatedAtBounds = typeof CreatedAtBoundsSchema.static;
+
+export type LastActiveBounds = typeof LastActiveBoundsSchema.static;

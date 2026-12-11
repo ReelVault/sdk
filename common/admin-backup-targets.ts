@@ -6,30 +6,36 @@ const TargetBase = {
 	retentionCount: t.Integer({ minimum: 1, maximum: 100 }),
 };
 
-const LocalTargetSchema = t.Object({ ...TargetBase, type: t.Literal("local"), dir: t.String() });
+export const LocalTargetSchema = t.Object({ ...TargetBase, type: t.Literal("local"), dir: t.String() }, { $id: "LocalTarget" });
 
-const S3TargetSchema = t.Object({
-	...TargetBase,
-	type: t.Literal("s3"),
-	endpoint: t.String(),
-	bucket: t.String(),
-	region: t.String(),
-	accessKeyId: t.String(),
-	secretAccessKey: t.String(),
-	prefix: t.String(),
-	pathStyle: t.Boolean(),
-});
+export const S3TargetSchema = t.Object(
+	{
+		...TargetBase,
+		type: t.Literal("s3"),
+		endpoint: t.String(),
+		bucket: t.String(),
+		region: t.String(),
+		accessKeyId: t.String(),
+		secretAccessKey: t.String(),
+		prefix: t.String(),
+		pathStyle: t.Boolean(),
+	},
+	{ $id: "S3Target" },
+);
 
-const SftpTargetSchema = t.Object({
-	...TargetBase,
-	type: t.Literal("sftp"),
-	host: t.String(),
-	port: t.Integer({ minimum: 1, maximum: 65535 }),
-	username: t.String(),
-	privateKeyPath: t.String(),
-	remoteDir: t.String(),
-	knownHostsPath: t.String(),
-});
+export const SftpTargetSchema = t.Object(
+	{
+		...TargetBase,
+		type: t.Literal("sftp"),
+		host: t.String(),
+		port: t.Integer({ minimum: 1, maximum: 65535 }),
+		username: t.String(),
+		privateKeyPath: t.String(),
+		remoteDir: t.String(),
+		knownHostsPath: t.String(),
+	},
+	{ $id: "SftpTarget" },
+);
 
 /** A configured target; `secretAccessKey` is redacted in list responses. */
 export const BackupTargetSchema = t.Union([LocalTargetSchema, S3TargetSchema, SftpTargetSchema], { $id: "BackupTarget" });
@@ -77,3 +83,9 @@ export const BackupTargetResultSchema = t.Object(
 );
 
 export type BackupTargetResult = typeof BackupTargetResultSchema.static;
+
+export type LocalTarget = typeof LocalTargetSchema.static;
+
+export type S3Target = typeof S3TargetSchema.static;
+
+export type SftpTarget = typeof SftpTargetSchema.static;

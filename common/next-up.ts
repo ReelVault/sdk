@@ -3,7 +3,7 @@ import { t } from "elysia";
 /** Shared bound for how far back Next Up may consider saved progress. */
 export const MAX_NEXT_UP_AGE_DAYS = 3650;
 
-const MaxAgeDaysSchema = t.Integer({ minimum: 0, maximum: MAX_NEXT_UP_AGE_DAYS });
+export const MaxAgeDaysSchema = t.Integer({ minimum: 0, maximum: MAX_NEXT_UP_AGE_DAYS });
 
 /** Effective Next Up rules of the active profile. */
 export const NextUpRulesSchema = t.Object(
@@ -32,3 +32,5 @@ export type NextUpRejection = typeof NextUpRejectionSchema.static;
 export const NextUpRewatchSchema = t.Object({ metadataId: t.String(), rewatch: t.Boolean() }, { $id: "NextUpRewatch" });
 
 export type NextUpRewatch = typeof NextUpRewatchSchema.static;
+
+export type MaxAgeDays = typeof MaxAgeDaysSchema.static;
