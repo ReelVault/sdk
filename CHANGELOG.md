@@ -1,3 +1,10 @@
+# v1.7.0
+
+### Features
+
+- **Every named schema has a `$id` and an exported type** — all contract schemas in `common` carry a `$id`, the nested objects that used to be anonymous are exported as their own schemas and types, and the previously private schemas are exported.
+- **Server state, setup and announcement clients** — `client.server.get({ include })`, `client.server.capabilities()`, `client.setup.get()`, `client.announcement.get()` (`null` when none is published), `client.me.getPermissions()` and `client.me.getNavigation()` replace `client.bootstrap.get()`, `client.capabilities.get()` and `client.setup.getStatus()`. The `BootstrapResponse*` and `SetupStatus` types are replaced by `ServerInfo`, `SetupState`, `SetupNext`, `MePermissions` and `MeNavigation`.
+
 # v1.6.1
 
 ### Performance
