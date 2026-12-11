@@ -48,7 +48,6 @@ import type { UpdateUserRatingRequest, UserRating, UserRatingFilters, UserRating
 import type { CreateWatchedHistory, WatchedHistoryWithRelations } from "@sdk/common/watched-history.types";
 import type {
 	Watchlist,
-	WatchlistBulkBody,
 	WatchlistBulkResponse,
 	WatchlistClearResponse,
 	WatchlistFilters,
@@ -189,16 +188,21 @@ export class MeClient extends BaseResource {
 	}
 
 	addToWatchlist(metadataId: string): Promise<{ success: boolean }> {
-		return this._post("/me/watchlist", { body: { metadataId } });
+		return this._put(`/me/watchlist/${encodeURIComponent(metadataId)}`);
 	}
 
 	removeFromWatchlist(metadataId: string): Promise<{ success: boolean }> {
 		return this._delete(`/me/watchlist/${metadataId}`);
 	}
 
-	/** Adds and removes several titles of the active profile in one request. */
-	bulkUpdateWatchlist(body: WatchlistBulkBody): Promise<WatchlistBulkResponse> {
-		return this._post("/me/watchlist/bulk", { body });
+	/** Puts up to 500 titles on the watchlist; an unknown title rejects the whole request. */
+	bulkAddToWatchlist(metadataIds: string[]): Promise<WatchlistBulkResponse> {
+		return this._post("/me/watchlist/bulk-create", { body: { metadataIds } });
+	}
+
+	/** Takes up to 500 titles off the watchlist. */
+	bulkRemoveFromWatchlist(metadataIds: string[]): Promise<WatchlistBulkResponse> {
+		return this._post("/me/watchlist/bulk-delete", { body: { metadataIds } });
 	}
 
 	/** Removes every title from the watchlist of the active profile. */
@@ -217,10 +221,6 @@ export class MeClient extends BaseResource {
 	/** Batch watched / in-progress / unwatched state of titles for the active profile (up to 500 ids). */
 	getWatchStatuses(metadataIds: string[]): Promise<WatchStatusesResponse> {
 		return this._get("/me/watch-statuses", { query: { ids: metadataIds.join(",") } });
-	}
-
-	toggleWatchlist(metadataId: string): Promise<{ added: boolean }> {
-		return this._post("/me/watchlist/toggle", { body: { metadataId } });
 	}
 
 	// Watched History

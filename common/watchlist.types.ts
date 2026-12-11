@@ -40,11 +40,10 @@ export const WatchlistStatusesResponseSchema = t.Object(
 
 export type WatchlistStatusesResponse = typeof WatchlistStatusesResponseSchema.static;
 
-/** `POST /me/watchlist/bulk` — titles to add and to remove in one request (up to 500 of each). */
+/** `POST /me/watchlist/bulk-create` and `bulk-delete` — the titles to put on or take off the list (1 to 500). */
 export const WatchlistBulkBodySchema = t.Object(
 	{
-		add: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 128 }), { maxItems: 500 })),
-		remove: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 128 }), { maxItems: 500 })),
+		metadataIds: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 500 }),
 	},
 	{ $id: "WatchlistBulkBody" },
 );

@@ -72,10 +72,10 @@ describe("bulk id lists", () => {
 		expect(Value.Check(WatchStateBulkSchema, { mediaFileIds: ids(501, "file"), watched: true })).toBe(false);
 	});
 
-	test("watchlist changes take up to 500 titles to add and to remove", () => {
-		expect(Value.Check(WatchlistBulkBodySchema, { add: ids(500), remove: ids(500) })).toBe(true);
-		expect(Value.Check(WatchlistBulkBodySchema, { add: ids(501) })).toBe(false);
-		expect(Value.Check(WatchlistBulkBodySchema, { remove: ids(501) })).toBe(false);
+	test("a watchlist bulk request takes 1 to 500 titles", () => {
+		expect(Value.Check(WatchlistBulkBodySchema, { metadataIds: ids(500) })).toBe(true);
+		expect(Value.Check(WatchlistBulkBodySchema, { metadataIds: ids(501) })).toBe(false);
+		expect(Value.Check(WatchlistBulkBodySchema, { metadataIds: [] })).toBe(false);
 	});
 });
 

@@ -8,6 +8,7 @@
 - **Profile client follows `/me/profiles`** — `client.profiles` reads and writes `/me/profiles`, `switch` calls `PATCH /me/sessions/current`, and profiles are typed `ProfileWithPin`. `getPinStatus` and `ProfilePinStatus` are replaced by the `hasPin` field.
 - **Title state client calls the regular routes** — `pinContinueWatching`, `unpinContinueWatching`, `getInsights`, `getWrapped` and the history export use the new `/me` routes with the same method names.
 - **One rating method** — `client.me.rate(metadataId, body)` replaces `rate(body)` and `updateRating`.
+- **Watchlist client follows the title routes** — `addToWatchlist` uses `PUT`, `bulkAddToWatchlist` and `bulkRemoveFromWatchlist` replace `bulkUpdateWatchlist`, and `toggleWatchlist` is removed.
 
 # v1.6.1
 
