@@ -294,7 +294,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	purgeWorkerHistory(options?: PurgeWorkerHistoryOptions): Promise<PurgeWorkerHistoryResponse> {
-		return this._post("/admin/workers/purge-history", { body: options ?? {} });
+		return this._post("/admin/jobs/bulk-delete", { body: options ?? {} });
 	}
 
 	// ─── Worker Jobs ──────────────────────────────────────────────────────────
