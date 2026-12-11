@@ -124,20 +124,6 @@ export const PreMajorChecklistSchema = t.Object(
 export type PreMajorChecklist = typeof PreMajorChecklistSchema.static;
 export type PreMajorChecklistItem = PreMajorChecklist["items"][keyof PreMajorChecklist["items"]];
 
-/** The admin dashboard is a coarse view over independently versioned service summaries. */
-export const AdminDashboardSchema = t.Object(
-	{
-		stats: t.Record(t.String(), t.Unknown()),
-		resources: t.Record(t.String(), t.Unknown()),
-		providers: t.Array(t.Record(t.String(), t.Unknown())),
-		plugins: t.Array(t.Record(t.String(), t.Unknown())),
-		settings: t.Record(t.String(), t.Unknown()),
-	},
-	{ $id: "AdminDashboard" },
-);
-
-export type AdminDashboard = typeof AdminDashboardSchema.static;
-
 export type SidecarType = typeof SidecarTypeSchema.static;
 
 export type ChecklistItemStatus = typeof ChecklistItemStatusSchema.static;

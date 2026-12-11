@@ -2,10 +2,8 @@ import { t } from "elysia";
 import { MaintenancePreviewResponseSchema } from "./admin-maintenance";
 import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";
-import { LibraryWithRelationsSchema } from "./library.types";
 import { PaginationMetaSchema } from "./pagination";
 import { ProfilePinSchema } from "./profile.types";
-import { WorkerOperationSchema } from "./workers";
 
 export const AdminUserSchema = t.Object(
 	{
@@ -820,25 +818,6 @@ export const AdminUpdateHistoryPageSchema = t.Object(
 );
 
 export type AdminUpdateHistoryPage = typeof AdminUpdateHistoryPageSchema.static;
-
-/**
- * Composite view for the admin dashboard: everything the page previously
- * fetched with 6 parallel requests (stats, libraries, worker operations,
- * audit feed, error logs, update status) in one call.
- */
-export const AdminDashboardViewResponseSchema = t.Object(
-	{
-		stats: AdminStatsSchema,
-		libraries: t.Array(LibraryWithRelationsSchema),
-		operations: PaginatedResponseSchema(WorkerOperationSchema),
-		audit: AdminAuditPageSchema,
-		logs: AdminLogsPageSchema,
-		update: AdminUpdateStatusSchema,
-	},
-	{ $id: "AdminDashboardViewResponse" },
-);
-
-export type AdminDashboardViewResponse = typeof AdminDashboardViewResponseSchema.static;
 
 export const AdminUpdateInstallResponseSchema = t.Object(
 	{

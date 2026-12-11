@@ -31,6 +31,7 @@
 - **Sidecar calls follow the bulk and `dryRun` routes** — `deleteOrphanSidecars`, `moveOrphanSidecars`, `previewSidecarRebuild` and `saveSidecars` use `bulk-delete`, `bulk-move` and the single `rebuild` route.
 - **Trickplay, curation and admin download calls follow the new resource and bulk routes** — the method names do not change.
 - **Plugin admin calls follow the new routes** — `enablePlugin`, `disablePlugin`, `setPluginPinned` and `setPluginCsp` send one `PATCH` (`UpdatePluginBody`), and the repository, catalog, grant, call-stats and upload methods use the new paths.
+- **`getDashboard` and `getDashboardView` are removed** — read stats, libraries, operations, audit, logs and update status directly. `downloadDatabaseBackup` and `getMaintenanceStatus` follow the new paths.
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1

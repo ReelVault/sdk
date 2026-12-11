@@ -9,8 +9,6 @@ import type {
 	AdminCreateAnnouncement,
 	AdminCreateUser,
 	AdminCreateUserProfile,
-	AdminDashboard,
-	AdminDashboardViewResponse,
 	AdminDatabaseBackup,
 	AdminDatabaseRestorePreview,
 	AdminDatabaseRestoreWithManifest,
@@ -210,7 +208,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	getMaintenanceStatus(operationId: string): Promise<MaintenanceStatus> {
-		return this._get(`/admin/maintenance/status/${encodeURIComponent(operationId)}`);
+		return this._get(`/admin/maintenance-operations/${encodeURIComponent(operationId)}`);
 	}
 
 	// ─── System Updates ───────────────────────────────────────────────────────
@@ -488,10 +486,6 @@ export class AdminClient extends BaseResource {
 	/** Persists provider priority order (first = highest priority). */
 	reorderMetadataProviderConfigurations(providerIds: string[]): Promise<MetadataProviderConfiguration[]> {
 		return this._put("/admin/providers/order", { body: { providerIds } });
-	}
-
-	getDashboardView(): Promise<AdminDashboardViewResponse> {
-		return this._get("/admin/dashboard-view");
 	}
 
 	getStats(): Promise<AdminStats> {
@@ -948,10 +942,6 @@ export class AdminClient extends BaseResource {
 		return this._requestRaw("/admin/audit/export", { query });
 	}
 
-	getDashboard(): Promise<AdminDashboard> {
-		return this._get("/admin/dashboard");
-	}
-
 	getDiagnostics(): Promise<Response> {
 		return this._requestRaw("/admin/system/diagnostics");
 	}
@@ -980,7 +970,7 @@ export class AdminClient extends BaseResource {
 
 	/** Downloads a stored SQLite backup; `X-Backup-Manifest-Status` reports its manifest state. */
 	downloadDatabaseBackup(fileName: string): Promise<Response> {
-		return this._requestRaw(`/admin/database/backups/${encodeURIComponent(fileName)}/download`);
+		return this._requestRaw(`/admin/database/backups/${encodeURIComponent(fileName)}`);
 	}
 
 	/** Read-only validation of a restore: row counts, migrations, streams, disk space and the path remap plan. */

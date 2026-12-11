@@ -4,7 +4,6 @@
  */
 export type {
 	AdminAuditExportQuery,
-	AdminDashboard,
 	AdminDatabaseRestorePreview as RestorePreview,
 	ApprovePluginGrantBody,
 	AutoDeletePreview,
