@@ -22,7 +22,7 @@ export class DiscoverClient extends BaseResource {
 
 	/** Calendar of movies and episodes with release or air dates in the given UTC date range. */
 	getUpcoming(query?: UpcomingQuery): Promise<UpcomingPage> {
-		return this._get("/discover/upcoming", { query });
+		return this._get("/calendar", { query });
 	}
 
 	/** Picks one playable title, optionally excluding what the active profile watched. */
@@ -32,6 +32,6 @@ export class DiscoverClient extends BaseResource {
 
 	/** Server-wide top 10 by completed plays in the trailing week or month. */
 	getTop10(query?: Top10Query): Promise<Top10Response> {
-		return this._get("/discover/top10", { query });
+		return this._get("/discover/popular", { query });
 	}
 }

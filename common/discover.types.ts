@@ -125,7 +125,7 @@ export const Top10WindowSchema = t.Union([t.Literal("week"), t.Literal("month")]
 
 export type Top10Window = typeof Top10WindowSchema.static;
 
-/** `GET /discover/top10` — a missing window defaults to `week`, the limit to 10. */
+/** `GET /discover/popular` — a missing window defaults to `week`, the limit to 10. */
 export const Top10QuerySchema = t.Object(
 	{
 		window: t.Optional(Top10WindowSchema),

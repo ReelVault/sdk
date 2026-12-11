@@ -12,6 +12,7 @@
 - **Playlist client follows `/me/playlists`** — `client.playlists` calls the `/me/playlists` routes and `get(playlistId)` reads one playlist.
 - **Notification client follows `/me/notifications`** — `getAll` is removed (use `getPage`), `getUnreadCount` reads the total of an unread page, and push devices use `/me/push-devices`.
 - **Download client follows `/me/downloads`** — `client.downloads` calls the `/me/downloads` routes, `getStatus` still answers `null` for a missing job, and `DownloadPlanQuery` replaces `SmartDownloadLimitQuery`.
+- **Calendar and popular clients follow the new routes** — `client.discover.getUpcoming` calls `GET /calendar` and `getTop10` calls `GET /discover/popular`.
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1

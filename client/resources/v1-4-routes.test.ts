@@ -47,7 +47,7 @@ describe("discover and catalog routes", () => {
 		const page = await client.discover.getUpcoming({ from: "2026-11-01", to: "2026-11-30", type: "movie", page: 2, limit: 20 });
 
 		expect(sent).toEqual([
-			{ method: "GET", url: `${BASE_URL}/discover/upcoming?from=2026-11-01&to=2026-11-30&type=movie&page=2&limit=20`, body: undefined },
+			{ method: "GET", url: `${BASE_URL}/calendar?from=2026-11-01&to=2026-11-30&type=movie&page=2&limit=20`, body: undefined },
 		]);
 		expect(page.total).toBe(40);
 		expect(page.data[0]?.title).toBe("Solaris");
