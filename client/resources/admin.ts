@@ -178,7 +178,7 @@ type AdminAuditQueryParams = AdminAuditQuery &
 
 export class AdminClient extends BaseResource {
 	getRemoteAccessDiagnostics(): Promise<RemoteAccessDiagnostics> {
-		return this._get("/admin/network/remote-access");
+		return this._get("/admin/system/remote-access");
 	}
 
 	getSystemSettings(): Promise<SystemSettingsGrouped> {
@@ -351,7 +351,7 @@ export class AdminClient extends BaseResource {
 
 	// ─── Background Processes ─────────────────────────────────────────────────
 	getProcesses(): Promise<AdminProcessesResponse> {
-		return this._get("/admin/processes");
+		return this._get("/admin/system/processes");
 	}
 
 	getUsers(query?: AdminUsersQuery): Promise<AdminUsersPage> {
@@ -489,16 +489,16 @@ export class AdminClient extends BaseResource {
 	}
 
 	getStats(): Promise<AdminStats> {
-		return this._get("/admin/stats");
+		return this._get("/admin/system");
 	}
 
 	getCacheStats(): Promise<AdminCacheStats> {
-		return this._get("/admin/cache-stats");
+		return this._get("/admin/system/caches");
 	}
 
 	/** Previews or deletes the optimized image copies; the originals stay. Dry run is the default. */
 	purgeImageCache(options: { dryRun?: boolean } = {}): Promise<ImageCachePurgeResult> {
-		return this._post("/admin/image-cache/purge", { body: options });
+		return this._delete("/admin/system/caches/images", { query: options });
 	}
 
 	getAnalytics(days?: number): Promise<AdminAnalytics> {
@@ -530,15 +530,15 @@ export class AdminClient extends BaseResource {
 	}
 
 	getResources(query?: { hours?: number | undefined }): Promise<AdminResourcesResponse> {
-		return this._get("/admin/resources", { query });
+		return this._get("/admin/system/resources", { query });
 	}
 
 	getFfmpegCapabilities(): Promise<AdminFfmpegCapabilities> {
-		return this._get("/admin/ffmpeg-capabilities");
+		return this._get("/admin/system/ffmpeg");
 	}
 
 	refreshFfmpegCapabilities(): Promise<AdminFfmpegCapabilities> {
-		return this._post("/admin/ffmpeg-capabilities/refresh", { body: undefined });
+		return this._post("/admin/system/ffmpeg/refresh", { body: undefined });
 	}
 
 	getPluginConfig(pluginId: string): Promise<PluginConfigDetails> {
@@ -627,16 +627,16 @@ export class AdminClient extends BaseResource {
 
 	/** Artifact rows per owner (core or plugin) and kind. */
 	getArtifactStats(): Promise<PluginArtifactStats> {
-		return this._get("/admin/trickplay/artifacts/stats");
+		return this._get("/admin/trickplay/artifacts");
 	}
 
 	getTrickplayStats(): Promise<TrickplayStats> {
-		return this._get("/admin/trickplay/stats");
+		return this._get("/admin/trickplay");
 	}
 
 	/** Where generated derivatives live and which old directories are unreachable. */
 	getDerivativesSummary(): Promise<DerivativesSummary> {
-		return this._get("/admin/derivatives/summary");
+		return this._get("/admin/derivatives");
 	}
 
 	migrateTrickplayStorage(body: TrickplayStorageMigrationRequest): Promise<TrickplayStorageMigrationResult> {
@@ -674,7 +674,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	browseFilesystem(path?: string): Promise<AdminFilesystemBrowse> {
-		return this._get("/admin/filesystem/browse", { query: path ? { path } : undefined });
+		return this._get("/admin/directories", { query: path ? { path } : undefined });
 	}
 
 	getDatabaseBackups(): Promise<AdminDatabaseBackup[]> {
@@ -947,29 +947,29 @@ export class AdminClient extends BaseResource {
 	}
 
 	getDiagnostics(): Promise<Response> {
-		return this._requestRaw("/admin/diagnostics");
+		return this._requestRaw("/admin/system/diagnostics");
 	}
 
 	getPreMajorChecklist(): Promise<PreMajorChecklist> {
-		return this._get("/admin/pre-major-checklist");
+		return this._get("/admin/system/upgrade-readiness");
 	}
 
 	exportResources(query?: { hours?: number | undefined; format?: "csv" | "json" | undefined }): Promise<Response> {
-		return this._requestRaw("/admin/resources/export", { query });
+		return this._requestRaw("/admin/system/resources/export", { query });
 	}
 
 	// ─── Offsite backups ──────────────────────────────────────────────────────
 	/** Targets are configured via the `system.database.backupTargets` system setting; this lists them with their last run status. */
 	getBackupTargets(): Promise<BackupTargetView[]> {
-		return this._get("/admin/backups/targets");
+		return this._get("/admin/backup-targets");
 	}
 
 	testBackupTarget(id: string): Promise<BackupTargetResult> {
-		return this._post(`/admin/backups/targets/${encodeURIComponent(id)}/test`, { body: undefined });
+		return this._post(`/admin/backup-targets/${encodeURIComponent(id)}/test`, { body: undefined });
 	}
 
 	runBackupTarget(id: string): Promise<BackupTargetResult> {
-		return this._post(`/admin/backups/targets/${encodeURIComponent(id)}/run`, { body: undefined });
+		return this._post(`/admin/backup-targets/${encodeURIComponent(id)}/run`, { body: undefined });
 	}
 
 	/** Downloads a stored SQLite backup; `X-Backup-Manifest-Status` reports its manifest state. */

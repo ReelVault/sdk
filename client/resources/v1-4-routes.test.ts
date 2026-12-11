@@ -229,8 +229,8 @@ describe("admin routes", () => {
 		await client.admin.runBackupTarget("nas/1");
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
-			`POST ${BASE_URL}/admin/backups/targets/nas%2F1/test`,
-			`POST ${BASE_URL}/admin/backups/targets/nas%2F1/run`,
+			`POST ${BASE_URL}/admin/backup-targets/nas%2F1/test`,
+			`POST ${BASE_URL}/admin/backup-targets/nas%2F1/run`,
 		]);
 	});
 
@@ -283,7 +283,7 @@ describe("admin routes", () => {
 		const diagnostics = await client.admin.getDiagnostics();
 		const bundle = await client.admin.getLogsBundle();
 
-		expect(sent.map((request) => request.url)).toEqual([`${BASE_URL}/admin/diagnostics`, `${BASE_URL}/admin/logs/bundle`]);
+		expect(sent.map((request) => request.url)).toEqual([`${BASE_URL}/admin/system/diagnostics`, `${BASE_URL}/admin/logs/bundle`]);
 		expect([...new Uint8Array(await diagnostics.arrayBuffer())]).toEqual([80, 75]);
 		expect([...new Uint8Array(await bundle.arrayBuffer())]).toEqual([80, 75]);
 	});
