@@ -1033,11 +1033,11 @@ export class AdminClient extends BaseResource {
 		paths: string[];
 		confirm?: boolean | undefined;
 	}): Promise<DeletedOrphanSidecarsResponse> {
-		return this._delete("/admin/sidecars/orphans", { body });
+		return this._post("/admin/sidecars/orphans/bulk-delete", { body });
 	}
 
 	moveOrphanSidecars(body: { libraryId: string; paths: string[]; targetFolder: string }): Promise<MovedOrphanSidecarsResponse> {
-		return this._post("/admin/sidecars/orphans/move", { body });
+		return this._post("/admin/sidecars/orphans/bulk-move", { body });
 	}
 
 	exportOrphanSidecars(query?: OrphanSidecarsQuery & { format?: string | undefined }): Promise<Response> {
@@ -1049,11 +1049,11 @@ export class AdminClient extends BaseResource {
 	}
 
 	previewSidecarRebuild(body: SidecarRebuildBody): Promise<SidecarRebuildPreview> {
-		return this._post("/admin/sidecars/rebuild/dry-run", { body });
+		return this._post("/admin/sidecars/rebuild", { body: { ...body, dryRun: true } });
 	}
 
 	saveSidecars(body: { metadataId: string; noOverwrite?: boolean | undefined }): Promise<SidecarRebuildResult> {
-		return this._post("/admin/sidecars/save", { body });
+		return this._post("/admin/sidecars/rebuild", { body: { metadataIds: [body.metadataId], noOverwrite: body.noOverwrite } });
 	}
 
 	// ─── Trickplay, transfers, curation and worker jobs ──────────────────────

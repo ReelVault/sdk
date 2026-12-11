@@ -59,6 +59,7 @@ export const SidecarRebuildBodySchema = t.Object(
 		libraryId: t.Optional(t.String()),
 		metadataIds: t.Optional(t.Array(t.String())),
 		noOverwrite: t.Optional(t.Boolean()),
+		dryRun: t.Optional(t.Boolean()),
 	},
 	{ $id: "SidecarRebuildBody" },
 );
