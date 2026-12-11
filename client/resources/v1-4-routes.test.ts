@@ -158,7 +158,7 @@ describe("download routes", () => {
 
 		const result = await client.downloads.bulk({ action: "cancel", jobIds: ["job-1"] });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/downloads/bulk`, body: { action: "cancel", jobIds: ["job-1"] } }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/downloads/bulk`, body: { action: "cancel", jobIds: ["job-1"] } }]);
 		expect(result.results[0]?.ok).toBe(true);
 	});
 
@@ -169,8 +169,8 @@ describe("download routes", () => {
 		await client.downloads.pin("job/1", true);
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
-			`GET ${BASE_URL}/downloads/smart/meta%2F1/plan?limit=5`,
-			`PUT ${BASE_URL}/downloads/job%2F1/pin`,
+			`GET ${BASE_URL}/me/downloads/plan?metadataId=meta%2F1&limit=5`,
+			`PUT ${BASE_URL}/me/downloads/job%2F1/pin`,
 		]);
 		expect(sent[1]?.body).toEqual({ pinned: true });
 	});
@@ -181,7 +181,7 @@ describe("download routes", () => {
 
 		const response = await client.downloads.getFile("job-1");
 
-		expect(sent[0]?.url).toBe(`${BASE_URL}/downloads/job-1/file`);
+		expect(sent[0]?.url).toBe(`${BASE_URL}/me/downloads/job-1/file`);
 		expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([0, 255, 65]);
 	});
 });

@@ -4,13 +4,13 @@ import {
 	AutoDeletePreviewSchema,
 	BulkDownloadsBodySchema,
 	BulkDownloadsResponseSchema,
+	DownloadPlanQuerySchema,
 	DownloadsListItemSchema,
 	DownloadsListQuerySchema,
 	DownloadsListResponseSchema,
 	PinDownloadBodySchema,
 	PinDownloadResultSchema,
 	SmartDownloadBodySchema,
-	SmartDownloadLimitQuerySchema,
 	SmartDownloadPlanSchema,
 	SmartDownloadQueueResponseSchema,
 } from "./downloads";
@@ -132,8 +132,8 @@ describe("smart download contracts", () => {
 	});
 
 	test("caps the bounded queue window in both request shapes", () => {
-		expect(Value.Check(SmartDownloadLimitQuerySchema, { limit: 20 })).toBe(true);
-		expect(Value.Check(SmartDownloadLimitQuerySchema, { limit: 21 })).toBe(false);
+		expect(Value.Check(DownloadPlanQuerySchema, { metadataId: "m1", limit: 20 })).toBe(true);
+		expect(Value.Check(DownloadPlanQuerySchema, { metadataId: "m1", limit: 21 })).toBe(false);
 		expect(Value.Check(SmartDownloadBodySchema, { metadataId: "meta-1", quality: "720p-mobile", limit: 5 })).toBe(true);
 		expect(Value.Check(SmartDownloadBodySchema, { metadataId: "", limit: 5 })).toBe(false);
 		expect(Value.Check(SmartDownloadBodySchema, { metadataId: "meta-1", limit: 0 })).toBe(false);

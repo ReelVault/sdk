@@ -174,12 +174,13 @@ export const SmartDownloadQueueResponseSchema = t.Object(
 
 export type SmartDownloadQueueResponse = typeof SmartDownloadQueueResponseSchema.static;
 
-export const SmartDownloadLimitQuerySchema = t.Object(
-	{ limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })) },
-	{ $id: "SmartDownloadLimitQuery" },
+/** `GET /me/downloads/plan` — the series to plan and how many episodes the window holds. */
+export const DownloadPlanQuerySchema = t.Object(
+	{ metadataId: t.String({ minLength: 1, maxLength: 64 }), limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })) },
+	{ $id: "DownloadPlanQuery" },
 );
 
-export type SmartDownloadLimitQuery = typeof SmartDownloadLimitQuerySchema.static;
+export type DownloadPlanQuery = typeof DownloadPlanQuerySchema.static;
 
 export const SmartDownloadBodySchema = t.Object(
 	{

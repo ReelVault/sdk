@@ -11,6 +11,7 @@
 - **Watchlist client follows the title routes** — `addToWatchlist` uses `PUT`, `bulkAddToWatchlist` and `bulkRemoveFromWatchlist` replace `bulkUpdateWatchlist`, and `toggleWatchlist` is removed.
 - **Playlist client follows `/me/playlists`** — `client.playlists` calls the `/me/playlists` routes and `get(playlistId)` reads one playlist.
 - **Notification client follows `/me/notifications`** — `getAll` is removed (use `getPage`), `getUnreadCount` reads the total of an unread page, and push devices use `/me/push-devices`.
+- **Download client follows `/me/downloads`** — `client.downloads` calls the `/me/downloads` routes, `getStatus` still answers `null` for a missing job, and `DownloadPlanQuery` replaces `SmartDownloadLimitQuery`.
 
 # v1.6.1
 

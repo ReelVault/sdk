@@ -2,6 +2,7 @@ import type {
 	AutoDeletePreview,
 	BulkDownloadsResponse,
 	DownloadJob,
+	DownloadPlanQuery,
 	DownloadSeasonQueueResult,
 	DownloadsListQuery,
 	DownloadsListResponse,
@@ -9,84 +10,89 @@ import type {
 	PrepareDownload,
 	QueueSeasonDownload,
 	SmartDownloadBody,
-	SmartDownloadLimitQuery,
 	SmartDownloadPlan,
 	SmartDownloadQueueResponse,
 } from "@sdk/common";
 import { BaseResource } from "../core/base-resource";
+import { ReelVaultError } from "../core/errors";
 
 export type DownloadBulkAction = "cancel" | "retry" | "delete";
 
 export class DownloadsClient extends BaseResource {
 	list(query?: DownloadsListQuery): Promise<DownloadsListResponse> {
-		return this._get("/downloads", { query });
+		return this._get("/me/downloads", { query });
 	}
 
 	prepare(body: PrepareDownload): Promise<DownloadJob> {
-		return this._post("/downloads/prepare", { body });
+		return this._post("/me/downloads", { body });
 	}
 
 	/** Queues every episode of a season; the outcome of each episode comes back in `results`. */
 	queueSeason(body: QueueSeasonDownload): Promise<DownloadSeasonQueueResult> {
-		return this._post("/downloads/seasons", { body });
+		return this._post("/me/downloads/seasons", { body });
 	}
 
-	getStatus(jobId: string): Promise<DownloadJob | null> {
-		if (!jobId) return Promise.reject(new Error("jobId is required"));
-
-		return this._get<DownloadJob | null>(`/downloads/${jobId}/status`);
+	/** The job, or `null` when it is missing or belongs to another profile (the server answers `404`). */
+	async getStatus(jobId: string): Promise<DownloadJob | null> {
+		if (!jobId) throw new Error("jobId is required");
+		try {
+			return await this._get<DownloadJob>(`/me/downloads/${jobId}`);
+		} catch (error) {
+			if (error instanceof ReelVaultError && error.status === 404) return null;
+			throw error;
+		}
 	}
 
 	getFileUrl(jobId: string): string {
-		return this.apiUrl(`/downloads/${jobId}/file`).toString();
+		return this.apiUrl(`/me/downloads/${jobId}/file`).toString();
 	}
 
 	/** Downloads the finished MP4 of a completed job; the raw response keeps the attachment headers. */
 	getFile(jobId: string): Promise<Response> {
 		if (!jobId) return Promise.reject(new Error("jobId is required"));
 
-		return this._requestRaw(`/downloads/${encodeURIComponent(jobId)}/file`);
+		return this._requestRaw(`/me/downloads/${encodeURIComponent(jobId)}/file`);
 	}
 
 	cancel(jobId: string): Promise<{ success: boolean }> {
 		if (!jobId) return Promise.reject(new Error("jobId is required"));
 
-		return this._post<{ success: boolean }>(`/downloads/${jobId}/cancel`, { body: undefined });
+		return this._post<{ success: boolean }>(`/me/downloads/${jobId}/cancel`, { body: undefined });
 	}
 
 	retry(jobId: string): Promise<DownloadJob> {
 		if (!jobId) return Promise.reject(new Error("jobId is required"));
 
-		return this._post<DownloadJob>(`/downloads/${jobId}/retry`, { body: undefined });
+		return this._post<DownloadJob>(`/me/downloads/${jobId}/retry`, { body: undefined });
 	}
 
 	remove(jobId: string): Promise<{ success: boolean }> {
 		if (!jobId) return Promise.reject(new Error("jobId is required"));
 
-		return this._delete<{ success: boolean }>(`/downloads/${jobId}`);
+		return this._delete<{ success: boolean }>(`/me/downloads/${jobId}`);
 	}
 
 	/** Applies one action to up to 50 of the active profile's jobs; each job reports its own outcome. */
 	bulk(body: { action: DownloadBulkAction; jobIds: string[] }): Promise<BulkDownloadsResponse> {
-		return this._post("/downloads/bulk", { body });
+		return this._post("/me/downloads/bulk", { body });
 	}
 
 	/** Previews the smart-download queue of a series without enqueuing anything. */
-	getSmartPlan(metadataId: string, query?: SmartDownloadLimitQuery): Promise<SmartDownloadPlan> {
-		return this._get(`/downloads/smart/${encodeURIComponent(metadataId)}/plan`, { query });
+	getSmartPlan(metadataId: string, query?: Omit<DownloadPlanQuery, "metadataId">): Promise<SmartDownloadPlan> {
+		return this._get("/me/downloads/plan", { query: { metadataId, ...query } });
 	}
 
 	/** Queues a bounded FIFO window of a series' remaining episodes. */
 	queueSmart(body: SmartDownloadBody): Promise<SmartDownloadQueueResponse> {
-		return this._post("/downloads/smart", { body });
+		return this._post("/me/downloads/smart", { body });
 	}
 
 	/** Pinned downloads survive the daily watched-retention sweep. */
 	pin(jobId: string, pinned: boolean): Promise<PinDownloadResult> {
-		return this._put(`/downloads/${encodeURIComponent(jobId)}/pin`, { body: { pinned } });
+		return this._put(`/me/downloads/${encodeURIComponent(jobId)}/pin`, { body: { pinned } });
 	}
 
 	getAutoDeletePreview(): Promise<AutoDeletePreview> {
-		return this._get("/downloads/auto-delete/preview");
+		return this._get("/me/downloads/auto-delete/preview");
 	}
 }

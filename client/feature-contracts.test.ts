@@ -61,7 +61,7 @@ describe("1.3.0 request contracts", () => {
 
 		await client.downloads.queueSeason({ seasonId: "season-1" });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/downloads/seasons`, body: { seasonId: "season-1" } }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/downloads/seasons`, body: { seasonId: "season-1" } }]);
 	});
 
 	test("a password change sends the current and the new password", async () => {
@@ -318,8 +318,8 @@ describe("1.3.0 admin and resource request contracts", () => {
 		await client.downloads.retry("job-1");
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/downloads/job-1/cancel`, body: undefined },
-			{ method: "POST", url: `${BASE_URL}/downloads/job-1/retry`, body: undefined },
+			{ method: "POST", url: `${BASE_URL}/me/downloads/job-1/cancel`, body: undefined },
+			{ method: "POST", url: `${BASE_URL}/me/downloads/job-1/retry`, body: undefined },
 		]);
 	});
 
