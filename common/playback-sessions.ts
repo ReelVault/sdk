@@ -89,7 +89,7 @@ export const MyPlaybackSessionsResponseSchema = t.Object(
 
 export type MyPlaybackSessionsResponse = typeof MyPlaybackSessionsResponseSchema.static;
 
-/** Reply of `POST /playback-sessions/:sessionId/cast-url`: a stream link a cast receiver opens without cookies, valid until `expiresAt`. */
+/** Reply of `POST /playback-sessions/:sessionId/cast-links`: a stream link a cast receiver opens without cookies, valid until `expiresAt`. */
 export const CastUrlResponseSchema = t.Object(
 	{
 		url: t.String({ minLength: 1 }),

@@ -14,6 +14,7 @@
 - **Download client follows `/me/downloads`** — `client.downloads` calls the `/me/downloads` routes, `getStatus` still answers `null` for a missing job, and `DownloadPlanQuery` replaces `SmartDownloadLimitQuery`.
 - **Calendar and popular clients follow the new routes** — `client.discover.getUpcoming` calls `GET /calendar` and `getTop10` calls `GET /discover/popular`.
 - **Library client follows the regular routes** — `scanAll`, `cancelScans`, `uploadImage` and `getSidecarAssets` call the new library routes.
+- **Media, playback and subtitle clients follow the new names** — `media.scan` calls `/verify`, `playbackSessions.createCastUrl` calls `/cast-links`, and the subtitle provider methods call `/subtitle-providers`.
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 
 # v1.6.1

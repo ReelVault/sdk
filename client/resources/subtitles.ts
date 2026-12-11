@@ -53,12 +53,12 @@ export class SubtitlesClient extends BaseResource {
 	}
 
 	listProviders(): Promise<SubtitleProviderInfo[]> {
-		return this._get(`/subtitles/providers`);
+		return this._get("/subtitle-providers");
 	}
 
 	/** Turns a subtitle provider on or off (admin). */
 	setProviderEnabled(providerId: string, enabled: boolean): Promise<SubtitleProviderInfo> {
-		return this._patch(`/subtitles/providers/${providerId}`, { body: { enabled } });
+		return this._patch(`/subtitle-providers/${providerId}`, { body: { enabled } });
 	}
 
 	searchProviders(body: SubtitleProviderSearchRequest): Promise<SubtitleProviderSearchResponse[]> {

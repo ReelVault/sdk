@@ -87,7 +87,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	createCastUrl(sessionId: string): Promise<CastUrlResponse> {
 		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
 
-		return this._post<CastUrlResponse>(`/playback-sessions/${sessionId}/cast-url`);
+		return this._post<CastUrlResponse>(`/playback-sessions/${sessionId}/cast-links`);
 	}
 
 	/** Sends a control command to the players subscribed to a playback session. */

@@ -15,7 +15,7 @@ describe("1.5.0 cast request contracts", () => {
 
 		await client.playbackSessions.createCastUrl("session-1");
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/playback-sessions/session-1/cast-url`, body: undefined }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/playback-sessions/session-1/cast-links`, body: undefined }]);
 	});
 
 	test("a cast URL without a session is refused before any request is sent", async () => {

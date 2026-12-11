@@ -90,7 +90,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	scan(mediaFileId: string, options?: { durationSeconds?: number | null }): Promise<MediaFileScanResult> {
-		return this._post(`/media-files/${mediaFileId}/scan`, { body: options });
+		return this._post(`/media-files/${mediaFileId}/verify`, { body: options });
 	}
 
 	refreshAll(): Promise<OperationQueuedResponse> {
