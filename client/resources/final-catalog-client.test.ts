@@ -138,9 +138,9 @@ describe("rating requests", () => {
 		};
 		const { client, sent } = recordingClient(dto);
 
-		const result = await client.me.rate({ metadataId: "meta-1", ratingValue: 8.5 });
+		const result = await client.me.rate("meta-1", { ratingValue: 8.5 });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/ratings`, body: { metadataId: "meta-1", ratingValue: 8.5 } }]);
+		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/ratings/meta-1`, body: { ratingValue: 8.5 } }]);
 		expect(result.ratingValue).toBe(8.5);
 		expect(result.rating).toBe(2);
 	});
@@ -157,7 +157,7 @@ describe("rating requests", () => {
 		};
 		const { client, sent } = recordingClient(dto);
 
-		const result = await client.me.updateRating("meta-2", { rating: 1, ratingValue: 6.25 });
+		const result = await client.me.rate("meta-2", { rating: 1, ratingValue: 6.25 });
 
 		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/ratings/meta-2`, body: { rating: 1, ratingValue: 6.25 } }]);
 		expect(result.metadataId).toBe("meta-2");
@@ -167,7 +167,7 @@ describe("rating requests", () => {
 	test("a null value clears the numeric score without dropping the key", async () => {
 		const { client, sent } = recordingClient({ rating: 1, ratingValue: null });
 
-		const result = await client.me.updateRating("meta-3", { rating: 1, ratingValue: null });
+		const result = await client.me.rate("meta-3", { rating: 1, ratingValue: null });
 
 		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/ratings/meta-3`, body: { rating: 1, ratingValue: null } }]);
 		expect(result.ratingValue).toBeNull();
@@ -176,7 +176,7 @@ describe("rating requests", () => {
 	test("legacy rating responses without ratingValue still deserialize", async () => {
 		const { client } = recordingClient({ id: "rating-1", profileId: "profile-1", metadataId: "meta-1", rating: 1 });
 
-		const result = await client.me.updateRating("meta-1", { rating: 1 });
+		const result = await client.me.rate("meta-1", { rating: 1 });
 
 		expect(result.ratingValue).toBeUndefined();
 		expect(result.rating).toBe(1);
