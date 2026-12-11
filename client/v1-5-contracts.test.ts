@@ -35,7 +35,7 @@ describe("1.5.0 push device request contracts", () => {
 		expect(sent).toEqual([
 			{
 				method: "POST",
-				url: `${BASE_URL}/notifications/devices`,
+				url: `${BASE_URL}/me/push-devices`,
 				body: { token: "ExponentPushToken[abc123XYZ]", platform: "ios", profileId: "profile-1" },
 			},
 		]);
@@ -46,7 +46,7 @@ describe("1.5.0 push device request contracts", () => {
 
 		await client.notifications.unregisterDevice("device-1");
 
-		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/notifications/devices/device-1`, body: undefined }]);
+		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/push-devices/device-1`, body: undefined }]);
 	});
 
 	test("the caller's devices are read from the devices route", async () => {
@@ -54,7 +54,7 @@ describe("1.5.0 push device request contracts", () => {
 
 		await client.notifications.listDevices();
 
-		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/notifications/devices`, body: undefined }]);
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/me/push-devices`, body: undefined }]);
 	});
 
 	test("a device without an id is refused before any request is sent", async () => {
@@ -124,7 +124,9 @@ describe("1.5.0 playlist request contracts", () => {
 
 		await client.playlists.reorder("playlist-1", { itemIds: ["item-2", "item-1"] });
 
-		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/playlists/playlist-1/items/order`, body: { itemIds: ["item-2", "item-1"] } }]);
+		expect(sent).toEqual([
+			{ method: "PUT", url: `${BASE_URL}/me/playlists/playlist-1/items/order`, body: { itemIds: ["item-2", "item-1"] } },
+		]);
 	});
 
 	test("an item removal without an item id is refused before any request is sent", async () => {

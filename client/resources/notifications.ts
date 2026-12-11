@@ -9,49 +9,51 @@ import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination"
 import { BaseResource } from "../core/base-resource";
 
 export class NotificationsClient extends BaseResource {
+	/** One page of the caller's notifications, newest first. `unreadOnly` sends `read=false`. */
 	getPage(query: PaginationQuery & { unreadOnly?: boolean; type?: string } = {}): Promise<PaginatedResponse<Notification>> {
-		return this._get("/notifications/page", { query });
+		const { unreadOnly, ...rest } = query;
+
+		return this._get("/me/notifications", { query: { ...rest, ...(unreadOnly ? { read: false } : {}) } });
 	}
 
-	getAll(query: { unreadOnly?: boolean } = {}): Promise<Notification[]> {
-		return this._get("/notifications", { query });
-	}
+	/** The number of unread notifications: the `total` of an unread page of one. */
+	async getUnreadCount(): Promise<{ count: number }> {
+		const page = await this.getPage({ page: 1, limit: 1, unreadOnly: true });
 
-	getUnreadCount(): Promise<{ count: number }> {
-		return this._get("/notifications/unread-count");
+		return { count: page.total };
 	}
 
 	markRead(id: string): Promise<{ success: true }> {
-		return this._patch(`/notifications/${id}`, { body: { read: true } });
+		return this._patch(`/me/notifications/${id}`, { body: { read: true } });
 	}
 
 	/** Marks the caller's notifications read; with `type`, only the notifications of that type. */
 	markAllRead(type?: string): Promise<{ success: true }> {
-		return this._patch("/notifications", { body: { all: true, type } });
+		return this._post("/me/notifications/bulk-update", { body: { all: true, type, patch: { read: true } } });
 	}
 
 	/** Removes one notification from the caller's list. */
 	delete(id: string): Promise<{ deleted: number }> {
-		return this._delete(`/notifications/${id}`);
+		return this._delete(`/me/notifications/${id}`);
 	}
 
 	/** Removes up to 200 notifications from the caller's list in one request. */
 	deleteMany(ids: string[]): Promise<{ deleted: number }> {
-		return this._post("/notifications/delete", { body: { ids } });
+		return this._post("/me/notifications/bulk-delete", { body: { ids } });
 	}
 
 	/** Registers the phone's push token. Registering a token that already exists updates that device instead. */
 	registerDevice(body: RegisterPushDeviceRequest): Promise<PushDeviceRegistration> {
-		return this._post("/notifications/devices", { body });
+		return this._post("/me/push-devices", { body });
 	}
 
 	/** Removes one registered push device, so it stops receiving pushes. */
 	unregisterDevice(deviceId: string): Promise<SuccessResponse> {
-		return this._delete(`/notifications/devices/${deviceId}`);
+		return this._delete(`/me/push-devices/${deviceId}`);
 	}
 
 	/** The caller's registered push devices. */
 	listDevices(): Promise<PushDeviceListResponse> {
-		return this._get("/notifications/devices");
+		return this._get("/me/push-devices");
 	}
 }

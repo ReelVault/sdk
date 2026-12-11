@@ -266,9 +266,9 @@ describe("1.3.0 admin and resource request contracts", () => {
 
 		await client.notifications.getPage({ unreadOnly: true, type: "security", page: 1, limit: 10 });
 
-		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/notifications/page");
+		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/me/notifications");
 		expect(param(sent[0], "type")).toBe("security");
-		expect(param(sent[0], "unreadOnly")).toBe("true");
+		expect(param(sent[0], "read")).toBe("false");
 	});
 
 	test("marking all notifications read sends the type that the tab shows", async () => {
@@ -276,7 +276,9 @@ describe("1.3.0 admin and resource request contracts", () => {
 
 		await client.notifications.markAllRead("new_episode");
 
-		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/notifications`, body: { all: true, type: "new_episode" } }]);
+		expect(sent).toEqual([
+			{ method: "POST", url: `${BASE_URL}/me/notifications/bulk-update`, body: { all: true, type: "new_episode", patch: { read: true } } },
+		]);
 	});
 
 	test("removing notifications sends one DELETE, or a POST with the ids for a group", async () => {
@@ -286,8 +288,8 @@ describe("1.3.0 admin and resource request contracts", () => {
 		await client.notifications.deleteMany(["n-2", "n-3"]);
 
 		expect(sent).toEqual([
-			{ method: "DELETE", url: `${BASE_URL}/notifications/n-1`, body: undefined },
-			{ method: "POST", url: `${BASE_URL}/notifications/delete`, body: { ids: ["n-2", "n-3"] } },
+			{ method: "DELETE", url: `${BASE_URL}/me/notifications/n-1`, body: undefined },
+			{ method: "POST", url: `${BASE_URL}/me/notifications/bulk-delete`, body: { ids: ["n-2", "n-3"] } },
 		]);
 	});
 
