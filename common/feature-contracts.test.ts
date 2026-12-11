@@ -3,7 +3,7 @@ import { Value } from "@sinclair/typebox/value";
 import { AdminAnalyticsSchema } from "./activity";
 import { AdminUpdateEnvironmentSchema, DatabaseIntegritySchema, TrickplayDeleteResultSchema } from "./admin";
 import { AdminEndedLiveSessionItemSchema } from "./admin-live-activity";
-import { ChangePasswordRequestSchema, TwoFactorBackupCodesStatusSchema } from "./auth";
+import { ChangePasswordRequestSchema, TwoFactorStatusSchema } from "./auth";
 import { ServerCapabilitiesSchema } from "./capabilities";
 import { DownloadJobSchema, DownloadQuotaSchema } from "./downloads";
 import { LibraryHealthResponseSchema } from "./library.types";
@@ -82,11 +82,11 @@ describe("audio language mode", () => {
 	});
 });
 
-describe("two-factor backup codes", () => {
+describe("two-factor status", () => {
 	test("the remaining count is a non-negative integer, or null when it cannot be read", () => {
-		expect(Value.Check(TwoFactorBackupCodesStatusSchema, { remaining: 8 })).toBe(true);
-		expect(Value.Check(TwoFactorBackupCodesStatusSchema, { remaining: null })).toBe(true);
-		expect(Value.Check(TwoFactorBackupCodesStatusSchema, { remaining: -1 })).toBe(false);
+		expect(Value.Check(TwoFactorStatusSchema, { enabled: true, backupCodesRemaining: 8 })).toBe(true);
+		expect(Value.Check(TwoFactorStatusSchema, { enabled: false, backupCodesRemaining: null })).toBe(true);
+		expect(Value.Check(TwoFactorStatusSchema, { enabled: true, backupCodesRemaining: -1 })).toBe(false);
 	});
 });
 

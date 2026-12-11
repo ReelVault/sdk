@@ -1,5 +1,8 @@
 import type {
+	ActiveSessionsResponse,
 	BatchSmartPlayResponse,
+	ChangePasswordRequest,
+	ChangePasswordResponse,
 	ContinueWatchingQuery,
 	ContinueWatchingResponse,
 	EpisodeOrderBody,
@@ -22,6 +25,13 @@ import type {
 	SessionResponse,
 	SmartPlayResponse,
 	SpecialsPolicy,
+	SuccessResponse,
+	TwoFactorBackupCodes,
+	TwoFactorConfirmRequest,
+	TwoFactorDisableResponse,
+	TwoFactorEnrollment,
+	TwoFactorSignInResponse,
+	TwoFactorStatus,
 	WrappedInsights,
 } from "@sdk/common";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -69,6 +79,46 @@ export class MeClient extends BaseResource {
 	/** The permissions and capability decisions the server enforces for the active profile. */
 	getPermissions(): Promise<MePermissions> {
 		return this._get("/me/permissions");
+	}
+
+	listSessions(query?: PaginationQuery): Promise<ActiveSessionsResponse> {
+		return this._get("/me/sessions", { query });
+	}
+
+	revokeSession(sessionId: string): Promise<SuccessResponse> {
+		return this._delete(`/me/sessions/${encodeURIComponent(sessionId)}`);
+	}
+
+	/** Signs out every session except the current one. */
+	revokeOtherSessions(): Promise<SuccessResponse> {
+		return this._post("/me/sessions/revoke-others", { body: undefined });
+	}
+
+	/** Revokes every other session and keeps the current one signed in. */
+	changePassword(body: ChangePasswordRequest): Promise<ChangePasswordResponse> {
+		return this._put("/me/password", { body });
+	}
+
+	/** Whether two-factor is on and how many backup codes are left. */
+	getTwoFactor(): Promise<TwoFactorStatus> {
+		return this._get("/me/two-factor");
+	}
+
+	startTwoFactor(password: string): Promise<TwoFactorEnrollment> {
+		return this._post("/me/two-factor", { body: { password } });
+	}
+
+	/** Turns two-factor on with a 6-digit authenticator code. */
+	confirmTwoFactor(body: TwoFactorConfirmRequest): Promise<TwoFactorSignInResponse> {
+		return this._post("/me/two-factor/confirm", { body });
+	}
+
+	disableTwoFactor(password: string): Promise<TwoFactorDisableResponse> {
+		return this._post("/me/two-factor/disable", { body: { password } });
+	}
+
+	regenerateBackupCodes(password: string): Promise<TwoFactorBackupCodes> {
+		return this._post("/me/two-factor/backup-codes", { body: { password } });
 	}
 
 	/** The page ids the active profile may open. */

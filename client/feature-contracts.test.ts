@@ -25,15 +25,15 @@ describe("1.3.0 request contracts", () => {
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/profiles/profile-1/pin`, body: undefined }]);
 	});
 
-	test("the catalog statuses and the backup-code count are read from their routes", async () => {
+	test("the catalog statuses and the two-factor state are read from their routes", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.metadata.getStatuses();
-		await client.auth.getBackupCodesStatus();
+		await client.me.getTwoFactor();
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`GET ${BASE_URL}/metadata/statuses`,
-			`GET ${BASE_URL}/auth/two-factor/backup-codes`,
+			`GET ${BASE_URL}/me/two-factor`,
 		]);
 	});
 
@@ -75,12 +75,12 @@ describe("1.3.0 request contracts", () => {
 	test("a password change sends the current and the new password", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.auth.changePassword({ currentPassword: "old-password", newPassword: "new-password" });
+		await client.me.changePassword({ currentPassword: "old-password", newPassword: "new-password" });
 
 		expect(sent).toEqual([
 			{
-				method: "POST",
-				url: `${BASE_URL}/auth/change-password`,
+				method: "PUT",
+				url: `${BASE_URL}/me/password`,
 				body: { currentPassword: "old-password", newPassword: "new-password" },
 			},
 		]);
@@ -387,6 +387,32 @@ describe("1.3.0 admin and resource request contracts", () => {
 
 		expect(requests).toEqual([
 			{ url: `${BASE_URL}/media-files/markers/import`, method: "POST", contentType: "text/plain; charset=utf-8", body: lines },
+		]);
+	});
+});
+
+describe("account security requests", () => {
+	test("sessions, two-factor and sign-in verification use the caller's account routes", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.me.listSessions();
+		await client.me.revokeOtherSessions();
+		await client.me.revokeSession("session 1");
+		await client.me.startTwoFactor("pw");
+		await client.me.confirmTwoFactor({ code: "123456" });
+		await client.me.disableTwoFactor("pw");
+		await client.me.regenerateBackupCodes("pw");
+		await client.auth.verifyTwoFactor({ method: "backupCode", code: "abc" });
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`GET ${BASE_URL}/me/sessions`,
+			`POST ${BASE_URL}/me/sessions/revoke-others`,
+			`DELETE ${BASE_URL}/me/sessions/session%201`,
+			`POST ${BASE_URL}/me/two-factor`,
+			`POST ${BASE_URL}/me/two-factor/confirm`,
+			`POST ${BASE_URL}/me/two-factor/disable`,
+			`POST ${BASE_URL}/me/two-factor/backup-codes`,
+			`POST ${BASE_URL}/auth/two-factor/verify`,
 		]);
 	});
 });

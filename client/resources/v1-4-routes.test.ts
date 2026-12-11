@@ -308,15 +308,15 @@ describe("admin orphan purge", () => {
 });
 
 describe("auth and plugin routes", () => {
-	test("plugin providers are public and plugin login sends the username body", async () => {
+	test("sign-in providers are public and plugin login sends the username body", async () => {
 		const { client, sent } = recordingClient({ token: "t-1", user: { id: "u-1" }, redirect: false });
 
 		await client.auth.getPluginProviders();
 		await client.auth.pluginLogin("oidc/1", { username: "ada", password: "secret" });
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
-			`GET ${BASE_URL}/auth/plugin-providers`,
-			`POST ${BASE_URL}/auth/plugin/oidc%2F1/login`,
+			`GET ${BASE_URL}/auth/providers`,
+			`POST ${BASE_URL}/auth/providers/oidc%2F1/login`,
 		]);
 		expect(sent[1]?.body).toEqual({ username: "ada", password: "secret" });
 	});
