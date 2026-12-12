@@ -82,12 +82,12 @@ describe("metadata and media-file routes", () => {
 		expect(result.data[0]?.reason).toBe("unwatched");
 	});
 
-	test("episode neighbors use both encoded path parameters", async () => {
+	test("episode neighbors encode the episode id", async () => {
 		const { client, sent } = recordingClient({ metadataId: "meta-1", episodeId: "ep/2", previous: null, next: null });
 
-		await client.metadata.getEpisodeNeighbors("meta-1", "ep/2");
+		await client.episodes.getNeighbors("ep/2");
 
-		expect(sent[0]?.url).toBe(`${BASE_URL}/metadata/meta-1/episodes/ep%2F2/neighbors`);
+		expect(sent[0]?.url).toBe(`${BASE_URL}/episodes/ep%2F2/neighbors`);
 	});
 
 	test("chapters deserialize the container chapter list", async () => {

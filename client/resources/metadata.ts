@@ -1,12 +1,10 @@
 import type {
 	DetailsViewSection,
-	EpisodeNeighborsResponse,
 	FacetName,
 	FacetQuery,
 	FacetResults,
 	MetadataDetailsView,
 	MetadataDetailsViewQuery,
-	SeriesProgressResponse,
 	UpNextResponse,
 } from "@sdk/common";
 import type { SuccessResponse } from "@sdk/common/api";
@@ -137,15 +135,5 @@ export class MetadataClient extends BaseResource {
 	/** Distinct catalog statuses, for the status filter. */
 	getStatuses(): Promise<MetadataStatusesResponse> {
 		return this._get("/metadata/statuses");
-	}
-
-	/** Watched/total episode counts and the next and last watched episodes of a series. */
-	getProgress(metadataId: string): Promise<SeriesProgressResponse> {
-		return this._get(`/metadata/${encodeURIComponent(metadataId)}/progress`);
-	}
-
-	/** Previous and next episode across season boundaries, excluding specials per the profile's policy. */
-	getEpisodeNeighbors(metadataId: string, episodeId: string): Promise<EpisodeNeighborsResponse> {
-		return this._get(`/metadata/${encodeURIComponent(metadataId)}/episodes/${encodeURIComponent(episodeId)}/neighbors`);
 	}
 }

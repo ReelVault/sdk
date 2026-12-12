@@ -1,5 +1,6 @@
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { EpisodeFilters, EpisodeSorting, EpisodeWithRelations } from "@sdk/common/episode.types";
+import type { EpisodeNeighborsResponse } from "@sdk/common/episode-navigation";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-resource";
@@ -13,6 +14,11 @@ export class EpisodesClient extends BaseResource {
 
 	getById<F extends string>(episodeId: string, query?: FieldsQuery<F>): Promise<SelectFields<EpisodeWithRelations, F>> {
 		return this._get(`/episodes/${episodeId}`, { query });
+	}
+
+	/** Previous and next episode in the active profile's effective order, across season boundaries and excluding specials per policy. */
+	getNeighbors(episodeId: string): Promise<EpisodeNeighborsResponse> {
+		return this._get(`/episodes/${encodeURIComponent(episodeId)}/neighbors`);
 	}
 
 	refresh<F extends string>(episodeId: string): Promise<SelectFields<EpisodeWithRelations, F>> {

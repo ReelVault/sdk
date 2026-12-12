@@ -17,6 +17,7 @@ import type {
 	NextUpRules,
 	ProfileInsights,
 	SeriesPreferences,
+	SeriesProgressResponse,
 	SessionResponse,
 	SmartPlayResponse,
 	SuccessResponse,
@@ -276,6 +277,11 @@ export class MeClient extends BaseResource {
 
 	deleteRating(metadataId: string): Promise<SuccessResponse> {
 		return this._delete(`/me/ratings/${metadataId}`);
+	}
+
+	/** Watched/total episode counts and the next and last watched episodes of a series. */
+	getSeriesProgress(metadataId: string): Promise<SeriesProgressResponse> {
+		return this._get(`/me/series/${encodeURIComponent(metadataId)}/progress`);
 	}
 
 	/** Next few episodes of a series in the effective order, with the active profile's Next Up rules applied. */
