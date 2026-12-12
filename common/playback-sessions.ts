@@ -58,7 +58,7 @@ export const PlaybackSessionSchema = t.Object(
 
 export type PlaybackSession = typeof PlaybackSessionSchema.static;
 
-/** Active playback session of the calling profile — the remote-control page's row. */
+/** Active playback session of the calling profile — the remote-control page's row. `durationSeconds` is the media file's duration, or `null` when it is unknown. */
 export const PlaybackSessionSummarySchema = t.Object(
 	{
 		sessionId: t.String(),
@@ -73,6 +73,7 @@ export const PlaybackSessionSummarySchema = t.Object(
 		startedAt: t.Number({ minimum: 0 }),
 		lastActivity: t.Number({ minimum: 0 }),
 		positionSeconds: t.Nullable(t.Number({ minimum: 0 })),
+		durationSeconds: t.Nullable(t.Integer({ minimum: 0 })),
 		paused: t.Nullable(t.Boolean()),
 	},
 	{ $id: "PlaybackSessionSummary" },
