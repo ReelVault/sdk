@@ -12,6 +12,7 @@ import type {
 	MeNavigation,
 	MePermissions,
 	MetadataPlaybackProgress,
+	MetadataWithRelation,
 	NextUpMaxAgeBody,
 	NextUpMaxAgeResult,
 	NextUpRules,
@@ -32,6 +33,7 @@ import type {
 	UpNextResponse,
 	WrappedInsights,
 } from "@sdk/common";
+import type { IncludeQuery } from "@sdk/common/contract/filters";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { WatchlistMembership } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
@@ -271,8 +273,8 @@ export class MeClient extends BaseResource {
 
 	// User Ratings
 	getRatings<F extends string = string>(
-		query?: PaginationQuery & FieldsQuery<F> & UserRatingFilters & UserRatingSorting,
-	): Promise<PaginatedResponse<SelectFields<UserRating, F>>> {
+		query?: PaginationQuery & FieldsQuery<F> & UserRatingFilters & UserRatingSorting & IncludeQuery,
+	): Promise<PaginatedResponse<SelectFields<UserRating, F> & { metadata?: SelectFields<MetadataWithRelation, F> }>> {
 		return this._get("/me/ratings", { query });
 	}
 
