@@ -24,8 +24,8 @@ export class NotificationsClient extends BaseResource {
 		return { count: page.total };
 	}
 
-	markRead(id: string): Promise<SuccessResponse> {
-		return this._patch(`/me/notifications/${id}`, { body: { read: true } });
+	markRead(id: string): Promise<void> {
+		return this._patch<void>(`/me/notifications/${id}`, { body: { read: true } });
 	}
 
 	/** Marks the caller's notifications read; with `type`, only the notifications of that type. */

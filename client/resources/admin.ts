@@ -405,8 +405,8 @@ export class AdminClient extends BaseResource {
 		return this._patch(`/admin/users/${userId}`, { body });
 	}
 
-	setUserPassword(userId: string, body: AdminSetUserPassword): Promise<SuccessResponse> {
-		return this._put(`/admin/users/${userId}/password`, { body });
+	setUserPassword(userId: string, body: AdminSetUserPassword): Promise<void> {
+		return this._put<void>(`/admin/users/${userId}/password`, { body });
 	}
 
 	deleteUser(userId: string): Promise<SuccessResponse> {

@@ -20,7 +20,6 @@ import type {
 	SeriesProgressResponse,
 	SessionResponse,
 	SmartPlayResponse,
-	SuccessResponse,
 	TwoFactorBackupCodes,
 	TwoFactorConfirmRequest,
 	TwoFactorDisableResponse,
@@ -81,8 +80,8 @@ export class MeClient extends BaseResource {
 	}
 
 	/** Signs out every session except the current one. */
-	revokeOtherSessions(): Promise<SuccessResponse> {
-		return this._post("/me/sessions/revoke-others", { body: undefined });
+	revokeOtherSessions(): Promise<void> {
+		return this._post<void>("/me/sessions/revoke-others", { body: undefined });
 	}
 
 	/** Revokes every other session and keeps the current one signed in. */
@@ -126,8 +125,8 @@ export class MeClient extends BaseResource {
 	}
 
 	/** Pins a title to the top of Continue Watching for the active profile. */
-	pinContinueWatching(metadataId: string): Promise<SuccessResponse> {
-		return this._put(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
+	pinContinueWatching(metadataId: string): Promise<void> {
+		return this._put<void>(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
 	}
 
 	/** Removes a title from the active profile's Continue Watching pins. */
@@ -144,8 +143,8 @@ export class MeClient extends BaseResource {
 		return this._get("/me/playback-progress", { query: { metadataId } });
 	}
 
-	updatePlaybackProgress(mediaFileId: string, body: UpdatePlaybackProgress): Promise<SuccessResponse> {
-		return this._put(`/me/playback-progress/${encodeURIComponent(mediaFileId)}`, { body });
+	updatePlaybackProgress(mediaFileId: string, body: UpdatePlaybackProgress): Promise<void> {
+		return this._put<void>(`/me/playback-progress/${encodeURIComponent(mediaFileId)}`, { body });
 	}
 
 	/** `scope` defaults to `title` on the server: every file of the title, not just this one. */
@@ -187,8 +186,8 @@ export class MeClient extends BaseResource {
 		return this._get("/me/watchlist", { query });
 	}
 
-	addToWatchlist(metadataId: string): Promise<SuccessResponse> {
-		return this._put(`/me/watchlist/${encodeURIComponent(metadataId)}`);
+	addToWatchlist(metadataId: string): Promise<void> {
+		return this._put<void>(`/me/watchlist/${encodeURIComponent(metadataId)}`);
 	}
 
 	removeFromWatchlist(metadataId: string): Promise<void> {
@@ -219,8 +218,8 @@ export class MeClient extends BaseResource {
 		return this._get("/me/watched-history", { query });
 	}
 
-	syncWatchedHistory(body: CreateWatchedHistory): Promise<SuccessResponse> {
-		return this._post("/me/watched-history", { body });
+	syncWatchedHistory(body: CreateWatchedHistory): Promise<void> {
+		return this._post<void>("/me/watched-history", { body });
 	}
 
 	getInsights(range: InsightsRange): Promise<ProfileInsights> {

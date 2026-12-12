@@ -46,6 +46,7 @@
 - **Watch state on the title list** — `metadata.getAll({ include: "state" })` returns `MetadataState` per row; `me.getWatchlistStatuses`, `me.getWatchStatuses` and their response schemas are removed.
 - **One search route** — `metadata.searchGlobal` and the `GlobalSearchResponse` schemas are removed; use `search.get`.
 - **Deletes resolve with nothing** — the client methods for those deletes return `Promise<void>` instead of `SuccessResponse`.
+- **Those writes resolve with nothing** — the matching client methods return `Promise<void>`.
 
 # v1.6.1
 

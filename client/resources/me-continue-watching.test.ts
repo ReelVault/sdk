@@ -159,13 +159,12 @@ describe("continue-watching item contract", () => {
 });
 
 describe("continue-watching pin requests", () => {
-	test("pinning sends a PUT to the title's pin route and returns the server success", async () => {
+	test("pinning sends a PUT to the title's pin route", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		const result = await client.me.pinContinueWatching("meta-1");
+		await client.me.pinContinueWatching("meta-1");
 
 		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/continue-watching/meta-1/pin` }]);
-		expect(result).toEqual({ success: true });
 	});
 
 	test("unpinning sends a DELETE to the title's pin route", async () => {

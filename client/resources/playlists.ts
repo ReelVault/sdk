@@ -1,4 +1,3 @@
-import type { SuccessResponse } from "@sdk/common/api";
 import type { PaginationQuery } from "@sdk/common/pagination";
 import type {
 	AddPlaylistItemRequest,
@@ -50,7 +49,7 @@ export class PlaylistsClient extends BaseResource {
 	}
 
 	/** Saves the new order of a playlist's items. */
-	reorder(playlistId: string, body: ReorderPlaylistItemsRequest): Promise<SuccessResponse> {
-		return this._put(`/me/playlists/${playlistId}/items/order`, { body });
+	reorder(playlistId: string, body: ReorderPlaylistItemsRequest): Promise<void> {
+		return this._put<void>(`/me/playlists/${playlistId}/items/order`, { body });
 	}
 }
