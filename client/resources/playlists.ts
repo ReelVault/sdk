@@ -1,3 +1,6 @@
+import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { MetadataWithRelation } from "@sdk/common/metadata.types";
+import type { MetadataState } from "@sdk/common/metadata-state";
 import type { PaginationQuery } from "@sdk/common/pagination";
 import type {
 	AddPlaylistItemRequest,
@@ -11,6 +14,16 @@ import type {
 	ReorderPlaylistItemsRequest,
 } from "@sdk/common/playlists";
 import { BaseResource } from "../core/base-resource";
+
+/** A playlist item whose `metadata` card holds exactly the fields asked for with `fields`. */
+export type PlaylistItemWithCard<F extends string = string> = Omit<PlaylistItem, "metadata"> & {
+	metadata?: (SelectFields<MetadataWithRelation, F> & { state?: MetadataState }) | undefined;
+};
+
+/** One page of a playlist's items, each carrying the card `include=metadata` asked for. */
+export type PlaylistItemsWithCardsResponse<F extends string = string> = Omit<PlaylistItemsResponse, "data"> & {
+	data: Array<PlaylistItemWithCard<F>>;
+};
 
 export class PlaylistsClient extends BaseResource {
 	/** One playlist of the active profile; `404` for another profile's. */
@@ -37,7 +50,7 @@ export class PlaylistsClient extends BaseResource {
 	}
 
 	/** One page of a playlist's items in playlist order, with the count the profile's policy hides. `include: "metadata"` adds each title's card. */
-	listItems(playlistId: string, query?: PlaylistItemsQuery): Promise<PlaylistItemsResponse> {
+	listItems<F extends string>(playlistId: string, query?: PlaylistItemsQuery & FieldsQuery<F>): Promise<PlaylistItemsWithCardsResponse<F>> {
 		return this._get(`/me/playlists/${playlistId}/items`, { query });
 	}
 
