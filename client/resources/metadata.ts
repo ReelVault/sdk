@@ -3,8 +3,10 @@ import type {
 	FacetName,
 	FacetQuery,
 	FacetResults,
+	IncludeQuery,
 	MetadataDetailsView,
 	MetadataDetailsViewQuery,
+	MetadataState,
 	UpNextResponse,
 } from "@sdk/common";
 import type { SuccessResponse } from "@sdk/common/api";
@@ -22,9 +24,10 @@ import { BaseResource } from "../core/base-resource";
 export type UpNextEntry = UpNextResponse["data"][number];
 
 export class MetadataClient extends BaseResource {
+	/** `include=state` adds the active profile's `state` (watchlist flag, watch status) to every row. */
 	getAll<F extends string>(
-		query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting & MetadataGrouping & FacetQuery,
-	): Promise<PaginatedResponse<SelectFields<MetadataWithRelation, F>>> {
+		query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting & MetadataGrouping & FacetQuery & IncludeQuery,
+	): Promise<PaginatedResponse<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }>> {
 		return this._get("/metadata", { query });
 	}
 

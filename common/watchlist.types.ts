@@ -26,20 +26,6 @@ export const CreateWatchlistSchema = t.Object(
 
 export type CreateWatchlist = typeof CreateWatchlistSchema.static;
 
-/** One row of the batch watchlist check (`GET /me/watchlist/statuses`). */
-export const WatchlistStatusSchema = t.Object({ metadataId: t.String(), inWatchlist: t.Boolean() }, { $id: "WatchlistStatus" });
-
-export type WatchlistStatus = typeof WatchlistStatusSchema.static;
-
-export const WatchlistStatusesResponseSchema = t.Object(
-	{
-		statuses: t.Array(WatchlistStatusSchema),
-	},
-	{ $id: "WatchlistStatusesResponse" },
-);
-
-export type WatchlistStatusesResponse = typeof WatchlistStatusesResponseSchema.static;
-
 /** `POST /me/watchlist/bulk-create` and `bulk-delete` — the titles to put on or take off the list (1 to 500). */
 export const WatchlistBulkBodySchema = t.Object(
 	{

@@ -42,7 +42,6 @@ import type {
 	WatchStateBulk,
 	WatchStateBulkResult,
 	WatchStateScope,
-	WatchStatusesResponse,
 } from "@sdk/common/playback-progress.types";
 import type { UpdateUserRatingRequest, UserRating, UserRatingFilters, UserRatingSorting } from "@sdk/common/user-ratings.types";
 import type { CreateWatchedHistory, WatchedHistoryFilters, WatchedHistoryWithRelations } from "@sdk/common/watched-history.types";
@@ -52,7 +51,6 @@ import type {
 	WatchlistClearResponse,
 	WatchlistFilters,
 	WatchlistSorting,
-	WatchlistStatusesResponse,
 } from "@sdk/common/watchlist.types";
 import { BaseResource } from "../core/base-resource";
 
@@ -214,15 +212,6 @@ export class MeClient extends BaseResource {
 
 	isInWatchlist(metadataId: string): Promise<WatchlistMembership> {
 		return this._get(`/me/watchlist/${metadataId}`);
-	}
-
-	getWatchlistStatuses(metadataIds: string[]): Promise<WatchlistStatusesResponse> {
-		return this._get("/me/watchlist/statuses", { query: { ids: metadataIds.join(",") } });
-	}
-
-	/** Batch watched / in-progress / unwatched state of titles for the active profile (up to 500 ids). */
-	getWatchStatuses(metadataIds: string[]): Promise<WatchStatusesResponse> {
-		return this._get("/me/watch-statuses", { query: { ids: metadataIds.join(",") } });
 	}
 
 	// Watched History

@@ -60,7 +60,7 @@ export const WatchStateBulkResultSchema = t.Object(
 export type WatchStateBulkResult = typeof WatchStateBulkResultSchema.static;
 
 /**
- * One row of the batch watch-status check (`GET /me/watch-statuses`). A series is
+ * The watch status of one title. A series is
  * `watched` only when every regular episode with a file is watched. `progressPercent`
  * (0–100) is set only while `in_progress`: the playhead of a movie, the share of
  * watched episodes of a series.
@@ -75,15 +75,6 @@ export const WatchStatusSchema = t.Object(
 );
 
 export type WatchStatus = typeof WatchStatusSchema.static;
-
-export const WatchStatusesResponseSchema = t.Object(
-	{
-		statuses: t.Array(WatchStatusSchema),
-	},
-	{ $id: "WatchStatusesResponse" },
-);
-
-export type WatchStatusesResponse = typeof WatchStatusesResponseSchema.static;
 
 /** Response body of `GET /me/stream-prefs/:mediaFileId`: per-title/series language preferences resolved for a media file. */
 export const StreamPrefsSchema = t.Object(

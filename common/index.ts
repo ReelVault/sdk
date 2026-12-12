@@ -52,6 +52,7 @@ export * from "./media-markers";
 export * from "./metadata";
 export * from "./metadata.types";
 export * from "./metadata-images";
+export * from "./metadata-state";
 export * from "./movie.types";
 export * from "./next-up";
 export * from "./notification.types";
