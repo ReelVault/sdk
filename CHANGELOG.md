@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Catalog list calls take a cursor** — `genres`, `keywords`, `companies`, `collections`, `people`, `seasons` and `episodes` accept `cursor` next to `page` and read the `nextCursor` of each page.
 - **Filter options moved and statuses folded in** — `GET /metadata/filter-options` replaces `GET /catalog/filter-options`, and `GET /metadata/statuses` is gone: the distinct statuses are the `statuses` values of the filter options.
 - **External searches live under `/lookup`** — `GET /lookup/metadata?type=&q=&year=&providerId=&externalId=` replaces `POST /providers/search`, and `GET /lookup/subtitles?mediaFileId=&language=` replaces `POST /subtitles/search` (`language` is one code or a comma-separated list).
 - **Series progress and episode neighbors moved** — `GET /me/series/:metadataId/progress` replaces `GET /metadata/:id/progress`, and `GET /episodes/:episodeId/neighbors` replaces `GET /metadata/:id/episodes/:episodeId/neighbors`; the responses are unchanged.

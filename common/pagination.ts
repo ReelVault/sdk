@@ -18,8 +18,10 @@ export interface PaginationQuery {
 
 /**
  * Query for endpoints that honor keyset cursors (`GET /v1/metadata`,
- * `GET /v1/me/watched-history`). Supplying `cursor` switches the server to
- * cursor mode and resets `page` to 1.
+ * `GET /v1/me/watched-history` and the catalog lists: genres, keywords,
+ * companies, collections, people, seasons and episodes). Supplying `cursor`
+ * switches the server to cursor mode and resets `page` to 1; the `nextCursor`
+ * of any page, offset or cursor, continues from its last row.
  */
 export interface CursorPaginationQuery extends PaginationQuery {
 	cursor?: string | undefined;

@@ -1,12 +1,12 @@
 import type { Company, CompanyFilters, CompanySorting } from "@sdk/common/companies.types";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { Metadata } from "@sdk/common/metadata.types";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-resource";
 
 export class CompaniesClient extends BaseResource {
 	getAll<F extends string>(
-		query?: PaginationQuery & FieldsQuery<F> & CompanyFilters & CompanySorting,
+		query?: CursorPaginationQuery & FieldsQuery<F> & CompanyFilters & CompanySorting,
 	): Promise<PaginatedResponse<SelectFields<Company, F>>> {
 		return this._get("/companies", { query });
 	}

@@ -1,12 +1,12 @@
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
 import type { PersonFilters, PersonSorting, PersonWithRelations } from "@sdk/common/people.types";
 import { BaseResource } from "../core/base-resource";
 
 export class PeopleClient extends BaseResource {
 	getAll<F extends string>(
-		query?: PaginationQuery & FieldsQuery<F> & PersonFilters & PersonSorting,
+		query?: CursorPaginationQuery & FieldsQuery<F> & PersonFilters & PersonSorting,
 	): Promise<PaginatedResponse<SelectFields<PersonWithRelations, F>>> {
 		return this._get("/people", { query });
 	}
