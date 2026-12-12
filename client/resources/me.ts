@@ -28,6 +28,8 @@ import type {
 	TwoFactorStatus,
 	UpdateMediaFilePreferencesBody,
 	UpdateSeriesPreferencesBody,
+	UpNextQuery,
+	UpNextResponse,
 	WrappedInsights,
 } from "@sdk/common";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -274,6 +276,11 @@ export class MeClient extends BaseResource {
 
 	deleteRating(metadataId: string): Promise<SuccessResponse> {
 		return this._delete(`/me/ratings/${metadataId}`);
+	}
+
+	/** Next few episodes of a series in the effective order, with the active profile's Next Up rules applied. */
+	getSeriesUpNext(metadataId: string, query?: UpNextQuery): Promise<UpNextResponse> {
+		return this._get(`/me/series/${encodeURIComponent(metadataId)}/up-next`, { query });
 	}
 
 	// Series and media-file preferences

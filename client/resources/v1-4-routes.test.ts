@@ -76,9 +76,9 @@ describe("metadata and media-file routes", () => {
 	test("up-next encodes the metadata id and sends the limit", async () => {
 		const { client, sent } = recordingClient({ data: [{ episodeId: "ep-2", reason: "unwatched" }] });
 
-		const result = await client.metadata.getUpNext("meta/1", { limit: 4 });
+		const result = await client.me.getSeriesUpNext("meta/1", { limit: 4 });
 
-		expect(sent[0]?.url).toBe(`${BASE_URL}/metadata/meta%2F1/up-next?limit=4`);
+		expect(sent[0]?.url).toBe(`${BASE_URL}/me/series/meta%2F1/up-next?limit=4`);
 		expect(result.data[0]?.reason).toBe("unwatched");
 	});
 

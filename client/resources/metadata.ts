@@ -7,7 +7,6 @@ import type {
 	MetadataDetailsView,
 	MetadataDetailsViewQuery,
 	SeriesProgressResponse,
-	UpNextQuery,
 	UpNextResponse,
 } from "@sdk/common";
 import type { SuccessResponse } from "@sdk/common/api";
@@ -138,11 +137,6 @@ export class MetadataClient extends BaseResource {
 	/** Distinct catalog statuses, for the status filter. */
 	getStatuses(): Promise<MetadataStatusesResponse> {
 		return this._get("/metadata/statuses");
-	}
-
-	/** Next few episodes of a series in the effective order, with the active profile's Next Up rules applied. */
-	getUpNext(metadataId: string, query?: UpNextQuery): Promise<UpNextResponse> {
-		return this._get(`/metadata/${encodeURIComponent(metadataId)}/up-next`, { query });
 	}
 
 	/** Watched/total episode counts and the next and last watched episodes of a series. */
