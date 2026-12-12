@@ -148,6 +148,17 @@ export const SubtitleProviderSearchRequestSchema = t.Object(
 
 export type SubtitleProviderSearchRequest = typeof SubtitleProviderSearchRequestSchema.static;
 
+/** Query of `GET /lookup/subtitles`; `language` is one code or a comma-separated list. */
+export const SubtitleLookupQuerySchema = t.Object(
+	{
+		mediaFileId: t.String({ description: "Media file to find subtitles for." }),
+		language: t.Optional(t.String({ minLength: 2, maxLength: 200, description: "Language code, or several separated by commas." })),
+	},
+	{ $id: "SubtitleLookupQuery" },
+);
+
+export type SubtitleLookupQuery = typeof SubtitleLookupQuerySchema.static;
+
 export const SubtitleProviderSearchResultSchema = t.Object(
 	{
 		id: t.String(),

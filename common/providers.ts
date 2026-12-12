@@ -53,6 +53,20 @@ export const MetadataProviderSearchRequestSchema = t.Object(
 
 export type MetadataProviderSearchRequest = typeof MetadataProviderSearchRequestSchema.static;
 
+/** Query of `GET /lookup/metadata`: a title search (`q`, optional `year`) or an id lookup (`providerId` + `externalId`). */
+export const MetadataLookupQuerySchema = t.Object(
+	{
+		type: CatalogMediaTypeSchema,
+		q: t.Optional(t.String({ description: "Title to search for across the enabled metadata providers." })),
+		year: t.Optional(t.Numeric({ minimum: 1888, maximum: 3000, description: "Release year that narrows a title search." })),
+		providerId: t.Optional(t.String({ description: "Provider to look an external id up in." })),
+		externalId: t.Optional(t.String({ description: "Id of the title at `providerId`." })),
+	},
+	{ $id: "MetadataLookupQuery" },
+);
+
+export type MetadataLookupQuery = typeof MetadataLookupQuerySchema.static;
+
 export const MetadataProviderSearchResultSchema = t.Object(
 	{
 		externalId: t.String(),

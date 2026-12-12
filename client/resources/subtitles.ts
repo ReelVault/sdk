@@ -3,9 +3,9 @@ import type {
 	CreateSubtitleRequest,
 	Subtitle,
 	SubtitleFilters,
+	SubtitleLookupQuery,
 	SubtitleProviderDownloadRequest,
 	SubtitleProviderInfo,
-	SubtitleProviderSearchRequest,
 	SubtitleProviderSearchResponse,
 	SubtitleSorting,
 	UpdateSubtitleRequest,
@@ -61,8 +61,9 @@ export class SubtitlesClient extends BaseResource {
 		return this._patch(`/subtitle-providers/${providerId}`, { body: { enabled } });
 	}
 
-	searchProviders(body: SubtitleProviderSearchRequest): Promise<SubtitleProviderSearchResponse[]> {
-		return this._post(`/subtitles/search`, { body });
+	/** Searches the installed subtitle providers for a media file. */
+	lookup(query: SubtitleLookupQuery): Promise<SubtitleProviderSearchResponse[]> {
+		return this._get("/lookup/subtitles", { query });
 	}
 
 	downloadFromProvider(providerId: string, body: SubtitleProviderDownloadRequest): Promise<Subtitle> {

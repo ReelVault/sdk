@@ -1,6 +1,6 @@
 import type {
+	MetadataLookupQuery,
 	MetadataProviderConfiguration,
-	MetadataProviderSearchRequest,
 	MetadataProviderSearchResponse,
 	MetadataProviderStatus,
 } from "@sdk/common";
@@ -16,7 +16,8 @@ export class ProvidersClient extends BaseResource {
 		return this._get("/providers/configurations");
 	}
 
-	search(body: MetadataProviderSearchRequest): Promise<MetadataProviderSearchResponse[]> {
-		return this._post("/providers/search", { body });
+	/** Searches every enabled metadata provider by title, or looks one external id up at a provider. */
+	lookup(query: MetadataLookupQuery): Promise<MetadataProviderSearchResponse[]> {
+		return this._get("/lookup/metadata", { query });
 	}
 }
