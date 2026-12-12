@@ -37,8 +37,8 @@ export class LibrariesClient extends BaseResource {
 		return this._put("/libraries/order", { body: { libraryIds } });
 	}
 
-	delete(libraryId: string): Promise<SuccessResponse> {
-		return this._delete(`/libraries/${libraryId}`);
+	delete(libraryId: string): Promise<void> {
+		return this._delete<void>(`/libraries/${libraryId}`);
 	}
 
 	/** Uploads and optimizes an image for the library, replacing its previous image. */

@@ -168,13 +168,12 @@ describe("continue-watching pin requests", () => {
 		expect(result).toEqual({ success: true });
 	});
 
-	test("unpinning sends a DELETE to the title's pin route and returns the server success", async () => {
+	test("unpinning sends a DELETE to the title's pin route", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		const result = await client.me.unpinContinueWatching("meta-2");
+		await client.me.unpinContinueWatching("meta-2");
 
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/meta-2/pin` }]);
-		expect(result).toEqual({ success: true });
 	});
 
 	test("encodes metadata ids that contain path or query characters", async () => {

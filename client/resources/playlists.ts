@@ -32,8 +32,8 @@ export class PlaylistsClient extends BaseResource {
 	}
 
 	/** Deletes the playlist. The titles it referred to stay in the library. */
-	delete(playlistId: string): Promise<SuccessResponse> {
-		return this._delete(`/me/playlists/${playlistId}`);
+	delete(playlistId: string): Promise<void> {
+		return this._delete<void>(`/me/playlists/${playlistId}`);
 	}
 
 	/** One page of a playlist's items in playlist order, with the count the profile's policy hides. */
@@ -45,8 +45,8 @@ export class PlaylistsClient extends BaseResource {
 		return this._post(`/me/playlists/${playlistId}/items`, { body });
 	}
 
-	removeItem(playlistId: string, itemId: string): Promise<SuccessResponse> {
-		return this._delete(`/me/playlists/${playlistId}/items/${itemId}`);
+	removeItem(playlistId: string, itemId: string): Promise<void> {
+		return this._delete<void>(`/me/playlists/${playlistId}/items/${itemId}`);
 	}
 
 	/** Saves the new order of a playlist's items. */

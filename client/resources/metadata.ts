@@ -119,8 +119,8 @@ export class MetadataClient extends BaseResource {
 		return this._post(`/metadata/${metadataId}/merge`, { body: { sourceMetadataId } });
 	}
 
-	delete(metadataId: string): Promise<SuccessResponse> {
-		return this._delete(`/metadata/${metadataId}`);
+	delete(metadataId: string): Promise<void> {
+		return this._delete<void>(`/metadata/${metadataId}`);
 	}
 
 	getSimilar<F extends string>(

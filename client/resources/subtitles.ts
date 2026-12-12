@@ -10,7 +10,6 @@ import type {
 	SubtitleSorting,
 	UpdateSubtitleRequest,
 } from "@sdk/common";
-import type { SuccessResponse } from "@sdk/common/api";
 
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-resource";
@@ -43,8 +42,8 @@ export class SubtitlesClient extends BaseResource {
 		return this._patch(`/subtitles/${id}`, { body });
 	}
 
-	delete(id: string): Promise<SuccessResponse> {
-		return this._delete(`/subtitles/${id}`);
+	delete(id: string): Promise<void> {
+		return this._delete<void>(`/subtitles/${id}`);
 	}
 
 	/** Removes several subtitles one after another; the outcome of each id comes back in `results`. */

@@ -76,8 +76,8 @@ export class MeClient extends BaseResource {
 		return this._get("/me/sessions", { query });
 	}
 
-	revokeSession(sessionId: string): Promise<SuccessResponse> {
-		return this._delete(`/me/sessions/${encodeURIComponent(sessionId)}`);
+	revokeSession(sessionId: string): Promise<void> {
+		return this._delete<void>(`/me/sessions/${encodeURIComponent(sessionId)}`);
 	}
 
 	/** Signs out every session except the current one. */
@@ -131,13 +131,13 @@ export class MeClient extends BaseResource {
 	}
 
 	/** Removes a title from the active profile's Continue Watching pins. */
-	unpinContinueWatching(metadataId: string): Promise<SuccessResponse> {
-		return this._delete(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
+	unpinContinueWatching(metadataId: string): Promise<void> {
+		return this._delete<void>(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
 	}
 
 	/** Removes a title from Continue Watching; resume positions are kept and playing the title again brings it back. */
-	dismissContinueWatching(metadataId: string): Promise<SuccessResponse> {
-		return this._delete(`/me/continue-watching/${metadataId}`);
+	dismissContinueWatching(metadataId: string): Promise<void> {
+		return this._delete<void>(`/me/continue-watching/${metadataId}`);
 	}
 
 	getPlaybackProgress(metadataId: string): Promise<MetadataPlaybackProgress> {
@@ -149,8 +149,8 @@ export class MeClient extends BaseResource {
 	}
 
 	/** `scope` defaults to `title` on the server: every file of the title, not just this one. */
-	resetPlaybackProgress(mediaFileId: string, options?: { scope?: WatchStateScope | undefined }): Promise<SuccessResponse> {
-		return this._delete(`/me/playback-progress/${encodeURIComponent(mediaFileId)}`, {
+	resetPlaybackProgress(mediaFileId: string, options?: { scope?: WatchStateScope | undefined }): Promise<void> {
+		return this._delete<void>(`/me/playback-progress/${encodeURIComponent(mediaFileId)}`, {
 			query: options?.scope ? { scope: options.scope } : undefined,
 		});
 	}
@@ -191,8 +191,8 @@ export class MeClient extends BaseResource {
 		return this._put(`/me/watchlist/${encodeURIComponent(metadataId)}`);
 	}
 
-	removeFromWatchlist(metadataId: string): Promise<SuccessResponse> {
-		return this._delete(`/me/watchlist/${metadataId}`);
+	removeFromWatchlist(metadataId: string): Promise<void> {
+		return this._delete<void>(`/me/watchlist/${metadataId}`);
 	}
 
 	/** Puts up to 500 titles on the watchlist; an unknown title rejects the whole request. */
@@ -232,12 +232,12 @@ export class MeClient extends BaseResource {
 	}
 
 	/** Removes one of the active profile's own viewing rows. */
-	deleteWatchedHistoryEntry(historyId: string): Promise<SuccessResponse> {
-		return this._delete(`/me/watched-history/${encodeURIComponent(historyId)}`);
+	deleteWatchedHistoryEntry(historyId: string): Promise<void> {
+		return this._delete<void>(`/me/watched-history/${encodeURIComponent(historyId)}`);
 	}
 
-	clearWatchedHistory(): Promise<SuccessResponse> {
-		return this._delete("/me/watched-history");
+	clearWatchedHistory(): Promise<void> {
+		return this._delete<void>("/me/watched-history");
 	}
 
 	/** Streams the active profile's history as raw bytes with the download's headers. */
@@ -264,8 +264,8 @@ export class MeClient extends BaseResource {
 		return this._put(`/me/ratings/${encodeURIComponent(metadataId)}`, { body });
 	}
 
-	deleteRating(metadataId: string): Promise<SuccessResponse> {
-		return this._delete(`/me/ratings/${metadataId}`);
+	deleteRating(metadataId: string): Promise<void> {
+		return this._delete<void>(`/me/ratings/${metadataId}`);
 	}
 
 	/** Watched/total episode counts and the next and last watched episodes of a series. */

@@ -1,4 +1,3 @@
-import type { SuccessResponse } from "@sdk/common/api";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { ProfileAvatarResponse, SwitchProfileResponse } from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
@@ -33,8 +32,8 @@ export class ProfilesClient extends BaseResource {
 		return this._patch(`/me/profiles/${id}`, { body, query });
 	}
 
-	delete(id: string): Promise<SuccessResponse> {
-		return this._delete(`/me/profiles/${id}`);
+	delete(id: string): Promise<void> {
+		return this._delete<void>(`/me/profiles/${id}`);
 	}
 
 	/** Policies the administrator defined; a profile without a policy may assign one to any profile of its account. */

@@ -45,6 +45,7 @@
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
 - **Watch state on the title list** — `metadata.getAll({ include: "state" })` returns `MetadataState` per row; `me.getWatchlistStatuses`, `me.getWatchStatuses` and their response schemas are removed.
 - **One search route** — `metadata.searchGlobal` and the `GlobalSearchResponse` schemas are removed; use `search.get`.
+- **Deletes resolve with nothing** — the client methods for those deletes return `Promise<void>` instead of `SuccessResponse`.
 
 # v1.6.1
 

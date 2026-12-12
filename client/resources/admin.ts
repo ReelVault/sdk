@@ -525,8 +525,8 @@ export class AdminClient extends BaseResource {
 		return this._post("/admin/live-activity/terminate", { body });
 	}
 
-	terminateLiveStream(sessionId: string, reason?: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/live-activity/${sessionId}`, { query: reason ? { reason } : undefined });
+	terminateLiveStream(sessionId: string, reason?: string): Promise<void> {
+		return this._delete<void>(`/admin/live-activity/${sessionId}`, { query: reason ? { reason } : undefined });
 	}
 
 	getResources(query?: { hours?: number | undefined }): Promise<AdminResourcesResponse> {
@@ -823,8 +823,8 @@ export class AdminClient extends BaseResource {
 		return this._patch(`/admin/plugin-repositories/${repositoryId}`, { body });
 	}
 
-	deletePluginRepository(repositoryId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/plugin-repositories/${repositoryId}`);
+	deletePluginRepository(repositoryId: string): Promise<void> {
+		return this._delete<void>(`/admin/plugin-repositories/${repositoryId}`);
 	}
 
 	refreshPluginRepository(repositoryId: string): Promise<PluginRepository> {

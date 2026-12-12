@@ -129,10 +129,9 @@ describe("title history writes", () => {
 	test("deletes the viewing at its own path", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		const result = await client.me.deleteWatchedHistoryEntry("viewing-1");
+		await client.me.deleteWatchedHistoryEntry("viewing-1");
 
 		expect(sent).toEqual([{ method: "DELETE", url: `${ORIGIN}/v1/me/watched-history/viewing-1`, body: undefined, contentType: null }]);
-		expect(result).toEqual({ success: true });
 	});
 
 	test("encodes metadata and viewing ids that contain path or query characters", async () => {

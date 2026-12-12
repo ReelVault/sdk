@@ -49,8 +49,8 @@ export class NotificationsClient extends BaseResource {
 	}
 
 	/** Removes one registered push device, so it stops receiving pushes. */
-	unregisterDevice(deviceId: string): Promise<SuccessResponse> {
-		return this._delete(`/me/push-devices/${deviceId}`);
+	unregisterDevice(deviceId: string): Promise<void> {
+		return this._delete<void>(`/me/push-devices/${deviceId}`);
 	}
 
 	/** The caller's registered push devices. */

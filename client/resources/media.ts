@@ -7,7 +7,6 @@ import type {
 	OperationQueuedResponse,
 	PlaybackArtifact,
 } from "@sdk/common";
-import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -81,8 +80,8 @@ export class MediaFileClient extends BaseResource {
 		return this._post(`/media-files/${mediaFileId}/markers`, { body: { markers } });
 	}
 
-	deleteMarkers(mediaFileId: string): Promise<SuccessResponse> {
-		return this._delete(`/media-files/${mediaFileId}/markers`);
+	deleteMarkers(mediaFileId: string): Promise<void> {
+		return this._delete<void>(`/media-files/${mediaFileId}/markers`);
 	}
 
 	refresh(mediaFileId: string): Promise<OperationQueuedResponse> {
@@ -123,8 +122,8 @@ export class MediaFileClient extends BaseResource {
 		return this._post(`/media-files/${mediaFileId}/reassign`, { body, query });
 	}
 
-	delete(mediaFileId: string): Promise<SuccessResponse> {
-		return this._delete(`/media-files/${mediaFileId}`);
+	delete(mediaFileId: string): Promise<void> {
+		return this._delete<void>(`/media-files/${mediaFileId}`);
 	}
 }
 
