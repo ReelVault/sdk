@@ -73,3 +73,35 @@ export const CatalogFilterOptionsSchema = t.Object(
 );
 
 export type CatalogFilterOptions = typeof CatalogFilterOptionsSchema.static;
+
+/** One block of `CatalogFilterOptions` that a caller can ask for on its own. */
+export const CatalogFilterOptionGroupSchema = t.Union(
+	[
+		t.Literal("genres"),
+		t.Literal("libraries"),
+		t.Literal("years"),
+		t.Literal("decades"),
+		t.Literal("resolutions"),
+		t.Literal("hdr"),
+		t.Literal("videoCodecs"),
+		t.Literal("audioCodecs"),
+		t.Literal("audioLanguages"),
+		t.Literal("subtitleLanguages"),
+		t.Literal("statuses"),
+		t.Literal("ratings"),
+		t.Literal("updatedAt"),
+	],
+	{ $id: "CatalogFilterOptionGroup" },
+);
+
+export type CatalogFilterOptionGroup = typeof CatalogFilterOptionGroupSchema.static;
+
+/** Blocks to return from `GET /metadata/filter-options`; absent means every block. */
+export const CatalogFilterOptionsQuerySchema = t.Object(
+	{
+		groups: t.Optional(t.Array(CatalogFilterOptionGroupSchema, { minItems: 1 })),
+	},
+	{ $id: "CatalogFilterOptionsQuery" },
+);
+
+export type CatalogFilterOptionsQuery = typeof CatalogFilterOptionsQuerySchema.static;

@@ -1,9 +1,9 @@
-import type { CatalogFilterOptions } from "@sdk/common";
+import type { CatalogFilterOptions, CatalogFilterOptionsQuery } from "@sdk/common";
 import { BaseResource } from "../core/base-resource";
 
 export class CatalogClient extends BaseResource {
-	/** Values and global title counts for every catalog filter, computed from the library. */
-	getFilterOptions(): Promise<CatalogFilterOptions> {
-		return this._get("/metadata/filter-options");
+	/** Values and global title counts for the catalog filters, computed from the library; `groups` keeps only the requested blocks. */
+	getFilterOptions(query?: CatalogFilterOptionsQuery): Promise<Partial<CatalogFilterOptions>> {
+		return this._get("/metadata/filter-options", { query });
 	}
 }
