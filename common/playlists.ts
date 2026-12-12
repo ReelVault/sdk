@@ -1,5 +1,9 @@
 import { t } from "elysia";
-import { PaginatedResponseSchema } from "./api";
+import { PaginatedResponseSchema, ProjectedResponseSchema } from "./api";
+import { FieldsQuerySchema, IncludeQuerySchema } from "./contract/filters";
+import { MetadataWithRelationSchema } from "./metadata.types";
+import { MetadataStateSchema } from "./metadata-state";
+import { PaginationQuerySchema } from "./pagination";
 
 import { MAX_PLAYLIST_ITEMS } from "./playlists.constants";
 
@@ -33,6 +37,10 @@ export const PlaylistItemSchema = t.Object(
 		position: t.Integer({ minimum: 0 }),
 		status: PlaylistItemStatusSchema,
 		addedAt: t.String({ format: "date-time" }),
+		/** The title's card, present when the list was asked for `include=metadata`; `fields` projects it. */
+		metadata: t.Optional(
+			ProjectedResponseSchema(t.Composite([MetadataWithRelationSchema, t.Object({ state: t.Optional(MetadataStateSchema) })])),
+		),
 	},
 	{ $id: "PlaylistItem" },
 );
@@ -51,6 +59,13 @@ export const PlaylistItemsResponseSchema = t.Object(
 	},
 	{ $id: "PlaylistItemsResponse" },
 );
+
+/** `GET /me/playlists/:id/items`: a page of items; `include=metadata` adds each title's card (`fields` projects it, `state` adds the profile's watch state). */
+export const PlaylistItemsQuerySchema = t.Composite([PaginationQuerySchema, IncludeQuerySchema, FieldsQuerySchema], {
+	$id: "PlaylistItemsQuery",
+});
+
+export type PlaylistItemsQuery = typeof PlaylistItemsQuerySchema.static;
 
 export type PlaylistItemsResponse = typeof PlaylistItemsResponseSchema.static;
 
