@@ -113,8 +113,8 @@ export class MetadataClient extends BaseResource {
 
 	getSimilar<F extends string>(
 		metadataId: string,
-		query?: PaginationQuery & FieldsQuery<F>,
-	): Promise<PaginatedResponse<SelectFields<MetadataWithRelation, F>>> {
+		query?: PaginationQuery & FieldsQuery<F> & IncludeQuery,
+	): Promise<PaginatedResponse<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }>> {
 		return this._get(`/metadata/${metadataId}/similar`, { query });
 	}
 }

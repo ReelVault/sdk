@@ -1,5 +1,6 @@
 import { t } from "elysia";
 import { PaginatedResponseSchema } from "./api";
+import { FieldsQuerySchema } from "./contract/filters";
 import type { SelectFields } from "./fields";
 import { type MetadataWithRelation, MetadataWithRelationSchema } from "./metadata.types";
 import { ClampedInteger } from "./schema-utils";
@@ -111,14 +112,17 @@ export const DiscoverMetadataSchema = t.Composite([MetadataWithRelationSchema, M
 
 export type DiscoverMetadata = typeof DiscoverMetadataSchema.static;
 
-/** Query of `GET /discover/recommendations`, `/trending` and `/recently-added`; `include` applies to recommendations only. */
+/** Query of `GET /discover/recommendations`, `/trending` and `/recently-added`. */
 export const DiscoverListQuerySchema = t.Object(
 	{
 		limit: t.Optional(ClampedInteger(1, 50, 10)),
 		/** Restricts the list to movies or shows; omitted keeps both. */
 		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
-		/** `reasons` adds one recommendation reason per title. */
-		include: t.Optional(t.Literal("reasons")),
+		/**
+		 * `reasons` (recommendations only) adds one recommendation reason per title;
+		 * `state` adds the active profile's `MetadataState` to each row.
+		 */
+		include: t.Optional(t.Array(t.Union([t.Literal("state"), t.Literal("reasons")]), { maxItems: 2 })),
 	},
 	{ $id: "DiscoverListQuery" },
 );
@@ -140,13 +144,17 @@ export const Top10WindowSchema = t.Union([t.Literal("week"), t.Literal("month")]
 
 export type Top10Window = typeof Top10WindowSchema.static;
 
-/** `GET /discover/popular` — a missing window defaults to `week`, the limit to 10. */
-export const Top10QuerySchema = t.Object(
-	{
-		window: t.Optional(Top10WindowSchema),
-		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
-		limit: t.Optional(ClampedInteger(1, 50, 10)),
-	},
+/** `GET /discover/popular` — a missing window defaults to `week`, the limit to 10; `state` adds the active profile's `MetadataState` to each row. */
+export const Top10QuerySchema = t.Composite(
+	[
+		t.Object({
+			window: t.Optional(Top10WindowSchema),
+			type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
+			limit: t.Optional(ClampedInteger(1, 50, 10)),
+			include: t.Optional(t.Array(t.Literal("state"), { maxItems: 1 })),
+		}),
+		FieldsQuerySchema,
+	],
 	{ $id: "Top10Query" },
 );
 

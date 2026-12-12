@@ -26,7 +26,7 @@ describe("discover list projection", () => {
 	test("sends the type, include and fields of a recommendation list as query values", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.discover.listRecommendations({ limit: 5, type: "movie", include: "reasons", fields: "id,title" });
+		await client.discover.listRecommendations({ limit: 5, type: "movie", include: ["reasons"], fields: "id,title" });
 
 		const url = new URL(sent[0] ?? "");
 		expect(url.pathname).toBe("/v1/discover/recommendations");
