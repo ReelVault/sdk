@@ -1,5 +1,6 @@
 import { t } from "elysia";
 import { MediaFileAuditReasonSchema } from "./media-file.types";
+import { PaginationQuerySchema } from "./pagination";
 import { MetadataProviderSearchResponseSchema } from "./providers";
 
 /**
@@ -91,8 +92,7 @@ export type CurationFinding = typeof CurationFindingSchema.static;
 
 export const CurationFindingsQuerySchema = t.Object(
 	{
-		page: t.Optional(t.Integer()),
-		limit: t.Optional(t.Integer()),
+		...PaginationQuerySchema.properties,
 		libraryId: t.Optional(t.String({ minLength: 1, maxLength: 128 })),
 		status: t.Optional(t.Union([t.Literal("active"), t.Literal("ignored"), t.Literal("all")])),
 		source: t.Optional(CurationSourceSchema),
