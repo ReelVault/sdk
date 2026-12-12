@@ -8,7 +8,6 @@ import { ServerCapabilitiesSchema } from "./capabilities";
 import { DownloadJobSchema, DownloadQuotaSchema } from "./downloads";
 import { LibraryHealthResponseSchema } from "./library.types";
 import { MediaMarkerFiltersSchema } from "./media-markers";
-import { MetadataStatusesResponseSchema } from "./metadata";
 import { PluginCatalogResultSchema } from "./plugin-catalog";
 import { PluginAdminStatusSchema, PluginConfigFieldSchema, PluginUiSettingsSchema } from "./plugins";
 import { ProfileWithPinSchema } from "./profile.types";
@@ -99,11 +98,6 @@ describe("password change", () => {
 });
 
 describe("catalog and profile lookups", () => {
-	test("the catalog statuses are a list of strings", () => {
-		expect(Value.Check(MetadataStatusesResponseSchema, { statuses: ["Ended", "Returning Series"] })).toBe(true);
-		expect(Value.Check(MetadataStatusesResponseSchema, { statuses: [1] })).toBe(false);
-	});
-
 	test("a profile reports whether it has a PIN, never the PIN", () => {
 		const profile = {
 			id: "p1",

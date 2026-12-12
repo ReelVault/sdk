@@ -11,7 +11,7 @@ import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { GlobalSearchResponse, MetadataStatusesResponse } from "@sdk/common/metadata";
+import type { GlobalSearchResponse } from "@sdk/common/metadata";
 import type { MetadataFilters, MetadataGrouping, MetadataSorting, MetadataWithRelation, UpdateMetadata } from "@sdk/common/metadata.types";
 import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { MergeMetadataResponse } from "@sdk/common/operation-results";
@@ -130,10 +130,5 @@ export class MetadataClient extends BaseResource {
 
 	searchGlobal(query: string, limit = 6): Promise<GlobalSearchResponse> {
 		return this._get("/metadata/search/global", { query: { q: query, limit } });
-	}
-
-	/** Distinct catalog statuses, for the status filter. */
-	getStatuses(): Promise<MetadataStatusesResponse> {
-		return this._get("/metadata/statuses");
 	}
 }

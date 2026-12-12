@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { CatalogFilterOptionSchema, type CatalogFilterOptions, CatalogFilterOptionsSchema } from "./catalog-options";
 
-/** `GET /catalog/filter-options`: a literal example exercises every field. */
+/** `GET /metadata/filter-options`: a literal example exercises every field. */
 
 const iso = "2026-01-01T00:00:00.000Z";
 

@@ -2,15 +2,6 @@ import { t } from "elysia";
 import type { CatalogMediaType, ExternalIdentity } from "./media";
 import { CatalogMediaTypeSchema } from "./providers";
 
-/** Distinct non-empty catalog statuses, sorted, for the status filter. */
-export const MetadataStatusesResponseSchema = t.Object(
-	{
-		statuses: t.Array(t.String()),
-	},
-	{ $id: "MetadataStatusesResponse" },
-);
-
-export type MetadataStatusesResponse = typeof MetadataStatusesResponseSchema.static;
 export const GlobalSearchResponseTitlesItemSchema = t.Object(
 	{
 		id: t.String(),

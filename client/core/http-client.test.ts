@@ -32,7 +32,7 @@ function scriptedClient(responses: Array<() => Response>, config: Partial<Client
 	return { client: new ReelVaultClient({ baseUrl: ORIGIN, fetcher, ...config }), sent };
 }
 
-const ok = () => Response.json({ statuses: ["Ended"] });
+const ok = () => Response.json({ statuses: [{ value: "Ended" }] });
 
 /** The resolved configuration the client hands its transport, for tests that drive it directly. */
 function transportConfig(): ResourceConfig {
@@ -56,9 +56,9 @@ describe("retries", () => {
 	test("a read that hits a 503 is sent again and returns the later answer", async () => {
 		const { client, sent } = scriptedClient([unavailable, ok]);
 
-		const result = await client.metadata.getStatuses();
+		const result = await client.catalog.getFilterOptions();
 
-		expect(result).toEqual({ statuses: ["Ended"] });
+		expect(result.statuses).toEqual([{ value: "Ended" }]);
 		expect(sent).toHaveLength(2);
 	});
 
@@ -82,7 +82,7 @@ describe("retries", () => {
 		});
 
 		const started = Date.now();
-		const pending = http.request({ path: "/metadata/statuses", signal: controller.signal }).then(
+		const pending = http.request({ path: "/metadata/filter-options", signal: controller.signal }).then(
 			() => "resolved",
 			() => "rejected",
 		);
@@ -105,7 +105,7 @@ describe("token refresh", () => {
 			},
 		});
 
-		await Promise.all([client.metadata.getStatuses(), client.metadata.getAll({ limit: 1 })]);
+		await Promise.all([client.catalog.getFilterOptions(), client.metadata.getAll({ limit: 1 })]);
 
 		expect(refreshes).toBe(1);
 		expect(sent.slice(2).map((request) => request.authorization)).toEqual(["Bearer new", "Bearer new"]);
@@ -123,14 +123,14 @@ describe("token refresh", () => {
 			},
 		});
 
-		const first = await client.metadata.getStatuses().then(
+		const first = await client.catalog.getFilterOptions().then(
 			() => "resolved",
 			() => "rejected",
 		);
-		const second = await client.metadata.getStatuses();
+		const second = await client.catalog.getFilterOptions();
 
 		expect(first).toBe("rejected");
-		expect(second).toEqual({ statuses: ["Ended"] });
+		expect(second.statuses).toEqual([{ value: "Ended" }]);
 		expect(calls).toBe(2);
 	});
 });
@@ -139,13 +139,13 @@ describe("responses and URLs", () => {
 	test("a success with a malformed JSON body reports its status and URL", async () => {
 		const { client } = scriptedClient([() => new Response("{not json", { status: 200, headers: { "content-type": "application/json" } })]);
 
-		const error = await client.metadata.getStatuses().then(
+		const error = await client.catalog.getFilterOptions().then(
 			() => null,
 			(failure: unknown) => failure,
 		);
 
 		expect(error).toBeInstanceOf(ReelVaultError);
-		expect(error instanceof ReelVaultError ? [error.status, error.url] : null).toEqual([200, `${ORIGIN}/v1/metadata/statuses`]);
+		expect(error instanceof ReelVaultError ? [error.status, error.url] : null).toEqual([200, `${ORIGIN}/v1/metadata/filter-options`]);
 		expect(error instanceof ReelVaultError ? error.cause : null).toBeInstanceOf(SyntaxError);
 	});
 
@@ -164,9 +164,9 @@ describe("responses and URLs", () => {
 	test("a server behind a path prefix keeps the prefix in every request and link", async () => {
 		const { client, sent } = scriptedClient([ok], { baseUrl: "https://media.example.org/reelvault/" });
 
-		await client.metadata.getStatuses();
+		await client.catalog.getFilterOptions();
 
-		expect(sent[0]?.url).toBe("https://media.example.org/reelvault/v1/metadata/statuses");
+		expect(sent[0]?.url).toBe("https://media.example.org/reelvault/v1/metadata/filter-options");
 		expect(client.events.getWebSocketUrl()).toBe("wss://media.example.org/reelvault/v1/events/ws");
 	});
 

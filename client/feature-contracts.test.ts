@@ -17,14 +17,14 @@ describe("1.3.0 request contracts", () => {
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/title-1`, body: undefined }]);
 	});
 
-	test("the catalog statuses and the two-factor state are read from their routes", async () => {
+	test("the catalog filter options and the two-factor state are read from their routes", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.metadata.getStatuses();
+		await client.catalog.getFilterOptions();
 		await client.me.getTwoFactor();
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
-			`GET ${BASE_URL}/metadata/statuses`,
+			`GET ${BASE_URL}/metadata/filter-options`,
 			`GET ${BASE_URL}/me/two-factor`,
 		]);
 	});

@@ -1,7 +1,7 @@
 import { t } from "elysia";
 
 /**
- * One selectable value returned by `GET /catalog/filter-options`.
+ * One selectable value returned by `GET /metadata/filter-options`.
  * `value` is the opaque query value sent back as a filter; `label` is optional
  * display text and `count` is the global title count for that value.
  */

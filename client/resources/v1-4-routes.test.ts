@@ -66,7 +66,7 @@ describe("discover and catalog routes", () => {
 
 		const options = await client.catalog.getFilterOptions();
 
-		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/catalog/filter-options`, body: undefined }]);
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/metadata/filter-options`, body: undefined }]);
 		expect(options.updatedAt).toBe("2026-11-29T00:00:00.000Z");
 		expect(options.genres).toEqual([]);
 	});
