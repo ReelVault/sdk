@@ -169,7 +169,7 @@ export class MeClient extends BaseResource {
 		return this._get(`/me/playback-suggestions/${metadataId}`);
 	}
 
-	/** Batch smart-play suggestions + watchlist flags for card grids (max 50 ids). */
+	/** Batch smart-play suggestions + watchlist flags for card grids (up to 500 ids; a longer list is a 400). */
 	getPlaybackSuggestionsBatch(metadataIds: string[]): Promise<BatchSmartPlayResponse> {
 		return this._get("/me/playback-suggestions", { query: { metadataIds: metadataIds.join(",") } });
 	}
