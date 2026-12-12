@@ -66,10 +66,10 @@ export class DownloadsClient extends BaseResource {
 		return this._post<DownloadJob>(`/me/downloads/${jobId}/retry`, { body: undefined });
 	}
 
-	remove(jobId: string): Promise<SuccessResponse> {
+	remove(jobId: string): Promise<void> {
 		if (!jobId) return Promise.reject(new Error("jobId is required"));
 
-		return this._delete<{ success: boolean }>(`/me/downloads/${jobId}`);
+		return this._delete<void>(`/me/downloads/${jobId}`);
 	}
 
 	/** Applies one action to up to 50 of the active profile's jobs; each job reports its own outcome. */

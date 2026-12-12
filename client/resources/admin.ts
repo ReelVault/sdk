@@ -367,8 +367,8 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/sessions", { query: { ...query, userId } });
 	}
 
-	revokeUserSession(sessionId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/sessions/${sessionId}`);
+	revokeUserSession(sessionId: string): Promise<void> {
+		return this._delete<void>(`/admin/sessions/${sessionId}`);
 	}
 
 	/** Issues a single-use registration invite; the token is only in this reply. */
@@ -381,8 +381,8 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/registration-invites");
 	}
 
-	revokeRegistrationInvite(inviteId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/registration-invites/${inviteId}`);
+	revokeRegistrationInvite(inviteId: string): Promise<void> {
+		return this._delete<void>(`/admin/registration-invites/${inviteId}`);
 	}
 
 	revokeUsersSessions(body: RevokeUsersSessions): Promise<RevokeUsersSessionsResult> {
@@ -741,8 +741,8 @@ export class AdminClient extends BaseResource {
 		return this._post(`/admin/api-keys/${id}/rotate`, { body: undefined });
 	}
 
-	revokeApiKey(id: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/api-keys/${id}`);
+	revokeApiKey(id: string): Promise<void> {
+		return this._delete<void>(`/admin/api-keys/${id}`);
 	}
 
 	/** Declared vs runtime contributions and live quota use for one plugin. */
@@ -914,8 +914,8 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/downloads", { query });
 	}
 
-	deleteDownloadJob(jobId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/downloads/${encodeURIComponent(jobId)}`);
+	deleteDownloadJob(jobId: string): Promise<void> {
+		return this._delete<void>(`/admin/downloads/${encodeURIComponent(jobId)}`);
 	}
 
 	// ─── Announcement ─────────────────────────────────────────────────────────
@@ -932,8 +932,8 @@ export class AdminClient extends BaseResource {
 		return this._put("/admin/announcement", { body });
 	}
 
-	deleteAnnouncement(): Promise<SuccessResponse> {
-		return this._delete("/admin/announcement");
+	deleteAnnouncement(): Promise<void> {
+		return this._delete<void>("/admin/announcement");
 	}
 
 	// ─── Audit, dashboard and reports ────────────────────────────────────────

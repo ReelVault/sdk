@@ -6,7 +6,6 @@ import type {
 	LibraryScanProgressResponse,
 	OperationQueuedResponse,
 } from "@sdk/common";
-import type { SuccessResponse } from "@sdk/common/api";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { CreateLibrary, LibraryFilters, LibrarySorting, LibraryWithRelations, UpdateLibrary } from "@sdk/common/library.types";
 import type { LibraryIconResponse } from "@sdk/common/operation-results";
@@ -50,8 +49,8 @@ export class LibrariesClient extends BaseResource {
 	}
 
 	/** Removes the library image; clients fall back to the library name's initials. */
-	removeImage(libraryId: string): Promise<SuccessResponse> {
-		return this._delete(`/libraries/${libraryId}/image`);
+	removeImage(libraryId: string): Promise<void> {
+		return this._delete<void>(`/libraries/${libraryId}/image`);
 	}
 
 	/** Uploads the library icon image, replacing the previous uploaded icon. The reply carries the stored `icon` value. */
@@ -63,8 +62,8 @@ export class LibrariesClient extends BaseResource {
 	}
 
 	/** Removes the uploaded icon; the library falls back to the default icon of its type. */
-	deleteLibraryIcon(libraryId: string): Promise<SuccessResponse> {
-		return this._delete(`/libraries/${libraryId}/icon`);
+	deleteLibraryIcon(libraryId: string): Promise<void> {
+		return this._delete<void>(`/libraries/${libraryId}/icon`);
 	}
 
 	/** Absolute URL of the uploaded icon. Pass the library's `icon` value as `version` so a replaced icon is not served from cache. */
