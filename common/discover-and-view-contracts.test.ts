@@ -14,8 +14,8 @@ import {
 	MediaChaptersResponseSchema,
 	SegmentDecisionViewSchema,
 	SegmentModesSchema,
-	SubtitleDelayBodySchema,
 	SubtitleDelayFieldSchema,
+	UpdateMediaFilePreferencesBodySchema,
 } from "./media-chapters";
 
 const card = {
@@ -113,9 +113,9 @@ describe("playback view extras", () => {
 	});
 
 	test("subtitle delay is a bounded millisecond integer", () => {
-		expect(Value.Check(SubtitleDelayBodySchema, { delayMs: -10_000 })).toBe(true);
+		expect(Value.Check(UpdateMediaFilePreferencesBodySchema, { subtitleDelayMs: -10_000 })).toBe(true);
 		expect(Value.Check(SubtitleDelayFieldSchema, { subtitleDelayMs: 10_000 })).toBe(true);
-		expect(Value.Check(SubtitleDelayBodySchema, { delayMs: 10_001 })).toBe(false);
+		expect(Value.Check(UpdateMediaFilePreferencesBodySchema, { subtitleDelayMs: 10_001 })).toBe(false);
 	});
 
 	test("segment decisions carry a known mode and offer flags", () => {

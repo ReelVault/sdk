@@ -33,29 +33,24 @@ export const SubtitleDelayMsSchema = t.Integer({ minimum: -10_000, maximum: 10_0
 
 export type SubtitleDelayMs = typeof SubtitleDelayMsSchema.static;
 
-export const SubtitleDelayBodySchema = t.Object({ delayMs: SubtitleDelayMsSchema }, { $id: "SubtitleDelayBody" });
-
-export type SubtitleDelayBody = typeof SubtitleDelayBodySchema.static;
-
-export const MediaSubtitleDelayResponseSchema = t.Object(
+/** One profile's saved settings for one media file; `subtitleDelayMs` is the effective shift (file override, series, or 0). */
+export const MediaFilePreferencesSchema = t.Object(
 	{
 		mediaFileId: t.String(),
 		subtitleDelayMs: SubtitleDelayMsSchema,
 	},
-	{ $id: "MediaSubtitleDelayResponse" },
+	{ $id: "MediaFilePreferences" },
 );
 
-export type MediaSubtitleDelayResponse = typeof MediaSubtitleDelayResponseSchema.static;
+export type MediaFilePreferences = typeof MediaFilePreferencesSchema.static;
 
-export const SeriesSubtitleDelayResponseSchema = t.Object(
-	{
-		metadataId: t.String(),
-		subtitleDelayMs: SubtitleDelayMsSchema,
-	},
-	{ $id: "SeriesSubtitleDelayResponse" },
+/** Merge-patch body: `subtitleDelayMs: null` removes the file override so it falls back to its series. */
+export const UpdateMediaFilePreferencesBodySchema = t.Object(
+	{ subtitleDelayMs: t.Optional(t.Union([SubtitleDelayMsSchema, t.Null()])) },
+	{ $id: "UpdateMediaFilePreferencesBody" },
 );
 
-export type SeriesSubtitleDelayResponse = typeof SeriesSubtitleDelayResponseSchema.static;
+export type UpdateMediaFilePreferencesBody = typeof UpdateMediaFilePreferencesBodySchema.static;
 
 /** Added to playback view and session responses so the player can apply the saved shift. */
 export const SubtitleDelayFieldSchema = t.Object({ subtitleDelayMs: SubtitleDelayMsSchema }, { $id: "SubtitleDelayField" });

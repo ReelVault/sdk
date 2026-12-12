@@ -5,11 +5,10 @@ import type {
 	ChangePasswordResponse,
 	ContinueWatchingQuery,
 	ContinueWatchingResponse,
-	EpisodeOrderBody,
 	HistoryExportQuery,
 	HydratedWatchlistItem,
 	InsightsRange,
-	MediaSubtitleDelayResponse,
+	MediaFilePreferences,
 	MeNavigation,
 	MePermissions,
 	MetadataPlaybackProgress,
@@ -19,12 +18,9 @@ import type {
 	NextUpRewatch,
 	NextUpRules,
 	ProfileInsights,
-	SeriesOrder,
-	SeriesSpecials,
-	SeriesSubtitleDelayResponse,
+	SeriesPreferences,
 	SessionResponse,
 	SmartPlayResponse,
-	SpecialsPolicy,
 	SuccessResponse,
 	TwoFactorBackupCodes,
 	TwoFactorConfirmRequest,
@@ -32,6 +28,8 @@ import type {
 	TwoFactorEnrollment,
 	TwoFactorSignInResponse,
 	TwoFactorStatus,
+	UpdateMediaFilePreferencesBody,
+	UpdateSeriesPreferencesBody,
 	WrappedInsights,
 } from "@sdk/common";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
@@ -279,49 +277,23 @@ export class MeClient extends BaseResource {
 		return this._delete(`/me/ratings/${metadataId}`);
 	}
 
-	// Series preferences
-	getSeriesPreferences(metadataId: string): Promise<SeriesSpecials> {
-		return this._get(`/me/series-preferences/${encodeURIComponent(metadataId)}`);
+	// Series and media-file preferences
+	getSeriesPreferences(metadataId: string): Promise<SeriesPreferences> {
+		return this._get(`/me/series/${encodeURIComponent(metadataId)}/preferences`);
 	}
 
-	/** `separate` (default), `seasonZero` or `hidden`. */
-	updateSeriesPreferences(metadataId: string, body: { policy: SpecialsPolicy }): Promise<SeriesSpecials> {
-		return this._put(`/me/series-preferences/${encodeURIComponent(metadataId)}`, { body });
+	/** Merge-patch: send only the fields to change. `subtitleDelayMs: null` removes the series delay; `order.mode: "manual"` needs `episodeIds`. */
+	updateSeriesPreferences(metadataId: string, body: UpdateSeriesPreferencesBody): Promise<SeriesPreferences> {
+		return this._patch(`/me/series/${encodeURIComponent(metadataId)}/preferences`, { body });
 	}
 
-	getSeriesOrder(metadataId: string): Promise<SeriesOrder> {
-		return this._get(`/me/series-preferences/${encodeURIComponent(metadataId)}/order`);
+	getMediaFilePreferences(mediaFileId: string): Promise<MediaFilePreferences> {
+		return this._get(`/me/media-files/${encodeURIComponent(mediaFileId)}/preferences`);
 	}
 
-	/** `manual` requires an explicit `episodeIds` list; the other modes ignore it. */
-	updateSeriesOrder(metadataId: string, body: EpisodeOrderBody): Promise<SeriesOrder> {
-		return this._put(`/me/series-preferences/${encodeURIComponent(metadataId)}/order`, { body });
-	}
-
-	getSeriesSubtitleDelay(metadataId: string): Promise<SeriesSubtitleDelayResponse> {
-		return this._get(`/me/series-preferences/${encodeURIComponent(metadataId)}/subtitle-delay`);
-	}
-
-	/** Delay in milliseconds, from -10000 to 10000; files without their own delay inherit it. */
-	setSeriesSubtitleDelay(metadataId: string, delayMs: number): Promise<SeriesSubtitleDelayResponse> {
-		return this._put(`/me/series-preferences/${encodeURIComponent(metadataId)}/subtitle-delay`, { body: { delayMs } });
-	}
-
-	resetSeriesSubtitleDelay(metadataId: string): Promise<SeriesSubtitleDelayResponse> {
-		return this._delete(`/me/series-preferences/${encodeURIComponent(metadataId)}/subtitle-delay`);
-	}
-
-	/** Effective subtitle delay of one file: its override, its series' or zero. */
-	getMediaFileSubtitleDelay(mediaFileId: string): Promise<MediaSubtitleDelayResponse> {
-		return this._get(`/me/media-files/${encodeURIComponent(mediaFileId)}/subtitle-delay`);
-	}
-
-	setMediaFileSubtitleDelay(mediaFileId: string, delayMs: number): Promise<MediaSubtitleDelayResponse> {
-		return this._put(`/me/media-files/${encodeURIComponent(mediaFileId)}/subtitle-delay`, { body: { delayMs } });
-	}
-
-	resetMediaFileSubtitleDelay(mediaFileId: string): Promise<MediaSubtitleDelayResponse> {
-		return this._delete(`/me/media-files/${encodeURIComponent(mediaFileId)}/subtitle-delay`);
+	/** Merge-patch: `subtitleDelayMs: null` removes the file override so it falls back to its series. */
+	updateMediaFilePreferences(mediaFileId: string, body: UpdateMediaFilePreferencesBody): Promise<MediaFilePreferences> {
+		return this._patch(`/me/media-files/${encodeURIComponent(mediaFileId)}/preferences`, { body });
 	}
 
 	// Next Up rules

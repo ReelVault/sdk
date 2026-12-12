@@ -111,28 +111,37 @@ describe("metadata and media-file routes", () => {
 });
 
 describe("profile preference routes", () => {
-	test("series order PUT sends the mode and explicit ids with an encoded id", async () => {
-		const dto = { metadataId: "meta/1", mode: "manual", episodeIds: ["ep-2", "ep-1"], manualEpisodeIds: ["ep-2", "ep-1"] };
+	test("series preferences PATCH sends only the changed fields with an encoded id", async () => {
+		const dto = {
+			metadataId: "meta/1",
+			specialsPolicy: "separate",
+			specialsCount: 0,
+			order: { metadataId: "meta/1", mode: "manual", episodeIds: ["ep-2", "ep-1"], manualEpisodeIds: ["ep-2", "ep-1"] },
+			subtitleDelayMs: 0,
+		};
 		const { client, sent } = recordingClient(dto);
 
-		const result = await client.me.updateSeriesOrder("meta/1", { mode: "manual", episodeIds: ["ep-2", "ep-1"] });
+		const result = await client.me.updateSeriesPreferences("meta/1", { order: { mode: "manual", episodeIds: ["ep-2", "ep-1"] } });
 
 		expect(sent).toEqual([
-			{ method: "PUT", url: `${BASE_URL}/me/series-preferences/meta%2F1/order`, body: { mode: "manual", episodeIds: ["ep-2", "ep-1"] } },
+			{
+				method: "PATCH",
+				url: `${BASE_URL}/me/series/meta%2F1/preferences`,
+				body: { order: { mode: "manual", episodeIds: ["ep-2", "ep-1"] } },
+			},
 		]);
-		expect(result.mode).toBe("manual");
-		expect(result.manualEpisodeIds).toEqual(["ep-2", "ep-1"]);
+		expect(result.order.manualEpisodeIds).toEqual(["ep-2", "ep-1"]);
 	});
 
-	test("media-file subtitle delay PUT wraps the value in delayMs and DELETE falls back", async () => {
+	test("media-file preferences PATCH with a null delay removes the file override", async () => {
 		const { client, sent } = recordingClient({ mediaFileId: "file-1", subtitleDelayMs: 250 });
 
-		const result = await client.me.setMediaFileSubtitleDelay("file-1", 250);
-		await client.me.resetMediaFileSubtitleDelay("file-1");
+		const result = await client.me.updateMediaFilePreferences("file-1", { subtitleDelayMs: 250 });
+		await client.me.updateMediaFilePreferences("file-1", { subtitleDelayMs: null });
 
 		expect(sent).toEqual([
-			{ method: "PUT", url: `${BASE_URL}/me/media-files/file-1/subtitle-delay`, body: { delayMs: 250 } },
-			{ method: "DELETE", url: `${BASE_URL}/me/media-files/file-1/subtitle-delay`, body: undefined },
+			{ method: "PATCH", url: `${BASE_URL}/me/media-files/file-1/preferences`, body: { subtitleDelayMs: 250 } },
+			{ method: "PATCH", url: `${BASE_URL}/me/media-files/file-1/preferences`, body: { subtitleDelayMs: null } },
 		]);
 		expect(result.subtitleDelayMs).toBe(250);
 	});
