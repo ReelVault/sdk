@@ -17,7 +17,6 @@ import type { MetadataFilters, MetadataGrouping, MetadataSorting, MetadataWithRe
 import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { MergeMetadataResponse } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
-import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import { BaseResource } from "../core/base-resource";
 
 export type UpNextEntry = UpNextResponse["data"][number];
@@ -48,16 +47,6 @@ export class MetadataClient extends BaseResource {
 		query?: MetadataDetailsViewQuery<I> & FieldsQuery<F>,
 	): Promise<MetadataDetailsView<F, I>> {
 		return this._get(`/metadata/${metadataId}/details-view`, { query });
-	}
-
-	/** Viewings of this title for the active profile, newest first, with its play counters. */
-	getHistory(metadataId: string, query?: TitleHistoryQuery): Promise<TitleHistoryResponse> {
-		return this._get(`/metadata/${encodeURIComponent(metadataId)}/history`, { query });
-	}
-
-	/** Records a completed viewing; repeating the same day and media file is a no-op. */
-	addHistory(metadataId: string, body: AddTitleHistoryEntry): Promise<SuccessResponse> {
-		return this._post(`/metadata/${encodeURIComponent(metadataId)}/history`, { body });
 	}
 
 	update<F extends string>(

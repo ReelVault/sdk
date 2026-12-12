@@ -42,6 +42,7 @@ import type {
 	WatchStateBulkResult,
 	WatchStateScope,
 } from "@sdk/common/playback-progress.types";
+import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import type { UpdateUserRatingRequest, UserRating, UserRatingFilters, UserRatingSorting } from "@sdk/common/user-ratings.types";
 import type { CreateWatchedHistory, WatchedHistoryFilters, WatchedHistoryWithRelations } from "@sdk/common/watched-history.types";
 import type {
@@ -211,6 +212,16 @@ export class MeClient extends BaseResource {
 
 	isInWatchlist(metadataId: string): Promise<WatchlistMembership> {
 		return this._get(`/me/watchlist/${metadataId}`);
+	}
+
+	/** Viewings of one title for the active profile, newest first, with its play counters. */
+	getTitleHistory(metadataId: string, query?: TitleHistoryQuery): Promise<TitleHistoryResponse> {
+		return this._get(`/me/title-history/${encodeURIComponent(metadataId)}`, { query });
+	}
+
+	/** Records a completed viewing; repeating the same day and media file is a no-op. */
+	addTitleViewing(metadataId: string, body: AddTitleHistoryEntry): Promise<void> {
+		return this._post<void>(`/me/title-history/${encodeURIComponent(metadataId)}`, { body });
 	}
 
 	// Watched History

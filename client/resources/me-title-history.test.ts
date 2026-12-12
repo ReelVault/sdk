@@ -7,7 +7,7 @@ import { ReelVaultClient, ReelVaultError } from "../index";
 /** Title-page viewing history is a paged read plus a manual create/delete pair. */
 
 const ORIGIN = "http://reelvault.test";
-const HISTORY_URL = `${ORIGIN}/v1/metadata/title-1/history`;
+const HISTORY_URL = `${ORIGIN}/v1/me/title-history/title-1`;
 
 const historyResponse: TitleHistoryResponse = {
 	data: [
@@ -69,7 +69,7 @@ describe("title history read", () => {
 	test("serializes page, limit, date bounds and the episode flag", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.metadata.getHistory("title-1", {
+		await client.me.getTitleHistory("title-1", {
 			page: 2,
 			limit: 10,
 			from: "2026-01-01T00:00:00.000Z",
@@ -80,7 +80,7 @@ describe("title history read", () => {
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("GET");
 		const url = new URL(sent[0]?.url ?? "");
-		expect(url.pathname).toBe("/v1/metadata/title-1/history");
+		expect(url.pathname).toBe("/v1/me/title-history/title-1");
 		expect(url.searchParams.get("page")).toBe("2");
 		expect(url.searchParams.get("limit")).toBe("10");
 		expect(url.searchParams.get("from")).toBe("2026-01-01T00:00:00.000Z");
@@ -91,7 +91,7 @@ describe("title history read", () => {
 	test("omits parameters the caller did not supply", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.metadata.getHistory("title-1");
+		await client.me.getTitleHistory("title-1");
 
 		expect(sent).toEqual([{ method: "GET", url: HISTORY_URL, body: undefined, contentType: null }]);
 	});
@@ -99,7 +99,7 @@ describe("title history read", () => {
 	test("returns the server page and counters unchanged", async () => {
 		const { client } = recordingClient();
 
-		const result = await client.metadata.getHistory("title-1");
+		const result = await client.me.getTitleHistory("title-1");
 
 		expect(result).toEqual(historyResponse);
 		expect(Value.Check(TitleHistoryResponseSchema, result)).toBe(true);
@@ -110,7 +110,7 @@ describe("title history writes", () => {
 	test("posts the manual viewing body as JSON", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		const result = await client.metadata.addHistory("title-1", {
+		await client.me.addTitleViewing("title-1", {
 			mediaFileId: "file-9",
 			watchedAt: "2026-02-01",
 		});
@@ -123,7 +123,6 @@ describe("title history writes", () => {
 				contentType: "application/json",
 			},
 		]);
-		expect(result).toEqual({ success: true });
 	});
 
 	test("deletes the viewing at its own path", async () => {
@@ -137,11 +136,11 @@ describe("title history writes", () => {
 	test("encodes metadata and viewing ids that contain path or query characters", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		await client.metadata.getHistory("meta/1 ?#2");
-		await client.metadata.addHistory("meta/1 ?#2", { episodeId: "e/1 ?#2" });
+		await client.me.getTitleHistory("meta/1 ?#2");
+		await client.me.addTitleViewing("meta/1 ?#2", { episodeId: "e/1 ?#2" });
 		await client.me.deleteWatchedHistoryEntry("view/1 ?#2");
 
-		const encodedMetadata = `${ORIGIN}/v1/metadata/meta%2F1%20%3F%232/history`;
+		const encodedMetadata = `${ORIGIN}/v1/me/title-history/meta%2F1%20%3F%232`;
 		expect(sent.map((request) => request.url)).toEqual([
 			encodedMetadata,
 			encodedMetadata,
@@ -159,7 +158,7 @@ describe("title history writes", () => {
 		for (const code of codes) {
 			const fetcher: Fetcher = () => Promise.resolve(Response.json({ statusCode: 400, code, message: "Rejected" }, { status: 400 }));
 			const client = new ReelVaultClient({ baseUrl: ORIGIN, fetcher });
-			const pending = client.metadata.addHistory("title-1", { watchedAt: "not-a-date" });
+			const pending = client.me.addTitleViewing("title-1", { watchedAt: "not-a-date" });
 
 			await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
 			await expect(pending).rejects.toMatchObject({ status: 400, code, method: "POST", url: HISTORY_URL });
