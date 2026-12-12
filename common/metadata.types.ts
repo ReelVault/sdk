@@ -217,6 +217,30 @@ export const MetadataGroupingSchema = t.Object(
 
 export type MetadataGrouping = typeof MetadataGroupingSchema.static;
 
+/** Image kinds a title can hold; `imageTypes` keeps only these in the `images` relation. */
+export const METADATA_IMAGE_TYPES = ["poster", "backdrop", "logo", "thumbnail"] as const;
+
+export type MetadataImageKind = (typeof METADATA_IMAGE_TYPES)[number];
+
+export function isMetadataImageKind(value: string): value is MetadataImageKind {
+	return METADATA_IMAGE_TYPES.some((kind) => kind === value);
+}
+
+/**
+ * `imageTypes` narrows the `images` relation to the listed kinds (comma-separated), so a poster grid does not
+ * load every backdrop and logo of each title. Without it a title carries all of its images.
+ */
+export const MetadataImageTypesQuerySchema = t.Object(
+	{
+		imageTypes: t.Optional(
+			t.String({ maxLength: 64, description: "Comma-separated image kinds to keep in `images`: poster, backdrop, logo, thumbnail." }),
+		),
+	},
+	{ $id: "MetadataImageTypesQuery" },
+);
+
+export type MetadataImageTypesQuery = typeof MetadataImageTypesQuerySchema.static;
+
 export const MetadataSortingSchema = t.Composite(
 	[
 		SortQuerySchema,

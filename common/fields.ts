@@ -88,6 +88,8 @@ export function defineFields<T>() {
 export interface FieldsConfig<F extends string = string> {
 	fields: string[];
 	relations: Record<string, string[]>;
+	/** Image kinds the `images` relation is narrowed to; every kind when absent. Set by the server from `imageTypes`. */
+	imageTypes?: readonly string[] | undefined;
 	__original?: F | undefined;
 }
 

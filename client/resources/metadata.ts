@@ -13,7 +13,14 @@ import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { MetadataFilters, MetadataGrouping, MetadataSorting, MetadataWithRelation, UpdateMetadata } from "@sdk/common/metadata.types";
+import type {
+	MetadataFilters,
+	MetadataGrouping,
+	MetadataImageTypesQuery,
+	MetadataSorting,
+	MetadataWithRelation,
+	UpdateMetadata,
+} from "@sdk/common/metadata.types";
 import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { MergeMetadataResponse } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
@@ -24,7 +31,14 @@ export type UpNextEntry = UpNextResponse["data"][number];
 export class MetadataClient extends BaseResource {
 	/** `include=state` adds the active profile's `state` (watchlist flag, watch status) to every row. */
 	getAll<F extends string>(
-		query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting & MetadataGrouping & FacetQuery & IncludeQuery,
+		query?: CursorPaginationQuery &
+			FieldsQuery<F> &
+			MetadataFilters &
+			MetadataSorting &
+			MetadataGrouping &
+			MetadataImageTypesQuery &
+			FacetQuery &
+			IncludeQuery,
 	): Promise<PaginatedResponse<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }>> {
 		return this._get("/metadata", { query });
 	}

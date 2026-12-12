@@ -2,6 +2,7 @@
 
 ### Features
 
+- **`metadata.getAll` accepts `imageTypes`** — a comma-separated list of image kinds keeps only those kinds in each title's `images`.
 - **Playlist items can carry their title cards** — `playlists.listItems` accepts `include` and `fields`, and `PlaylistItem` has an optional `metadata` card.
 
 - **Catalog list calls take a cursor** — `genres`, `keywords`, `companies`, `collections`, `people`, `seasons` and `episodes` accept `cursor` next to `page` and read the `nextCursor` of each page.
