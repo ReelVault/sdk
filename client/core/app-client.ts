@@ -98,12 +98,10 @@ export class ReelVaultClient {
 			maxRetries: config.maxRetries ?? 3,
 			timeout: config.timeout ?? 30_000,
 			credentials: config.credentials ?? "same-origin",
-			enableCache: config.enableCache,
-			cacheTtlMs: config.cacheTtlMs,
 			maxTokenRefreshAttempts: config.maxTokenRefreshAttempts,
 		};
 
-		// One shared HttpClient = global GET dedup, cache and a single token-refresh
+		// One shared HttpClient = global GET dedup and a single token-refresh
 		// mutex for every resource.
 		this.http = new HttpClient(this.resourceConfig);
 
@@ -150,13 +148,6 @@ export class ReelVaultClient {
 
 	getAccessToken(): string | undefined {
 		return this.http.getAccessToken();
-	}
-
-	/**
-	 * Clears the shared cache and in-flight deduplication.
-	 */
-	clearCache(): void {
-		this.http.clearCache();
 	}
 
 	/**

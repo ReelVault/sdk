@@ -2,6 +2,7 @@
 
 ### Features
 
+- **The client no longer caches GET responses** — `enableCache`, `cacheTtlMs`, `skipCache` and `clearCache()` are removed; concurrent identical GETs are still deduplicated.
 - **Discover and similar lists carry the caller's state** - the discover lists and `metadata.getSimilar` accept `include=state`, Top10 accepts `fields`, and each row can carry the profile's watchlist flag, watch status and progress percent.
 - **The details-view call is gone from the client** — `metadata.getDetailsView` is removed; a screen requests the resources it needs instead.
 - **Curation findings use the shared paging bounds** — `page` and `limit` of the findings query are validated like every other list (`page` up to 100,000, `limit` 1–500) instead of accepting any integer.

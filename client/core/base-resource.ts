@@ -46,7 +46,7 @@ export abstract class BaseResource {
 	}
 
 	/**
-	 * Low-level HTTP request with full control (retry, dedup, cache, timeout).
+	 * Low-level HTTP request with full control (retry, dedup, timeout).
 	 * Returns the parsed response.
 	 */
 	protected request<T>(
@@ -55,11 +55,9 @@ export abstract class BaseResource {
 			query?: QueryParams | undefined;
 			skipRetry?: boolean | undefined;
 			skipDeduplication?: boolean | undefined;
-			skipCache?: boolean | undefined;
-			cacheTtlMs?: number | undefined;
 		} = {},
 	): Promise<T> {
-		const { query, skipRetry, skipDeduplication, skipCache, cacheTtlMs, ...fetchOptions } = options;
+		const { query, skipRetry, skipDeduplication, ...fetchOptions } = options;
 		const method = fetchOptions.method ?? "GET";
 		const error = this.rejectOnInvalid(path, method);
 		if (error !== undefined) return Promise.reject(error);
@@ -73,8 +71,6 @@ export abstract class BaseResource {
 			signal: fetchOptions.signal ?? undefined,
 			skipRetry,
 			skipDeduplication,
-			skipCache,
-			cacheTtlMs,
 		});
 	}
 
@@ -85,8 +81,6 @@ export abstract class BaseResource {
 			headers?: HeadersInput | undefined;
 			signal?: AbortSignal | undefined;
 			skipRetry?: boolean | undefined;
-			skipCache?: boolean | undefined;
-			cacheTtlMs?: number | undefined;
 		},
 	): Promise<T> {
 		const method = "GET";
@@ -100,8 +94,6 @@ export abstract class BaseResource {
 			headers: options?.headers,
 			signal: options?.signal,
 			skipRetry: options?.skipRetry,
-			skipCache: options?.skipCache,
-			cacheTtlMs: options?.cacheTtlMs,
 		});
 	}
 

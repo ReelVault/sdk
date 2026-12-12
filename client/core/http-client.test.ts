@@ -187,7 +187,7 @@ describe("responses and URLs", () => {
 	});
 });
 
-describe("cache and deduplication", () => {
+describe("deduplication", () => {
 	test("concurrent identical GETs share one network request", async () => {
 		let calls = 0;
 		const http = new HttpClient({
@@ -205,24 +205,6 @@ describe("cache and deduplication", () => {
 		expect(calls).toBe(1);
 		expect(first).toEqual({ calls: 1 });
 		expect(second).toEqual({ calls: 1 });
-	});
-
-	test("a successful write invalidates cached reads", async () => {
-		let reads = 0;
-		const http = new HttpClient({
-			...transportConfig(),
-			enableCache: true,
-			cacheTtlMs: 60_000,
-			fetcher: (_url, options) =>
-				Promise.resolve(Response.json((options.method ?? "GET") === "GET" ? { version: ++reads } : { success: true })),
-		});
-
-		const before = await http.request<{ version: number }>({ path: "/me" });
-		const cached = await http.request<{ version: number }>({ path: "/me" });
-		await http.request({ path: "/me", method: "POST" });
-		const after = await http.request<{ version: number }>({ path: "/me" });
-
-		expect([before.version, cached.version, after.version]).toEqual([1, 1, 2]);
 	});
 });
 

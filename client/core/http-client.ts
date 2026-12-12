@@ -1,4 +1,4 @@
-import { InFlightDeduper, TtlCache } from "./cache";
+import { InFlightDeduper } from "./cache";
 import { NetworkError, ReelVaultError, TimeoutError } from "./errors";
 import { canRetry } from "./retry";
 import { TokenManager } from "./token-manager";
@@ -9,7 +9,6 @@ import {
 	getAbortReason,
 	getRetryDelay,
 	hasHeader,
-	hasNoStoreHeader,
 	isEmptyResponse,
 	isJsonContentType,
 	isReadMethod,
@@ -30,8 +29,6 @@ export interface HttpRequestSpec {
 	signal?: AbortSignal | undefined;
 	skipRetry?: boolean | undefined;
 	skipDeduplication?: boolean | undefined;
-	skipCache?: boolean | undefined;
-	cacheTtlMs?: number | undefined;
 	timeout?: number | undefined;
 }
 
@@ -42,7 +39,6 @@ interface ResolvedSpec {
 	body?: BodyInit | undefined;
 	signal?: AbortSignal | undefined;
 	skipRetry?: boolean | undefined;
-	cacheTtlMs?: number | undefined;
 	timeout?: number | undefined;
 }
 
@@ -65,26 +61,20 @@ function assertPending<T>(_value: unknown, _witness?: Partial<T>): asserts _valu
 }
 
 /**
- * The client's transport layer. Builds URLs, deduplicates and caches GETs,
+ * The client's transport layer. Builds URLs, deduplicates concurrent GETs,
  * handles timeout/abort, interceptors, automatic token refresh, retry with
  * Retry-After, and resilient response/error parsing.
  */
 export class HttpClient {
 	private readonly config: ResourceConfig;
-	private readonly cache: TtlCache;
 	private readonly inflight: InFlightDeduper;
 	private readonly tokenManager: TokenManager;
-	private readonly enableCache: boolean;
-	private readonly cacheTtlMs: number;
 	private readonly maxTokenRefreshAttempts: number;
 
 	constructor(config: ResourceConfig) {
 		this.config = config;
-		this.cache = new TtlCache();
 		this.inflight = new InFlightDeduper();
 		this.tokenManager = new TokenManager();
-		this.enableCache = config.enableCache ?? false;
-		this.cacheTtlMs = config.cacheTtlMs ?? 5_000;
 		this.maxTokenRefreshAttempts = config.maxTokenRefreshAttempts ?? 1;
 	}
 
@@ -96,35 +86,19 @@ export class HttpClient {
 		this.config.accessToken = token;
 	}
 
-	clearCache(): void {
-		this.cache.clear();
-		this.inflight.clear();
-	}
-
 	/**
 	 * Runs a request and returns the parsed response (JSON/text/blob).
-	 * Concurrent GETs with the same key are deduplicated; GET results can be
-	 * cached when `enableCache` is on.
+	 * Concurrent GETs with the same key are deduplicated.
 	 */
 	request<T>(options: HttpRequestSpec): Promise<T> {
 		const spec = this.resolve(options);
 		const read = isReadMethod(spec.method);
 		// A caller's signal opts out of sharing an in-flight request (one caller's abort would fail the
-		// others), not out of the cache: a cached result involves no request to abort.
+		// others).
 		const useDedup = read && !options.signal && !options.skipDeduplication;
-		const useCache = read && this.enableCache && !options.skipCache;
-		// Writes and caller-aborted reads never touch the cache or the deduper, so
+		// Writes and caller-aborted reads never touch the deduper, so
 		// building (and sorting) the key would be pure per-request overhead.
-		const requestKey = useDedup || useCache ? createRequestKey(spec.method, spec.url, spec.headers, this.config.accessToken) : "";
-
-		if (useCache) {
-			const cached = this.cache.get(requestKey);
-			if (cached !== undefined) {
-				assertResponse<T>(cached);
-
-				return Promise.resolve(cached);
-			}
-		}
+		const requestKey = useDedup ? createRequestKey(spec.method, spec.url, spec.headers, this.config.accessToken) : "";
 
 		if (useDedup) {
 			const pending = this.inflight.get(requestKey);
@@ -141,9 +115,6 @@ export class HttpClient {
 			try {
 				const response = await this.run(spec, options.path);
 				const data = await this.parseResponse<T>(response, spec.url);
-				if (useCache && !hasNoStoreHeader(response)) {
-					this.cache.set(requestKey, data, spec.cacheTtlMs ?? this.cacheTtlMs);
-				}
 
 				return data;
 			} finally {
@@ -179,7 +150,6 @@ export class HttpClient {
 			body: options.body,
 			signal: options.signal,
 			skipRetry: options.skipRetry,
-			cacheTtlMs: options.cacheTtlMs,
 			timeout: options.timeout,
 		};
 	}
@@ -213,10 +183,6 @@ export class HttpClient {
 			}
 
 			if (response.ok) {
-				// A successful write may have changed any cached read. Clear eagerly:
-				// a stale hit after a mutation is worse than an extra fetch.
-				if (!isReadMethod(spec.method)) this.cache.clear();
-
 				return response;
 			}
 

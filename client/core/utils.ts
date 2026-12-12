@@ -123,14 +123,14 @@ export function isIdempotentMethod(method: string): boolean {
 }
 
 /**
- * GET-like methods — the only ones eligible for dedup and caching.
+ * GET-like methods — the only ones eligible for dedup.
  */
 export function isReadMethod(method: string): boolean {
 	return READ_METHODS.has(method.toUpperCase());
 }
 
 /**
- * Dedup/cache key. Deliberately excludes the body — dedup and cache apply
+ * Dedup key. Deliberately excludes the body — dedup applies
  * only to GET requests, which carry no body.
  */
 export function createRequestKey(method: string, url: string, headers: Record<string, string>, accessToken: string | undefined): string {
@@ -170,15 +170,6 @@ export function parseRetryAfter(value: string | null | undefined): number | unde
 	if (!Number.isNaN(date.getTime())) return Math.max(0, date.getTime() - Date.now());
 
 	return undefined;
-}
-
-/**
- * Whether a response must not be cached (Cache-Control: no-store/private).
- */
-export function hasNoStoreHeader(response: Response): boolean {
-	const cacheControl = response.headers.get("cache-control")?.toLowerCase() ?? "";
-
-	return cacheControl.includes("no-store") || cacheControl.includes("private");
 }
 
 /**

@@ -54,15 +54,6 @@ export interface ClientConfig {
 	 */
 	credentials?: RequestCredentials | undefined;
 	/**
-	 * Enable TTL caching of successful GET responses. Defaults to false.
-	 * The in-flight deduplication of concurrent GETs is always active.
-	 */
-	enableCache?: boolean | undefined;
-	/**
-	 * Time-to-live for cached GET responses in milliseconds. Defaults to 5000.
-	 */
-	cacheTtlMs?: number | undefined;
-	/**
 	 * How many times a 401 response may trigger a token refresh for a single
 	 * request. Defaults to 1.
 	 */
@@ -84,7 +75,5 @@ export interface ResourceConfig {
 	maxRetries: number;
 	timeout: number;
 	credentials: RequestCredentials;
-	enableCache?: boolean | undefined;
-	cacheTtlMs?: number | undefined;
 	maxTokenRefreshAttempts?: number | undefined;
 }
