@@ -1,6 +1,7 @@
 import type { SuccessResponse } from "@sdk/common/api";
 import type {
 	Notification,
+	NotificationTypesResponse,
 	PushDeviceListResponse,
 	PushDeviceRegistration,
 	RegisterPushDeviceRequest,
@@ -15,6 +16,11 @@ export class NotificationsClient extends BaseResource {
 		const { unreadOnly, ...rest } = query;
 
 		return this._get("/me/notifications", { query: { ...rest, ...(unreadOnly ? { read: false } : {}) } });
+	}
+
+	/** The distinct types among the caller's notifications, sorted — one read instead of paging the list to dedupe. */
+	getTypes(): Promise<NotificationTypesResponse> {
+		return this._get("/me/notifications/types");
 	}
 
 	/** The number of unread notifications: the `total` of an unread page of one. */

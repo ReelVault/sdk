@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Notification types are one read** - `notifications.getTypes` returns the distinct types of the caller's notifications instead of paging the list.
 - **The watchlist reports its per-type totals** - `GET /me/watchlist` carries `counts` with the movie and show totals of the filtered list.
 - **A playback session reports its media duration** - `PlaybackSessionSummary` carries nullable `durationSeconds` next to the position.
 - **Filter options can be read by group** - `GET /metadata/filter-options` accepts `groups` and returns only the requested blocks.
@@ -63,6 +64,8 @@
 - **Notification webhook client** — `admin.getNotificationWebhook()` and `admin.updateNotificationWebhook(body)` read and change the core webhook routing, with the `NotificationWebhook` and `UpdateNotificationWebhookBody` schemas.
 - **Title history under `/me`** — `metadata.getHistory` and `metadata.addHistory` became `me.getTitleHistory` and `me.addTitleViewing`.
 - **Discover lists** — `discover.getDiscoverView` is replaced by `discover.listRecommendations`, `listTrending` and `listRecentlyAdded`.
+- **The client entry point is trimmed** — the sub-client classes, `canRetry`, `RetryDecision`, `ResourceConfig`, the deprecated `PluginAuthProvider` login alias and the unused common-type re-exports are no longer exported from `@reelvault/sdk/client` (import the canonical shapes from `@reelvault/sdk/common` instead), and `BaseResource.setAccessToken()` is removed in favour of `ReelVaultClient.setAccessToken()`.
+- **The root, plugin and testing entry points are trimmed** — `ReelVaultClient` and `ReelVaultValidationError` are exported from `@reelvault/sdk/client` only, `isValidServiceId` and `parseServiceVersion` are no longer exported from `@reelvault/sdk/plugin`, and `createTestLogger` is no longer exported from `@reelvault/sdk/testing`.
 
 # v1.6.1
 

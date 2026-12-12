@@ -17,6 +17,11 @@ export const NotificationSchema = EntitySchema(
 
 export type Notification = typeof NotificationSchema.static;
 
+/** The distinct notification types among the caller's notifications, sorted. Scoped to the caller like the notification list. */
+export const NotificationTypesResponseSchema = t.Object({ types: t.Array(t.String()) }, { $id: "NotificationTypesResponse" });
+
+export type NotificationTypesResponse = typeof NotificationTypesResponseSchema.static;
+
 export const CreateNotificationSchema = t.Object(
 	{
 		userId: t.String(),
