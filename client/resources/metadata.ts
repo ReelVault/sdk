@@ -51,7 +51,10 @@ export class MetadataClient extends BaseResource {
 		return this._get("/metadata/facets", { query });
 	}
 
-	getById<F extends string>(metadataId: string, query?: FieldsQuery<F>): Promise<SelectFields<MetadataWithRelation, F>> {
+	getById<F extends string>(
+		metadataId: string,
+		query?: FieldsQuery<F> & IncludeQuery,
+	): Promise<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }> {
 		return this._get(`/metadata/${metadataId}`, { query });
 	}
 

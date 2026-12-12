@@ -5,6 +5,7 @@
 - **Curation findings use the shared paging bounds** — `page` and `limit` of the findings query are validated like every other list (`page` up to 100,000, `limit` 1–500) instead of accepting any integer.
 - **`metadata.getAll` accepts `imageTypes`** — a comma-separated list of image kinds keeps only those kinds in each title's `images`.
 - **Playlist items can carry their title cards** — `playlists.listItems` accepts `include` and `fields`, and `PlaylistItem` has an optional `metadata` card.
+- **A title carries the caller's state** — `metadata.getById` accepts `include=state` and its result can carry the profile's watchlist flag, watch status and progress percent.
 
 - **Catalog list calls take a cursor** — `genres`, `keywords`, `companies`, `collections`, `people`, `seasons` and `episodes` accept `cursor` next to `page` and read the `nextCursor` of each page.
 - **Filter options moved and statuses folded in** — `GET /metadata/filter-options` replaces `GET /catalog/filter-options`, and `GET /metadata/statuses` is gone: the distinct statuses are the `statuses` values of the filter options.
