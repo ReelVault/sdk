@@ -1,7 +1,6 @@
 import type {
-	DiscoverQuery,
-	DiscoverSection,
-	DiscoverViewResponse,
+	DiscoverListQuery,
+	DiscoverTitlesResponse,
 	RandomPick,
 	RandomPickQuery,
 	Top10Query,
@@ -13,11 +12,21 @@ import type { FieldsQuery } from "@sdk/common/fields";
 import { BaseResource } from "../core/base-resource";
 
 export class DiscoverClient extends BaseResource {
-	/** `fields` selects columns of every metadata item; `sections` limits which arrays come back (all when omitted). */
-	getDiscoverView<F extends string = string, S extends DiscoverSection = DiscoverSection>(
-		query?: DiscoverQuery<S> & FieldsQuery<F>,
-	): Promise<DiscoverViewResponse<F, S>> {
-		return this._get("/discover", { query });
+	/** Titles recommended to the active profile; `include: "reasons"` adds why each was picked. */
+	listRecommendations<F extends string = string>(query?: DiscoverListQuery & FieldsQuery<F>): Promise<DiscoverTitlesResponse<F>> {
+		return this._get("/discover/recommendations", { query });
+	}
+
+	/** Titles most reached by viewers on this server right now. */
+	listTrending<F extends string = string>(query?: Omit<DiscoverListQuery, "include"> & FieldsQuery<F>): Promise<DiscoverTitlesResponse<F>> {
+		return this._get("/discover/trending", { query });
+	}
+
+	/** Recently added titles, with the new-content call-outs. */
+	listRecentlyAdded<F extends string = string>(
+		query?: Omit<DiscoverListQuery, "include"> & FieldsQuery<F>,
+	): Promise<DiscoverTitlesResponse<F>> {
+		return this._get("/discover/recently-added", { query });
 	}
 
 	/** Calendar of movies and episodes with release or air dates in the given UTC date range. */

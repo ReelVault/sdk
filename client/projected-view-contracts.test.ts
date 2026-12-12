@@ -29,37 +29,35 @@ function recordingClient() {
 	return { client: new ReelVaultClient({ baseUrl: ORIGIN, fetcher }), sent };
 }
 
-describe("discover view projection", () => {
-	test("sends the selected sections and fields as separate query values", async () => {
+describe("discover list projection", () => {
+	test("sends the type, include and fields of a recommendation list as query values", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.discover.getDiscoverView({ limit: 5, sections: ["trending", "recentlyAddedMovies"], fields: "id,title" });
+		await client.discover.listRecommendations({ limit: 5, type: "movie", include: "reasons", fields: "id,title" });
 
 		const url = new URL(sent[0] ?? "");
-		expect(url.pathname).toBe("/v1/discover");
-		expect(url.searchParams.getAll("sections")).toEqual(["trending", "recentlyAddedMovies"]);
+		expect(url.pathname).toBe("/v1/discover/recommendations");
+		expect(url.searchParams.get("type")).toBe("movie");
+		expect(url.searchParams.get("include")).toBe("reasons");
 		expect(url.searchParams.get("fields")).toBe("id,title");
 		expect(url.searchParams.get("limit")).toBe("5");
 	});
 
-	test("infers selected fields in requested sections and optionality in the others", async () => {
+	test("infers selected fields in the rows of a list", async () => {
 		const { client } = recordingClient();
 
-		const view = await client.discover.getDiscoverView({ fields: "id,title", sections: ["trending"] });
+		const trending = await client.discover.listTrending({ fields: "id,title" });
 
-		expectTypeOf(view.trending).toEqualTypeOf<Array<{ id: string; title: string }>>();
-		expectTypeOf(view.recommendations).toEqualTypeOf<Array<{ id: string; title: string }> | undefined>();
-		expectTypeOf(view.recentlyAddedMovies).toEqualTypeOf<Array<{ id: string; title: string }> | undefined>();
-		expectTypeOf(view.recommendationReasons).toEqualTypeOf<RecommendationReason[] | undefined>();
+		expectTypeOf(trending.data).toEqualTypeOf<Array<{ id: string; title: string }>>();
+		expectTypeOf(trending.reasons).toEqualTypeOf<RecommendationReason[] | undefined>();
 	});
 
-	test("returns full metadata rows for every section when no projection is requested", async () => {
+	test("returns full metadata rows when no projection is requested", async () => {
 		const { client } = recordingClient();
 
-		const view = await client.discover.getDiscoverView();
+		const recent = await client.discover.listRecentlyAdded();
 
-		expectTypeOf(view.trending).toEqualTypeOf<MetadataWithRelation[]>();
-		expectTypeOf(view.recommendations).toEqualTypeOf<MetadataWithRelation[]>();
+		expectTypeOf(recent.data).toEqualTypeOf<MetadataWithRelation[]>();
 	});
 });
 

@@ -74,8 +74,6 @@ export const DiscoverSectionSchema = t.Union(
 
 export type DiscoverSection = typeof DiscoverSectionSchema.static;
 
-type MetadataSection = Extract<keyof DiscoverResponse, DiscoverSection>;
-
 /**
  * Query of `GET /discover`. `fields` selects the columns of every metadata item in
  * every returned section (comma-separated field paths); `sections` limits which
@@ -87,19 +85,11 @@ export interface DiscoverQuery<S extends DiscoverSection = DiscoverSection> {
 	fields?: string | undefined;
 }
 
-type DiscoverMetadataRows<F extends string> = Record<MetadataSection, Array<SelectFields<MetadataWithRelation, F>>>;
-
-/**
- * Discover view whose metadata arrays hold only the requested fields. Sections
- * named in `sections` are present; every other section is optional because the
- * server omits it. Without `fields`, every item is a full `MetadataWithRelation`.
- */
-export type DiscoverViewResponse<F extends string = string, S extends DiscoverSection = DiscoverSection> = Omit<
-	DiscoverResponse,
-	MetadataSection
-> &
-	Pick<DiscoverMetadataRows<F>, S> &
-	Partial<Pick<DiscoverMetadataRows<F>, Exclude<MetadataSection, S>>>;
+/** A discover title list whose rows hold only the requested fields; full rows without `fields`. */
+export interface DiscoverTitlesResponse<F extends string = string> {
+	data: Array<SelectFields<MetadataWithRelation, F>>;
+	reasons?: RecommendationReason[] | undefined;
+}
 
 /** Optional call-out fields the server adds to discover cards. */
 export const MetadataNewContentFieldsSchema = t.Object(
@@ -120,6 +110,31 @@ export const DiscoverMetadataSchema = t.Composite([MetadataWithRelationSchema, M
 });
 
 export type DiscoverMetadata = typeof DiscoverMetadataSchema.static;
+
+/** Query of `GET /discover/recommendations`, `/trending` and `/recently-added`; `include` applies to recommendations only. */
+export const DiscoverListQuerySchema = t.Object(
+	{
+		limit: t.Optional(ClampedInteger(1, 50, 10)),
+		/** Restricts the list to movies or shows; omitted keeps both. */
+		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
+		/** `reasons` adds one recommendation reason per title. */
+		include: t.Optional(t.Literal("reasons")),
+	},
+	{ $id: "DiscoverListQuery" },
+);
+
+export type DiscoverListQuery = typeof DiscoverListQuerySchema.static;
+
+/** The rows of a discover list, plus the recommendation reasons when asked for. */
+export const DiscoverTitlesSchema = t.Object(
+	{
+		data: t.Array(DiscoverMetadataSchema),
+		reasons: t.Optional(t.Array(RecommendationReasonSchema)),
+	},
+	{ $id: "DiscoverTitles" },
+);
+
+export type DiscoverTitles = typeof DiscoverTitlesSchema.static;
 
 export const Top10WindowSchema = t.Union([t.Literal("week"), t.Literal("month")], { $id: "Top10Window" });
 

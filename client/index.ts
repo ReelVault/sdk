@@ -71,9 +71,11 @@ export type {
 } from "@sdk/common";
 export type {
 	DiscoverCard,
+	DiscoverListQuery,
 	DiscoverQuery,
 	DiscoverSection,
-	DiscoverViewResponse,
+	DiscoverTitles,
+	DiscoverTitlesResponse,
 	RandomPick,
 	RandomPickQuery,
 	Top10Item,

@@ -50,6 +50,7 @@
 - **Those deletes resolve with nothing** — the matching client methods return `Promise<void>`.
 - **Notification webhook client** — `admin.getNotificationWebhook()` and `admin.updateNotificationWebhook(body)` read and change the core webhook routing, with the `NotificationWebhook` and `UpdateNotificationWebhookBody` schemas.
 - **Title history under `/me`** — `metadata.getHistory` and `metadata.addHistory` became `me.getTitleHistory` and `me.addTitleViewing`.
+- **Discover lists** — `discover.getDiscoverView` is replaced by `discover.listRecommendations`, `listTrending` and `listRecentlyAdded`.
 
 # v1.6.1
 
