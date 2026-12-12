@@ -33,7 +33,7 @@ import type {
 	WrappedInsights,
 } from "@sdk/common";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { WatchedState, WatchlistMembership } from "@sdk/common/operation-results";
+import type { WatchlistMembership } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	StreamPrefs,
@@ -44,7 +44,7 @@ import type {
 	WatchStatusesResponse,
 } from "@sdk/common/playback-progress.types";
 import type { UpdateUserRatingRequest, UserRating, UserRatingFilters, UserRatingSorting } from "@sdk/common/user-ratings.types";
-import type { CreateWatchedHistory, WatchedHistoryWithRelations } from "@sdk/common/watched-history.types";
+import type { CreateWatchedHistory, WatchedHistoryFilters, WatchedHistoryWithRelations } from "@sdk/common/watched-history.types";
 import type {
 	Watchlist,
 	WatchlistBulkResponse,
@@ -225,7 +225,7 @@ export class MeClient extends BaseResource {
 	}
 
 	// Watched History
-	getWatchedHistory(query?: CursorPaginationQuery): Promise<PaginatedResponse<WatchedHistoryWithRelations>> {
+	getWatchedHistory(query?: CursorPaginationQuery & WatchedHistoryFilters): Promise<PaginatedResponse<WatchedHistoryWithRelations>> {
 		return this._get("/me/watched-history", { query });
 	}
 
@@ -241,8 +241,9 @@ export class MeClient extends BaseResource {
 		return this._get("/me/wrapped", { query: year ? { year } : undefined });
 	}
 
-	isWatched(metadataId: string): Promise<WatchedState> {
-		return this._get(`/me/watched-history/${metadataId}/watched`);
+	/** Removes one of the active profile's own viewing rows. */
+	deleteWatchedHistoryEntry(historyId: string): Promise<SuccessResponse> {
+		return this._delete(`/me/watched-history/${encodeURIComponent(historyId)}`);
 	}
 
 	clearWatchedHistory(): Promise<SuccessResponse> {

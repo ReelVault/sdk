@@ -2,6 +2,7 @@
 
 ### Features
 
+- **A viewing is removed by its own id** — `DELETE /me/watched-history/:historyId` replaces `DELETE /metadata/:id/history/:historyId`, and `GET /me/watched-history/:metadataId/watched` is gone. Use `GET /me/watched-history?metadataId=` to check a title.
 - **Series and media-file preferences are resources** — `GET`/`PATCH /me/series/:metadataId/preferences` (specials policy, episode order, subtitle delay) and `GET`/`PATCH /me/media-files/:mediaFileId/preferences` (subtitle delay; `null` removes the file override) replace `/me/series-preferences/*` and `/me/media-files/:id/subtitle-delay`. Both return the stored state.
 - **Account security methods moved to `client.me`** — `listSessions`, `revokeSession`, `revokeOtherSessions`, `changePassword`, `getTwoFactor`, `startTwoFactor`, `confirmTwoFactor`, `disableTwoFactor` and `regenerateBackupCodes` replace the matching `client.auth` methods. `client.auth.verifyTwoFactor({ method, code })` replaces `verifyTotp` and `verifyBackupCode`, and `TwoFactorStatus`, `TwoFactorVerifyRequest`, `TwoFactorConfirmRequest`, `TwoFactorEnrollment` and `TwoFactorBackupCodes` replace `TwoFactorBackupCodesStatus`.
 - **Every named schema has a `$id` and an exported type** — all contract schemas in `common` carry a `$id`, the nested objects that used to be anonymous are exported as their own schemas and types, and the previously private schemas are exported.

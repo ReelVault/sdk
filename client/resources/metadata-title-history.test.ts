@@ -129,9 +129,9 @@ describe("title history writes", () => {
 	test("deletes the viewing at its own path", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		const result = await client.metadata.deleteHistory("title-1", "viewing-1");
+		const result = await client.me.deleteWatchedHistoryEntry("viewing-1");
 
-		expect(sent).toEqual([{ method: "DELETE", url: `${HISTORY_URL}/viewing-1`, body: undefined, contentType: null }]);
+		expect(sent).toEqual([{ method: "DELETE", url: `${ORIGIN}/v1/me/watched-history/viewing-1`, body: undefined, contentType: null }]);
 		expect(result).toEqual({ success: true });
 	});
 
@@ -140,10 +140,14 @@ describe("title history writes", () => {
 
 		await client.metadata.getHistory("meta/1 ?#2");
 		await client.metadata.addHistory("meta/1 ?#2", { episodeId: "e/1 ?#2" });
-		await client.metadata.deleteHistory("meta/1 ?#2", "view/1 ?#2");
+		await client.me.deleteWatchedHistoryEntry("view/1 ?#2");
 
 		const encodedMetadata = `${ORIGIN}/v1/metadata/meta%2F1%20%3F%232/history`;
-		expect(sent.map((request) => request.url)).toEqual([encodedMetadata, encodedMetadata, `${encodedMetadata}/view%2F1%20%3F%232`]);
+		expect(sent.map((request) => request.url)).toEqual([
+			encodedMetadata,
+			encodedMetadata,
+			`${ORIGIN}/v1/me/watched-history/view%2F1%20%3F%232`,
+		]);
 	});
 
 	test("rejects with the server's stable error code on a failed create", async () => {

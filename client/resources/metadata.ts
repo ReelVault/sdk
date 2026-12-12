@@ -61,11 +61,6 @@ export class MetadataClient extends BaseResource {
 		return this._post(`/metadata/${encodeURIComponent(metadataId)}/history`, { body });
 	}
 
-	/** Removes one of the active profile's own viewing rows of this title. */
-	deleteHistory(metadataId: string, historyId: string): Promise<SuccessResponse> {
-		return this._delete(`/metadata/${encodeURIComponent(metadataId)}/history/${encodeURIComponent(historyId)}`);
-	}
-
 	update<F extends string>(
 		metadataId: string,
 		body: UpdateMetadata,
