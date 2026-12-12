@@ -24,13 +24,3 @@ export type NextUpMaxAgeBody = typeof NextUpMaxAgeBodySchema.static;
 export const NextUpMaxAgeResultSchema = t.Object({ maxAgeDays: t.Nullable(MaxAgeDaysSchema) }, { $id: "NextUpMaxAgeResult" });
 
 export type NextUpMaxAgeResult = typeof NextUpMaxAgeResultSchema.static;
-
-export const NextUpRejectionSchema = t.Object({ metadataId: t.String(), rejected: t.Boolean() }, { $id: "NextUpRejection" });
-
-export type NextUpRejection = typeof NextUpRejectionSchema.static;
-
-export const NextUpRewatchSchema = t.Object({ metadataId: t.String(), rewatch: t.Boolean() }, { $id: "NextUpRewatch" });
-
-export type NextUpRewatch = typeof NextUpRewatchSchema.static;
-
-export type MaxAgeDays = typeof MaxAgeDaysSchema.static;

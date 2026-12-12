@@ -40,8 +40,6 @@ export type {
 	MetadataSplitBody,
 	MetadataSplitPreview,
 	MetadataSplitResult,
-	NextUpRejection,
-	NextUpRewatch,
 	NextUpRules,
 	PinDownloadResult,
 	PluginGrantStatus,

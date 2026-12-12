@@ -14,8 +14,6 @@ import type {
 	MetadataPlaybackProgress,
 	NextUpMaxAgeBody,
 	NextUpMaxAgeResult,
-	NextUpRejection,
-	NextUpRewatch,
 	NextUpRules,
 	ProfileInsights,
 	SeriesPreferences,
@@ -305,22 +303,6 @@ export class MeClient extends BaseResource {
 	/** `null` removes the days-back limit on saved progress. */
 	setNextUpMaxAgeDays(maxAgeDays: NextUpMaxAgeBody["maxAgeDays"]): Promise<NextUpMaxAgeResult> {
 		return this._put("/me/next-up/rules", { body: { maxAgeDays } });
-	}
-
-	rejectNextUpSeries(metadataId: string): Promise<NextUpRejection> {
-		return this._put(`/me/next-up/rejections/${encodeURIComponent(metadataId)}`);
-	}
-
-	restoreNextUpSeries(metadataId: string): Promise<NextUpRejection> {
-		return this._delete(`/me/next-up/rejections/${encodeURIComponent(metadataId)}`);
-	}
-
-	markSeriesForRewatch(metadataId: string): Promise<NextUpRewatch> {
-		return this._put(`/me/next-up/rewatch/${encodeURIComponent(metadataId)}`);
-	}
-
-	clearSeriesRewatch(metadataId: string): Promise<NextUpRewatch> {
-		return this._delete(`/me/next-up/rewatch/${encodeURIComponent(metadataId)}`);
 	}
 }
 

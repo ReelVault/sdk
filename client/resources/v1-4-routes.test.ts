@@ -146,18 +146,17 @@ describe("profile preference routes", () => {
 		expect(result.subtitleDelayMs).toBe(250);
 	});
 
-	test("next-up rules and rejections use the profile-scoped paths", async () => {
+	test("next-up rules are read from the profile-scoped path and a rejection is a series preference patch", async () => {
 		const { client, sent } = recordingClient({ rejectedSeriesIds: [], maxAgeDays: null, rewatchSeriesIds: [] });
 
 		await client.me.getNextUpRules();
-		await client.me.rejectNextUpSeries("meta/1");
-		await client.me.restoreNextUpSeries("meta/1");
+		await client.me.updateSeriesPreferences("meta/1", { nextUp: { rejected: true } });
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`GET ${BASE_URL}/me/next-up/rules`,
-			`PUT ${BASE_URL}/me/next-up/rejections/meta%2F1`,
-			`DELETE ${BASE_URL}/me/next-up/rejections/meta%2F1`,
+			`PATCH ${BASE_URL}/me/series/meta%2F1/preferences`,
 		]);
+		expect(sent[1]?.body).toEqual({ nextUp: { rejected: true } });
 	});
 });
 
