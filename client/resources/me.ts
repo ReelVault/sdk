@@ -56,6 +56,7 @@ import type {
 	Watchlist,
 	WatchlistBulkResponse,
 	WatchlistClearResponse,
+	WatchlistCounts,
 	WatchlistFilters,
 	WatchlistSorting,
 } from "@sdk/common/watchlist.types";
@@ -184,13 +185,13 @@ export class MeClient extends BaseResource {
 	// Watchlist
 	getWatchlist<F extends string = string>(
 		query?: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting,
-	): Promise<PaginatedResponse<SelectFields<Watchlist, F>>>;
+	): Promise<PaginatedResponse<SelectFields<Watchlist, F>> & { counts?: WatchlistCounts }>;
 	getWatchlist<F extends string = string>(
 		query: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate: true },
-	): Promise<PaginatedResponse<HydratedWatchlistItem>>;
+	): Promise<PaginatedResponse<HydratedWatchlistItem> & { counts?: WatchlistCounts }>;
 	getWatchlist<F extends string = string>(
 		query?: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate?: boolean },
-	): Promise<PaginatedResponse<SelectFields<Watchlist, F>> | PaginatedResponse<HydratedWatchlistItem>> {
+	): Promise<(PaginatedResponse<SelectFields<Watchlist, F>> | PaginatedResponse<HydratedWatchlistItem>) & { counts?: WatchlistCounts }> {
 		return this._get("/me/watchlist", { query });
 	}
 
