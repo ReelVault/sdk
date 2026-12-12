@@ -44,7 +44,12 @@ import type {
 } from "@sdk/common/playback-progress.types";
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import type { UpdateUserRatingRequest, UserRating, UserRatingFilters, UserRatingSorting } from "@sdk/common/user-ratings.types";
-import type { CreateWatchedHistory, WatchedHistoryFilters, WatchedHistoryWithRelations } from "@sdk/common/watched-history.types";
+import type {
+	CreateWatchedHistory,
+	WatchedHistoryFilters,
+	WatchedHistorySorting,
+	WatchedHistoryWithRelations,
+} from "@sdk/common/watched-history.types";
 import type {
 	Watchlist,
 	WatchlistBulkResponse,
@@ -225,7 +230,9 @@ export class MeClient extends BaseResource {
 	}
 
 	// Watched History
-	getWatchedHistory(query?: CursorPaginationQuery & WatchedHistoryFilters): Promise<PaginatedResponse<WatchedHistoryWithRelations>> {
+	getWatchedHistory<F extends string = string>(
+		query?: CursorPaginationQuery & FieldsQuery<F> & WatchedHistoryFilters & WatchedHistorySorting,
+	): Promise<PaginatedResponse<SelectFields<WatchedHistoryWithRelations, F>>> {
 		return this._get("/me/watched-history", { query });
 	}
 
