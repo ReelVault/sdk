@@ -1,14 +1,4 @@
-import type {
-	DetailsViewSection,
-	FacetName,
-	FacetQuery,
-	FacetResults,
-	IncludeQuery,
-	MetadataDetailsView,
-	MetadataDetailsViewQuery,
-	MetadataState,
-	UpNextResponse,
-} from "@sdk/common";
+import type { FacetName, FacetQuery, FacetResults, IncludeQuery, MetadataState, UpNextResponse } from "@sdk/common";
 import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
@@ -56,14 +46,6 @@ export class MetadataClient extends BaseResource {
 		query?: FieldsQuery<F> & IncludeQuery,
 	): Promise<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }> {
 		return this._get(`/metadata/${metadataId}`, { query });
-	}
-
-	/** `fields` projects only `metadata` and `similar` items; `include` selects sections (all when omitted). */
-	getDetailsView<F extends string = string, I extends DetailsViewSection = DetailsViewSection>(
-		metadataId: string,
-		query?: MetadataDetailsViewQuery<I> & FieldsQuery<F>,
-	): Promise<MetadataDetailsView<F, I>> {
-		return this._get(`/metadata/${metadataId}/details-view`, { query });
 	}
 
 	update<F extends string>(

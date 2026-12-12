@@ -1,19 +1,12 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
-import type {
-	CollectionWithRelations,
-	MediaFile,
-	MetadataDetailsViewResponse,
-	MetadataWithRelation,
-	RecommendationReason,
-	SeasonWithEpisodes,
-} from "@sdk/common";
+import type { MetadataWithRelation, RecommendationReason } from "@sdk/common";
 import type { Fetcher } from "./core/types";
 import { ReelVaultClient } from "./index";
 
 /**
- * The discover and details views return different shapes depending on `fields`
- * and `sections`/`include`. These checks pin both the query the client sends and
- * the type a caller gets back for a selected and an omitted section.
+ * The discover lists return different shapes depending on `fields` and
+ * `include`. These checks pin both the query the client sends and the type a
+ * caller gets back.
  */
 
 const ORIGIN = "http://reelvault.test";
@@ -58,47 +51,5 @@ describe("discover list projection", () => {
 		const recent = await client.discover.listRecentlyAdded();
 
 		expectTypeOf(recent.data).toEqualTypeOf<MetadataWithRelation[]>();
-	});
-});
-
-describe("details view projection", () => {
-	test("sends include and fields on the details route", async () => {
-		const { client, sent } = recordingClient();
-
-		await client.metadata.getDetailsView("m-1", { fields: "id,title", include: ["mediaFiles", "similar"] });
-
-		const url = new URL(sent[0] ?? "");
-		expect(url.pathname).toBe("/v1/metadata/m-1/details-view");
-		expect(url.searchParams.getAll("include")).toEqual(["mediaFiles", "similar"]);
-		expect(url.searchParams.get("fields")).toBe("id,title");
-	});
-
-	test("infers selected fields in metadata and similar, and optionality in omitted sections", async () => {
-		const { client } = recordingClient();
-
-		const view = await client.metadata.getDetailsView("m-1", { fields: "id,title", include: ["mediaFiles", "similar"] });
-
-		expectTypeOf(view.metadata).toEqualTypeOf<{ id: string; title: string }>();
-		expectTypeOf(view.similar).toEqualTypeOf<Array<{ id: string; title: string }>>();
-		expectTypeOf(view.specialsCount).toEqualTypeOf<number>();
-		expectTypeOf(view.mediaFiles).toEqualTypeOf<MediaFile[]>();
-		expectTypeOf(view.seasons).toEqualTypeOf<SeasonWithEpisodes[] | undefined>();
-		expectTypeOf(view.userState).toEqualTypeOf<MetadataDetailsViewResponse["userState"] | undefined>();
-		expectTypeOf(view.smartPlay).toEqualTypeOf<MetadataDetailsViewResponse["smartPlay"] | undefined>();
-		expectTypeOf(view.collection).toEqualTypeOf<CollectionWithRelations | null | undefined>();
-	});
-
-	test("keeps the full aggregate when include and fields are omitted", async () => {
-		const { client } = recordingClient();
-
-		const view = await client.metadata.getDetailsView("m-1");
-
-		expectTypeOf(view.metadata).toEqualTypeOf<MetadataWithRelation>();
-		expectTypeOf(view.specialsCount).toEqualTypeOf<number>();
-		expectTypeOf(view.similar).toEqualTypeOf<MetadataWithRelation[]>();
-		expectTypeOf(view.collection).toEqualTypeOf<CollectionWithRelations | null>();
-		expectTypeOf(view.mediaFiles).toEqualTypeOf<MediaFile[]>();
-		expectTypeOf(view.seasons).toEqualTypeOf<SeasonWithEpisodes[]>();
-		expectTypeOf(view.userState).toEqualTypeOf<MetadataDetailsViewResponse["userState"]>();
 	});
 });
