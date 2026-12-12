@@ -79,6 +79,7 @@ import type {
 	MetadataSplitBody,
 	MetadataSplitPreview,
 	MetadataSplitResult,
+	NotificationWebhook,
 	OperationQueuedResponse,
 	OrphanSidecar,
 	OrphanSidecarsQuery,
@@ -122,6 +123,7 @@ import type {
 	TrickplayStorageMigrationRequest,
 	TrickplayStorageMigrationResult,
 	UpdateApiKeyRequest,
+	UpdateNotificationWebhookBody,
 	UpdatePluginRepositoryBody,
 	UpdatePluginUiSettingsBody,
 	UpdateSystemSettings,
@@ -694,6 +696,14 @@ export class AdminClient extends BaseResource {
 	}
 
 	/** Runs SQLite's quick consistency check on the live database. */
+	getNotificationWebhook(): Promise<NotificationWebhook> {
+		return this._get("/admin/notification-webhook");
+	}
+
+	updateNotificationWebhook(body: UpdateNotificationWebhookBody): Promise<NotificationWebhook> {
+		return this._patch("/admin/notification-webhook", { body });
+	}
+
 	getDatabaseIntegrity(): Promise<DatabaseIntegrity> {
 		return this._get("/admin/database/integrity");
 	}

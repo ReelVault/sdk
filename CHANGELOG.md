@@ -48,6 +48,7 @@
 - **Deletes resolve with nothing** — the client methods for those deletes return `Promise<void>` instead of `SuccessResponse`.
 - **Those writes resolve with nothing** — the matching client methods return `Promise<void>`.
 - **Those deletes resolve with nothing** — the matching client methods return `Promise<void>`.
+- **Notification webhook client** — `admin.getNotificationWebhook()` and `admin.updateNotificationWebhook(body)` read and change the core webhook routing, with the `NotificationWebhook` and `UpdateNotificationWebhookBody` schemas.
 
 # v1.6.1
 
