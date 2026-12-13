@@ -3,6 +3,7 @@ import type {
 	AutoDeletePreview,
 	BulkDownloadsResponse,
 	DownloadJob,
+	DownloadJobQuery,
 	DownloadSeasonQueueResult,
 	DownloadsListItem,
 	DownloadsListQuery,
@@ -37,9 +38,9 @@ export class DownloadsClient extends BaseResource {
 	}
 
 	/** The job, or `null` when it is missing or belongs to another profile (the server answers `404`). */
-	async getStatus(jobId: string): Promise<DownloadJob | null> {
+	async getStatus<F extends string>(jobId: string, query?: DownloadJobQuery<F>): Promise<SelectFields<DownloadJob, F> | null> {
 		try {
-			return await this._get<DownloadJob>(`/me/downloads/${this.segment(jobId)}`);
+			return await this._get<SelectFields<DownloadJob, F>>(`/me/downloads/${this.segment(jobId)}`, { query });
 		} catch (error) {
 			if (error instanceof ReelVaultError && error.status === 404) return null;
 			throw error;
