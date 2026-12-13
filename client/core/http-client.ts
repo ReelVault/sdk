@@ -4,7 +4,7 @@ import { NetworkError, NotModifiedError, ReelVaultError, TimeoutError } from "./
 import { hasHeader, mergeHeaders, normalizeHeaders } from "./headers";
 import { createRequestKey, isReadMethod } from "./request-key";
 import { canRetry, getAbortReason, getRetryDelay, parseRetryAfter, sleep } from "./retry";
-import { TokenManager } from "./token-manager";
+import { TokenManager, TokenRefreshTimeoutError } from "./token-manager";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
 import { buildRequestUrl } from "./url";
 
@@ -306,6 +306,7 @@ export class HttpClient {
 						tokenSent,
 						hasOwnAuthorization,
 						refreshAttemptsLeft,
+						timeoutMs,
 					);
 					if (retryWithFreshToken && canResendBody) {
 						refreshAttemptsLeft--;
@@ -494,7 +495,9 @@ export class HttpClient {
 	 * token, so it skips the refresher entirely. Resolves true when the caller
 	 * should resend (the token changed under it, or a refresh succeeded);
 	 * throws the 401, with the refresh failure as its cause, when the refresh
-	 * itself failed.
+	 * itself failed. The refresh runs under the request's timeout budget and
+	 * the caller's signal, so a refresher that never settles fails the 401
+	 * with a `TimeoutError` cause instead of hanging the request.
 	 */
 	private async resolveUnauthorized(
 		error: ReelVaultError,
@@ -503,6 +506,7 @@ export class HttpClient {
 		tokenSent: string | undefined,
 		hasOwnAuthorization: boolean,
 		refreshAttemptsLeft: number,
+		timeoutMs: number,
 	): Promise<boolean> {
 		if (
 			!(this.config.accessToken && this.config.onTokenExpired) ||
@@ -516,7 +520,7 @@ export class HttpClient {
 		// Another request already refreshed the token this one was sent with: retry with the new one.
 		if (this.config.accessToken !== tokenSent) return true;
 
-		const refreshed = await this.tryRefreshToken(spec.signal);
+		const refreshed = await this.tryRefreshToken(spec.signal, timeoutMs, spec.url);
 		if (refreshed.token !== undefined) {
 			this.setAccessToken(refreshed.token);
 
@@ -540,13 +544,23 @@ export class HttpClient {
 		return false;
 	}
 
-	private async tryRefreshToken(signal?: AbortSignal): Promise<{ token: string | undefined; error: unknown }> {
+	private async tryRefreshToken(
+		signal: AbortSignal | undefined,
+		timeoutMs: number,
+		url: string,
+	): Promise<{ token: string | undefined; error: unknown }> {
 		const refresher = this.config.onTokenExpired;
 		if (!refresher) return { token: undefined, error: undefined };
 
 		try {
-			return { token: await this.tokenManager.refresh(refresher, signal), error: undefined };
+			return { token: await this.tokenManager.refresh(refresher, signal, timeoutMs), error: undefined };
 		} catch (error) {
+			// An abandoned refresh surfaces as this request's timeout, with the
+			// manager's abandonment kept as the cause underneath it.
+			if (error instanceof TokenRefreshTimeoutError) {
+				return { token: undefined, error: new TimeoutError(url, error.timeoutMs, error) };
+			}
+
 			return { token: undefined, error };
 		}
 	}

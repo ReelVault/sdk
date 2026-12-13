@@ -29,6 +29,16 @@ export interface ClientConfig {
 	 * Called after a 401 response to obtain a replacement access token. Receives
 	 * the failing request's abort signal when it had one, so a refresh can stop
 	 * with its caller; refreshers that take no argument are unaffected.
+	 *
+	 * Concurrent 401s share one refresh, governed by the first caller's signal
+	 * and timeout budget: aborting a later waiter does not cancel the refresh
+	 * for the others, but aborting (or timing out) the first caller rejects
+	 * the shared refresh for every waiter, each of which then fails its 401
+	 * with that rejection as the cause. A refresh that passes its budget is
+	 * abandoned — the next 401 starts a new refresh even if the abandoned
+	 * refresher is still running, and its late result is ignored — so a
+	 * refresher that never settles fails with a timeout instead of hanging
+	 * every later request.
 	 */
 	onTokenExpired?: ((signal?: AbortSignal) => Promise<string> | string) | undefined;
 	/**

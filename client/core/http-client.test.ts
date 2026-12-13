@@ -255,6 +255,100 @@ describe("token refresh", () => {
 		expect(failure.status).toBe(401);
 		expect(failure.cause).toBe(reason);
 	});
+
+	test("a refresher that never settles fails at the request timeout and the next request refreshes again", async () => {
+		const sent: Array<string | null> = [];
+		let refreshes = 0;
+		let releaseAbandoned!: (token: string) => void;
+		const abandoned = new Promise<string>((resolve) => {
+			releaseAbandoned = resolve;
+		});
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "old",
+			maxRetries: 0,
+			onTokenExpired: () => {
+				refreshes += 1;
+
+				return refreshes === 1 ? abandoned : "fresh";
+			},
+			fetcher: (_url, options) => {
+				sent.push(new Headers(options.headers).get("authorization"));
+				const respond = sent.length === 3 ? ok : unauthorized;
+
+				return Promise.resolve(respond());
+			},
+		});
+
+		const failure = await http.request({ path: "/me", timeout: 30 }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(401);
+		expect(failure.cause).toBeInstanceOf(TimeoutError);
+		if (failure.cause instanceof TimeoutError) expect(failure.cause.timeout).toBe(30);
+
+		// The abandoned refresher settles late: its token is ignored, not adopted.
+		releaseAbandoned("late-token");
+		await new Promise((resolve) => {
+			setTimeout(resolve, 0);
+		});
+
+		await expect(http.request({ path: "/me", timeout: 30 })).resolves.toEqual({ statuses: [{ value: "Ended" }] });
+		expect(refreshes).toBe(2);
+		expect(sent).toEqual(["Bearer old", "Bearer old", "Bearer fresh"]);
+	});
+
+	test("aborting the first caller fails every waiter sharing its refresh with the same cause", async () => {
+		const leader = new AbortController();
+		const waiter = new AbortController();
+		const reason = new Error("leader cancelled");
+		let refreshes = 0;
+		let announceRefresh!: () => void;
+		const refreshStarted = new Promise<void>((resolve) => {
+			announceRefresh = resolve;
+		});
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "old",
+			maxRetries: 0,
+			onTokenExpired: (signal) => {
+				refreshes += 1;
+				announceRefresh();
+
+				return new Promise<string>((_resolve, reject) => {
+					signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+				});
+			},
+			fetcher: () => Promise.resolve(unauthorized()),
+		});
+
+		const first = http.request({ path: "/first", signal: leader.signal }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		const second = http.request({ path: "/second", signal: waiter.signal }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		await refreshStarted;
+		// Let the second request reach the shared refresh before the leader aborts.
+		await new Promise((resolve) => {
+			setTimeout(resolve, 0);
+		});
+		leader.abort(reason);
+
+		const [firstFailure, secondFailure] = await Promise.all([first, second]);
+		expect(refreshes).toBe(1);
+		for (const failure of [firstFailure, secondFailure]) {
+			expect(failure).toBeInstanceOf(ReelVaultError);
+			if (!(failure instanceof ReelVaultError)) continue;
+			expect(failure.status).toBe(401);
+			expect(failure.cause).toBe(reason);
+		}
+	});
 });
 
 describe("authorization header", () => {
