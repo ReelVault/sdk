@@ -149,6 +149,9 @@
 - **Test-host history pages like production** — `history.read` is newest-first with the default 100 and 1–5000 clamp on `limit`, a negative `offset` reads as the start, and an invalid `since` refuses with `plugin.history.invalid_since`.
 - **Test-host profile policies validate rules and show defaults** — `defineRule` refuses a default that does not match its type and a duplicate key, cuts label/description to 120/500 characters, and `getForProfile` merges rule defaults under the seeded per-profile values.
 - **Test-host storage follows the injected clock and byte quota** — blob expiry and `createdAt` use the host's `now` clock, returned blob metadata is a copy, and the `storageQuotaBytes` host option bounds key-value and blob bytes together like the manifest's `storageBytes`, refusing with `plugin.storage_quota_exceeded`.
+- **Test-host providers and ffmpeg run the registered code** — `providers.register` initializes each provider with the host logger, the programmable `http.fetch` and an empty config, and `search`/`getDetails`/`getSeasonDetails`/`resolveDetails`/`discover`/`getGenres` dispatch to the registered providers (a failing provider is logged and skipped); with none registered they answer empty/`null` instead of inventing results. `ffmpeg.extractFrame`/`extractSprite` validate the request like production (`plugin.ffmpeg.invalid_request`) and answer the seeded `setFfmpegFrameResult`/`setFfmpegSpriteResult` results instead of a one-byte stub.
+- **Test-host hooks refuse forbidden candidate changes and keep their logs** — a `before*` hook result that changes a field outside its production mutable list rejects with `plugin.hook_candidate_invalid`, and every `host.logger` call is recorded on `host.logs` (`level`, `message`, `error`, `meta`) so an isolated hook failure can be asserted.
+- **Manifest contribution types name their values** — operation ids, route methods and event names in `contributes` are the closed SDK unions, so a typo fails compilation instead of install, and the `search`/`discovery` provider kinds are documented as consent metadata the server does not reconcile.
 
 ### Fixes
 
@@ -165,6 +168,8 @@
 - **Binary and stream request bodies go out untouched** - an array-buffer view or a `ReadableStream` passed as a resource write body is sent as-is instead of being JSON-stringified into garbage.
 - **Test-host jobs follow the production queue rules** - `jobs.enqueue` and `jobs.enqueueMany` refuse an unregistered job and data JSON cannot carry, store the serialized copy so later caller mutation is invisible to the handler, a hanging `runJob` aborts its signal at the timeout (the `jobTimeoutMs` host option, or the job's own `timeoutMs`) and rejects with `plugin.job_timeout`, and `updateProgress` refuses a percent outside 0-100.
 - **A stream request body is never resent** - a `ReadableStream` body that meets a retryable failure or a token refresh now surfaces the original error instead of resending a consumed stream; byte and form bodies still retry as before.
+- **An invalid date query value is a validation error** - `new Date(NaN)` in a query now rejects with `ReelVaultValidationError` carrying the parameter path instead of a bare `RangeError`, and no request is sent.
+- **Plugin config descriptors carry their constraints and `required` is enforced** - string descriptors now include `minLength`/`maxLength` and the pattern as `{ source, flags }` plain data, a `required` field without a default refuses a missing or empty stored value instead of silently parsing to empty, and a pattern carrying the `g` flag parses the same value the same way on every call.
 
 ### Performance
 
