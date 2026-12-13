@@ -1,6 +1,7 @@
 import { t } from "elysia";
 import type { MaintenanceAction } from "./admin-maintenance";
 import type { DownloadStatus } from "./downloads";
+import type { TranscodeProgressResponse } from "./stream";
 import type { WorkerOperationStatus } from "./workers";
 
 export const PlaybackCommandTypeSchema = t.Union(
@@ -184,6 +185,8 @@ export interface RealtimeEventMap {
 		position?: number | undefined;
 	};
 	"playback:session:progress": PlaybackSessionProgressEvent;
+	/** Transcode progress, sent to the playback session only; same payload as the REST transcode-progress read. */
+	"playback:transcode:progress": TranscodeProgressResponse;
 	"playback:session:terminated": {
 		sessionId: string;
 		mediaFileId?: string | undefined;
