@@ -186,6 +186,7 @@
 - **Deep imports resolve everywhere they are promised** - every module under the `./client/*`, `./common/*`, `./plugin/*`, `./testing/*` and `./ui/*` entry points now ships runtime and declarations in both formats, so a documented deep import no longer lands on a missing `.d.mts` or a missing `.mjs`; type-only modules ship an empty runtime instead of none.
 - **Playlists and segments arrive as the raw response** - `playbackSessions.getPlaylist` and `getSegment` now resolve with the raw `Response` — headers kept and the body left for the caller to read (`text()` for the HLS manifest, `arrayBuffer()` for a segment) — instead of a parsed `Blob`, matching `media.getArtifact`. The request timeout covers the headers; reading the body is the caller's own deadline.
 - **User, profile and log-file deletes resolve with nothing** - `admin.deleteUser`, `admin.deleteUserProfile` and `admin.deleteLogFile` return `Promise<void>` instead of `SuccessResponse`, matching the 204 No Content the server answers; reading a result was already an `undefined` at runtime.
+- **Service versions refuse leading zeroes in the core** — `isValidServiceVersion` and the service range helpers now reject `01.2.3` (and `1.02.3`, `1.2.03`) instead of accepting and normalising them, as strict semantic versioning requires. A plain `0` component, the tolerated `v` prefix, prerelease parts and build metadata are unchanged.
 
 ### Performance
 
