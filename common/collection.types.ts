@@ -32,7 +32,7 @@ export const CollectionSchema = EntitySchema(
 export type Collection = typeof CollectionSchema.static;
 
 /** The `include` values `GET /collections/:id` accepts; every fragment is off by default. */
-export type CollectionInclude = "actions" | "images";
+export type CollectionInclude = "actions" | "images" | "providers" | "metadataCount";
 
 /** Query of `GET /collections/:id`: `fields` projects the core row, `include` adds the named fragments. */
 export type CollectionByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: CollectionInclude[] | undefined };
