@@ -194,6 +194,17 @@ export const SmartDownloadBodySchema = t.Object(
 
 export type SmartDownloadBody = typeof SmartDownloadBodySchema.static;
 
+/** Query of `GET /me/downloads/plan`: the series and how many of its remaining episodes to plan. */
+export const DownloadPlanQuerySchema = t.Object(
+	{
+		metadataId: t.String({ minLength: 1, maxLength: 64 }),
+		count: t.Optional(t.Integer({ minimum: 1, maximum: 20 })),
+	},
+	{ $id: "DownloadPlanQuery" },
+);
+
+export type DownloadPlanQuery = typeof DownloadPlanQuerySchema.static;
+
 export const PrepareDownloadSchema = t.Object(
 	{
 		mediaFileId: t.String({ minLength: 1 }),

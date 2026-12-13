@@ -28,6 +28,7 @@
 - **The people list is core by default** - `GET /people` returns each person row and adds the image only when `include` asks for it.
 - **Metadata images include logos** - `MetadataImageType` covers poster, backdrop and logo for image options, selection and `metadata.uploadImage`.
 - **A title refresh is one queued action** - `POST /metadata/:id/refresh` takes `scope: all | images` and answers the queued operation, replacing the image-only and admin refresh routes.
+- **The download plan has its own read** - `DownloadPlanQuery` describes `GET /me/downloads/plan`, the dry-run next-episodes plan of a series.
 - **Artwork is set per kind** - `PUT /metadata/:id/images/:kind` selects a candidate (JSON) or uploads a file (multipart), replacing the select and upload routes, and `getImageCandidates` reads `GET /metadata/:id/image-candidates`.
 - **Provider subtitle downloads name their provider in the body** - `SubtitleProviderDownloadRequest` carries `providerId` and `resultId`, and the upload and download share `POST /subtitles`.
 - **Media-file preferences carry the track selection** - `MediaFilePreferences` adds the read-only `audioLanguage` and `subtitleLanguage`, and `getStreamPrefs` reads them from `GET /me/media-files/:id/preferences`.
