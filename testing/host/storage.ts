@@ -95,6 +95,13 @@ export function purgeExpiredBlobs(blobs: Map<string, StoredBlob>, now: () => num
 	}
 }
 
+/**
+ * The live blob under `key` as a snapshot: the bytes are copied into a fresh
+ * `Blob`, so a later `putBlob`/`deleteBlob` cannot change what a reader
+ * already holds. Deliberate deviation from production, whose lazy file blob
+ * races a concurrent replace or delete — tests that pin that race must
+ * exercise production, not this host.
+ */
 export function readLiveBlob(blobs: Map<string, StoredBlob>, key: string, now: () => number): PluginBlob | undefined {
 	const stored = blobs.get(key);
 	if (!stored || new Date(stored.metadata.expiresAt) <= new Date(now())) {
@@ -118,8 +125,11 @@ export async function putBlob(
 	quotaContext?: StorageQuotaContext,
 ): Promise<PluginBlobMetadata> {
 	assertStorageKey(key);
+	// The size gate runs before any buffering: an oversized blob is refused
+	// without reading its content into memory first.
+	const size = content instanceof Blob ? content.size : content.byteLength;
+	if (size > MAX_BLOB_BYTES) fail("validation", "plugin.blob.too_large", `Plugin blob must not exceed ${MAX_BLOB_BYTES} bytes`);
 	const bytes = content instanceof Blob ? new Uint8Array(await content.arrayBuffer()) : new Uint8Array(content);
-	if (bytes.byteLength > MAX_BLOB_BYTES) fail("validation", "plugin.blob.too_large", `Plugin blob must not exceed ${MAX_BLOB_BYTES} bytes`);
 	if (!options.contentType.trim() || options.contentType.length > MAX_CONTENT_TYPE_LENGTH) {
 		fail("validation", "plugin.blob.invalid_content_type", "Plugin blob needs a non-blank content type");
 	}

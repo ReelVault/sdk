@@ -21,20 +21,12 @@ function invalidRequest(message: string): never {
 	return fail("validation", "plugin.ffmpeg.invalid_request", message);
 }
 
-function assertFormat(format: string | undefined, kind: string): void {
-	if (format !== undefined && format !== "webp" && format !== "jpeg") {
-		invalidRequest(`${kind} extraction failed: 'format' (${format}) must be 'webp' or 'jpeg'.`);
-	}
-}
-
 /** The frame-extraction checks the production capability runs before ffmpeg; an invalid request is refused, never stubbed. */
 export function assertFrameExtractionRequest(request: FrameExtractionRequest): void {
 	if (!request.mediaFileId) invalidRequest("Frame extraction failed: 'mediaFileId' is required.");
 	if (!Number.isFinite(request.timeMs) || request.timeMs < 0) {
 		invalidRequest(`Frame extraction failed: 'timeMs' must be a non-negative finite number (received: ${request.timeMs}).`);
 	}
-	assertFormat(request.format, "Frame");
-
 	if (
 		request.width !== undefined &&
 		(!Number.isInteger(request.width) || request.width < MIN_FRAME_DIMENSION || request.width > MAX_FRAME_DIMENSION)
@@ -59,8 +51,6 @@ export function assertSpriteExtractionRequest(request: SpriteExtractionRequest):
 	if (request.timeMs.some((timeMs) => !Number.isFinite(timeMs) || timeMs < 0)) {
 		invalidRequest("Sprite extraction failed: 'timeMs' array must contain only non-negative finite millisecond numbers.");
 	}
-	assertFormat(request.format, "Sprite");
-
 	if (
 		!(Number.isInteger(request.width) && Number.isInteger(request.height)) ||
 		request.width < MIN_FRAME_DIMENSION ||
