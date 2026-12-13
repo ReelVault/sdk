@@ -76,7 +76,7 @@ export class PlaybackSessionsClient extends BaseResource {
 
 	/** Sends a control command to the players subscribed to a playback session. */
 	sendCommand(sessionId: string, command: PlaybackCommand): Promise<PlaybackCommandResponse> {
-		return this._post<PlaybackCommandResponse>(`/events/playback-sessions/${this.segment(sessionId)}/command`, {
+		return this._post<PlaybackCommandResponse>(`/playback-sessions/${this.segment(sessionId)}/commands`, {
 			body: command,
 		});
 	}

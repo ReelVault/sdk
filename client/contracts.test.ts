@@ -110,7 +110,7 @@ describe("bulk requests", () => {
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/watched-history/bulk-create`, body: { mediaFileIds: ["media-1"] } }]);
 	});
 
-	test("a playback command is sent once through the event command route", async () => {
+	test("a playback command is sent once through the session commands route", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.playbackSessions.sendCommand("session-1", { type: "seek", relative: -10 });
@@ -118,7 +118,7 @@ describe("bulk requests", () => {
 		expect(sent).toEqual([
 			{
 				method: "POST",
-				url: `${BASE_URL}/events/playback-sessions/session-1/command`,
+				url: `${BASE_URL}/playback-sessions/session-1/commands`,
 				body: { type: "seek", relative: -10 },
 			},
 		]);
