@@ -448,6 +448,25 @@ describe("auth and plugin routes", () => {
 		await expect(client.plugins.getUiAsset("p-1", "../config.json")).rejects.toThrow("Plugin path must be relative");
 		expect(sent).toHaveLength(0);
 	});
+
+	test("percent-encoded dot segments and separators are rejected before a request", async () => {
+		const { client, sent } = recordingClient({});
+
+		for (const path of ["%2e%2e/config.json", ".%2e%2e/admin", "%2e./admin", "%2e%2e%2fadmin", "dist%5csecret.js", "%zz/config.json"]) {
+			await expect(client.plugins.call("p-1", path)).rejects.toThrow("Plugin path must be relative");
+			await expect(client.plugins.getUiAsset("p-1", path)).rejects.toThrow("Plugin path must be relative");
+		}
+		expect(sent).toHaveLength(0);
+	});
+
+	test("a plugin asset path with dots in the file name passes the guard unchanged", async () => {
+		const { client, sent } = binaryClient(new TextEncoder().encode("export default {}"), "application/javascript");
+
+		const response = await client.plugins.getUiAsset("org.example/app", "dist/app.min.js");
+
+		expect(sent[0]?.url).toBe(`${BASE_URL}/plugins/ui/org.example%2Fapp/dist/app.min.js`);
+		expect(response.headers.get("content-type")).toBe("application/javascript");
+	});
 });
 
 describe("live playback switch", () => {

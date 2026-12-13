@@ -2,37 +2,48 @@ import type { PluginRuntimeStatus } from "@sdk/common/plugins";
 import type { PluginUiManifestResponse } from "@sdk/plugin";
 import { BaseResource } from "../core/base-resource";
 import { serializeBody } from "../core/body";
+import type { RequestOptions } from "../core/types";
 
-/** Options shared by the plugin route dispatch methods. */
-export interface PluginDispatchOptions {
+/** Options shared by the plugin route dispatch methods, plus per-request transport options. */
+export interface PluginDispatchOptions extends RequestOptions {
 	method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | undefined;
 	body?: unknown;
 	query?: Record<string, string> | undefined;
 }
 
 export class PluginsClient extends BaseResource {
-	list(): Promise<PluginRuntimeStatus[]> {
-		return this._get<PluginRuntimeStatus[]>("/plugins");
+	list(requestOptions?: RequestOptions): Promise<PluginRuntimeStatus[]> {
+		return this._get<PluginRuntimeStatus[]>("/plugins", {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getUiManifest(): Promise<PluginUiManifestResponse> {
-		return this._get<PluginUiManifestResponse>("/plugins/ui/manifest");
+	getUiManifest(requestOptions?: RequestOptions): Promise<PluginUiManifestResponse> {
+		return this._get<PluginUiManifestResponse>("/plugins/ui/manifest", {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	call<TResponse = unknown>(
-		pluginId: string,
-		path: string,
-		options?: { method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH"; body?: unknown; query?: Record<string, string> },
-	): Promise<TResponse> {
+	call<TResponse = unknown>(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<TResponse> {
 		const method = options?.method ?? (options?.body ? "POST" : "GET");
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
+		const request = {
+			body: options?.body,
+			query: options?.query,
+			signal: options?.signal,
+			timeout: options?.timeoutMs,
+			headers: options?.headers,
+		};
 
-		if (method === "GET") return this._get<TResponse>(url, { query: options?.query });
+		if (method === "GET") return this._get<TResponse>(url, request);
 
-		const request = { body: options?.body, query: options?.query };
 		if (method === "DELETE") return this._delete<TResponse>(url, request);
 
 		if (method === "PUT") return this._put<TResponse>(url, request);
@@ -45,9 +56,15 @@ export class PluginsClient extends BaseResource {
 	/** Dispatches the plugin's root route; the plugin owns the response schema and may return any JSON body. */
 	dispatch<TResponse = unknown>(pluginId: string, options?: PluginDispatchOptions): Promise<TResponse> {
 		const method = options?.method ?? "GET";
-		if (method === "GET") return this._get<TResponse>(`/ext/${this.segment(pluginId)}`, { query: options?.query });
+		const request = {
+			body: options?.body,
+			query: options?.query,
+			signal: options?.signal,
+			timeout: options?.timeoutMs,
+			headers: options?.headers,
+		};
+		if (method === "GET") return this._get<TResponse>(`/ext/${this.segment(pluginId)}`, request);
 
-		const request = { body: options?.body, query: options?.query };
 		if (method === "DELETE") return this._delete<TResponse>(`/ext/${this.segment(pluginId)}`, request);
 
 		if (method === "PUT") return this._put<TResponse>(`/ext/${this.segment(pluginId)}`, request);
@@ -71,17 +88,24 @@ export class PluginsClient extends BaseResource {
 			method: options?.method,
 			body: options?.body === undefined ? undefined : serializeBody(options.body),
 			query: options?.query,
+			signal: options?.signal,
+			timeout: options?.timeoutMs,
+			headers: options?.headers,
 		});
 	}
 
 	/** Downloads a static asset of a plugin's UI bundle, keeping its content type, ETag and cache headers. */
-	getUiAsset(pluginId: string, path: string): Promise<Response> {
+	getUiAsset(pluginId: string, path: string, requestOptions?: RequestOptions): Promise<Response> {
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		const url = `/plugins/ui/${this.segment(pluginId)}/${cleanPath}`;
 
-		return this._requestRaw(url);
+		return this._requestRaw(url, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 }
 
@@ -91,7 +115,12 @@ const URL_SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:/i;
  * Plugin API paths are addressed relative to `/v1/ext/<pluginId>/`. Reject
  * anything that could escape that prefix (absolute URL, `//host`, `..`, a
  * query/fragment, backslashes) so a malicious schema cannot make an admin's
- * authenticated browser call arbitrary host endpoints.
+ * authenticated browser call arbitrary host endpoints. Each segment is also
+ * decoded once and rejected when it collapses to `.`/`..` or smuggles a `/`
+ * or `\` (`%2e%2e`, `%2f`, `%5c` and kin): the server's routing collapses
+ * percent-encoded dot segments before matching, so they would escape the
+ * namespace exactly like a literal `..`. Dots inside a file name
+ * (`app.min.js`) are not dot segments and pass.
  */
 function safePluginCallPath(path: string): string | Error {
 	const cleanPath = path.startsWith("/") ? path.slice(1) : path;
@@ -105,6 +134,18 @@ function safePluginCallPath(path: string): string | Error {
 		URL_SCHEME_PREFIX.test(cleanPath)
 	) {
 		return new Error("Plugin path must be relative to the plugin namespace");
+	}
+
+	for (const segment of cleanPath.split("/")) {
+		let decoded: string;
+		try {
+			decoded = decodeURIComponent(segment);
+		} catch {
+			return new Error("Plugin path must be relative to the plugin namespace");
+		}
+		if (decoded === "." || decoded.includes("..") || decoded.includes("/") || decoded.includes("\\")) {
+			return new Error("Plugin path must be relative to the plugin namespace");
+		}
 	}
 
 	return cleanPath;
