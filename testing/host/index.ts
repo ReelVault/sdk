@@ -232,6 +232,7 @@ export class PluginTestHost implements PluginHost {
 	private ffmpegSpriteResult: ExtractedSprite | null = null;
 	private readonly metadataItems = new Map<string, MetadataItem>();
 	private readonly historyEntries: PluginHistoryEntry[] = [];
+	private historyRequestProfileId: string | undefined;
 	private readonly storedValues = new Map<string, string>();
 	private readonly storageLocks = new Map<string, Promise<unknown>>();
 	private readonly storedBlobs = new Map<string, StoredBlob>();
@@ -642,7 +643,12 @@ export class PluginTestHost implements PluginHost {
 			typeof storageQuotaBytes === "number" && Number.isFinite(storageQuotaBytes) && storageQuotaBytes >= 0
 				? Math.floor(storageQuotaBytes)
 				: undefined;
-		wireCapabilities(this, { gated: (capability, work) => this.gated(capability, work), historyEntries: this.historyEntries });
+		wireCapabilities(this, {
+			gated: (capability, work) => this.gated(capability, work),
+			historyEntries: this.historyEntries,
+			historyRequestProfile: () => this.historyRequestProfileId,
+			metadataItems: this.metadataItems,
+		});
 	}
 
 	/** Test driver: resolves one registered route, validates the request and runs its handler. */
@@ -774,6 +780,18 @@ export class PluginTestHost implements PluginHost {
 		this.historyEntries.splice(0, this.historyEntries.length, ...entries.map((entry) => structuredClone(entry)));
 	}
 
+	/**
+	 * Test driver: binds the profile `history.read`/`history.stats` may read,
+	 * the way production takes it from the request context. Without a binding
+	 * history refuses with `plugin.history_context_required` (the background
+	 * case: a job or task has no request to bind), and a different requested
+	 * profile refuses with `plugin.history_profile_forbidden`. Pass
+	 * `undefined` to clear the binding again.
+	 */
+	setRequestProfile(profileId: string | undefined): void {
+		this.historyRequestProfileId = profileId;
+	}
+
 	/** Seeds markers owned by the user or another plugin so scoping can be tested. */
 	setExistingMarkers(mediaFileId: string, markers: readonly MediaMarker[]): void {
 		this.storedMarkers.set(
@@ -828,6 +846,12 @@ export class PluginTestHost implements PluginHost {
 		return this.runHook("beforeMetadataSave", this.beforeMetadataSaveHooks, candidate);
 	}
 
+	/**
+	 * Test driver: runs the `beforeMediaRecognition` hooks over a candidate.
+	 * Deliberate deviation from production: a candidate changed outside its
+	 * mutable fields throws here, where production drops the recognition
+	 * instead of failing it — the driver refuses on every hook alike.
+	 */
 	runBeforeMediaRecognition(candidate: MediaRecognitionCandidate): Promise<MediaRecognitionCandidate> {
 		return this.runHook("beforeMediaRecognition", this.beforeMediaRecognitionHooks, candidate);
 	}

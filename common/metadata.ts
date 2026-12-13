@@ -27,6 +27,12 @@ export interface MetadataItem {
 	 * servers omit it.
 	 */
 	contentRating?: string | null | undefined;
+	/**
+	 * Genres linked to this title, when the caller carries them. The plugin
+	 * test host's seeded items do, so `history.stats` can aggregate them into
+	 * `topGenres` the way production joins the genre catalogue.
+	 */
+	genres?: Array<{ name: string }> | undefined;
 	externalIds: ExternalIdentity[];
 }
 

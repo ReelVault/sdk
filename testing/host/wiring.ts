@@ -1,3 +1,4 @@
+import type { MetadataItem } from "../../common/metadata";
 import type { PluginAuthProvider, PluginAuthProviders } from "../../plugin/auth-providers";
 import type {
 	PluginHistory,
@@ -28,6 +29,9 @@ export interface CapabilityWiringContext {
 export interface CapabilityWiringDeps {
 	gated: <T>(capability: PluginCapabilityName, work: () => T) => Promise<T>;
 	historyEntries: PluginHistoryEntry[];
+	/** The profile bound to the simulated request, read live so `setRequestProfile` can rebind or clear it. */
+	historyRequestProfile: () => string | undefined;
+	metadataItems: ReadonlyMap<string, MetadataItem>;
 }
 
 /** Installs the capabilities that exist only when the manifest declares them. */
@@ -35,7 +39,12 @@ export function wireCapabilities(context: CapabilityWiringContext, deps: Capabil
 	if (context.hasCapability("mediaWrite")) context.mediaWrite = unsupportedMediaWrite();
 	if (context.hasCapability("metadataWrite")) context.metadataWrite = unsupportedMetadataWrite();
 	if (context.hasCapability("historyRead")) {
-		context.history = createHistoryCapability({ gated: deps.gated, entries: deps.historyEntries });
+		context.history = createHistoryCapability({
+			gated: deps.gated,
+			entries: deps.historyEntries,
+			requestProfile: deps.historyRequestProfile,
+			metadataItems: deps.metadataItems,
+		});
 	}
 	if (context.hasCapability("authProvider")) {
 		context.authProviders = {

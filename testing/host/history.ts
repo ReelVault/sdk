@@ -1,3 +1,4 @@
+import type { MetadataItem } from "../../common/metadata";
 import {
 	PLUGIN_HISTORY_DEFAULT_LIMIT as HISTORY_DEFAULT_LIMIT,
 	PLUGIN_HISTORY_MAX_LIMIT as HISTORY_MAX_LIMIT,
@@ -6,10 +7,17 @@ import type { PluginHistory, PluginHistoryEntry, PluginHistoryStats } from "../.
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
 
-/** What the history capability needs from the host: the gated capability check and the stored entries. */
+/**
+ * What the history capability needs from the host: the gated capability check,
+ * the stored entries, the profile bound to the simulated request, and the
+ * seeded metadata whose genres feed `topGenres`.
+ */
 export interface HistoryCapabilityContext {
 	gated: <T>(capability: PluginCapabilityName, work: () => T) => Promise<T>;
 	entries: readonly PluginHistoryEntry[];
+	/** The profile production would take from the request context; `undefined` simulates a background call. */
+	requestProfile: () => string | undefined;
+	metadataItems: ReadonlyMap<string, MetadataItem>;
 }
 
 /** The production page bounds: default 100, clamped to 1–5000; an unusable limit reads as the default. */
@@ -38,7 +46,23 @@ function parseSince(since: string | undefined): number | undefined {
 	return time;
 }
 
-export function createHistoryCapability({ gated, entries }: HistoryCapabilityContext): PluginHistory {
+/**
+ * The only profile a plugin may read: the one bound to the simulated request,
+ * as in production (`plugin.history_context_required` without a binding,
+ * `plugin.history_profile_forbidden` for a different profile).
+ */
+function scopedProfileId(requested: string | undefined, bound: string | undefined): string {
+	if (bound === undefined) {
+		fail("forbidden", "plugin.history_context_required", "Plugin history requires a profile-bound request");
+	}
+	if (requested !== undefined && requested !== bound) {
+		fail("forbidden", "plugin.history_profile_forbidden", "Plugin history profile differs from the request profile");
+	}
+
+	return bound;
+}
+
+export function createHistoryCapability({ gated, entries, requestProfile, metadataItems }: HistoryCapabilityContext): PluginHistory {
 	const read = async (options: {
 		profileId?: string | undefined;
 		limit?: number | undefined;
@@ -46,12 +70,13 @@ export function createHistoryCapability({ gated, entries }: HistoryCapabilityCon
 		since?: string | undefined;
 	}): Promise<PluginHistoryEntry[]> =>
 		await gated("historyRead", () => {
+			const profileId = scopedProfileId(options.profileId, requestProfile());
 			const since = parseSince(options.since);
 			const offset = pageOffset(options.offset);
 			const limit = pageLimit(options.limit);
 
 			return entries
-				.filter((entry) => options.profileId === undefined || entry.profileId === options.profileId)
+				.filter((entry) => entry.profileId === profileId)
 				.filter((entry) => since === undefined || new Date(entry.watchedAt).getTime() >= since)
 				.toSorted((left, right) => new Date(right.watchedAt).getTime() - new Date(left.watchedAt).getTime())
 				.slice(offset, offset + limit)
@@ -59,21 +84,32 @@ export function createHistoryCapability({ gated, entries }: HistoryCapabilityCon
 		});
 	const stats = async (options?: { profileId?: string | undefined }): Promise<PluginHistoryStats> =>
 		await gated("historyRead", () => {
+			const profileId = scopedProfileId(options?.profileId, requestProfile());
 			const counts = new Map<string, number>();
+			const genreCounts = new Map<string, number>();
 			let totalWatchTime = 0;
 			let completedCount = 0;
 			for (const entry of entries) {
-				if (options?.profileId !== undefined && entry.profileId !== options.profileId) continue;
+				if (entry.profileId !== profileId) continue;
 				totalWatchTime += entry.position ?? 0;
 				if (entry.completed) completedCount += 1;
 				counts.set(entry.metadataId, (counts.get(entry.metadataId) ?? 0) + 1);
+				// Production joins the genre catalogue through the entry's title; an
+				// unseeded title contributes no genres, as a title with no links does there.
+				for (const genre of metadataItems.get(entry.metadataId)?.genres ?? []) {
+					genreCounts.set(genre.name, (genreCounts.get(genre.name) ?? 0) + 1);
+				}
 			}
 			const topMetadataIds = [...counts.entries()]
 				.toSorted((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
 				.slice(0, 5)
 				.map(([metadataId, count]) => ({ metadataId, count }));
+			const topGenres = [...genreCounts.entries()]
+				.toSorted((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+				.slice(0, 5)
+				.map(([genre, count]) => ({ genre, count }));
 
-			return { totalWatchTime, completedCount, topMetadataIds, topGenres: [] };
+			return { totalWatchTime, completedCount, topMetadataIds, topGenres };
 		});
 
 	return { read, stats };

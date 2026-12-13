@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { Type as t } from "@sinclair/typebox";
 import type { MediaMarker } from "../common";
+import { PLUGIN_MAX_BLOB_BYTES } from "../common/plugin-runtime-limits";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
 import { ok, route, sse } from "../plugin/http";
+import type { FrameExtractionRequest, SpriteExtractionRequest } from "../plugin/media-analysis";
 import { rejectPluginOperation } from "../plugin/operations";
 import type { MetadataProvider, MetadataProviderContext } from "../plugin/providers";
 import type { SubtitleProvider, SubtitleProviderContext } from "../plugin/subtitle-providers";
@@ -155,6 +157,63 @@ describe("testing host matches the production contract", () => {
 		});
 	});
 
+	test("metadata and library hook refusals carry the production codes", async () => {
+		const metadataCandidate = {
+			type: "movie" as const,
+			identity: { providerId: "fake", entityType: "movie" as const, externalId: "ext-1" },
+			title: "One",
+			artwork: [],
+		};
+
+		const allowed = createPluginTestHost();
+		allowed.hooks.beforeMetadataSave(({ candidate: value }) => ({ ...value, title: "Uno" }));
+		expect((await allowed.runBeforeMetadataSave(metadataCandidate)).title).toBe("Uno");
+
+		const identityChange = createPluginTestHost();
+		identityChange.hooks.beforeMetadataSave(({ candidate: value }) => ({
+			...value,
+			identity: { ...value.identity, externalId: "other" },
+		}));
+		await expect(identityChange.runBeforeMetadataSave(metadataCandidate)).rejects.toMatchObject({
+			category: "validation",
+			code: "metadata.identity_change",
+			params: { hook: "beforeMetadataSave", field: "identity" },
+		});
+
+		const typeChange = createPluginTestHost();
+		typeChange.hooks.beforeMetadataSave(({ candidate: value }) => ({ ...value, type: "tv_show" }));
+		await expect(typeChange.runBeforeMetadataSave(metadataCandidate)).rejects.toMatchObject({
+			category: "validation",
+			code: "metadata.identity_change",
+			params: { hook: "beforeMetadataSave", field: "type" },
+		});
+
+		const extraField = createPluginTestHost();
+		extraField.hooks.beforeMetadataSave(({ candidate: value }) => Object.assign({}, value, { ownerId: "someone" }));
+		await expect(extraField.runBeforeMetadataSave(metadataCandidate)).rejects.toMatchObject({
+			category: "validation",
+			code: "metadata.invalid_candidate",
+			params: { hook: "beforeMetadataSave", field: "ownerId" },
+		});
+
+		const library = createPluginTestHost();
+		library.hooks.beforeLibraryCreate(({ candidate: value }) => ({ ...value, type: "tv_shows" }));
+		await expect(library.runBeforeLibraryCreate({ name: "Lib", type: "movies", paths: ["/media"] })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.library_candidate_invalid",
+			params: { hook: "beforeLibraryCreate", field: "type" },
+		});
+
+		// The documented deviation: recognition refuses here with the generic code instead of dropping the candidate.
+		const recognition = createPluginTestHost();
+		recognition.hooks.beforeMediaRecognition(({ candidate: value }) => ({ ...value, type: "tv_show" }));
+		await expect(recognition.runBeforeMediaRecognition({ type: "movie", title: "One" })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.hook_candidate_invalid",
+			params: { hook: "beforeMediaRecognition", field: "type" },
+		});
+	});
+
 	test("registered providers are initialized with the host context and answer provider lookups", async () => {
 		const empty = createPluginTestHost();
 		expect(await empty.providers.search({ type: "movie", query: "Fake" })).toEqual([]);
@@ -293,6 +352,16 @@ describe("testing host matches the production contract", () => {
 			params: { id: "dup" },
 		});
 
+		await expect(host.providers.register(fakeProvider({ id: "no-version", version: "" }))).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.entity_invalid",
+		});
+		// A malformed entity refuses as invalid even when its id is also a duplicate.
+		await expect(host.providers.register(fakeProvider({ id: "dup", version: "" }))).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.entity_invalid",
+		});
+
 		await host.subtitles.register(fakeSubtitleProvider({ id: "subs-dup" }));
 		await expect(host.subtitles.register(fakeSubtitleProvider({ id: "subs-dup" }))).rejects.toMatchObject({
 			code: "plugin.entity_duplicate",
@@ -312,9 +381,53 @@ describe("testing host matches the production contract", () => {
 			expect.objectContaining({ code: "plugin.job_duplicate", params: { job: "sync" } }),
 		);
 
+		expect(() => host.jobs.register({ name: "bad-cron", schedule: { cron: "61 * * * *" }, handler: async () => undefined })).toThrow(
+			expect.objectContaining({ category: "validation", code: "worker.cron_invalid", params: { expression: "61 * * * *" } }),
+		);
+		await host.jobs.register({ name: "good-cron", schedule: { cron: "0 9 * * 1-5" }, handler: async () => undefined });
+		// The schedule check runs before the duplicate check, as in production.
+		expect(() => host.jobs.register({ name: "sync", schedule: { cron: "61 * * * *" }, handler: async () => undefined })).toThrow(
+			expect.objectContaining({ code: "worker.cron_invalid" }),
+		);
+
 		expect(() => host.tasks.register({ id: "nightly", name: "", description: "Nightly", run: async () => undefined })).toThrow(
 			expect.objectContaining({ code: "plugin.scheduled_task_invalid" }),
 		);
+	});
+
+	test("concurrent registrations of one provider id register exactly once", async () => {
+		const host = createPluginTestHost();
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const first = host.providers.register(fakeProvider({ id: "race", initialize: () => gate }));
+		const second = host.providers.register(fakeProvider({ id: "race", initialize: () => gate }));
+
+		release();
+
+		const settled = await Promise.allSettled([first, second]);
+		const failures = settled.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
+		expect(settled.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+		expect(failures).toHaveLength(1);
+		expect(failures[0]).toMatchObject({ category: "validation", code: "plugin.entity_duplicate", params: { id: "race" } });
+		expect((await host.providers.list()).map((provider) => provider.id)).toEqual(["race"]);
+
+		const subtitles = createPluginTestHost();
+		let releaseSubtitle!: () => void;
+		const subtitleGate = new Promise<void>((resolve) => {
+			releaseSubtitle = resolve;
+		});
+		const firstSubtitle = subtitles.subtitles.register(fakeSubtitleProvider({ id: "race", initialize: () => subtitleGate }));
+		const secondSubtitle = subtitles.subtitles.register(fakeSubtitleProvider({ id: "race", initialize: () => subtitleGate }));
+
+		releaseSubtitle();
+
+		const subtitleSettled = await Promise.allSettled([firstSubtitle, secondSubtitle]);
+		const subtitleFailures = subtitleSettled.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
+		expect(subtitleSettled.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+		expect(subtitleFailures).toHaveLength(1);
+		expect(subtitleFailures[0]).toMatchObject({ category: "validation", code: "plugin.entity_duplicate", params: { id: "race" } });
 	});
 
 	test("registration caps refuse the entry past the production limit", async () => {
@@ -365,6 +478,26 @@ describe("testing host matches the production contract", () => {
 		expect(await host.ffmpeg.extractFrame({ mediaFileId: "mf-1", timeMs: 0 })).toEqual({
 			content: new Uint8Array([0]),
 			contentType: "image/webp",
+		});
+
+		// A format outside the TS union arrives only from a JS plugin; production does not refuse it.
+		const pngFrame = { mediaFileId: "mf-1", timeMs: 0, format: "png" } as unknown as FrameExtractionRequest;
+		expect(await host.ffmpeg.extractFrame(pngFrame)).toEqual({ content: new Uint8Array([0]), contentType: "image/webp" });
+		const pngSprite = {
+			mediaFileId: "mf-1",
+			timeMs: [0],
+			width: 320,
+			height: 180,
+			columns: 1,
+			format: "png",
+		} as unknown as SpriteExtractionRequest;
+		expect(await host.ffmpeg.extractSprite(pngSprite)).toEqual({
+			content: new Uint8Array([0]),
+			contentType: "image/webp",
+			frameWidth: 320,
+			frameHeight: 180,
+			columns: 1,
+			rows: 1,
 		});
 	});
 
@@ -762,6 +895,8 @@ describe("testing host matches the production contract", () => {
 				completed: false,
 			},
 		]);
+
+		host.setRequestProfile("profile-1");
 
 		const history = host.history;
 		if (!history) throw new Error("history capability was not created");
@@ -1555,6 +1690,7 @@ describe("testing host matches the production contract", () => {
 			entry("new", "2026-01-03T00:00:00Z"),
 			entry("mid", "2026-01-02T00:00:00Z"),
 		]);
+		host.setRequestProfile("profile-1");
 
 		const history = host.history;
 		if (!history) throw new Error("history capability was not created");
@@ -1569,6 +1705,83 @@ describe("testing host matches the production contract", () => {
 			category: "validation",
 			code: "plugin.history.invalid_since",
 			params: { since: "not-a-date" },
+		});
+	});
+
+	test("history is scoped to the bound request profile and stats count the seeded genres", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["historyRead"] });
+		const entry = (metadataId: string, profileId: string, position: number, completed = false) => ({
+			mediaFileId: `mf-${metadataId}-${profileId}`,
+			metadataId,
+			profileId,
+			watchedAt: "2026-01-02T00:00:00Z",
+			position,
+			duration: 100,
+			completed,
+		});
+		host.setMetadataItem({
+			id: "md-1",
+			type: "movie",
+			title: "One",
+			releaseDate: "2020-01-01",
+			externalIds: [],
+			genres: [{ name: "Drama" }, { name: "Comedy" }],
+		});
+		host.setMetadataItem({
+			id: "md-2",
+			type: "movie",
+			title: "Two",
+			releaseDate: "2021-01-01",
+			externalIds: [],
+			genres: [{ name: "Drama" }],
+		});
+		host.setHistoryEntries([
+			entry("md-1", "profile-1", 60, true),
+			entry("md-2", "profile-1", 30),
+			entry("md-1", "profile-1", 10),
+			entry("md-3", "profile-1", 5),
+			entry("md-2", "profile-2", 99),
+		]);
+
+		const history = host.history;
+		if (!history) throw new Error("history capability was not created");
+
+		// Without a request binding (the background case) both reads refuse, as in production.
+		await expect(history.read({})).rejects.toMatchObject({ category: "forbidden", code: "plugin.history_context_required" });
+		await expect(history.stats()).rejects.toMatchObject({ category: "forbidden", code: "plugin.history_context_required" });
+
+		host.setRequestProfile("profile-1");
+
+		await expect(history.read({ profileId: "profile-2" })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.history_profile_forbidden",
+		});
+		await expect(history.stats({ profileId: "profile-2" })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.history_profile_forbidden",
+		});
+
+		// The bound profile is the scope even when the caller names none: profile-2's entry never appears.
+		expect((await history.read({})).map((readEntry) => readEntry.profileId)).toEqual(["profile-1", "profile-1", "profile-1", "profile-1"]);
+		expect(await history.stats()).toEqual({
+			totalWatchTime: 105,
+			completedCount: 1,
+			topMetadataIds: [
+				{ metadataId: "md-1", count: 2 },
+				{ metadataId: "md-2", count: 1 },
+				{ metadataId: "md-3", count: 1 },
+			],
+			topGenres: [
+				{ genre: "Drama", count: 3 },
+				{ genre: "Comedy", count: 2 },
+			],
+		});
+
+		// Clearing the binding puts the host back in the background case.
+		host.setRequestProfile(undefined);
+		await expect(history.read({ profileId: "profile-1" })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.history_context_required",
 		});
 	});
 
@@ -1664,6 +1877,26 @@ describe("testing host matches the production contract", () => {
 
 		current += 2000;
 		expect(await host.storage.getBlob("blob")).toBeUndefined();
+	});
+
+	test("an oversized blob is refused before its content is read", async () => {
+		const host = createPluginTestHost();
+		const blob = new Blob(["x"]);
+		Object.defineProperty(blob, "size", { value: PLUGIN_MAX_BLOB_BYTES + 1 });
+		let reads = 0;
+		const readContent = blob.arrayBuffer.bind(blob);
+		blob.arrayBuffer = () => {
+			reads++;
+
+			return readContent();
+		};
+
+		await expect(host.storage.putBlob("big", blob, { contentType: "application/octet-stream", expiresInMs: 1000 })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.blob.too_large",
+		});
+		expect(reads).toBe(0);
+		expect(await host.storage.getBlob("big")).toBeUndefined();
 	});
 
 	test("the storage byte quota counts KV and blobs together without double-counting overwrites", async () => {
