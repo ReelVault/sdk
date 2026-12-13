@@ -2,6 +2,7 @@
 
 ### Features
 
+- **A title is core by default** - `GET /metadata/:id` returns the core row and each relation only when its `include` value asks for it, from watch state and actions to images, genres, companies, keywords, cast, collection, seasons, media files, similar titles and external ids.
 - **Transcode progress arrives over the socket** - `playback:transcode:progress` carries the same payload as the REST read, so the player stops polling.
 - **Plugin sign-in can run redirect and device flows** - `auth.beginPluginAuth(providerId, body)` and `auth.completePluginAuth(providerId, body)` start and finish those flows, and `auth.getPluginProviders()` now carries each provider's advertised methods. `PluginLoginBody`, `PluginAuthBeginRequest`, `PluginAuthBeginChallenge` and `PluginAuthCompleteRequest` describe the bodies and challenges.
 - **`metadata.create` reaches the client** - `metadata.create(body)` creates a title (admin only) and returns the created title with its relations.
@@ -79,6 +80,10 @@
 ### Fixes
 
 - **Missing playback and download ids** — an empty id in a `playbackSessions` or `downloads` call now rejects with `ReelVaultValidationError` instead of a plain `Error`, like every other client path.
+
+### Performance
+
+- **Lighter imports** → the bundled testing entry drops from 315,931 B to 94,471 B (220 → 56 modules) and stops pulling Elysia, while the client, plugin and testing declarations no longer reference the whole common barrel (44 → 0 files). Minified `Bun.build` probes against the previous commit; the other entries are unchanged, and unbundled plugin evaluation grows by 1.6 KB from the capability list moving to common.
 
 # v1.6.1
 
