@@ -139,6 +139,8 @@ export const MediaFileByIdResponseSchema = t.Composite(
 			videoStreams: t.Optional(MediaFileWithRelationSchema.properties.videoStreams),
 			audioStreams: t.Optional(MediaFileWithRelationSchema.properties.audioStreams),
 			subtitles: t.Optional(MediaFileWithRelationSchema.properties.subtitles),
+			audioStreamCount: MediaFileWithRelationSchema.properties.audioStreamCount,
+			subtitleCount: MediaFileWithRelationSchema.properties.subtitleCount,
 			artifacts: t.Optional(t.Array(PlaybackArtifactSchema)),
 			chapters: t.Optional(MediaChapterListSchema),
 		}),

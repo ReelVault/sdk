@@ -234,6 +234,13 @@ export const LibraryListItemSchema = t.Composite(
 			paths: t.Optional(t.Array(LibraryPathWithStatsSchema)),
 			scan: t.Optional(t.Union([LibraryScanProgressSchema, t.Null()])),
 			health: t.Optional(LibraryHealthSchema),
+			// Projected row data: a `fields` projection that names one gets it.
+			mediaFiles: t.Optional(t.Array(MediaFileSchema)),
+			totalMediaFiles: t.Optional(t.Integer()),
+			totalSize: t.Optional(t.Integer()),
+			mediaFileCount: t.Optional(t.Integer()),
+			providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
+			scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
 		}),
 	],
 	{ $id: "LibraryListItem" },

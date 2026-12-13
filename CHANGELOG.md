@@ -28,6 +28,9 @@
 - **The people list is core by default** - `GET /people` returns each person row and adds the image only when `include` asks for it.
 - **Metadata images include logos** - `MetadataImageType` covers poster, backdrop and logo for image options, selection and `metadata.uploadImage`.
 - **A title refresh is one queued action** - `POST /metadata/:id/refresh` takes `scope: all | images` and answers the queued operation, replacing the image-only and admin refresh routes.
+- **Media-file stream counts are declared by id** - `MediaFileByIdResponse` carries `audioStreamCount` and `subtitleCount` when the projection asks for them.
+- **Library list rows declare the projected relations** - `LibraryListItem` carries `mediaFiles`, the counters, `providerPriorities` and `scanTimeoutMinutes` when `fields` names them.
+- **Episodes declare their artwork** - `EpisodeByIdResponse` carries `images` under `include=images`.
 - **A download job carries its pin** - `DownloadJob` declares `pinned`, so the by-id read no longer drops it; the list still answers it only with `include=display`.
 - **More title relations ride on include** - `GET /metadata/:id` can add `crew`, `rating` and the raw `collections` list, each only when its `include` name is asked for.
 - **The download plan has its own read** - `DownloadPlanQuery` describes `GET /me/downloads/plan`, the dry-run next-episodes plan of a series.

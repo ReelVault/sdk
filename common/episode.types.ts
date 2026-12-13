@@ -1,6 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery } from "./contract/fields";
+import { ImageSchema } from "./image.types";
 import { MediaFileSchema } from "./media-file.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
@@ -65,6 +66,14 @@ export const EpisodeByIdResponseSchema = t.Composite(
 		EpisodeSchema,
 		t.Object({
 			mediaFiles: t.Optional(t.Array(MediaFileSchema)),
+			images: t.Optional(
+				t.Array(
+					t.Object({
+						imageType: t.String(),
+						data: t.Nullable(ImageSchema),
+					}),
+				),
+			),
 			state: t.Optional(EpisodeStateSchema),
 			actions: t.Optional(ResourceActionsSchema),
 		}),
