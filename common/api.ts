@@ -82,19 +82,20 @@ export type ApiProblemError = typeof ApiProblemErrorSchema.static;
 /**
  * Error envelope. `code` is a stable machine identifier and `params` carries the
  * interpolation values; the frontend owns all translated text. There is
- * deliberately no user-facing `message` field. RFC 9457 problem members are
- * additive: older responses carry only `statusCode`/`code`/`params`/`details`.
+ * deliberately no user-facing `message` field. The RFC 9457 members `type`
+ * and `status` are required — the server always sends the full problem
+ * envelope — while `statusCode` stays as the compat field it also emits.
  */
 export const ApiErrorResponseSchema = t.Object(
 	{
-		statusCode: t.Integer({ minimum: 400, maximum: 599 }),
+		statusCode: t.Optional(t.Integer({ minimum: 400, maximum: 599 })),
 		code: t.String(),
 		params: t.Optional(t.Record(t.String(), t.Union([t.String(), t.Number(), t.Boolean(), t.Null()]))),
 		requestId: t.Optional(t.String()),
 		details: t.Optional(t.Unknown()),
-		type: t.Optional(t.String()),
+		type: t.String(),
 		title: t.Optional(t.String()),
-		status: t.Optional(t.Number()),
+		status: t.Number(),
 		detail: t.Optional(t.String()),
 		instance: t.Optional(t.String()),
 		errors: t.Optional(t.Array(ApiProblemErrorSchema)),

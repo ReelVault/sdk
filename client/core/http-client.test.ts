@@ -1083,11 +1083,20 @@ describe("problem details", () => {
 		if (absent instanceof ReelVaultError) expect(absent.errors).toBeUndefined();
 	});
 
-	test("a legacy body without problem fields still parses", async () => {
-		const body = { statusCode: 401, code: "auth.session_invalid", requestId: "req-legacy" };
+	test("the full 1.7 envelope parses with its problem fields as the message", async () => {
+		const body = {
+			type: "https://reelvault.org/problems/session-invalid",
+			title: "Session invalid",
+			status: 401,
+			detail: "The session has expired.",
+			instance: "/v1/me",
+			statusCode: 401,
+			code: "auth.session_invalid",
+			requestId: "req-1",
+		};
 		const http = new HttpClient({
 			...transportConfig(),
-			fetcher: errorResponse(body, "application/json", 401, { "x-request-id": "req-legacy" }),
+			fetcher: errorResponse(body, "application/problem+json", 401, { "x-request-id": "req-1" }),
 		});
 
 		const failure = await http.request({ path: "/me" }).then(
@@ -1099,7 +1108,51 @@ describe("problem details", () => {
 		if (!(failure instanceof ReelVaultError)) return;
 		expect(failure.status).toBe(401);
 		expect(failure.code).toBe("auth.session_invalid");
-		expect(failure.requestId).toBe("req-legacy");
+		expect(failure.message).toContain("The session has expired.");
 		expect(failure.data).toEqual(body);
+	});
+
+	test("legacy message and error fields are no longer read as code or message", async () => {
+		const legacy = new HttpClient({
+			...transportConfig(),
+			fetcher: errorResponse({ statusCode: 400, error: "legacy.code", message: "Legacy text" }, "application/json", 400),
+		});
+		const legacyFailure = await legacy.request({ path: "/me", skipRetry: true }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(legacyFailure).toBeInstanceOf(ReelVaultError);
+		if (!(legacyFailure instanceof ReelVaultError)) return;
+		expect(legacyFailure.code).toBeUndefined();
+		expect(legacyFailure.message).toContain("Request failed with status 400");
+		expect(legacyFailure.message).not.toContain("Legacy text");
+	});
+
+	test("the first field error's detail is the message when the envelope has none", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: errorResponse(
+				{
+					type: "https://reelvault.org/problems/validation-failed",
+					status: 422,
+					statusCode: 422,
+					code: "validation.failed",
+					errors: [{ pointer: "/title", detail: "Must be at most 200 characters", message: "Legacy member text" }],
+				},
+				"application/problem+json",
+				422,
+			),
+		});
+
+		const failure = await http.request({ path: "/metadata", method: "POST", skipRetry: true }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.message).toContain("Must be at most 200 characters");
+		expect(failure.message).not.toContain("Legacy member text");
 	});
 });

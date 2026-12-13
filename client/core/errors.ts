@@ -212,12 +212,12 @@ export class TimeoutError extends Error {
 
 function getErrorMessage(statusText: string, data: unknown, status: number): string {
 	if (isRecord(data)) {
-		const message = data.message ?? data.detail ?? data.title ?? data.error;
+		const message = data.detail ?? data.title;
 		if (typeof message === "string" && message.length > 0) return message;
 
 		if (Array.isArray(data.errors) && data.errors.length > 0) {
 			const first: unknown = data.errors[0];
-			if (isRecord(first) && typeof first.message === "string" && first.message.length > 0) return first.message;
+			if (isRecord(first) && typeof first.detail === "string" && first.detail.length > 0) return first.detail;
 
 			if (typeof first === "string") return first;
 		}
@@ -230,8 +230,6 @@ function getErrorCode(data: unknown): string | undefined {
 	if (!isRecord(data)) return undefined;
 
 	if (typeof data.code === "string") return data.code;
-
-	if (typeof data.error === "string") return data.error;
 
 	return undefined;
 }
