@@ -14,6 +14,7 @@ import type {
 	MetadataImageTypesQuery,
 	MetadataListInclude,
 	MetadataListItem,
+	MetadataRefreshBody,
 	MetadataSorting,
 	MetadataWithRelation,
 	UpdateMetadata,
@@ -22,6 +23,7 @@ import type { MetadataImageOption, MetadataImageType, SelectMetadataImage } from
 import type { MetadataState } from "@sdk/common/metadata-state";
 import type { MergeMetadataResponse } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 
 export type UpNextEntry = UpNextResponse["data"][number];
@@ -97,6 +99,11 @@ export class MetadataClient extends BaseResource {
 		body.set("file", file, `${type}.upload`);
 
 		return this._post(`/metadata/${this.segment(metadataId)}/images/upload`, { body });
+	}
+
+	/** Queues a title refresh (`all`) or an artwork-only refresh (`images`); both answer the queued operation. */
+	refresh(metadataId: string, body: MetadataRefreshBody): Promise<OperationQueuedResponse> {
+		return this._post(`/metadata/${this.segment(metadataId)}/refresh`, { body });
 	}
 
 	refreshImages(metadataId: string, body?: { force?: boolean }): Promise<SuccessResponse> {

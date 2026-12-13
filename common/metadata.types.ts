@@ -222,6 +222,14 @@ export const UpdateMetadataSchema = t.Partial(CreateMetadataSchema, { $id: "Upda
 
 export type UpdateMetadata = typeof UpdateMetadataSchema.static;
 
+/** Body of `POST /metadata/:id/refresh`: a full title refresh, or its artwork only. Both answer the queued operation. */
+export const MetadataRefreshBodySchema = t.Object(
+	{ scope: t.Union([t.Literal("all"), t.Literal("images")]) },
+	{ $id: "MetadataRefreshBody" },
+);
+
+export type MetadataRefreshBody = typeof MetadataRefreshBodySchema.static;
+
 /** How a metadata list groups its rows; `none` leaves the flat order untouched. */
 export const MetadataGroupBySchema = t.Union([t.Literal("decade"), t.Literal("genre"), t.Literal("none")], { $id: "MetadataGroupBy" });
 
