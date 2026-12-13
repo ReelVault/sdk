@@ -25,6 +25,8 @@ export const DownloadJobSchema = t.Object(
 		fileName: t.Nullable(t.String()),
 		downloadUrl: t.Nullable(t.String()),
 		errorCode: t.Nullable(t.String()),
+		/** The calling profile's pin for this job; the list answers it only with `include=display`. */
+		pinned: t.Optional(t.Boolean()),
 		createdAt: t.String(),
 		updatedAt: t.String(),
 		/** Server-owned policy for this job; `status` already carries the lifecycle state. */
@@ -58,12 +60,11 @@ export type MyDownloadsResponse = typeof MyDownloadsResponseSchema.static;
 /** The `include` values `GET /me/downloads` accepts; every fragment is off by default. */
 export type DownloadsListInclude = "display";
 
-/** `GET /me/downloads` composes the job with its pin and display fields, answered only when `include=display` asks for them. */
+/** `GET /me/downloads` composes the job with its display fields; the pin and these ride only when `include=display` asks for them. */
 export const DownloadsListItemSchema = t.Composite(
 	[
 		DownloadJobSchema,
 		t.Object({
-			pinned: t.Optional(t.Boolean()),
 			type: t.Optional(t.Union([t.Literal("movie"), t.Literal("series")])),
 			mediaType: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show"), t.Null()])),
 			title: t.Optional(t.String()),
