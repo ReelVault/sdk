@@ -75,6 +75,17 @@ describe("bulk requests", () => {
 		]);
 	});
 
+	test("the media file list sends its include fragments and field projection", async () => {
+		const { client, sent } = recordingClient({ data: [] });
+
+		await client.media.getAll({ include: ["streams", "state"], fields: "id,fileName" });
+
+		const url = new URL(sent[0]?.url ?? "");
+		expect(url.pathname).toBe("/v1/media-files");
+		expect(url.searchParams.getAll("include")).toEqual(["streams", "state"]);
+		expect(url.searchParams.get("fields")).toBe("id,fileName");
+	});
+
 	test("metadata, episodes and subtitles each post their own bulk route", async () => {
 		const { client, sent } = recordingClient();
 

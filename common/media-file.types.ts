@@ -5,6 +5,7 @@ import type { FieldsQuery } from "./fields";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaChapterListSchema } from "./media-chapters";
 import { MetadataStateSchema } from "./metadata-state";
+import type { PaginationQuery } from "./pagination";
 import { PlaybackArtifactSchema } from "./playback";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
@@ -146,6 +147,37 @@ export const MediaFileByIdResponseSchema = t.Composite(
 );
 
 export type MediaFileByIdResponse = typeof MediaFileByIdResponseSchema.static;
+
+/**
+ * `GET /media-files` row: the frozen core row always, and each `include`
+ * fragment only when requested, as for the by-id read. The projected stream
+ * counts ride along when `fields` asks for them, without the stream rows.
+ */
+export const MediaFileListItemSchema = t.Composite(
+	[
+		MediaFileSchema,
+		t.Object({
+			state: t.Optional(MetadataStateSchema),
+			actions: t.Optional(ResourceActionsSchema),
+			videoStreams: t.Optional(MediaFileWithRelationSchema.properties.videoStreams),
+			audioStreams: t.Optional(MediaFileWithRelationSchema.properties.audioStreams),
+			subtitles: t.Optional(MediaFileWithRelationSchema.properties.subtitles),
+			artifacts: t.Optional(t.Array(PlaybackArtifactSchema)),
+			chapters: t.Optional(MediaChapterListSchema),
+			audioStreamCount: MediaFileWithRelationSchema.properties.audioStreamCount,
+			subtitleCount: MediaFileWithRelationSchema.properties.subtitleCount,
+		}),
+	],
+	{ $id: "MediaFileListItem" },
+);
+
+export type MediaFileListItem = typeof MediaFileListItemSchema.static;
+
+/** Query of `GET /media-files`: filters, sorting, `fields` projection and the opt-in `include` fragments. */
+export type MediaFileListQuery<F extends string = string> = PaginationQuery &
+	FieldsQuery<F> &
+	MediaFileFilters &
+	MediaFileSorting & { include?: MediaFileInclude[] | undefined };
 
 export const CreateMediaFileSchema = t.Composite(
 	[

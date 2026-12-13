@@ -5,15 +5,15 @@ import type { MediaChapter } from "@sdk/common/media-chapters";
 import type {
 	MediaFileByIdQuery,
 	MediaFileByIdResponse,
-	MediaFileFilters,
-	MediaFileSorting,
+	MediaFileListItem,
+	MediaFileListQuery,
 	MediaFileWithRelation,
 	ReassignMediaFile,
 	UpdateMediaFile,
 } from "@sdk/common/media-file.types";
 import type { CreateMediaMarker, MarkerImportResult, MediaMarker, MediaMarkerFilters } from "@sdk/common/media-markers";
 import type { MediaFileScanResult } from "@sdk/common/operation-results";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { PaginatedResponse } from "@sdk/common/pagination";
 import type { PlaybackArtifact } from "@sdk/common/playback";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
@@ -26,9 +26,7 @@ export interface MarkerExportQuery {
 }
 
 export class MediaFileClient extends BaseResource {
-	getAll<F extends string>(
-		query?: PaginationQuery & FieldsQuery<F> & MediaFileFilters & MediaFileSorting,
-	): Promise<PaginatedResponse<SelectFields<MediaFileWithRelation, F>>> {
+	getAll<F extends string>(query?: MediaFileListQuery<F>): Promise<PaginatedResponse<SelectFields<MediaFileListItem, F>>> {
 		return this._get("/media-files", { query });
 	}
 
