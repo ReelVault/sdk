@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { binaryClient, type SentRequest } from "../../tests/helpers/recording-client";
 import type { Fetcher } from "../core/types";
-import { ReelVaultClient, ReelVaultError } from "../index";
+import { ReelVaultClient, ReelVaultError, TimeoutError } from "../index";
 
 /**
  * Contract tests for the routes exposed in SDK 1.4.0. A recording fetcher makes
@@ -136,6 +136,37 @@ describe("metadata and media-file routes", () => {
 
 		await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
 		await expect(pending).rejects.toMatchObject({ status: 404, code: "media_file.not_found" });
+	});
+
+	test("a playlist and a segment are returned as raw responses with their headers", async () => {
+		const manifest = "#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:4.0,\nsegments/seg-1.ts\n#EXT-X-ENDLIST\n";
+		const playlist = binaryClient(new TextEncoder().encode(manifest), "application/x-mpegURL");
+
+		const playlistResponse = await playlist.client.playbackSessions.getPlaylist("session-1");
+
+		expect(playlistResponse).toBeInstanceOf(Response);
+		expect(playlist.sent[0]?.url).toBe(`${BASE_URL}/playback-sessions/session-1/playlist`);
+		expect(playlistResponse.headers.get("content-type")).toBe("application/x-mpegURL");
+		expect(await playlistResponse.text()).toBe(manifest);
+
+		const bytes = new Uint8Array([71, 64, 17, 16, 0, 1]);
+		const segment = binaryClient(bytes, "video/mp2t");
+
+		const segmentResponse = await segment.client.playbackSessions.getSegment("session-1", "seg-1.ts");
+
+		expect(segmentResponse).toBeInstanceOf(Response);
+		expect(segment.sent[0]?.url).toBe(`${BASE_URL}/playback-sessions/session-1/segments/seg-1.ts`);
+		expect(segmentResponse.headers.get("content-type")).toBe("video/mp2t");
+		expect(new Uint8Array(await segmentResponse.arrayBuffer())).toEqual(bytes);
+	});
+
+	test("a failed playlist fetch keeps the structured error", async () => {
+		const { client } = recordingClient({ statusCode: 404, code: "playback_session.not_found" }, 404);
+
+		const pending = client.playbackSessions.getPlaylist("missing");
+
+		await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
+		await expect(pending).rejects.toMatchObject({ status: 404, code: "playback_session.not_found" });
 	});
 
 	test("setMarkers sends a marker whose end is not after its start; the server owns the range rule", async () => {
@@ -431,6 +462,96 @@ describe("auth and plugin routes", () => {
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/ext/org.example%2Fapp?view=grid`, body: undefined }]);
 		expect(result.ok).toBe(true);
+	});
+
+	test("call dispatches every method with its query and serialized body", async () => {
+		const { client, sent } = recordingClient({ ok: true });
+
+		await client.plugins.call("p-1", "things", { method: "GET", query: { view: "grid" } });
+		await client.plugins.call("p-1", "things", { method: "POST", body: { name: "alpha" } });
+		await client.plugins.call("p-1", "things/1", { method: "PUT", body: { name: "beta" } });
+		await client.plugins.call("p-1", "things/1", { method: "PATCH", body: { name: "gamma" } });
+		await client.plugins.call("p-1", "things/1", { method: "DELETE", body: { reason: "done" } });
+
+		expect(sent).toEqual([
+			{ method: "GET", url: `${BASE_URL}/ext/p-1/things?view=grid`, body: undefined },
+			{ method: "POST", url: `${BASE_URL}/ext/p-1/things`, body: { name: "alpha" } },
+			{ method: "PUT", url: `${BASE_URL}/ext/p-1/things/1`, body: { name: "beta" } },
+			{ method: "PATCH", url: `${BASE_URL}/ext/p-1/things/1`, body: { name: "gamma" } },
+			{ method: "DELETE", url: `${BASE_URL}/ext/p-1/things/1`, body: { reason: "done" } },
+		]);
+	});
+
+	test("call infers POST from a body and GET without one", async () => {
+		const { client, sent } = recordingClient({ ok: true });
+
+		await client.plugins.call("p-1", "things", { body: { name: "alpha" } });
+		await client.plugins.call("p-1", "things");
+
+		expect(sent.map((request) => request.method)).toEqual(["POST", "GET"]);
+		expect(sent[0]?.body).toEqual({ name: "alpha" });
+	});
+
+	test("dispatch dispatches every method and defaults to GET", async () => {
+		const { client, sent } = recordingClient({ ok: true });
+
+		await client.plugins.dispatch("p-1", { query: { view: "grid" } });
+		await client.plugins.dispatch("p-1", { method: "POST", body: { name: "alpha" } });
+		await client.plugins.dispatch("p-1", { method: "PUT", body: { name: "beta" } });
+		await client.plugins.dispatch("p-1", { method: "PATCH", body: { name: "gamma" } });
+		await client.plugins.dispatch("p-1", { method: "DELETE", body: { reason: "done" } });
+
+		expect(sent).toEqual([
+			{ method: "GET", url: `${BASE_URL}/ext/p-1?view=grid`, body: undefined },
+			{ method: "POST", url: `${BASE_URL}/ext/p-1`, body: { name: "alpha" } },
+			{ method: "PUT", url: `${BASE_URL}/ext/p-1`, body: { name: "beta" } },
+			{ method: "PATCH", url: `${BASE_URL}/ext/p-1`, body: { name: "gamma" } },
+			{ method: "DELETE", url: `${BASE_URL}/ext/p-1`, body: { reason: "done" } },
+		]);
+	});
+
+	test("callRaw passes a binary body untouched and forwards headers", async () => {
+		const bytes = new Uint8Array([137, 80, 78, 71]);
+		const seen: Array<{ body: BodyInit | null | undefined; headers: HeadersInit | undefined }> = [];
+		const fetcher: Fetcher = (_url, options) => {
+			seen.push({ body: options.body, headers: options.headers });
+
+			return Promise.resolve(new Response(bytes, { headers: { "content-type": "image/png" } }));
+		};
+		const client = new ReelVaultClient({ baseUrl: ORIGIN, fetcher });
+
+		const response = await client.plugins.callRaw("p-1", "image.png", {
+			method: "POST",
+			body: bytes,
+			headers: { "X-Plugin-Token": "tok-1" },
+		});
+
+		expect(response).toBeInstanceOf(Response);
+		expect(seen[0]?.body).toBe(bytes);
+		expect(new Headers(seen[0]?.headers).get("x-plugin-token")).toBe("tok-1");
+		expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+	});
+
+	test("dispatch options reach the transport: a pre-aborted signal sends nothing and timeoutMs bounds the call", async () => {
+		const aborted = recordingClient({ ok: true });
+		const controller = new AbortController();
+		controller.abort(new Error("caller gave up"));
+
+		await expect(aborted.client.plugins.call("p-1", "things", { signal: controller.signal })).rejects.toThrow("caller gave up");
+		await expect(aborted.client.plugins.dispatch("p-1", { signal: controller.signal })).rejects.toThrow("caller gave up");
+		await expect(aborted.client.plugins.callRaw("p-1", "things", { signal: controller.signal })).rejects.toThrow("caller gave up");
+		expect(aborted.sent).toHaveLength(0);
+
+		const slow = new ReelVaultClient({
+			baseUrl: ORIGIN,
+			fetcher: () =>
+				new Promise<Response>((resolve) => {
+					setTimeout(() => resolve(Response.json({ ok: true })), 60);
+				}),
+		});
+
+		await expect(slow.plugins.call("p-1", "things", { timeoutMs: 5 })).rejects.toBeInstanceOf(TimeoutError);
+		await expect(slow.plugins.dispatch("p-1", { timeoutMs: 5 })).rejects.toBeInstanceOf(TimeoutError);
 	});
 
 	test("plugin UI assets are returned as raw responses", async () => {

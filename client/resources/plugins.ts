@@ -33,7 +33,26 @@ export class PluginsClient extends BaseResource {
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
+		return this.dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, method, options);
+	}
+
+	/** Dispatches the plugin's root route; the plugin owns the response schema and may return any JSON body. */
+	dispatch<TResponse = unknown>(pluginId: string, options?: PluginDispatchOptions): Promise<TResponse> {
+		const method = options?.method ?? "GET";
+
+		return this.dispatchParsed(`/ext/${this.segment(pluginId)}`, method, options);
+	}
+
+	/**
+	 * The one parsed dispatch for `call` and `dispatch`: the write helpers
+	 * serialize the body in `send`, so the raw body travels as given. `callRaw`
+	 * stays separate because `_requestRaw` needs a pre-serialized `BodyInit`.
+	 */
+	private dispatchParsed<TResponse>(
+		url: string,
+		method: NonNullable<PluginDispatchOptions["method"]>,
+		options?: PluginDispatchOptions,
+	): Promise<TResponse> {
 		const request = {
 			body: options?.body,
 			query: options?.query,
@@ -51,27 +70,6 @@ export class PluginsClient extends BaseResource {
 		if (method === "PATCH") return this._patch<TResponse>(url, request);
 
 		return this._post<TResponse>(url, request);
-	}
-
-	/** Dispatches the plugin's root route; the plugin owns the response schema and may return any JSON body. */
-	dispatch<TResponse = unknown>(pluginId: string, options?: PluginDispatchOptions): Promise<TResponse> {
-		const method = options?.method ?? "GET";
-		const request = {
-			body: options?.body,
-			query: options?.query,
-			signal: options?.signal,
-			timeout: options?.timeoutMs,
-			headers: options?.headers,
-		};
-		if (method === "GET") return this._get<TResponse>(`/ext/${this.segment(pluginId)}`, request);
-
-		if (method === "DELETE") return this._delete<TResponse>(`/ext/${this.segment(pluginId)}`, request);
-
-		if (method === "PUT") return this._put<TResponse>(`/ext/${this.segment(pluginId)}`, request);
-
-		if (method === "PATCH") return this._patch<TResponse>(`/ext/${this.segment(pluginId)}`, request);
-
-		return this._post<TResponse>(`/ext/${this.segment(pluginId)}`, request);
 	}
 
 	/**
