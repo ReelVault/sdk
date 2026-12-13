@@ -1,6 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
-import { EpisodeWithRelationsSchema } from "./episode.types";
 import type { FieldsQuery } from "./contract/fields";
+import { EpisodeWithRelationsSchema } from "./episode.types";
 import { ImageSchema } from "./image.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
@@ -17,6 +17,7 @@ export const SeasonSchema = EntitySchema(
 		airDate: t.Nullable(t.String()),
 		status: t.Nullable(t.String()),
 	}),
+	"Season",
 );
 
 export type Season = typeof SeasonSchema.static;

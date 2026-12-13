@@ -26,6 +26,7 @@ export const SubtitleEntitySchema = EntitySchema(
 		streamIndex: t.Nullable(t.Integer({ minimum: 0 })),
 		...SubtitleTrackFlagProperties,
 	}),
+	"SubtitleEntity",
 );
 
 export type SubtitleEntity = typeof SubtitleEntitySchema.static;

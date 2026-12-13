@@ -28,6 +28,7 @@ export const ProviderSchema = EntitySchema(
 		entityType: ProviderEntityTypeSchema,
 		externalId: t.String(),
 	}),
+	"Provider",
 );
 
 export type Provider = typeof ProviderSchema.static;

@@ -12,6 +12,7 @@ export const ImageSchema = EntitySchema(
 		fileSize: t.Nullable(t.Integer({ minimum: 0 })),
 		optimizationVersion: t.Nullable(t.Integer({ minimum: 0 })),
 	}),
+	"Image",
 );
 
 export type Image = typeof ImageSchema.static;

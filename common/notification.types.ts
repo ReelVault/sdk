@@ -13,6 +13,7 @@ export const NotificationSchema = EntitySchema(
 		link: t.Nullable(t.String()),
 		readAt: t.Nullable(t.Date()),
 	}),
+	"Notification",
 );
 
 export type Notification = typeof NotificationSchema.static;

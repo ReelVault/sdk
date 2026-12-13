@@ -14,6 +14,7 @@ export const ProfileSchema = EntitySchema(
 		/** The profile policy that restricts this profile; `null` means unrestricted. */
 		policyId: t.Optional(t.Nullable(t.String())),
 	}),
+	"Profile",
 );
 
 export type Profile = typeof ProfileSchema.static;

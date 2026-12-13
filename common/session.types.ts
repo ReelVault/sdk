@@ -11,6 +11,7 @@ export const SessionSchema = EntitySchema(
 		impersonatedBy: t.Nullable(t.String()),
 		expiresAt: t.Date(),
 	}),
+	"Session",
 );
 
 export type Session = typeof SessionSchema.static;

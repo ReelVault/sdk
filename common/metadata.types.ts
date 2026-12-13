@@ -45,6 +45,7 @@ export const MetadataSchema = EntitySchema(
 		matchScore: t.Nullable(t.Number({ minimum: 0, maximum: 1 })),
 		hasMissingTranslation: t.Boolean(),
 	}),
+	"Metadata",
 );
 
 export type Metadata = typeof MetadataSchema.static;

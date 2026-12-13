@@ -7,7 +7,7 @@ import { MetadataWithRelationSchema } from "./metadata.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
-export const WatchlistSchema = EntitySchema(t.Object({ id: t.String(), profileId: t.String(), metadataId: t.String() }));
+export const WatchlistSchema = EntitySchema(t.Object({ id: t.String(), profileId: t.String(), metadataId: t.String() }), "Watchlist");
 
 export type Watchlist = typeof WatchlistSchema.static;
 

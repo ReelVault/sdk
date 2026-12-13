@@ -1,7 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import type { FieldsQuery } from "./contract/fields";
-import { ImageSchema } from "./image.types";
 import type { CursorPaginationQuery } from "./contract/pagination";
+import { ImageSchema } from "./image.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
@@ -17,6 +17,7 @@ export const PersonSchema = EntitySchema(
 		knownCredits: t.Nullable(t.Integer({ minimum: 0 })),
 		popularity: t.Number({ minimum: 0 }),
 	}),
+	"Person",
 );
 
 export type Person = typeof PersonSchema.static;

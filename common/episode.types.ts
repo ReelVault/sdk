@@ -20,6 +20,7 @@ export const EpisodeSchema = EntitySchema(
 		overview: t.Nullable(t.String()),
 		airDate: t.Nullable(t.String()),
 	}),
+	"Episode",
 );
 
 export type Episode = typeof EpisodeSchema.static;

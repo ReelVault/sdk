@@ -19,6 +19,7 @@ export const UserSchema = EntitySchema(
 		sessionLifetimeSeconds: t.Nullable(t.Integer()),
 		sessionIdleSeconds: t.Nullable(t.Integer()),
 	}),
+	"User",
 );
 
 export type User = typeof UserSchema.static;

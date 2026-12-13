@@ -2,7 +2,7 @@ import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
-export const KeywordSchema = EntitySchema(t.Object({ id: t.String(), stableKey: t.String(), name: t.String() }));
+export const KeywordSchema = EntitySchema(t.Object({ id: t.String(), stableKey: t.String(), name: t.String() }), "Keyword");
 
 export type Keyword = typeof KeywordSchema.static;
 

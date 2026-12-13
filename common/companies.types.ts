@@ -10,6 +10,7 @@ export const CompanySchema = EntitySchema(
 		name: t.String(),
 		originalName: t.Nullable(t.String()),
 	}),
+	"Company",
 );
 
 export type Company = typeof CompanySchema.static;

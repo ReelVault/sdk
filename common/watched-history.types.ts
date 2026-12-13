@@ -1,11 +1,11 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
-import { BooleanFilterSchema } from "./contract/filters";
-import { EpisodeSchema } from "./episode.types";
 import type { FieldsQuery } from "./contract/fields";
+import { BooleanFilterSchema } from "./contract/filters";
+import type { CursorPaginationQuery } from "./contract/pagination";
+import { EpisodeSchema } from "./episode.types";
 import { ImageSchema } from "./image.types";
 import { MetadataSchema } from "./metadata.types";
-import type { CursorPaginationQuery } from "./contract/pagination";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 import { SeasonSchema } from "./season.types";
@@ -19,6 +19,7 @@ export const WatchedHistorySchema = EntitySchema(
 		isFullWatch: t.Boolean(),
 		watchedAt: t.Date(),
 	}),
+	"WatchedHistory",
 );
 
 export const WatchedHistoryWithRelationsSchema = t.Composite(

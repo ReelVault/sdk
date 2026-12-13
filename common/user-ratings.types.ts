@@ -9,6 +9,7 @@ export const UserRatingSchema = EntitySchema(
 		metadataId: t.String(),
 		rating: t.Integer({ minimum: 0, maximum: 2 }),
 	}),
+	"UserRating",
 );
 
 export type UserRating = typeof UserRatingSchema.static;

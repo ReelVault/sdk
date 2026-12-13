@@ -27,6 +27,7 @@ export const CollectionSchema = EntitySchema(
 		/** Server-owned policy; inherited by `CollectionWithRelationsSchema` through the composite. */
 		actions: t.Optional(ResourceActionsSchema),
 	}),
+	"Collection",
 );
 
 export type Collection = typeof CollectionSchema.static;

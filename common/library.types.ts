@@ -116,6 +116,7 @@ export const LibrarySchema = EntitySchema(
 		/** Server-owned policy; inherited by `LibraryWithRelationsSchema` through the composite. */
 		actions: t.Optional(ResourceActionsSchema),
 	}),
+	"Library",
 );
 
 export type Library = typeof LibrarySchema.static;
@@ -132,6 +133,7 @@ export const LibraryPathSchema = EntitySchema(
 		metadataStorageMode: t.Union([t.Literal("database"), t.Literal("sidecar"), t.Literal("database_and_sidecar"), t.Null()]),
 		...LibraryPolicyProperties,
 	}),
+	"LibraryPath",
 );
 
 export const LibraryPathWithStatsSchema = t.Composite(

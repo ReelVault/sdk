@@ -8,7 +8,8 @@ export const TimestampSchema = t.Object(
 	{ $id: "Timestamp" },
 );
 
-export const EntitySchema = <T extends Parameters<typeof t.Composite>[0][number]>(schema: T) => t.Composite([schema, TimestampSchema]);
+export const EntitySchema = <T extends Parameters<typeof t.Composite>[0][number]>(schema: T, id?: string) =>
+	t.Composite([schema, TimestampSchema], id === undefined ? undefined : { $id: id });
 
 /** Integer query value clamped to `[minimum, maximum]` after validation; fractions are refused, not clamped. */
 export const ClampedInteger = (minimum: number, maximum: number, defaultValue: number) =>

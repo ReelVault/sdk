@@ -2,7 +2,7 @@ import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
-export const GenreSchema = EntitySchema(t.Object({ id: t.String(), stableKey: t.String(), name: t.String() }));
+export const GenreSchema = EntitySchema(t.Object({ id: t.String(), stableKey: t.String(), name: t.String() }), "Genre");
 
 export type Genre = typeof GenreSchema.static;
 

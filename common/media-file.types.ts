@@ -1,11 +1,11 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { ResourceActionsSchema } from "./contract/actions";
-import { BooleanFilterSchema } from "./contract/filters";
 import type { FieldsQuery } from "./contract/fields";
+import { BooleanFilterSchema } from "./contract/filters";
+import type { PaginationQuery } from "./contract/pagination";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaChapterListSchema } from "./media-chapters";
 import { MetadataStateSchema } from "./metadata-state";
-import type { PaginationQuery } from "./contract/pagination";
 import { PlaybackArtifactSchema } from "./playback-artifacts";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
@@ -42,6 +42,7 @@ export const MediaFileSchema = EntitySchema(
 		isDefault: t.Boolean(),
 		isEnabled: t.Boolean(),
 	}),
+	"MediaFile",
 );
 
 export type MediaFile = typeof MediaFileSchema.static;
@@ -95,7 +96,7 @@ export const MediaFileAudioStreamSchema = t.Object(
 	{ $id: "MediaFileAudioStream" },
 );
 
-const librarySchema = EntitySchema(t.Object({ id: t.String(), name: t.String(), type: LibraryTypeSchema }));
+const librarySchema = EntitySchema(t.Object({ id: t.String(), name: t.String(), type: LibraryTypeSchema }), "MediaFileLibrary");
 
 export const MediaFileWithRelationSchema = t.Composite(
 	[

@@ -3,7 +3,7 @@ import { MediaFileSchema } from "./media-file.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
-export const MovieSchema = EntitySchema(t.Object({ id: t.String(), stableKey: t.String(), metadataId: t.String() }));
+export const MovieSchema = EntitySchema(t.Object({ id: t.String(), stableKey: t.String(), metadataId: t.String() }), "Movie");
 
 export type Movie = typeof MovieSchema.static;
 
