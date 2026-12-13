@@ -2,6 +2,7 @@
 
 ### Features
 
+- **An episode is core by default** - `GET /episodes/:id` returns the episode row and adds its media files, watch state or actions only when `include` asks for them.
 - **A title is core by default** - `GET /metadata/:id` returns the core row and each relation only when its `include` value asks for it, from watch state and actions to images, genres, companies, keywords, cast, collection, seasons, media files, similar titles and external ids.
 - **Transcode progress arrives over the socket** - `playback:transcode:progress` carries the same payload as the REST read, so the player stops polling.
 - **Plugin sign-in can run redirect and device flows** - `auth.beginPluginAuth(providerId, body)` and `auth.completePluginAuth(providerId, body)` start and finish those flows, and `auth.getPluginProviders()` now carries each provider's advertised methods. `PluginLoginBody`, `PluginAuthBeginRequest`, `PluginAuthBeginChallenge` and `PluginAuthCompleteRequest` describe the bodies and challenges.

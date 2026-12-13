@@ -1,7 +1,10 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
+import { ResourceActionsSchema } from "./contract/actions";
+import type { FieldsQuery } from "./fields";
 import { MediaFileSchema } from "./media-file.types";
 import { EntitySchema } from "./schema-utils";
+import { PlaybackStatusSchema } from "./stream";
 
 export const EpisodeSchema = EntitySchema(
 	t.Object({
@@ -35,6 +38,41 @@ export const EpisodeWithRelationsSchema = t.Composite(
 );
 
 export type EpisodeWithRelations = typeof EpisodeWithRelationsSchema.static;
+
+/** The `include` values `GET /episodes/:id` accepts; every fragment is off by default. */
+export type EpisodeInclude = "state" | "mediaFiles" | "actions";
+
+/** The active profile's watch state of one episode, returned by `GET /episodes/:id` as `state` when `include=state`. */
+export const EpisodeStateSchema = t.Object(
+	{
+		status: PlaybackStatusSchema,
+		progressPercent: t.Nullable(t.Integer({ minimum: 0, maximum: 100 })),
+	},
+	{ $id: "EpisodeState" },
+);
+
+export type EpisodeState = typeof EpisodeStateSchema.static;
+
+/** Query of `GET /episodes/:id`: `fields` projects the core row, `include` adds the named fragments. */
+export type EpisodeByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: EpisodeInclude[] | undefined };
+
+/**
+ * `GET /episodes/:id` response: the frozen core row always, and each `include`
+ * fragment — media files, watch state, actions — only when its value was requested.
+ */
+export const EpisodeByIdResponseSchema = t.Composite(
+	[
+		EpisodeSchema,
+		t.Object({
+			mediaFiles: t.Optional(t.Array(MediaFileSchema)),
+			state: t.Optional(EpisodeStateSchema),
+			actions: t.Optional(ResourceActionsSchema),
+		}),
+	],
+	{ $id: "EpisodeByIdResponse" },
+);
+
+export type EpisodeByIdResponse = typeof EpisodeByIdResponseSchema.static;
 
 export const EpisodeFiltersSchema = t.Object(
 	{
