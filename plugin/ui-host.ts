@@ -7,6 +7,8 @@
  * directly.
  */
 
+import type { RealtimeEventName, RealtimePayload } from "../common/realtime";
+
 /** Version of the host context/host API contract handed to plugin elements. */
 export const PLUGIN_UI_PROTOCOL_VERSION = 2;
 
@@ -115,6 +117,11 @@ export interface PluginUiHost {
 	/** Called immediately with the current state, then on every live change. */
 	onPlayerState(listener: (state: PluginUiPlayerContext) => void): () => void;
 	onContext(listener: (context: PluginUiContext) => void): () => void;
-	/** Subscribe to a host realtime event; returns an unsubscribe function. */
-	onEvent(event: string, listener: (payload: unknown) => void): () => void;
+	/**
+	 * Subscribe to a host realtime event; returns an unsubscribe function. The
+	 * event name is the closed realtime vocabulary, so a typo fails compilation
+	 * instead of silently never firing, and the payload is typed per event
+	 * (`plugin:*` events carry `unknown`, as their shape is plugin-defined).
+	 */
+	onEvent<E extends RealtimeEventName>(event: E, listener: (payload: RealtimePayload<E>) => void): () => void;
 }
