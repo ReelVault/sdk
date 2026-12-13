@@ -630,8 +630,6 @@ export const AdminDatabaseBackupSchema = t.Object(
 
 export type AdminDatabaseBackup = typeof AdminDatabaseBackupSchema.static;
 
-export const AdminDatabaseBackupListSchema = t.Array(AdminDatabaseBackupSchema, { $id: "AdminDatabaseBackupList" });
-
 /** Result of SQLite's quick check: `ok` only when the database reports nothing but the healthy answer. */
 export const DatabaseIntegritySchema = t.Object(
 	{

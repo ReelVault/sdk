@@ -1,6 +1,13 @@
 import type { FieldsQuery } from "./fields";
+import { SessionSegmentModesSchema } from "./media-chapters";
 import { t } from "./schema-t";
-import { PlaybackDiagnosticsSchema, PlaybackModeSchema, PlaybackReasonsSchema, TranscodeProgressResponseSchema } from "./stream";
+import {
+	HdrStatusSchema,
+	PlaybackDiagnosticsSchema,
+	PlaybackModeSchema,
+	PlaybackReasonsSchema,
+	TranscodeProgressResponseSchema,
+} from "./stream";
 import { SubtitleTypeSchema } from "./subtitles";
 
 // Optional fields accept null as well as undefined — the server normalizes
@@ -12,6 +19,8 @@ export const CreatePlaybackSessionSchema = t.Object(
 		audioCodecs: t.Optional(t.Nullable(t.Array(t.String({ minLength: 1, maxLength: 64 }), { maxItems: 32 }))),
 		maxBitrate: t.Optional(t.Nullable(t.Number({ minimum: 250, maximum: 20_000 }))),
 		hdrTransfers: t.Optional(t.Nullable(t.Array(t.String({ minLength: 4, maxLength: 16 }), { maxItems: 8 }))),
+		/** Ask for an SDR rendition on this session only, even on an HDR-capable device. */
+		forceSdr: t.Optional(t.Boolean()),
 		audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
 		audioLanguage: t.Optional(t.Nullable(t.String({ minLength: 2, maxLength: 16 }))),
 		subtitleLanguage: t.Optional(t.Nullable(t.String({ minLength: 2, maxLength: 16 }))),
@@ -58,6 +67,50 @@ export const PlaybackSessionSchema = t.Object(
 );
 
 export type PlaybackSession = typeof PlaybackSessionSchema.static;
+
+/**
+ * In-session switch body: only the fields the player can change mid-viewing.
+ * `subtitleId: null` turns subtitles off; a missing field keeps the current value.
+ */
+export const SwitchPlaybackSessionBodySchema = t.Object(
+	{
+		qualityProfile: t.Optional(t.Union([t.Literal("lan"), t.Literal("wan")])),
+		maxBitrateKbps: t.Optional(t.Integer({ minimum: 1 })),
+		audioStreamIndex: t.Optional(t.Integer({ minimum: 0 })),
+		subtitleId: t.Optional(t.Nullable(t.String({ minLength: 1 }))),
+	},
+	{ $id: "SwitchPlaybackSessionBody" },
+);
+
+export type SwitchPlaybackSessionBody = typeof SwitchPlaybackSessionBodySchema.static;
+
+/** Reported on a created or switched session so the player can label an SDR rendition. */
+export const SessionHdrStatusSchema = t.Object({ hdrStatus: HdrStatusSchema }, { $id: "SessionHdrStatus" });
+
+export type SessionHdrStatus = typeof SessionHdrStatusSchema.static;
+
+/** The replacement session plus the URL and position the player needs to reload HLS. */
+export const SwitchPlaybackSessionResponseSchema = t.Composite(
+	[
+		PlaybackSessionSchema,
+		t.Object({
+			queue: t.Object({
+				position: t.Integer({ minimum: 1 }),
+				total: t.Integer({ minimum: 1 }),
+			}),
+		}),
+		SessionSegmentModesSchema,
+		SessionHdrStatusSchema,
+		t.Object({
+			playlistUrl: t.String(),
+			positionSeconds: t.Number({ minimum: 0 }),
+			replacedSessionId: t.String(),
+		}),
+	],
+	{ $id: "SwitchPlaybackSessionResponse" },
+);
+
+export type SwitchPlaybackSessionResponse = typeof SwitchPlaybackSessionResponseSchema.static;
 
 /** The `include` values `GET /playback-sessions/:id` accepts; every fragment is off by default. */
 export type PlaybackSessionInclude = "transcode" | "diagnostics";

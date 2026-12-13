@@ -8,38 +8,12 @@ import type {
 	MyPlaybackSessionsResponse,
 	PlaybackSessionByIdQuery,
 	PlaybackSessionByIdResponse,
+	SwitchPlaybackSessionBody,
+	SwitchPlaybackSessionResponse,
 } from "@sdk/common/playback-sessions";
 import type { PlaybackCommand, PlaybackCommandResponse } from "@sdk/common/realtime";
 import type { PlaybackDiagnostics, StreamHeartbeatResponse, StreamSeekResponse, TranscodeProgressResponse } from "@sdk/common/stream";
 import { BaseResource } from "../core/base-resource";
-
-export interface LiveSwitchBody {
-	qualityProfile?: "lan" | "wan" | undefined;
-	maxBitrateKbps?: number | undefined;
-	audioStreamIndex?: number | undefined;
-	subtitleId?: string | null | undefined;
-}
-
-/** The replacement session and the decision that produced it (live switch, no restart). */
-export interface LiveSwitchResult {
-	operationId: string;
-	mode: "direct-stream" | "transcode";
-	sessionId: string;
-	replacedSessionId: string;
-	reasons: Record<string, unknown>;
-	playlistUrl: string;
-	positionSeconds: number;
-	audioStreamIndex: number | null;
-	subtitleLanguage: string | null;
-	subtitlesEnabled: boolean;
-	forcedSubtitlesOnly: boolean;
-	subtitleId: string | null;
-	subtitleStreamIndex: number | null;
-	subtitleType: string | null;
-	queue: unknown[];
-	segmentModes: Record<string, unknown>;
-	hdrStatus: Record<string, unknown>;
-}
 
 export class PlaybackSessionsClient extends BaseResource {
 	/** The file, its title and the effective preferences; `query.include` adds the named sections. */
@@ -143,7 +117,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	}
 
 	/** Replaces an active session in place with a new playlist using the requested tracks. */
-	switchSession(sessionId: string, body: LiveSwitchBody): Promise<LiveSwitchResult> {
+	switchSession(sessionId: string, body: SwitchPlaybackSessionBody): Promise<SwitchPlaybackSessionResponse> {
 		return this._post(`/playback-sessions/${encodeURIComponent(sessionId)}/switch`, { body });
 	}
 }

@@ -1,6 +1,10 @@
 import { t } from "./schema-t";
 
-export const MetadataImageTypeSchema = t.Union([t.Literal("poster"), t.Literal("backdrop")], { $id: "MetadataImageType" });
+export const MetadataImageTypeSchema = t.Union([t.Literal("poster"), t.Literal("backdrop"), t.Literal("logo")], {
+	$id: "MetadataImageType",
+});
+
+export type MetadataImageType = typeof MetadataImageTypeSchema.static;
 
 export const MetadataImageOptionSchema = t.Object(
 	{

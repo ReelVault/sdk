@@ -1,3 +1,4 @@
+import type { TSchema } from "@sinclair/typebox";
 import { t } from "./schema-t";
 
 /** Filters of the admin audit export; the server caps the export at 10 000 entries. */
@@ -95,16 +96,55 @@ export type SidecarRebuildPreview = typeof SidecarRebuildPreviewSchema.static;
 
 export const ChecklistItemStatusSchema = t.Union([t.Literal("ok"), t.Literal("blocked")], { $id: "ChecklistItemStatus" });
 
-const ChecklistItemSchema = <TCode extends string>(code: TCode) =>
-	t.Object({ code: t.Literal(code), status: ChecklistItemStatusSchema, details: t.Unknown() });
+export const PreMajorBackupDetailsSchema = t.Object(
+	{
+		lastVerifiedAt: t.Union([t.String(), t.Null()]),
+		ageHours: t.Union([t.Integer(), t.Null()]),
+		maxAgeHours: t.Integer(),
+		validBackups: t.Integer(),
+	},
+	{ $id: "PreMajorBackupDetails" },
+);
+
+export type PreMajorBackupDetails = typeof PreMajorBackupDetailsSchema.static;
+
+export const PreMajorCountDetailsSchema = t.Object({ count: t.Integer() }, { $id: "PreMajorCountDetails" });
+
+export type PreMajorCountDetails = typeof PreMajorCountDetailsSchema.static;
+
+export const PreMajorCountsDetailsSchema = t.Object(
+	{
+		libraries: t.Integer(),
+		mediaFiles: t.Integer(),
+		titles: t.Integer(),
+	},
+	{ $id: "PreMajorCountsDetails" },
+);
+
+export type PreMajorCountsDetails = typeof PreMajorCountsDetailsSchema.static;
+
+export const PreMajorDiskSpaceDetailsSchema = t.Object(
+	{
+		usedGb: t.Number(),
+		totalGb: t.Number(),
+		percent: t.Number(),
+	},
+	{ $id: "PreMajorDiskSpaceDetails" },
+);
+
+export type PreMajorDiskSpaceDetails = typeof PreMajorDiskSpaceDetailsSchema.static;
+
+const ChecklistItemSchema = <TCode extends string, TDetails extends TSchema>(code: TCode, details: TDetails) =>
+	t.Object({ code: t.Literal(code), status: ChecklistItemStatusSchema, details });
+
 export const PreMajorChecklistItemsSchema = t.Object(
 	{
-		backup: ChecklistItemSchema("backup"),
-		activeStreams: ChecklistItemSchema("active_streams"),
-		pendingMigrations: ChecklistItemSchema("pending_migrations"),
-		watchedHistory: ChecklistItemSchema("watched_history"),
-		counts: ChecklistItemSchema("counts"),
-		diskSpace: ChecklistItemSchema("disk_space"),
+		backup: ChecklistItemSchema("backup", PreMajorBackupDetailsSchema),
+		activeStreams: ChecklistItemSchema("active_streams", PreMajorCountDetailsSchema),
+		pendingMigrations: ChecklistItemSchema("pending_migrations", PreMajorCountDetailsSchema),
+		watchedHistory: ChecklistItemSchema("watched_history", PreMajorCountDetailsSchema),
+		counts: ChecklistItemSchema("counts", PreMajorCountsDetailsSchema),
+		diskSpace: ChecklistItemSchema("disk_space", t.Union([t.Null(), PreMajorDiskSpaceDetailsSchema])),
 	},
 	{ $id: "PreMajorChecklistItems" },
 );

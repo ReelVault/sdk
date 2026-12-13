@@ -96,6 +96,26 @@ describe("title history read", () => {
 		expect(sent).toEqual([{ method: "GET", url: HISTORY_URL, body: undefined, contentType: null }]);
 	});
 
+	test("refuses a viewing without the completed flag and episode numbers the server always sends", () => {
+		const {
+			completed: _completed,
+			season: _season,
+			episode: _episode,
+			...entry
+		} = historyResponse.data[0] ?? {
+			id: "viewing-1",
+			source: "history" as const,
+			watchedAt: "2026-01-04T18:30:00.000Z",
+			position: null,
+			duration: null,
+			completed: true,
+			season: null,
+			episode: null,
+		};
+
+		expect(Value.Check(TitleHistoryResponseSchema, { ...historyResponse, data: [entry] })).toBe(false);
+	});
+
 	test("returns the server page and counters unchanged", async () => {
 		const { client } = recordingClient();
 

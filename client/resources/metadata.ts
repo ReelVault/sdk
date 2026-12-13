@@ -16,7 +16,7 @@ import type {
 	MetadataWithRelation,
 	UpdateMetadata,
 } from "@sdk/common/metadata.types";
-import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metadata-images";
+import type { MetadataImageOption, MetadataImageType, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { MetadataState } from "@sdk/common/metadata-state";
 import type { MergeMetadataResponse } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
@@ -90,7 +90,7 @@ export class MetadataClient extends BaseResource {
 		return this._post(`/metadata/${metadataId}/images/select`, { body });
 	}
 
-	uploadImage(metadataId: string, type: "poster" | "backdrop", file: Blob): Promise<SuccessResponse> {
+	uploadImage(metadataId: string, type: MetadataImageType, file: Blob): Promise<SuccessResponse> {
 		const body = new FormData();
 		body.set("type", type);
 		body.set("file", file, `${type}.upload`);

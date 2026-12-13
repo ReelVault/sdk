@@ -27,6 +27,35 @@ test("restoring a backup forwards the file name, the force flag and every path r
 	);
 });
 
+test("backup list, create and upload return the manifest status", async () => {
+	const backup = {
+		fileName: "backup-1.sqlite",
+		filePath: "/backups/backup-1.sqlite",
+		sizeBytes: 4096,
+		createdAt: "2026-01-01T00:00:00.000Z",
+		manifestStatus: "valid" as const,
+	};
+
+	const listed = recordingClient([backup]);
+	const backups = await listed.client.admin.getDatabaseBackups();
+
+	expect(backups).toEqual([backup]);
+	expect(backups[0]?.manifestStatus).toBe("valid");
+
+	const created = recordingClient(backup);
+	const createdBackup = await created.client.admin.createDatabaseBackup();
+
+	expect(created.sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/database/backups`, body: undefined }]);
+	expect(createdBackup.manifestStatus).toBe("valid");
+
+	const uploaded = recordingClient(backup);
+	const uploadedBackup = await uploaded.client.admin.uploadDatabaseBackup(new Blob(["sqlite"]));
+
+	expect(uploaded.sent[0]?.method).toBe("POST");
+	expect(uploaded.sent[0]?.url).toBe(`${BASE_URL}/admin/database/backups/upload`);
+	expect(uploadedBackup.manifestStatus).toBe("valid");
+});
+
 test("an omitted path remap is not sent", async () => {
 	const { client, sent } = recordingClient();
 

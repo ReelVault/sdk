@@ -1,7 +1,7 @@
 import { PaginatedResponseSchema } from "./api";
 import { FieldsQuerySchema } from "./contract/filters";
 import type { SelectFields } from "./fields";
-import { type MetadataWithRelation, MetadataWithRelationSchema } from "./metadata.types";
+import { MetadataSchema, type MetadataWithRelation, MetadataWithRelationSchema } from "./metadata.types";
 import { t } from "./schema-t";
 import { ClampedInteger } from "./schema-utils";
 
@@ -111,6 +111,13 @@ export const DiscoverMetadataSchema = t.Composite([MetadataWithRelationSchema, M
 });
 
 export type DiscoverMetadata = typeof DiscoverMetadataSchema.static;
+
+/** A core metadata row with its new-content call-out fields, as company title lists return it (no relations). */
+export const MetadataWithNewContentSchema = t.Composite([MetadataSchema, MetadataNewContentFieldsSchema], {
+	$id: "MetadataWithNewContent",
+});
+
+export type MetadataWithNewContent = typeof MetadataWithNewContentSchema.static;
 
 /** Query of `GET /discover/recommendations`, `/trending` and `/recently-added`. */
 export const DiscoverListQuerySchema = t.Object(

@@ -1,6 +1,6 @@
 import type { Company, CompanyFilters, CompanySorting } from "@sdk/common/companies.types";
+import type { MetadataWithNewContent } from "@sdk/common/discover.types";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { Metadata } from "@sdk/common/metadata.types";
 import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-resource";
 
@@ -15,7 +15,7 @@ export class CompaniesClient extends BaseResource {
 		return this._get(`/companies/${companyId}`, { query });
 	}
 
-	getMetadata(companyId: string, query?: { limit?: number }): Promise<Metadata[]> {
+	getMetadata(companyId: string, query?: { limit?: number }): Promise<MetadataWithNewContent[]> {
 		return this._get(`/companies/${companyId}/metadata`, { query });
 	}
 }

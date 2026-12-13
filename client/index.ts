@@ -57,7 +57,6 @@ export type { DownloadBulkAction } from "./resources/downloads";
 export type { HistoryExport } from "./resources/me";
 export type { MarkerExportQuery } from "./resources/media";
 export type { UpNextEntry } from "./resources/metadata";
-export type { LiveSwitchBody, LiveSwitchResult } from "./resources/playback-sessions";
 export type { PlaylistItemsWithCardsResponse, PlaylistItemWithCard } from "./resources/playlists";
 export type { PluginDispatchOptions } from "./resources/plugins";
 export type { GetServerOptions, ServerInclude } from "./resources/server";

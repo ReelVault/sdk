@@ -227,6 +227,21 @@ export const ContinueWatchingResponseSchema = t.Object(
 );
 
 export type ContinueWatchingResponse = typeof ContinueWatchingResponseSchema.static;
+/** How a session renders HDR source material: tone-mapped to SDR, passed through, or the device cannot. */
+export const HdrStatusSchema = t.Union([t.Literal("toneMapped"), t.Literal("direct"), t.Literal("unsupportedDevice")], {
+	$id: "HdrStatus",
+});
+
+export type HdrStatus = typeof HdrStatusSchema.static;
+
+/** The extra audio filters present on the running transcode, and why they were applied. */
+export const AudioFilterReasonSchema = t.Union(
+	[t.Literal("none"), t.Literal("center_weighted_downmix"), t.Literal("loudnorm"), t.Literal("center_weighted_downmix+loudnorm")],
+	{ $id: "AudioFilterReason" },
+);
+
+export type AudioFilterReason = typeof AudioFilterReasonSchema.static;
+
 export const PlaybackDiagnosticsSourceSchema = t.Object(
 	{
 		container: t.Nullable(t.String()),
@@ -240,6 +255,8 @@ export const PlaybackDiagnosticsSourceSchema = t.Object(
 		aspectRatio: t.Nullable(t.String()),
 		frameRate: t.Nullable(t.String()),
 		pixelFormat: t.Nullable(t.String()),
+		/** Probed color range of the video stream; older servers omit it. */
+		colorRange: t.Optional(t.Nullable(t.String())),
 		audioStreamIndex: t.Nullable(t.Integer({ minimum: 0 })),
 		audioCodec: t.Nullable(t.String()),
 		audioChannels: t.Nullable(t.Integer({ minimum: 0 })),
@@ -265,6 +282,12 @@ export const PlaybackDiagnosticsSessionSchema = t.Object(
 		hwaccel: t.String(),
 		tonemapped: t.Optional(t.Boolean()),
 		toneMapMethod: t.Optional(t.Union([t.Literal("tonemapx"), t.Literal("zscale"), t.Literal("none")])),
+		/** HDR rendition of this session; older servers omit it. */
+		hdrStatus: t.Optional(HdrStatusSchema),
+		/** Audio filters applied by the running transcode; older servers omit it. */
+		audioFilters: t.Optional(t.String()),
+		/** Why those audio filters were applied; older servers omit it. */
+		audioFilterReason: t.Optional(AudioFilterReasonSchema),
 		reasons: PlaybackReasonsSchema,
 		startTime: t.Number({ minimum: 0 }),
 		startedAt: t.String({ format: "date-time" }),
@@ -344,6 +367,8 @@ export type SmartPlaySuggestion = typeof SmartPlaySuggestionSchema.static;
 export const SmartPlayResponseSchema = t.Object(
 	{
 		suggestion: t.Nullable(SmartPlaySuggestionSchema),
+		/** Number of specials of the title; older servers omit it. */
+		specialsCount: t.Optional(t.Integer()),
 	},
 	{ $id: "SmartPlayResponse" },
 );

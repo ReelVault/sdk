@@ -1,7 +1,10 @@
 import { PageResponseSchema } from "./contract/page";
 import { t } from "./schema-t";
 
-/** A viewing shown on the title page; episode numbers are present only when requested. */
+/**
+ * A viewing on the title page; `season`/`episode` are null unless episodes are requested.
+ * The server's title-history schema (`title-history.schema.ts`) should import this shape instead of its local copy.
+ */
 export const TitleHistoryEntrySchema = t.Object(
 	{
 		id: t.String(),
@@ -9,13 +12,9 @@ export const TitleHistoryEntrySchema = t.Object(
 		watchedAt: t.String({ format: "date-time" }),
 		position: t.Nullable(t.Integer({ minimum: 0 })),
 		duration: t.Nullable(t.Integer({ minimum: 0 })),
-		completed: t.Optional(t.Boolean()),
-		season: t.Optional(t.Nullable(t.Integer())),
-		episode: t.Optional(t.Nullable(t.Integer())),
-		mediaFileId: t.Optional(t.String()),
-		episodeId: t.Optional(t.String()),
-		/** Alias some server versions use for `completed`. */
-		isFullWatch: t.Optional(t.Boolean()),
+		completed: t.Boolean(),
+		season: t.Nullable(t.Integer()),
+		episode: t.Nullable(t.Integer()),
 	},
 	{ $id: "TitleHistoryEntry" },
 );

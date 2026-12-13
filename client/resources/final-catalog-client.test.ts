@@ -125,6 +125,25 @@ describe("catalog list query serialization", () => {
 	});
 });
 
+describe("company title list", () => {
+	test("getMetadata returns the titles with their new-content fields", async () => {
+		const title = {
+			id: "meta-1",
+			title: "Solaris",
+			latestMediaCreatedAt: "2026-01-02T00:00:00.000Z",
+			newContent: "title",
+		};
+		const { client, sent } = recordingClient([title]);
+
+		const result = await client.companies.getMetadata("company-1", { limit: 5 });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/company-1/metadata?limit=5`, body: undefined }]);
+		expect(result[0]?.id).toBe("meta-1");
+		expect(result[0]?.newContent).toBe("title");
+		expect(result[0]?.latestMediaCreatedAt).toBe("2026-01-02T00:00:00.000Z");
+	});
+});
+
 describe("rating requests", () => {
 	test("rate sends the loved bucket and reads it back from the DTO", async () => {
 		const dto = {

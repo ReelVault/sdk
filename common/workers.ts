@@ -1,3 +1,4 @@
+import { ScanPhaseSchema } from "./library-scan";
 import type { Logger } from "./logger";
 import { PaginationMetaSchema } from "./pagination";
 import { TaskLastExecutionSchema, type TaskTrigger, TaskTriggerSchema } from "./scheduled-tasks";
@@ -24,6 +25,8 @@ export const WorkerJobSchema = t.Object(
 		runnerId: t.Optional(t.String()),
 		progressPercent: t.Optional(t.Nullable(t.Integer({ minimum: 0, maximum: 100 }))),
 		result: t.Optional(t.Unknown()),
+		/** Safe failure details of a failed job, narrowed by the server from the stored result. */
+		failure: t.Optional(t.Unknown()),
 		error: t.Optional(t.String()),
 		runAt: t.String({ format: "date-time" }),
 		startedAt: t.Optional(t.String({ format: "date-time" })),
@@ -92,6 +95,13 @@ export const WorkerOperationSchema = t.Object(
 		cancelledItems: t.Integer({ minimum: 0 }),
 		progressPercent: t.Nullable(t.Number({ minimum: 0, maximum: 100 })),
 		etaMs: t.Nullable(t.Integer({ minimum: 0 })),
+		/** Library-scan phase of this operation; older servers omit it. */
+		scanPhase: t.Optional(t.Union([ScanPhaseSchema, t.Null()])),
+		totalFiles: t.Optional(t.Integer({ minimum: 0 })),
+		analyzedFiles: t.Optional(t.Integer({ minimum: 0 })),
+		changedFiles: t.Optional(t.Integer({ minimum: 0 })),
+		skippedFiles: t.Optional(t.Integer({ minimum: 0 })),
+		failedFiles: t.Optional(t.Integer({ minimum: 0 })),
 		error: t.Optional(t.String()),
 		startedAt: t.Optional(t.String({ format: "date-time" })),
 		completedAt: t.Optional(t.String({ format: "date-time" })),
