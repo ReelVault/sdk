@@ -3,6 +3,8 @@ import type { ProfileAvatarResponse, SwitchProfileResponse } from "@sdk/common/o
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	CreateProfile,
+	ProfileByIdQuery,
+	ProfileByIdResponse,
 	ProfileFilters,
 	ProfileSorting,
 	ProfileWithPin,
@@ -24,7 +26,7 @@ export class ProfilesClient extends BaseResource {
 		return this._post("/me/profiles", { body, query });
 	}
 
-	getById<F extends string>(id: string, query?: FieldsQuery<F>): Promise<SelectFields<ProfileWithPin, F>> {
+	getById<F extends string>(id: string, query?: ProfileByIdQuery<F>): Promise<SelectFields<ProfileByIdResponse, F>> {
 		return this._get(`/me/profiles/${id}`, { query });
 	}
 

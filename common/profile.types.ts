@@ -1,4 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
+import type { FieldsQuery } from "./fields";
+import { ProfilePreferencesSchema } from "./profile-preferences.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
@@ -20,6 +22,24 @@ export type Profile = typeof ProfileSchema.static;
 export const ProfileWithPinSchema = t.Composite([ProfileSchema, t.Object({ hasPin: t.Boolean() })], { $id: "ProfileWithPin" });
 
 export type ProfileWithPin = typeof ProfileWithPinSchema.static;
+
+/** The `include` values `GET /me/profiles/:id` accepts; every fragment is off by default. */
+export type ProfileInclude = "preferences";
+
+/** Query of `GET /me/profiles/:id`: `fields` projects the core row, `include` adds the named fragments. */
+export type ProfileByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: ProfileInclude[] | undefined };
+
+/**
+ * `GET /me/profiles/:id` response: the frozen core row always, and its
+ * preferences — exactly as the preferences route returns them — only when
+ * `include=preferences` was requested.
+ */
+export const ProfileByIdResponseSchema = t.Composite(
+	[ProfileWithPinSchema, t.Object({ preferences: t.Optional(ProfilePreferencesSchema) })],
+	{ $id: "ProfileByIdResponse" },
+);
+
+export type ProfileByIdResponse = typeof ProfileByIdResponseSchema.static;
 
 /** `POST /profiles/:id/preferences/copy` — the profile takes over another profile's preference overrides. */
 export const CopyProfilePreferencesSchema = t.Object(
