@@ -3,7 +3,8 @@ import { Type as t } from "@sinclair/typebox";
 import type { MediaMarker } from "../common";
 import { PLUGIN_MAX_BLOB_BYTES } from "../common/plugin-runtime-limits";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
-import { ok, route, sse } from "../plugin/http";
+import { ok, type PluginHttpResponse, type PluginHttpRoute, route, sse } from "../plugin/http";
+import type { PluginJobDefinition } from "../plugin/jobs";
 import type { FrameExtractionRequest, SpriteExtractionRequest } from "../plugin/media-analysis";
 import { rejectPluginOperation } from "../plugin/operations";
 import type { MetadataProvider, MetadataProviderContext } from "../plugin/providers";
@@ -186,6 +187,19 @@ describe("testing host matches the production contract", () => {
 			category: "validation",
 			code: "metadata.identity_change",
 			params: { hook: "beforeMetadataSave", field: "type" },
+		});
+
+		// A change confined to identity.entityType is an invalid candidate in
+		// production, not an identity change: only providerId/externalId move it.
+		const entityTypeChange = createPluginTestHost();
+		entityTypeChange.hooks.beforeMetadataSave(({ candidate: value }) => ({
+			...value,
+			identity: { ...value.identity, entityType: "tv_show" },
+		}));
+		await expect(entityTypeChange.runBeforeMetadataSave(metadataCandidate)).rejects.toMatchObject({
+			category: "validation",
+			code: "metadata.invalid_candidate",
+			params: { hook: "beforeMetadataSave", field: "identity" },
 		});
 
 		const extraField = createPluginTestHost();
@@ -379,6 +393,17 @@ describe("testing host matches the production contract", () => {
 		await host.jobs.register({ name: "sync", handler: async () => undefined });
 		expect(() => host.jobs.register({ name: "sync", handler: async () => undefined })).toThrow(
 			expect.objectContaining({ code: "plugin.job_duplicate", params: { job: "sync" } }),
+		);
+
+		// A job without a handler function refuses like production — after the
+		// name check, before the schedule is validated.
+		const noHandler = { name: "no-handler", schedule: { cron: "61 * * * *" } } as unknown as PluginJobDefinition;
+		expect(() => host.jobs.register(noHandler)).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.job_handler_missing",
+				params: { plugin: "test-plugin", job: "no-handler" },
+			}),
 		);
 
 		expect(() => host.jobs.register({ name: "bad-cron", schedule: { cron: "61 * * * *" }, handler: async () => undefined })).toThrow(
@@ -1092,6 +1117,58 @@ describe("testing host matches the production contract", () => {
 		]);
 	});
 
+	test("registering a malformed route refuses with the production codes, before any conflict", async () => {
+		const host = createPluginTestHost();
+		const handler = () => ok(null);
+
+		expect(() => host.routes.register({ method: "FETCH", path: "/items", handler } as unknown as PluginHttpRoute)).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.route_method_unsupported" }),
+		);
+		expect(() => host.routes.register({ method: "GET", path: "/items", access: "owner", handler } as unknown as PluginHttpRoute)).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.route_access_invalid" }),
+		);
+		expect(() => host.routes.register({ method: "GET", path: "/items" } as unknown as PluginHttpRoute)).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.route_handler_missing" }),
+		);
+
+		for (const path of ["items", "/items/", "/items/:", "/items/:id/:id", "/items/bad segment", "/items/:1bad"]) {
+			expect(() => host.routes.register(route({ method: "GET", path, handler }))).toThrow(
+				expect.objectContaining({ category: "validation", code: "plugin.route_path_invalid" }),
+			);
+		}
+
+		// The root path is well-formed, as in production.
+		await host.routes.register(route({ method: "GET", path: "/", handler }));
+
+		// Validation runs before the conflict check, as in the production
+		// registry: "items" would conflict with the registered "/items"
+		// shape, but its missing slash refuses first.
+		await host.routes.register(route({ method: "GET", path: "/items", handler }));
+		expect(() => host.routes.register(route({ method: "GET", path: "items", handler }))).toThrow(
+			expect.objectContaining({ code: "plugin.route_path_invalid" }),
+		);
+		expect(host.registeredRoutes.map((registered) => `${registered.method} ${registered.path}`)).toEqual(["GET /", "GET /items"]);
+	});
+
+	test("a route handler that never settles times out at the routeTimeoutMs host option", async () => {
+		const host = createPluginTestHost({ routeTimeoutMs: 15 });
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/hanging",
+				handler: () =>
+					new Promise<PluginHttpResponse>(() => {
+						/* never settles */
+					}),
+			}),
+		);
+
+		await expect(host.callRoute("GET", "/hanging", { user: { id: "u-1", role: "user" } })).rejects.toMatchObject({
+			category: "internal",
+			code: "plugin.timeout",
+		});
+	});
+
 	test("public routes need the public capability and receive anonymous identity with raw bytes", async () => {
 		const gated = createPluginTestHost({ declaredCapabilities: ["httpRoute"] });
 		expect(() => gated.routes.register(route({ method: "POST", path: "/hook", access: "public", handler: () => ok(null) }))).toThrow(
@@ -1570,6 +1647,22 @@ describe("testing host matches the production contract", () => {
 
 		host.resetFfmpegAnalyseResult();
 		expect(await host.ffmpeg.runAnalyse()).toEqual({ exitCode: 0, stderr: "" });
+	});
+
+	test("a route response whose stream is not a stream refuses like production", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/bad-stream",
+				handler: () => ({ stream: 42 }) as unknown as PluginHttpResponse,
+			}),
+		);
+
+		await expect(host.callRoute("GET", "/bad-stream", { user: { id: "u-1", role: "user" } })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.route_response_invalid",
+		});
 	});
 
 	test("callRoute preserves an SSE stream and readRouteStream decodes its frames", async () => {

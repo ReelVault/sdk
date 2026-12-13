@@ -114,18 +114,30 @@ export function createHooksCapability(context: HooksCapabilityContext): PluginHo
  *
  * Refusals carry the production code of the hook's call site where one
  * exists: `beforeMetadataSave` answers `metadata.identity_change` when the
- * candidate's `type` or `identity` changed and `metadata.invalid_candidate`
- * for any other forbidden change, and `beforeLibraryCreate` answers
- * `plugin.library_candidate_invalid`. Hooks without a production code keep
- * the generic `plugin.hook_candidate_invalid`. One deliberate deviation:
+ * candidate's `type`, or its identity's `providerId`/`externalId`, changed
+ * and `metadata.invalid_candidate` for any other forbidden change —
+ * including a change confined to `identity.entityType`, as in production —
+ * and `beforeLibraryCreate` answers `plugin.library_candidate_invalid`.
+ * Hooks without a production code keep the generic
+ * `plugin.hook_candidate_invalid`. One deliberate deviation:
  * `beforeMediaRecognition` throws here, where production drops the
  * recognition instead of failing it (see `runBeforeMediaRecognition`).
  */
 
+/** Whether a changed `identity` moves the candidate to another external title, as production decides it. */
+function isMetadataIdentityChange(original: unknown, changed: unknown): boolean {
+	if (!(isRecord(original) && isRecord(changed))) return true;
+
+	return original.providerId !== changed.providerId || original.externalId !== changed.externalId;
+}
+
 /** The production refusal code for a forbidden change by one hook, where its call site defines one. */
-function hookRefusalCode(hook: string, field: string) {
+function hookRefusalCode(hook: string, field: string, originalIdentity?: unknown, changedIdentity?: unknown) {
 	if (hook === "beforeMetadataSave") {
-		return field === "type" || field === "identity" ? "metadata.identity_change" : "metadata.invalid_candidate";
+		if (field === "type") return "metadata.identity_change";
+		if (field === "identity" && isMetadataIdentityChange(originalIdentity, changedIdentity)) return "metadata.identity_change";
+
+		return "metadata.invalid_candidate";
 	}
 	if (hook === "beforeLibraryCreate") return "plugin.library_candidate_invalid";
 
@@ -182,7 +194,12 @@ function assertHookChangesAllowed(hook: string, original: unknown, changed: unkn
 	if (typeof original !== "object" || original === null || typeof changed !== "object" || changed === null) return;
 
 	const refuse = (field: string): never =>
-		fail("validation", hookRefusalCode(hook, field), `Plugin ${hook} hook returned an invalid ${field}`, { hook, field });
+		fail(
+			"validation",
+			hookRefusalCode(hook, field, Reflect.get(original, field), Reflect.get(changed, field)),
+			`Plugin ${hook} hook returned an invalid ${field}`,
+			{ hook, field },
+		);
 
 	for (const field of Object.keys(original)) {
 		if (mutableFields.includes(field)) continue;
