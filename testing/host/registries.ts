@@ -2,6 +2,13 @@ import type { Logger } from "../../common/logger";
 import type { PluginMediaFile as CommonPluginMediaFile } from "../../common/media";
 import type { MetadataItem } from "../../common/metadata";
 import type { MetadataProviderStatus } from "../../common/metadata-providers";
+import {
+	PLUGIN_MAX_HTTP_ROUTES,
+	PLUGIN_MAX_MEDIA_ANALYZERS,
+	PLUGIN_MAX_PROVIDERS,
+	PLUGIN_MAX_SCHEDULED_TASKS,
+	PLUGIN_MAX_SUBTITLE_PROVIDERS,
+} from "../../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
 import type { PluginAccessPolicy } from "../../plugin/access";
 import type { PluginEventHandler, PluginEventName } from "../../plugin/events";
@@ -25,7 +32,7 @@ import type {
 	ProviderSearchResponse,
 	ProviderSeasonResult,
 } from "../../plugin/providers";
-import type { SubtitleProvider } from "../../plugin/subtitle-providers";
+import type { SubtitleProvider, SubtitleProviderContext } from "../../plugin/subtitle-providers";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
 import { TEST_PLUGIN_ID, toError, unsupported } from "../helpers";
@@ -35,6 +42,25 @@ import type { ErasedEventHandler } from "./events";
 export type UseCapability = (capability: PluginCapabilityName) => void;
 export type Gated = <T>(capability: PluginCapabilityName, work: () => T) => Promise<T>;
 
+/**
+ * The production registration gates for one entity kind, in production
+ * order: the per-scope cap first (`plugin.registration_limit.*` with the
+ * limit), then a duplicate id (`plugin.entity_duplicate`).
+ */
+function assertEntityRegistrable(
+	registered: ReadonlyArray<{ id: string }>,
+	entity: { id: string },
+	limitCode: string,
+	limit: number,
+): void {
+	if (registered.length >= limit) {
+		fail("validation", limitCode, `Plugin registration limit of ${limit} reached (${limitCode})`, { limit });
+	}
+	if (registered.some((existing) => existing.id === entity.id)) {
+		fail("validation", "plugin.entity_duplicate", `Plugin entity "${entity.id}" is registered more than once`, { id: entity.id });
+	}
+}
+
 export async function registerMetadataProvider(
 	registered: MetadataProvider[],
 	useCapability: UseCapability,
@@ -42,10 +68,12 @@ export async function registerMetadataProvider(
 	context: MetadataProviderContext,
 ): Promise<void> {
 	useCapability("metadataProvider");
-	registered.push(provider);
-	// Production initializes every registered provider before use; a failed
-	// initialization rejects the registration instead of passing silently.
+	assertEntityRegistrable(registered, provider, "plugin.registration_limit.providers", PLUGIN_MAX_PROVIDERS);
+	// Production initializes every registered provider before use. Initialize
+	// before registering, so a failed initialization rejects the registration
+	// and leaves no uninitialized provider behind for `search` to call.
 	await provider.initialize(context);
+	registered.push(provider);
 }
 
 function eligibleProviders(registered: readonly MetadataProvider[], providerId: string | undefined): MetadataProvider[] {
@@ -65,7 +93,10 @@ export async function searchMetadataProviders(
 		const groups: ProviderSearchResponse[] = [];
 		for (const provider of eligibleProviders(registered, request.providerId)) {
 			try {
-				groups.push({ providerId: provider.id, results: await provider.search(request.type, request.query, request.year) });
+				const results = await provider.search(request.type, request.query, request.year);
+				// Production ranks per-provider results and drops an empty page; a provider that
+				// found nothing contributes no group, so `groups.length` means "someone matched".
+				if (results.length > 0) groups.push({ providerId: provider.id, results });
 			} catch (error) {
 				logger.error(`Provider ${provider.id} failed`, toError(error));
 			}
@@ -121,7 +152,12 @@ export async function getMetadataProviderSeasonDetails(
 	});
 }
 
-/** Resolves a title through each registered provider in order: the first search hit whose details load wins. */
+/**
+ * Resolves a title through each registered provider in order: the first search hit whose details load wins.
+ * Deliberate simplification of the test host — production aggregates confident
+ * candidates across providers and ranks them (with timeouts and a cache), so
+ * a test that pins ranking behaviour must exercise production, not this helper.
+ */
 export async function resolveMetadataProviderDetails(
 	registered: readonly MetadataProvider[],
 	gated: Gated,
@@ -205,15 +241,18 @@ export function listMetadataProviders(registered: readonly MetadataProvider[], g
 	);
 }
 
-export function registerSubtitleProvider(
+export async function registerSubtitleProvider(
 	registered: SubtitleProvider[],
 	useCapability: UseCapability,
 	provider: SubtitleProvider,
+	context: SubtitleProviderContext,
 ): Promise<void> {
 	useCapability("subtitleProvider");
+	assertEntityRegistrable(registered, provider, "plugin.registration_limit.subtitle_providers", PLUGIN_MAX_SUBTITLE_PROVIDERS);
+	// Production initializes subtitle providers in the same phase as metadata
+	// providers, before either is used; a failed initialization registers nothing.
+	await provider.initialize(context);
 	registered.push(provider);
-
-	return Promise.resolve();
 }
 
 export function getMediaFile(
@@ -254,6 +293,7 @@ export function listAllMediaFiles(
 
 export function registerMediaAnalyzer(registered: MediaAnalyzer[], useCapability: UseCapability, analyzer: MediaAnalyzer): Promise<void> {
 	useCapability("mediaAnalyzer");
+	assertEntityRegistrable(registered, analyzer, "plugin.registration_limit.analyzers", PLUGIN_MAX_MEDIA_ANALYZERS);
 	registered.push(analyzer);
 
 	return Promise.resolve();
@@ -320,6 +360,17 @@ export function registerScheduledTask(
 	task: PluginScheduledTaskDefinition,
 ): Promise<void> {
 	useCapability("jobs");
+	if (!(task.id && task.name)) {
+		fail("validation", "plugin.scheduled_task_invalid", "Plugin scheduled task must have id and name");
+	}
+	if (registered.length >= PLUGIN_MAX_SCHEDULED_TASKS) {
+		fail(
+			"validation",
+			"plugin.registration_limit.scheduled_tasks",
+			`Plugin registration limit of ${PLUGIN_MAX_SCHEDULED_TASKS} reached (plugin.registration_limit.scheduled_tasks)`,
+			{ limit: PLUGIN_MAX_SCHEDULED_TASKS },
+		);
+	}
 	registered.push(task);
 
 	return Promise.resolve();
@@ -350,6 +401,16 @@ export function registerRoute(registered: PluginHttpRoute[], useCapability: UseC
 			method: route.method,
 			path: route.path,
 		});
+	}
+	if (registered.length >= PLUGIN_MAX_HTTP_ROUTES) {
+		fail(
+			"validation",
+			"plugin.registration_limit.routes",
+			`Plugin registration limit of ${PLUGIN_MAX_HTTP_ROUTES} reached (plugin.registration_limit.routes)`,
+			{
+				limit: PLUGIN_MAX_HTTP_ROUTES,
+			},
+		);
 	}
 	registered.push(route);
 
@@ -540,11 +601,17 @@ export function registerEventHandler<TEvent extends PluginEventName>(
 	eventHandlers.set(event, handlers);
 }
 
+/** The production policy-rule value bounds: a string (or one list item) is at most 200 chars, a list at most 500 items. */
+const MAX_POLICY_STRING_LENGTH = 200;
+const MAX_POLICY_STRING_ARRAY_ITEMS = 500;
+
 /**
  * The production registration checks, in production order: the default must
- * match the rule type (an `enum` also needs options), the key must be new, and
- * the display text is cut to the editor's lengths. A mismatch is refused here,
- * not at first use.
+ * pass the rule's own validation — the same gates production applies with
+ * `validate(default) === null` (finite number inside `[min, max]`, string of
+ * at most 200 chars, enum default among its options, string array of trimmed
+ * non-empty items) — the key must be new, and the display text is cut to the
+ * editor's lengths. A mismatch is refused here, not at first use.
  */
 function assertProfilePolicyRuleDefault(rule: PluginPolicyRuleInput): void {
 	const mismatch = (): never =>
@@ -557,17 +624,32 @@ function assertProfilePolicyRuleDefault(rule: PluginPolicyRuleInput): void {
 			if (typeof rule.default !== "boolean") mismatch();
 			break;
 		case "number":
-			if (typeof rule.default !== "number") mismatch();
+			if (
+				typeof rule.default !== "number" ||
+				!Number.isFinite(rule.default) ||
+				rule.default < (rule.min ?? Number.MIN_SAFE_INTEGER) ||
+				rule.default > (rule.max ?? Number.MAX_SAFE_INTEGER)
+			) {
+				mismatch();
+			}
 			break;
 		case "string":
-			if (typeof rule.default !== "string") mismatch();
+			if (typeof rule.default !== "string" || rule.default.length > MAX_POLICY_STRING_LENGTH) mismatch();
 			break;
 		case "enum":
-			if (typeof rule.default !== "string" || !rule.options?.length) mismatch();
+			if (typeof rule.default !== "string" || !rule.options?.length || !rule.options.includes(rule.default)) mismatch();
 			break;
-		case "string_array":
-			if (!Array.isArray(rule.default)) mismatch();
+		case "string_array": {
+			const value: unknown = rule.default;
+			if (
+				!Array.isArray(value) ||
+				value.length > MAX_POLICY_STRING_ARRAY_ITEMS ||
+				value.some((item: unknown) => typeof item !== "string" || item.trim().length === 0 || item.trim().length > MAX_POLICY_STRING_LENGTH)
+			) {
+				mismatch();
+			}
 			break;
+		}
 		default:
 			mismatch();
 	}
@@ -586,6 +668,7 @@ export function defineProfilePolicyRule(
 	const stored: PluginPolicyRuleInput = {
 		...rule,
 		default: Array.isArray(rule.default) ? [...rule.default] : rule.default,
+		...(rule.options ? { options: [...rule.options] } : {}),
 		...(rule.label ? { label: rule.label.slice(0, 120) } : {}),
 		...(rule.description ? { description: rule.description.slice(0, 500) } : {}),
 	};

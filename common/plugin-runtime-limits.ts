@@ -34,6 +34,20 @@ export const PLUGIN_ROOM_TTL_MS = 12 * 60 * 60 * 1000;
 export const PLUGIN_HISTORY_DEFAULT_LIMIT = 100;
 export const PLUGIN_HISTORY_MAX_LIMIT = 5000;
 
+/**
+ * Registration caps per plugin scope — how many providers, subtitle
+ * providers, analyzers, scheduled tasks, jobs and HTTP routes one plugin may
+ * register. The server counts them against its `plugins.registration`
+ * config; the test host enforces the same numbers with the same refusal
+ * codes (`plugin.registration_limit.*`).
+ */
+export const PLUGIN_MAX_PROVIDERS = 128;
+export const PLUGIN_MAX_SUBTITLE_PROVIDERS = 128;
+export const PLUGIN_MAX_MEDIA_ANALYZERS = 128;
+export const PLUGIN_MAX_SCHEDULED_TASKS = 32;
+export const PLUGIN_MAX_JOBS = 32;
+export const PLUGIN_MAX_HTTP_ROUTES = 64;
+
 export const PLUGIN_HOOK_TIMEOUT_MS = 5_000;
 export const PLUGIN_ACCESS_POLICY_TIMEOUT_MS = 1_000;
 export const PLUGIN_EVENT_HANDLER_TIMEOUT_MS = 5_000;

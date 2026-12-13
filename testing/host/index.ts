@@ -273,9 +273,13 @@ export class PluginTestHost implements PluginHost {
 	/**
 	 * Dispatches to the providers registered through `register` — each is
 	 * initialized at registration with this host's logger, its programmable
-	 * `http.fetch` and an empty config, as production initializes them. With
-	 * no provider registered, searches and genres answer `[]` and detail or
-	 * discovery lookups answer `null` instead of inventing results.
+	 * `http.fetch` and an empty config, as production initializes them; a
+	 * provider whose initialization fails is not registered. With no provider
+	 * registered, searches and genres answer `[]` and detail or discovery
+	 * lookups answer `null` instead of inventing results. `resolveDetails` is
+	 * a deliberate simplification: production aggregates confident candidates
+	 * across providers and ranks them, while here the first search hit whose
+	 * details load wins.
 	 */
 	readonly providers = {
 		register: (provider: MetadataProvider): Promise<void> =>
@@ -329,7 +333,11 @@ export class PluginTestHost implements PluginHost {
 
 	readonly subtitles = {
 		register: (provider: SubtitleProvider): Promise<void> =>
-			registerSubtitleProvider(this.registeredSubtitleProviders, (capability) => this.useCapability(capability), provider),
+			registerSubtitleProvider(this.registeredSubtitleProviders, (capability) => this.useCapability(capability), provider, {
+				logger: this.logger,
+				http: this.http.fetch,
+				config: {},
+			}),
 	};
 
 	readonly media = {

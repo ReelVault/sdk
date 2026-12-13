@@ -5,6 +5,7 @@ import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hook
 import { ok, route, sse } from "../plugin/http";
 import { rejectPluginOperation } from "../plugin/operations";
 import type { MetadataProvider, MetadataProviderContext } from "../plugin/providers";
+import type { SubtitleProvider, SubtitleProviderContext } from "../plugin/subtitle-providers";
 import { createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 
 const candidate: ArtifactCreationCandidate = { mediaFileId: "mf-1", kind: "chapters", contentType: "application/json", size: 8 };
@@ -23,6 +24,18 @@ function fakeProvider(overrides: Partial<MetadataProvider> = {}): MetadataProvid
 		getDetails: async () => ({ externalId: "ext-1", title: "Fake Title", releaseDate: "2026-01-01" }),
 		getSeasonDetails: async () => ({ externalId: "ext-1", seasonNumber: 1 }),
 		getEpisodeDetails: async () => null,
+		...overrides,
+	};
+}
+
+function fakeSubtitleProvider(overrides: Partial<SubtitleProvider> = {}): SubtitleProvider {
+	return {
+		id: "subs-fake",
+		name: "Subs Fake",
+		version: "1",
+		initialize: () => undefined,
+		search: async () => [],
+		download: async () => null,
 		...overrides,
 	};
 }
@@ -206,6 +219,130 @@ describe("testing host matches the production contract", () => {
 			{ providerId: "working", results: [{ externalId: "ext-1", title: "Fake Title", releaseDate: "2026-01-01" }] },
 		]);
 		expect(host.logs).toContainEqual(expect.objectContaining({ level: "error", message: "Provider broken failed" }));
+	});
+
+	test("a provider whose initialization fails is not registered and never searched", async () => {
+		const host = createPluginTestHost();
+		let searches = 0;
+		const broken = fakeProvider({
+			id: "broken-init",
+			initialize: () => {
+				throw new Error("init exploded");
+			},
+			search: () => {
+				searches += 1;
+
+				return Promise.resolve([{ externalId: "ext-1", title: "Fake Title", releaseDate: "2026-01-01" }]);
+			},
+		});
+
+		await expect(host.providers.register(broken)).rejects.toThrow("init exploded");
+		expect((await host.providers.list()).map((provider) => provider.id)).toEqual([]);
+		expect(await host.providers.search({ type: "movie", query: "Fake" })).toEqual([]);
+		expect(searches).toBe(0);
+
+		// Nothing was left behind: the same id registers cleanly once initialization passes.
+		await host.providers.register(fakeProvider({ id: "broken-init" }));
+		expect((await host.providers.list()).map((provider) => provider.id)).toEqual(["broken-init"]);
+	});
+
+	test("a provider with no hits contributes no search group, like production", async () => {
+		const host = createPluginTestHost();
+		await host.providers.register(fakeProvider({ id: "empty", search: async () => [] }));
+		await host.providers.register(fakeProvider({ id: "working" }));
+
+		expect(await host.providers.search({ type: "movie", query: "Fake" })).toEqual([
+			{ providerId: "working", results: [{ externalId: "ext-1", title: "Fake Title", releaseDate: "2026-01-01" }] },
+		]);
+		expect(await host.providers.search({ type: "movie", query: "Fake", providerId: "empty" })).toEqual([]);
+	});
+
+	test("subtitle providers are initialized at registration like metadata providers", async () => {
+		const host = createPluginTestHost();
+		let context: SubtitleProviderContext | undefined;
+		await host.subtitles.register(
+			fakeSubtitleProvider({
+				initialize: (ctx) => {
+					context = ctx;
+				},
+			}),
+		);
+
+		expect(context?.config).toEqual({});
+		expect(context?.logger).toBe(host.logger);
+
+		const failing = createPluginTestHost();
+		await expect(
+			failing.subtitles.register(
+				fakeSubtitleProvider({
+					initialize: () => Promise.reject(new Error("subtitle init exploded")),
+				}),
+			),
+		).rejects.toThrow("subtitle init exploded");
+		// The failed registration left nothing behind: the same id registers cleanly afterwards.
+		await failing.subtitles.register(fakeSubtitleProvider());
+	});
+
+	test("registrations refuse duplicate ids and invalid definitions with production codes", async () => {
+		const host = createPluginTestHost();
+
+		await host.providers.register(fakeProvider({ id: "dup" }));
+		await expect(host.providers.register(fakeProvider({ id: "dup" }))).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.entity_duplicate",
+			params: { id: "dup" },
+		});
+
+		await host.subtitles.register(fakeSubtitleProvider({ id: "subs-dup" }));
+		await expect(host.subtitles.register(fakeSubtitleProvider({ id: "subs-dup" }))).rejects.toMatchObject({
+			code: "plugin.entity_duplicate",
+			params: { id: "subs-dup" },
+		});
+
+		await host.media.registerAnalyzer({ id: "analyzer-dup", name: "Analyzer", version: "1", analyze: () => undefined });
+		expect(() => host.media.registerAnalyzer({ id: "analyzer-dup", name: "Analyzer", version: "1", analyze: () => undefined })).toThrow(
+			expect.objectContaining({ code: "plugin.entity_duplicate", params: { id: "analyzer-dup" } }),
+		);
+
+		expect(() => host.jobs.register({ name: "", handler: async () => undefined })).toThrow(
+			expect.objectContaining({ code: "plugin.job_name_required" }),
+		);
+		await host.jobs.register({ name: "sync", handler: async () => undefined });
+		expect(() => host.jobs.register({ name: "sync", handler: async () => undefined })).toThrow(
+			expect.objectContaining({ code: "plugin.job_duplicate", params: { job: "sync" } }),
+		);
+
+		expect(() => host.tasks.register({ id: "nightly", name: "", description: "Nightly", run: async () => undefined })).toThrow(
+			expect.objectContaining({ code: "plugin.scheduled_task_invalid" }),
+		);
+	});
+
+	test("registration caps refuse the entry past the production limit", async () => {
+		const providers = createPluginTestHost();
+		for (let index = 0; index < 128; index++) await providers.providers.register(fakeProvider({ id: `p-${index}` }));
+		await expect(providers.providers.register(fakeProvider({ id: "p-128" }))).rejects.toMatchObject({
+			code: "plugin.registration_limit.providers",
+			params: { limit: 128 },
+		});
+
+		const host = createPluginTestHost();
+		for (let index = 0; index < 32; index++) await host.jobs.register({ name: `job-${index}`, handler: async () => undefined });
+		expect(() => host.jobs.register({ name: "job-32", handler: async () => undefined })).toThrow(
+			expect.objectContaining({ code: "plugin.registration_limit.jobs", params: { limit: 32 } }),
+		);
+
+		for (let index = 0; index < 32; index++) {
+			await host.tasks.register({ id: `task-${index}`, name: `Task ${index}`, description: "Seeded", run: async () => undefined });
+		}
+		expect(() => host.tasks.register({ id: "task-32", name: "Task 32", description: "One too many", run: async () => undefined })).toThrow(
+			expect.objectContaining({ code: "plugin.registration_limit.scheduled_tasks", params: { limit: 32 } }),
+		);
+
+		for (let index = 0; index < 64; index++)
+			await host.routes.register(route({ method: "GET", path: `/r/${index}`, handler: () => ok(null) }));
+		expect(() => host.routes.register(route({ method: "GET", path: "/r/64", handler: () => ok(null) }))).toThrow(
+			expect.objectContaining({ code: "plugin.registration_limit.routes", params: { limit: 64 } }),
+		);
 	});
 
 	test("ffmpeg frame and sprite requests are validated before the stub answers", async () => {
@@ -1471,6 +1608,45 @@ describe("testing host matches the production contract", () => {
 		expect(policy.rules).toEqual({ "plugin.test-plugin.cap": false, "plugin.test-plugin.mode": "auto" });
 		const other = await host.profilePolicies.getForProfile("profile-2");
 		expect(other.rules["plugin.test-plugin.cap"]).toBe(true);
+	});
+
+	test("profile policy rules refuse defaults production validation rejects, and copy their options", () => {
+		const host = createPluginTestHost();
+		const refused = (rule: Parameters<typeof host.profilePolicies.defineRule>[0]) =>
+			expect.objectContaining({ category: "validation", code: "plugin.profile_policy_rule_invalid_default", params: { key: rule.key } });
+
+		expect(() => host.profilePolicies.defineRule({ key: "mode", type: "enum", default: "other", options: ["auto", "manual"] })).toThrow(
+			refused({ key: "mode", type: "enum", default: "other" }),
+		);
+		expect(() => host.profilePolicies.defineRule({ key: "cap", type: "number", default: Number.NaN })).toThrow(
+			refused({ key: "cap", type: "number", default: Number.NaN }),
+		);
+		expect(() => host.profilePolicies.defineRule({ key: "cap", type: "number", min: 0, max: 10, default: 11 })).toThrow(
+			refused({ key: "cap", type: "number", min: 0, max: 10, default: 11 }),
+		);
+		expect(() => host.profilePolicies.defineRule({ key: "label", type: "string", default: "x".repeat(201) })).toThrow(
+			refused({ key: "label", type: "string", default: "x".repeat(201) }),
+		);
+		expect(() => host.profilePolicies.defineRule({ key: "tags", type: "string_array", default: ["ok", "  "] })).toThrow(
+			refused({ key: "tags", type: "string_array", default: ["ok", "  "] }),
+		);
+		expect(() =>
+			host.profilePolicies.defineRule({
+				key: "tags",
+				type: "string_array",
+				default: Array.from({ length: 501 }, (_, index) => `item-${index}`),
+			}),
+		).toThrow(refused({ key: "tags", type: "string_array", default: [] }));
+
+		// Boundary values production accepts still register.
+		expect(host.profilePolicies.defineRule({ key: "label", type: "string", default: "x".repeat(200) })).toBe("plugin.test-plugin.label");
+		expect(host.profilePolicies.defineRule({ key: "cap", type: "number", min: 0, max: 10, default: 10 })).toBe("plugin.test-plugin.cap");
+
+		const options = ["auto", "manual"];
+		host.profilePolicies.defineRule({ key: "mode", type: "enum", default: "auto", options });
+		options.push("sneaky");
+
+		expect(host.definedPolicyRules.find((rule) => rule.key === "mode")?.options).toEqual(["auto", "manual"]);
 	});
 
 	test("blob expiry follows the injected clock and returned metadata is a copy", async () => {

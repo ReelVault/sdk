@@ -1,3 +1,4 @@
+import { PLUGIN_MAX_JOBS } from "../../common/plugin-runtime-limits";
 import type { PluginEnqueueOptions, PluginJobDefinition, PluginJobHandle } from "../../plugin/jobs";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
@@ -10,6 +11,22 @@ export function registerJob(
 	definition: PluginJobDefinition,
 ): Promise<void> {
 	useCapability("jobs");
+	if (!definition.name) {
+		fail("validation", "plugin.job_name_required", "Plugin job name must be non-empty");
+	}
+	if (registeredJobs.some((job) => job.name === definition.name)) {
+		fail("validation", "plugin.job_duplicate", `Plugin job ${definition.name} is registered more than once`, { job: definition.name });
+	}
+	if (registeredJobs.length >= PLUGIN_MAX_JOBS) {
+		fail(
+			"validation",
+			"plugin.registration_limit.jobs",
+			`Plugin registration limit of ${PLUGIN_MAX_JOBS} reached (plugin.registration_limit.jobs)`,
+			{
+				limit: PLUGIN_MAX_JOBS,
+			},
+		);
+	}
 	registeredJobs.push(definition);
 
 	return Promise.resolve();
