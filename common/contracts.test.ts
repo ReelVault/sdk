@@ -50,6 +50,12 @@ describe("bulk id lists", () => {
 		expect(Value.Check(BulkRefreshBodySchema, { ids: [] })).toBe(false);
 	});
 
+	test("bulk refresh takes all:true instead of ids", () => {
+		expect(Value.Check(BulkRefreshBodySchema, { all: true })).toBe(true);
+		expect(Value.Check(BulkRefreshBodySchema, { all: false })).toBe(false);
+		expect(Value.Check(BulkRefreshBodySchema, {})).toBe(false);
+	});
+
 	test("bulk delete takes 1 to 50 ids and the force flag", () => {
 		expect(Value.Check(BulkDeleteBodySchema, { ids: ids(50), force: true })).toBe(true);
 		expect(Value.Check(BulkDeleteBodySchema, { ids: ids(51) })).toBe(false);
