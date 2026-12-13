@@ -50,6 +50,7 @@ const metadataBase: MetadataWithRelation = {
 	type: "movie",
 	status: null,
 	releaseDate: "2014-11-07",
+	runtimeSeconds: null,
 	originCountry: "us",
 	budget: null,
 	revenue: null,

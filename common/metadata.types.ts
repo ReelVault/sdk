@@ -36,6 +36,8 @@ export const MetadataSchema = EntitySchema(
 		/** Content/advisory rating (e.g. `TV-MA`); null when unknown. Older servers omit it. */
 		contentRating: t.Optional(t.Nullable(t.String())),
 		releaseDate: t.String(),
+		/** Denormalized runtime of the title's media, in seconds; null until media is analyzed. */
+		runtimeSeconds: t.Nullable(t.Integer({ minimum: 0 })),
 		originCountry: t.Nullable(t.String()),
 		budget: t.Nullable(t.Integer()),
 		revenue: t.Nullable(t.Integer()),
