@@ -111,7 +111,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	): Promise<StreamHeartbeatResponse> {
 		// Optional piggy-backed playback progress — one request instead of
 		// heartbeat + progress-save on every interval.
-		return this._post<StreamHeartbeatResponse>(`/playback-sessions/${this.segment(sessionId)}/heartbeat`, { body: progress ?? undefined });
+		return this._post<StreamHeartbeatResponse>(`/playback-sessions/${this.segment(sessionId)}/heartbeat`, { body: progress ?? {} });
 	}
 
 	release(sessionId: string): Promise<void> {

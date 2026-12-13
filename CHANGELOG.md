@@ -171,6 +171,7 @@
 - **A stream request body is never resent** - a `ReadableStream` body that meets a retryable failure or a token refresh now surfaces the original error instead of resending a consumed stream; byte and form bodies still retry as before.
 - **An invalid date query value is a validation error** - `new Date(NaN)` in a query now rejects with `ReelVaultValidationError` carrying the parameter path instead of a bare `RangeError`, and no request is sent.
 - **Plugin config descriptors carry their constraints and `required` is enforced** - string descriptors now include `minLength`/`maxLength` and the pattern as `{ source, flags }` plain data, a `required` field without a default refuses a missing or empty stored value instead of silently parsing to empty, and a pattern carrying the `g` flag parses the same value the same way on every call. The admin config schema carries the same `minLength`/`maxLength`/`pattern` fields to the form, and `parse(value, { lenient: true })` falls back to field defaults for non-conforming stored values at plugin load, while the default strict parse still refuses them when a form is saved.
+- **A heartbeat without progress is accepted** - `playbackSessions.keepAlive(sessionId)` now sends an empty JSON body when no playback progress is piggy-backed, so the server no longer rejects a progress-less heartbeat as an invalid request.
 
 ### Performance
 

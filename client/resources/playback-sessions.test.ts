@@ -39,6 +39,24 @@ describe("playback session switch client", () => {
 		expect(result.segmentModes.intro).toBe("auto");
 	});
 
+	test("keepAlive without progress sends an empty JSON body the server accepts", async () => {
+		const { client, sent } = recordingClient({
+			status: "ok",
+			sessionId: "sess-1",
+			timestamp: "2026-12-13T00:00:00.000Z",
+			state: "active",
+			generation: 1,
+		});
+
+		await client.playbackSessions.keepAlive("sess-1");
+		await client.playbackSessions.keepAlive("sess-1", { position: 42, isPaused: true });
+
+		expect(sent).toEqual([
+			{ method: "POST", url: `${BASE_URL}/playback-sessions/sess-1/heartbeat`, body: {} },
+			{ method: "POST", url: `${BASE_URL}/playback-sessions/sess-1/heartbeat`, body: { position: 42, isPaused: true } },
+		]);
+	});
+
 	test("keepAlive and release refuse an empty session id before any request is sent", async () => {
 		const { client, sent } = recordingClient(switchResponse);
 
