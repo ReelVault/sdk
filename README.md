@@ -4,29 +4,19 @@
 
 # @reelvault/sdk
 
-**Type-safe building blocks for ReelVault.**
+### Build apps and plugins for ReelVault, with full TypeScript types.
 
-[![npm](https://img.shields.io/npm/v/%40reelvault%2Fsdk?style=for-the-badge&color=00E676)](https://www.npmjs.com/package/@reelvault/sdk)
-[![Formats](https://img.shields.io/badge/formats-ESM%20%7C%20CJS-00E676?style=for-the-badge)](https://github.com/ReelVault/sdk)
-[![Docs](https://img.shields.io/badge/docs-reelvault.org-00E676?style=for-the-badge)](https://reelvault.org/sdk/)
-[![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge)](LICENSE)
+[![Quick start](https://img.shields.io/badge/⚡_Quick_start-00E676?style=for-the-badge)](#install)
+[![API docs](https://img.shields.io/badge/📖_API_docs-00E676?style=for-the-badge)](https://reelvault.org/sdk/)
 
-[Docs](https://reelvault.org/sdk/) · [What's inside](#whats-inside) · [Install](#install) · [Usage](#usage) · [Development](#development)
+[![npm](https://img.shields.io/npm/v/%40reelvault%2Fsdk?color=00E676)](https://www.npmjs.com/package/@reelvault/sdk)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 </div>
 
-The typed TypeScript SDK for [ReelVault](https://github.com/ReelVault/reelvault), the self-hosted media server. Server and clients share the same schemas, so the types you code against match what the server sends back.
+This is a library for developers. To just watch your movies, you want [ReelVault](https://github.com/ReelVault/reelvault#install) instead.
 
-## What's inside
-
-|                               |                                                                                                                   |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| 🌐 **A typed API client**     | `ReelVaultClient` covers the whole API, with autocomplete and fully typed responses.                              |
-| 📐 **Shared contracts**       | One set of schemas on both sides. Change a shape once and server and clients see the same change.                 |
-| 🧩 **Plugin building blocks** | `definePlugin`, the host API and manifest types have everything you need to add features inside the server.       |
-| 🎨 **A UI kit for plugins**   | Add a page, dialog or tab to the admin panel with custom elements, or describe it with a schema the host renders. |
-| 🧪 **An in-memory test host** | `PluginTestHost` lets you unit-test a plugin without starting a server.                                           |
-| 📦 **ESM and CommonJS**       | Every entry point ships in both formats, with full TypeScript declarations.                                       |
+Use it to **call a ReelVault server** from your own app or script, or to **write a plugin** that runs inside it. The server and its clients share the same schemas, so your types match what the server sends.
 
 ## Install
 
@@ -36,24 +26,7 @@ bun add @reelvault/sdk
 npm install @reelvault/sdk
 ```
 
-Requires Bun 1.4.2 or newer, or Node.js 20 or newer.
-
-## Entry points
-
-| Import                         | What you get                                               |
-| ------------------------------ | ---------------------------------------------------------- |
-| `@reelvault/sdk`               | Everything: client, contracts and errors                   |
-| `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                 |
-| `@reelvault/sdk/common`        | Request and response schemas, with their types             |
-| `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable) |
-| `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts      |
-| `@reelvault/sdk/ui`            | Plugin UI kit: custom elements and schema builders         |
-| `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable)                      |
-| `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests         |
-
-Every module under an entry point is also importable on its own, for example `@reelvault/sdk/common/discovery` or
-`@reelvault/sdk/client/core/errors`. Entry points remain the stable surface; a deep import loads one module
-instead of its whole barrel.
+Requires Bun 1.4.3 or newer, or Node.js 20 or newer.
 
 ## Usage
 
@@ -110,6 +83,34 @@ export default definePlugin({
 
 A plugin lists the host features it uses in its `plugin.json` manifest. See the [plugin guide](https://reelvault.org/plugins/getting-started).
 
+## What's inside
+
+|                               |                                                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 🌐 **A typed API client**     | `ReelVaultClient` covers the whole API, with autocomplete and fully typed responses.                              |
+| 📐 **Shared contracts**       | One set of schemas on both sides. Change a shape once and server and clients see the same change.                 |
+| 🧩 **Plugin building blocks** | `definePlugin`, the host API and manifest types have everything you need to add features inside the server.       |
+| 🎨 **A UI kit for plugins**   | Add a page, dialog or tab to the admin panel with custom elements, or describe it with a schema the host renders. |
+| 🧪 **An in-memory test host** | `PluginTestHost` lets you unit-test a plugin without starting a server.                                           |
+| 📦 **ESM and CommonJS**       | Every entry point ships in both formats, with full TypeScript declarations.                                       |
+
+## Entry points
+
+| Import                         | What you get                                               |
+| ------------------------------ | ---------------------------------------------------------- |
+| `@reelvault/sdk`               | Everything: client, contracts and errors                   |
+| `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                 |
+| `@reelvault/sdk/common`        | Request and response schemas, with their types             |
+| `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable) |
+| `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts      |
+| `@reelvault/sdk/ui`            | Plugin UI kit: custom elements and schema builders         |
+| `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable)                      |
+| `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests         |
+
+Every module under an entry point is also importable on its own, for example `@reelvault/sdk/common/discovery` or
+`@reelvault/sdk/client/core/errors`. Entry points remain the stable surface; a deep import loads one module
+instead of its whole barrel.
+
 ## Development
 
 Everything here is for people working on the SDK itself.
@@ -135,11 +136,20 @@ bun link
 bun link @reelvault/sdk
 ```
 
-### Releases
-
-Pushing a `v*` tag publishes the package to npm through CI.
-
 > **Note:** Plugins don't bundle this package. The server supplies its own copy at runtime and resolves `@reelvault/sdk/*` imports itself. Add the SDK as a `devDependency` — you only need it for types and builds.
+
+### Where things are
+
+| Folder | What is inside |
+|---|---|
+| `client/` | `ReelVaultClient`; one file per resource in `client/resources/` |
+| `common/` | Schemas and types shared by the server and the clients |
+| `plugin/` | `definePlugin`, the host API and the manifest |
+| `ui/` | Plugin UI kit and schema builders |
+| `testing/` | `PluginTestHost` |
+| `generated/`, `dist/` | Generated output, never edited by hand |
+
+A new shape starts in `common/`, then the client or plugin API uses it.
 
 ## Documentation
 
