@@ -141,7 +141,8 @@ export function created(body?: unknown): PluginHttpResponse {
  * registered for plugin codes), `statusCode` stays as the compat field, and
  * `params` carries only the scalar interpolation values the envelope admits.
  * Entries valued `undefined` are dropped, so an optional scalar may be passed
- * as-is instead of being conditionalised at every call site.
+ * as-is instead of being conditionalised at every call site; when none remain,
+ * the `params` key is omitted entirely, as in a call without params.
  */
 export function fail(
 	status: number,
@@ -150,7 +151,16 @@ export function fail(
 ): PluginHttpResponse {
 	const definedParams = params ? Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined)) : undefined;
 
-	return { status, body: { type: "about:blank", status, statusCode: status, code, ...(definedParams ? { params: definedParams } : {}) } };
+	return {
+		status,
+		body: {
+			type: "about:blank",
+			status,
+			statusCode: status,
+			code,
+			...(definedParams && Object.keys(definedParams).length > 0 ? { params: definedParams } : {}),
+		},
+	};
 }
 
 /**
