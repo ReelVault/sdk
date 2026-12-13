@@ -28,6 +28,7 @@
 - **The people list is core by default** - `GET /people` returns each person row and adds the image only when `include` asks for it.
 - **Metadata images include logos** - `MetadataImageType` covers poster, backdrop and logo for image options, selection and `metadata.uploadImage`.
 - **A title refresh is one queued action** - `POST /metadata/:id/refresh` takes `scope: all | images` and answers the queued operation, replacing the image-only and admin refresh routes.
+- **A backup upload is one backups call** - `POST /admin/database/backups` takes the multipart `file`, replacing `/admin/database/backups/upload`, and `uploadDatabaseBackup` posts there.
 - **The provider list is one read** - `GET /providers` carries each provider's priority and enabled flag, replacing `GET /providers/configurations`, and `ProvidersClient.list()` returns the configuration rows.
 - **A catalog refresh takes a scope** - `POST /people/:id/refresh` and `POST /episodes/:id/refresh` take `{ scope: all | images }`, and `refreshImage` sends `scope: images`.
 - **Playback sessions can ask for SDR and switch in-session** - `CreatePlaybackSession` carries `forceSdr`, and `SwitchPlaybackSessionBody`/`SwitchPlaybackSessionResponse` describe the live switch, including the string `hdrStatus`, queue, segment modes and playlist URL.

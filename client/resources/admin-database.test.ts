@@ -52,7 +52,7 @@ test("backup list, create and upload return the manifest status", async () => {
 	const uploadedBackup = await uploaded.client.admin.uploadDatabaseBackup(new Blob(["sqlite"]));
 
 	expect(uploaded.sent[0]?.method).toBe("POST");
-	expect(uploaded.sent[0]?.url).toBe(`${BASE_URL}/admin/database/backups/upload`);
+	expect(uploaded.sent[0]?.url).toBe(`${BASE_URL}/admin/database/backups`);
 	expect(uploadedBackup.manifestStatus).toBe("valid");
 });
 

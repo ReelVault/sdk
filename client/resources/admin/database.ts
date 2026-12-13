@@ -23,7 +23,7 @@ export class AdminDatabaseClient extends BaseResource {
 		const body = new FormData();
 		body.set("file", file, "backup.sqlite");
 
-		return this._post("/admin/database/backups/upload", { body });
+		return this._post("/admin/database/backups", { body });
 	}
 
 	/** Runs SQLite's quick consistency check on the live database. */
