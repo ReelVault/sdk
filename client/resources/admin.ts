@@ -6,7 +6,6 @@ import type {
 	AdminCacheStats,
 	AdminCreateUser,
 	AdminCreateUserProfile,
-	AdminDatabaseBackup,
 	AdminFilesystemBrowse,
 	AdminLogFileInfo,
 	AdminLogsPage,
@@ -70,7 +69,11 @@ import type {
 	CurationMatchBody,
 	CurationMatchResult,
 } from "@sdk/common/admin-curation";
-import type { AdminDatabaseRestorePreview, AdminDatabaseRestoreWithManifest } from "@sdk/common/admin-database";
+import type {
+	AdminDatabaseBackupWithManifest,
+	AdminDatabaseRestorePreview,
+	AdminDatabaseRestoreWithManifest,
+} from "@sdk/common/admin-database";
 import type {
 	AdminEndedLiveSessionsResponse,
 	AdminLiveActivityResponse,
@@ -104,7 +107,6 @@ import type { AdminDownloadsResponse, AutoDeletePreview } from "@sdk/common/down
 import type { AdminFfmpegCapabilities } from "@sdk/common/ffmpeg-capabilities";
 import type { SelectFields } from "@sdk/common/fields";
 import type {
-	AdminUserFull,
 	CancelAllResponse,
 	CancelWorkerResponse,
 	DeletedOrphanSidecarsResponse,
@@ -407,10 +409,6 @@ export class AdminClient extends BaseResource {
 		return this._get(`/admin/users/${userId}`, { query });
 	}
 
-	getUserFull(userId: string): Promise<AdminUserFull> {
-		return this._get(`/admin/users/${userId}/full`);
-	}
-
 	createUser(body: AdminCreateUser): Promise<AdminUser> {
 		return this._post(`/admin/users`, { body });
 	}
@@ -691,16 +689,16 @@ export class AdminClient extends BaseResource {
 		return this._get("/admin/directories", { query: path ? { path } : undefined });
 	}
 
-	getDatabaseBackups(): Promise<AdminDatabaseBackup[]> {
+	getDatabaseBackups(): Promise<AdminDatabaseBackupWithManifest[]> {
 		return this._get("/admin/database/backups");
 	}
 
-	createDatabaseBackup(): Promise<AdminDatabaseBackup> {
+	createDatabaseBackup(): Promise<AdminDatabaseBackupWithManifest> {
 		return this._post("/admin/database/backups", { body: undefined });
 	}
 
 	/** Stores an uploaded SQLite backup; the server refuses it unless backup upload is turned on in system settings. */
-	uploadDatabaseBackup(file: Blob): Promise<AdminDatabaseBackup> {
+	uploadDatabaseBackup(file: Blob): Promise<AdminDatabaseBackupWithManifest> {
 		const body = new FormData();
 		body.set("file", file, "backup.sqlite");
 

@@ -1,4 +1,3 @@
-import { AdminUserProfileSchema, AdminUserSchema } from "./admin";
 import { SuccessResponseSchema } from "./api";
 import { t } from "./schema-t";
 
@@ -144,10 +143,6 @@ export const MediaFileScanResultSchema = t.Object(
 );
 
 export type MediaFileScanResult = typeof MediaFileScanResultSchema.static;
-
-export const AdminUserFullSchema = t.Object({ user: AdminUserSchema, profiles: t.Array(AdminUserProfileSchema) }, { $id: "AdminUserFull" });
-
-export type AdminUserFull = typeof AdminUserFullSchema.static;
 
 /** What an uninstall dry run would remove. */
 export const UninstallPluginPreviewSchema = t.Object(
