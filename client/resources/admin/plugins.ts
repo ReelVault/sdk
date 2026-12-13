@@ -1,4 +1,4 @@
-import type { SelectFields } from "@sdk/common/fields";
+import type { SelectFields } from "@sdk/common/contract/fields";
 import type { UninstallPluginResult } from "@sdk/common/operation-results";
 import type {
 	InstallCatalogPluginBody,

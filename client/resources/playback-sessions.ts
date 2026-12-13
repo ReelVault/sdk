@@ -1,6 +1,6 @@
 import type { PlaybackViewQuery, PlaybackViewResponse } from "@sdk/common/composite-views";
 import type { SessionQueueResponse } from "@sdk/common/episode-navigation";
-import type { SelectFields } from "@sdk/common/fields";
+import type { SelectFields } from "@sdk/common/contract/fields";
 import type { ClosedCountResponse } from "@sdk/common/operation-results";
 import type {
 	CastUrlResponse,

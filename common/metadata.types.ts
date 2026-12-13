@@ -1,11 +1,11 @@
-import { SortQuerySchema } from "@sdk/common/sorting";
+import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import type { TSchema } from "@sinclair/typebox";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { CollectionSchema, CollectionWithRelationsSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
 import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema, MetadataResolutionFilterSchema } from "./contract/filters";
-import type { FieldsQuery } from "./fields";
+import type { FieldsQuery } from "./contract/fields";
 import { GenreSchema } from "./genre.types";
 import { ImageSchema } from "./image.types";
 import { KeywordSchema } from "./keyword.types";

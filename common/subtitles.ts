@@ -1,4 +1,4 @@
-import { SortQuerySchema } from "@sdk/common/sorting";
+import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { t } from "./schema-t";
 import { SubtitleTrackFlagProperties } from "./subtitle-entity.types";

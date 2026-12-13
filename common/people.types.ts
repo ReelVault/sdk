@@ -1,7 +1,7 @@
-import { SortQuerySchema } from "@sdk/common/sorting";
-import type { FieldsQuery } from "./fields";
+import { SortQuerySchema } from "@sdk/common/contract/sorting";
+import type { FieldsQuery } from "./contract/fields";
 import { ImageSchema } from "./image.types";
-import type { CursorPaginationQuery } from "./pagination";
+import type { CursorPaginationQuery } from "./contract/pagination";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 

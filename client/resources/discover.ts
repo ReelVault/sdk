@@ -9,7 +9,7 @@ import type {
 	UpcomingPage,
 	UpcomingQuery,
 } from "@sdk/common/discover.types";
-import type { FieldsQuery } from "@sdk/common/fields";
+import type { FieldsQuery } from "@sdk/common/contract/fields";
 import { BaseResource } from "../core/base-resource";
 
 export class DiscoverClient extends BaseResource {

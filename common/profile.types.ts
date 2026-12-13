@@ -1,5 +1,5 @@
-import { SortQuerySchema } from "@sdk/common/sorting";
-import type { FieldsQuery } from "./fields";
+import { SortQuerySchema } from "@sdk/common/contract/sorting";
+import type { FieldsQuery } from "./contract/fields";
 import { ProfilePreferencesSchema } from "./profile-preferences.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";

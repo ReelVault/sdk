@@ -7,9 +7,9 @@ import type {
 	UpdateCollection,
 } from "@sdk/common/collection.types";
 
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
-import type { SortQuery } from "@sdk/common/sorting";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
+import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { SortQuery } from "@sdk/common/contract/sorting";
 import { BaseResource } from "../core/base-resource";
 
 export class CollectionsClient extends BaseResource {

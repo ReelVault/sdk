@@ -1,6 +1,6 @@
 import { PaginatedResponseSchema } from "./api";
 import { AuthUserSchema } from "./auth-user";
-import type { PaginatedResponse } from "./pagination";
+import type { PaginatedResponse } from "./contract/pagination";
 import { EffectiveProfilePolicySchema } from "./profile-policy.types";
 import { t } from "./schema-t";
 

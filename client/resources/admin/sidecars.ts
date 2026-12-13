@@ -46,7 +46,7 @@ import type {
 	MovedOrphanSidecarsResponse,
 	PluginArtifactStats,
 } from "@sdk/common/operation-results";
-import type { PaginatedResponse } from "@sdk/common/pagination";
+import type { PaginatedResponse } from "@sdk/common/contract/pagination";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../../core/base-resource";
 

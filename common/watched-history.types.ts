@@ -1,11 +1,11 @@
-import { SortQuerySchema } from "@sdk/common/sorting";
+import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { BooleanFilterSchema } from "./contract/filters";
 import { EpisodeSchema } from "./episode.types";
-import type { FieldsQuery } from "./fields";
+import type { FieldsQuery } from "./contract/fields";
 import { ImageSchema } from "./image.types";
 import { MetadataSchema } from "./metadata.types";
-import type { CursorPaginationQuery } from "./pagination";
+import type { CursorPaginationQuery } from "./contract/pagination";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 import { SeasonSchema } from "./season.types";

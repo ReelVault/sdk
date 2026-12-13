@@ -1,4 +1,4 @@
-import { PaginationMetaSchema } from "./pagination";
+import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 
 export const AdminAuditActionSchema = t.Union([t.Literal("create"), t.Literal("update"), t.Literal("delete")], { $id: "AdminAuditAction" });

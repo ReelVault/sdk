@@ -1,6 +1,6 @@
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { Genre, GenreFilters, GenreSorting } from "@sdk/common/genre.types";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
+import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
 import { BaseResource } from "../core/base-resource";
 
 export class GenresClient extends BaseResource {

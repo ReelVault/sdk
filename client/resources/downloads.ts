@@ -15,7 +15,7 @@ import type {
 	SmartDownloadPlan,
 	SmartDownloadQueueResponse,
 } from "@sdk/common/downloads";
-import type { SelectFields } from "@sdk/common/fields";
+import type { SelectFields } from "@sdk/common/contract/fields";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultError } from "../core/errors";
 

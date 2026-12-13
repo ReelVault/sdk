@@ -13,13 +13,13 @@ import type {
 } from "@sdk/common/auth";
 import type { MeNavigation, MePermissions } from "@sdk/common/contract/actions";
 import type { SeriesProgressResponse, UpNextQuery, UpNextResponse } from "@sdk/common/episode-navigation";
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { HistoryExportQuery } from "@sdk/common/history-export";
 import type { MediaFilePreferences, UpdateMediaFilePreferencesBody } from "@sdk/common/media-chapters";
 import type { MetadataWithRelation } from "@sdk/common/metadata.types";
 import type { NextUpMaxAgeBody, NextUpMaxAgeResult, NextUpRules } from "@sdk/common/next-up";
 import type { WatchlistMembership } from "@sdk/common/operation-results";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	MetadataPlaybackProgressItem,
 	MetadataPlaybackProgressQuery,

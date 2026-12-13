@@ -4,7 +4,7 @@ import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FacetName, FacetQuery, IncludeQuery } from "@sdk/common/contract/filters";
 import type { FacetResults } from "@sdk/common/contract/page";
 import type { UpNextResponse } from "@sdk/common/episode-navigation";
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type {
 	CreateMetadata,
 	MetadataByIdQuery,
@@ -22,7 +22,7 @@ import type {
 import type { MetadataImageOption, MetadataImageType, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { MetadataState } from "@sdk/common/metadata-state";
 import type { MergeMetadataResponse } from "@sdk/common/operation-results";
-import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 

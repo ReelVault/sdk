@@ -3,10 +3,10 @@ import type { Static } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { PaginatedResponseSchema } from "../api";
 import { type MetadataFilters, MetadataFiltersSchema, type MetadataSorting, MetadataSortingSchema } from "../metadata.types";
-import { CursorQuerySchema, type ListQuery, ListQuerySchema, PaginationMetaSchema, PaginationQuerySchema } from "../pagination";
 import { t } from "../schema-t";
-import type { SortQuery } from "../sorting";
 import { FacetBucketSchema, FacetResultSchema, FacetResultsSchema, type Page, PageResponseSchema } from "./page";
+import { CursorQuerySchema, type ListQuery, ListQuerySchema, PaginationMetaSchema, PaginationQuerySchema } from "./pagination";
+import type { SortQuery } from "./sorting";
 
 /** Both 1.4.0 page envelopes share the required counters; the canonical one adds typed facets. */
 

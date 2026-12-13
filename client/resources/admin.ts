@@ -94,12 +94,13 @@ import type {
 	SeriesProgressTransferResult,
 } from "@sdk/common/admin-progress-transfer";
 import type { AdminDownloadJobsQuery, AdminLogsQuery, AdminUsersQuery, AdminWorkerJobsQuery } from "@sdk/common/admin-queries";
-import type { AdminCreateAnnouncement, AdminUpdateAnnouncement, Announcement } from "@sdk/common/announcement";
+import type { AdminUpdateAnnouncement, Announcement } from "@sdk/common/announcement";
 import type { SuccessResponse } from "@sdk/common/api";
 import type { ApiKey, ApiKeyCreated, CreateApiKeyRequest, UpdateApiKeyRequest } from "@sdk/common/api-keys";
+import type { SelectFields } from "@sdk/common/contract/fields";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { AdminDownloadsResponse, AutoDeletePreview } from "@sdk/common/downloads";
 import type { AdminFfmpegCapabilities } from "@sdk/common/ffmpeg-capabilities";
-import type { SelectFields } from "@sdk/common/fields";
 import type { MetadataProviderConfiguration } from "@sdk/common/metadata-providers";
 import type {
 	CancelAllResponse,
@@ -115,7 +116,6 @@ import type {
 	RunWorkerResponse,
 	UninstallPluginResult,
 } from "@sdk/common/operation-results";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	InstallCatalogPluginBody,
 	InstallCatalogPluginResponse,
@@ -890,11 +890,7 @@ export class AdminClient extends BaseResource {
 		return this.settings.getAnnouncement();
 	}
 
-	createAnnouncement(body: AdminCreateAnnouncement): Promise<Announcement> {
-		return this.settings.createAnnouncement(body);
-	}
-
-	/** Patches only the supplied fields; `link: null` clears the banner's call to action. */
+	/** Creates the banner when none exists and patches only the supplied fields otherwise; `link: null` clears the call to action. */
 	updateAnnouncement(body: AdminUpdateAnnouncement): Promise<Announcement> {
 		return this.settings.updateAnnouncement(body);
 	}

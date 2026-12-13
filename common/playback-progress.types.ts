@@ -1,4 +1,4 @@
-import type { FieldsQuery } from "./fields";
+import type { FieldsQuery } from "./contract/fields";
 import { t } from "./schema-t";
 
 export const PlaybackProgressItemSchema = t.Object(

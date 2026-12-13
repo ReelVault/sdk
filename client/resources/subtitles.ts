@@ -1,4 +1,4 @@
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	BulkSubtitleDeleteResult,
 	CreateSubtitleRequest,

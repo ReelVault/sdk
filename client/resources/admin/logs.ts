@@ -3,7 +3,7 @@ import type { AdminAuditExportQuery } from "@sdk/common/admin-client-contracts";
 import type { AdminAuditQuery, AdminLogsQuery } from "@sdk/common/admin-queries";
 import type { SuccessResponse } from "@sdk/common/api";
 import type { LogCleanupResult } from "@sdk/common/operation-results";
-import type { PaginationQuery } from "@sdk/common/pagination";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import { BaseResource } from "../../core/base-resource";
 
 /** Audit keeps its legacy `page`/`limit`, `ipAddress` and `requestId` parameters alongside the shared query. */

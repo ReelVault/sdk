@@ -1,4 +1,4 @@
-import type { FieldsQuery } from "./fields";
+import type { FieldsQuery } from "./contract/fields";
 import { SessionSegmentModesSchema } from "./media-chapters";
 import { t } from "./schema-t";
 import {

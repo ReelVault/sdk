@@ -1,6 +1,6 @@
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { ProfileAvatarResponse, SwitchProfileResponse } from "@sdk/common/operation-results";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	CreateProfile,
 	ProfileByIdQuery,

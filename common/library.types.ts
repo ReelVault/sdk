@@ -1,10 +1,10 @@
-import { SortQuerySchema } from "@sdk/common/sorting";
+import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { ResourceActionsSchema } from "./contract/actions";
-import type { FieldsQuery } from "./fields";
+import type { FieldsQuery } from "./contract/fields";
 import { LibraryScanProgressSchema } from "./library-scan";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaFileSchema } from "./media-file.types";
-import type { PaginationQuery } from "./pagination";
+import type { PaginationQuery } from "./contract/pagination";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 

@@ -17,7 +17,7 @@ import type {
 } from "@sdk/common/admin";
 import type { PreMajorChecklist } from "@sdk/common/admin-client-contracts";
 import type { MaintenanceConfirmBody, MaintenancePreviewResponse, MaintenanceStatus } from "@sdk/common/admin-maintenance";
-import type { AdminCreateAnnouncement, AdminUpdateAnnouncement, Announcement } from "@sdk/common/announcement";
+import type { AdminUpdateAnnouncement, Announcement } from "@sdk/common/announcement";
 import type { AdminFfmpegCapabilities } from "@sdk/common/ffmpeg-capabilities";
 import type { MetadataProviderConfiguration } from "@sdk/common/metadata-providers";
 import type { AdminProcessesResponse } from "@sdk/common/processes";
@@ -193,11 +193,7 @@ export class AdminSettingsClient extends BaseResource {
 		return this._get("/admin/announcement");
 	}
 
-	createAnnouncement(body: AdminCreateAnnouncement): Promise<Announcement> {
-		return this._post("/admin/announcement", { body });
-	}
-
-	/** Patches only the supplied fields; `link: null` clears the banner's call to action. */
+	/** Creates the banner when none exists and patches only the supplied fields otherwise; `link: null` clears the call to action. */
 	updateAnnouncement(body: AdminUpdateAnnouncement): Promise<Announcement> {
 		return this._put("/admin/announcement", { body });
 	}

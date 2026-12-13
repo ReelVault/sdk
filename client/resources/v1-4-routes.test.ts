@@ -196,17 +196,13 @@ describe("download routes", () => {
 });
 
 describe("admin routes", () => {
-	test("announcement create and patch send the shared contract bodies", async () => {
+	test("announcement patch sends the shared contract body", async () => {
 		const dto = { id: "a-1", title: "News", message: "Hello", level: "info", active: true, updatedAt: "2026-11-29T00:00:00.000Z" };
 		const { client, sent } = recordingClient(dto);
 
-		await client.admin.createAnnouncement({ title: "News", message: "Hello", level: "info", active: true });
 		await client.admin.updateAnnouncement({ link: null });
 
-		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/admin/announcement`, body: { title: "News", message: "Hello", level: "info", active: true } },
-			{ method: "PUT", url: `${BASE_URL}/admin/announcement`, body: { link: null } },
-		]);
+		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/admin/announcement`, body: { link: null } }]);
 	});
 
 	test("audit export forwards its filters and keeps the download body", async () => {
@@ -377,13 +373,13 @@ describe("error passthrough", () => {
 	test("a failed write keeps status, code, method and url", async () => {
 		const { client } = recordingClient({ statusCode: 422, code: "announcement.invalid", message: "Invalid level" }, 422);
 
-		const pending = client.admin.createAnnouncement({ title: "News", message: "Hello", level: "critical", active: true });
+		const pending = client.admin.updateAnnouncement({ title: "News", message: "Hello", level: "critical", active: true });
 
 		await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
 		await expect(pending).rejects.toMatchObject({
 			status: 422,
 			code: "announcement.invalid",
-			method: "POST",
+			method: "PUT",
 			url: `${BASE_URL}/admin/announcement`,
 		});
 	});

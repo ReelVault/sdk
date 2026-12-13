@@ -1,6 +1,6 @@
-import { SortQuerySchema } from "@sdk/common/sorting";
+import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { EpisodeWithRelationsSchema } from "./episode.types";
-import type { FieldsQuery } from "./fields";
+import type { FieldsQuery } from "./contract/fields";
 import { ImageSchema } from "./image.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";

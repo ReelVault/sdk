@@ -1,6 +1,6 @@
 import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";
-import { PaginationMetaSchema } from "./pagination";
+import { PaginationMetaSchema } from "./contract/pagination";
 import { ProfilePinSchema } from "./profile.types";
 import { t } from "./schema-t";
 

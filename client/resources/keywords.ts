@@ -1,6 +1,6 @@
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { Keyword, KeywordFilters, KeywordSorting } from "@sdk/common/keyword.types";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
+import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
 import { BaseResource } from "../core/base-resource";
 
 export class KeywordsClient extends BaseResource {

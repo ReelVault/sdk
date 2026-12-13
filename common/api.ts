@@ -1,5 +1,5 @@
 import type { Static, TSchema } from "@sinclair/typebox";
-import { PaginationMetaSchema } from "./pagination";
+import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 
 export type DeepPartial<T> = T extends Date

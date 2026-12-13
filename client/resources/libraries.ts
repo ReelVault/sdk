@@ -1,4 +1,4 @@
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type {
 	CreateLibrary,
 	LibraryByIdQuery,
@@ -11,7 +11,7 @@ import type {
 } from "@sdk/common/library.types";
 import type { LibraryScanAllResponse, LibraryScanCancelResponse } from "@sdk/common/library-scan";
 import type { LibraryIconResponse } from "@sdk/common/operation-results";
-import type { PaginatedResponse } from "@sdk/common/pagination";
+import type { PaginatedResponse } from "@sdk/common/contract/pagination";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 

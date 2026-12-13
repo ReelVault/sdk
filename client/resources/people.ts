@@ -1,6 +1,6 @@
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
-import type { SelectFields } from "@sdk/common/fields";
-import type { PaginatedResponse } from "@sdk/common/pagination";
+import type { SelectFields } from "@sdk/common/contract/fields";
+import type { PaginatedResponse } from "@sdk/common/contract/pagination";
 import type { PersonByIdQuery, PersonByIdResponse, PersonListQuery, PersonWithRelations } from "@sdk/common/people.types";
 import { BaseResource } from "../core/base-resource";
 

@@ -1,5 +1,5 @@
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
+import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
 import type { Season, SeasonByIdQuery, SeasonByIdResponse, SeasonFilters, SeasonSorting } from "@sdk/common/season.types";
 import { BaseResource } from "../core/base-resource";
 

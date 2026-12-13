@@ -1,11 +1,11 @@
-import { SortQuerySchema } from "@sdk/common/sorting";
+import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema } from "./contract/filters";
-import type { FieldsQuery } from "./fields";
+import type { FieldsQuery } from "./contract/fields";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaChapterListSchema } from "./media-chapters";
 import { MetadataStateSchema } from "./metadata-state";
-import type { PaginationQuery } from "./pagination";
+import type { PaginationQuery } from "./contract/pagination";
 import { PlaybackArtifactSchema } from "./playback-artifacts";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";

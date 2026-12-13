@@ -1,6 +1,6 @@
 import { ScanPhaseSchema } from "./library-scan";
 
-import { PaginationMetaSchema } from "./pagination";
+import { PaginationMetaSchema } from "./contract/pagination";
 import { TaskLastExecutionSchema, TaskTriggerSchema } from "./scheduled-tasks";
 import { t } from "./schema-t";
 

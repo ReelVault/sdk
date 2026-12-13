@@ -1,7 +1,7 @@
 import type { Company, CompanyFilters, CompanySorting } from "@sdk/common/companies.types";
 import type { MetadataWithNewContent } from "@sdk/common/discover.types";
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
+import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
 import { BaseResource } from "../core/base-resource";
 
 export class CompaniesClient extends BaseResource {

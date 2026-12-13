@@ -1,6 +1,6 @@
 import { PaginatedResponseSchema } from "./api";
 import { FieldsQuerySchema } from "./contract/filters";
-import type { SelectFields } from "./fields";
+import type { SelectFields } from "./contract/fields";
 import {
 	type MetadataNewContentFields,
 	MetadataNewContentFieldsSchema,

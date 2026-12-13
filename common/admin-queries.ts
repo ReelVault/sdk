@@ -1,7 +1,7 @@
 import { DateRangeSchema, EnumFilterSchema, FieldsQuerySchema, IdListSchema, NameListSchema, SearchQuerySchema } from "./contract/filters";
-import { PaginationQuerySchema } from "./pagination";
+import { PaginationQuerySchema } from "./contract/pagination";
 import { t } from "./schema-t";
-import { SortQuerySchema } from "./sorting";
+import { SortQuerySchema } from "./contract/sorting";
 
 /**
  * Query contracts for the admin list routes. Each exported type is derived

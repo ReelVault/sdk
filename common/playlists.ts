@@ -2,7 +2,7 @@ import { PaginatedResponseSchema, ProjectedResponseSchema } from "./api";
 import { FieldsQuerySchema, IncludeQuerySchema } from "./contract/filters";
 import { MetadataWithRelationSchema } from "./metadata.types";
 import { MetadataStateSchema } from "./metadata-state";
-import { PaginationQuerySchema } from "./pagination";
+import { PaginationQuerySchema } from "./contract/pagination";
 import { MAX_PLAYLIST_ITEMS } from "./playlists.constants";
 import { t } from "./schema-t";
 

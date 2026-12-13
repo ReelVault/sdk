@@ -1,5 +1,5 @@
 import { AdminUserProfileSchema, AdminUserSchema, AdminUserSessionsPageSchema } from "./admin";
-import type { FieldsQuery } from "./fields";
+import type { FieldsQuery } from "./contract/fields";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 

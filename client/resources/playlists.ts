@@ -1,7 +1,7 @@
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { MetadataWithRelation } from "@sdk/common/metadata.types";
 import type { MetadataState } from "@sdk/common/metadata-state";
-import type { PaginationQuery } from "@sdk/common/pagination";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	AddPlaylistItemRequest,
 	CreatePlaylistRequest,

@@ -7,7 +7,7 @@ import type {
 	RegisterPushDeviceRequest,
 } from "@sdk/common/notification.types";
 import type { DeletedCountResponse, UnreadNotificationCount } from "@sdk/common/operation-results";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import { BaseResource } from "../core/base-resource";
 
 export class NotificationsClient extends BaseResource {

@@ -5,7 +5,7 @@ import { SeasonSchema } from "@sdk/common/season.types";
 import { ProjectedResponseSchema } from "./api";
 import type { CollectionWithRelations } from "./collection.types";
 import { ResourceActionsSchema } from "./contract/actions";
-import type { SelectFields } from "./fields";
+import type { SelectFields } from "./contract/fields";
 import { MediaChapterListSchema, SegmentDecisionSchema, SegmentModesSchema, SubtitleDelayMsSchema } from "./media-chapters";
 import { MediaMarkerSchema } from "./media-markers";
 import { t } from "./schema-t";

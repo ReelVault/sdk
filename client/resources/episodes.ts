@@ -7,8 +7,8 @@ import type {
 	EpisodeWithRelations,
 } from "@sdk/common/episode.types";
 import type { EpisodeNeighborsResponse } from "@sdk/common/episode-navigation";
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
+import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
 import { BaseResource } from "../core/base-resource";
 
 export class EpisodesClient extends BaseResource {

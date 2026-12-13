@@ -1,6 +1,6 @@
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { MediaChapter } from "@sdk/common/media-chapters";
 import type {
 	MediaFileByIdQuery,
@@ -20,7 +20,7 @@ import type {
 	MediaMarkerType,
 } from "@sdk/common/media-markers";
 import type { MediaFileScanResult } from "@sdk/common/operation-results";
-import type { PaginatedResponse } from "@sdk/common/pagination";
+import type { PaginatedResponse } from "@sdk/common/contract/pagination";
 import type { PlaybackArtifact } from "@sdk/common/playback-artifacts";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";

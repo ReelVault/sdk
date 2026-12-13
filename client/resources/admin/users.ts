@@ -25,7 +25,7 @@ import type {
 } from "@sdk/common/admin-progress-transfer";
 import type { AdminUsersQuery } from "@sdk/common/admin-queries";
 import type { SuccessResponse } from "@sdk/common/api";
-import type { SelectFields } from "@sdk/common/fields";
+import type { SelectFields } from "@sdk/common/contract/fields";
 import type { DeleteProfilePolicyResponse } from "@sdk/common/operation-results";
 import type {
 	ContentRatingCatalog,

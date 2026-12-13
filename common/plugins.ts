@@ -1,5 +1,5 @@
 import { ResourceActionsSchema } from "./contract/actions";
-import type { FieldsQuery } from "./fields";
+import type { FieldsQuery } from "./contract/fields";
 import { PluginGrantViewSchema } from "./plugin-grants";
 import { t } from "./schema-t";
 

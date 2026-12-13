@@ -7,7 +7,7 @@ import type {
 	ResumeWorkerOperationResponse,
 	RunWorkerResponse,
 } from "@sdk/common/operation-results";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	PurgeWorkerHistoryOptions,
 	PurgeWorkerHistoryResponse,

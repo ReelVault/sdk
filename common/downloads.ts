@@ -1,7 +1,7 @@
 import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { ResourceActionsSchema } from "./contract/actions";
-import type { FieldsQuery } from "./fields";
-import { PaginationMetaSchema } from "./pagination";
+import type { FieldsQuery } from "./contract/fields";
+import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 
 /** Lifecycle of an offline download job. */
