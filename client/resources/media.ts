@@ -21,7 +21,7 @@ import type {
 } from "@sdk/common/media-markers";
 import type { MediaFileScanResult } from "@sdk/common/operation-results";
 import type { PaginatedResponse } from "@sdk/common/pagination";
-import type { PlaybackArtifact } from "@sdk/common/playback";
+import type { PlaybackArtifact } from "@sdk/common/playback-artifacts";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultValidationError } from "../core/errors";

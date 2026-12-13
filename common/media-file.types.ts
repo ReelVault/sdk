@@ -6,7 +6,7 @@ import { LibraryTypeSchema } from "./library-type";
 import { MediaChapterListSchema } from "./media-chapters";
 import { MetadataStateSchema } from "./metadata-state";
 import type { PaginationQuery } from "./pagination";
-import { PlaybackArtifactSchema } from "./playback";
+import { PlaybackArtifactSchema } from "./playback-artifacts";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 import { SubtitleEntitySchema, SubtitleTrackFlagProperties } from "./subtitle.types";
