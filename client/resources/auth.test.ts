@@ -75,3 +75,79 @@ describe("plugin auth client", () => {
 		expect(result).toEqual(login);
 	});
 });
+
+describe("auth client", () => {
+	test("register POSTs the registration body to the register route", async () => {
+		const { client, sent } = recordingClient();
+		const body = { email: "ada@example.com", password: "correct-horse-battery", username: "ada" };
+
+		await client.auth.register(body);
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/auth/register`, body }]);
+	});
+
+	test("login POSTs the credentials to the login route", async () => {
+		const { client, sent } = recordingClient();
+		const body = { email: "ada@example.com", password: "correct-horse-battery" };
+
+		await client.auth.login(body);
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/auth/login`, body }]);
+	});
+
+	test("logout POSTs with no body to the logout route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.auth.logout();
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/auth/logout`, body: undefined }]);
+	});
+
+	test("quickConnectInitiate POSTs with no body to the initiate route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.auth.quickConnectInitiate();
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/auth/quick-connect/initiate`, body: undefined }]);
+	});
+
+	test("quickConnectCheck POSTs the secret in the body to the check route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.auth.quickConnectCheck("quick-secret-1");
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/auth/quick-connect/check`, body: { secret: "quick-secret-1" } }]);
+	});
+
+	test("quickConnectAuthorize POSTs the code in the body to the authorize route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.auth.quickConnectAuthorize("KMNP-QRST");
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/auth/quick-connect/authorize`, body: { code: "KMNP-QRST" } }]);
+	});
+
+	test("getQuickConnectRequest POSTs the code in the body, not the URL, to the request route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.auth.getQuickConnectRequest("KMNP-QRST");
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/auth/quick-connect/request`, body: { code: "KMNP-QRST" } }]);
+	});
+
+	test("quickConnectGenerate POSTs with no body to the generate route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.auth.quickConnectGenerate();
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/auth/quick-connect/generate`, body: undefined }]);
+	});
+
+	test("quickConnectRedeem POSTs the code in the body to the redeem route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.auth.quickConnectRedeem("KMNP-QRST");
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/auth/quick-connect/redeem`, body: { code: "KMNP-QRST" } }]);
+	});
+});
