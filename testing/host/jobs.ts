@@ -2,7 +2,7 @@ import { PLUGIN_MAX_JOBS } from "../../common/plugin-runtime-limits";
 import type { PluginEnqueueOptions, PluginJobDefinition, PluginJobHandle } from "../../plugin/jobs";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
-import { asPromise } from "../helpers";
+import { asPromise, TEST_PLUGIN_ID } from "../helpers";
 import type { EnqueuedPluginJob } from "../types";
 
 /** Cron field ranges (minute, hour, day of month, month, day of week), mirroring the server's `worker-policy.utils`. */
@@ -58,6 +58,16 @@ export function registerJob(
 	useCapability("jobs");
 	if (!definition.name) {
 		fail("validation", "plugin.job_name_required", "Plugin job name must be non-empty");
+	}
+	// Production refuses a job without a handler function right after the
+	// name check, before its schedule is validated.
+	if (typeof definition.handler !== "function") {
+		fail(
+			"validation",
+			"plugin.job_handler_missing",
+			`Plugin '${TEST_PLUGIN_ID}' job '${definition.name}' is missing a valid 'handler' function.`,
+			{ plugin: TEST_PLUGIN_ID, job: definition.name },
+		);
 	}
 	// Production validates the schedule between the name and duplicate checks.
 	if (definition.schedule?.cron) assertCronExpression(definition.schedule.cron);
