@@ -1,12 +1,12 @@
+import type { ContinueWatchingItem } from "./continue-watching";
 import type {
-	ContinueWatchingItem,
-	PlaybackDiagnostics,
 	PlaybackModeSchema,
 	PlaybackReasonSchema,
 	PlaybackReasonsSchema,
 	StreamSeekResponse,
 	TranscodeProgressResponse,
-} from "@sdk/common/stream";
+} from "./playback-decision";
+import type { PlaybackDiagnostics } from "./playback-diagnostics";
 
 export type { ContinueWatchingItem, PlaybackDiagnostics, StreamSeekResponse, TranscodeProgressResponse };
 
