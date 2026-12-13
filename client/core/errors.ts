@@ -113,10 +113,11 @@ export interface ValidationFieldError {
 }
 
 /**
- * Raised by the client before a request is sent when its path is missing a
- * parameter: a path segment that is empty, `undefined` or `null`. Payload and
- * domain validation stays on the server, whose answer arrives as a
- * {@link ReelVaultError} with the problem details.
+ * Raised by the client before a request is sent when its input cannot form a
+ * valid request or link: a path segment that is empty, `undefined` or `null`,
+ * or a quick connect code that is not complete. Payload and domain validation
+ * stays on the server, whose answer arrives as a {@link ReelVaultError} with
+ * the problem details.
  */
 export class ReelVaultValidationError extends Error {
 	public readonly errors: ValidationFieldError[];

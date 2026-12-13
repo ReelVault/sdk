@@ -192,6 +192,141 @@ describe("authorization header", () => {
 
 		expect(sent).toEqual([[["authorization", "Bearer config-token"]]]);
 	});
+
+	test("a 401 for a request with its own authorization header is not refreshed", async () => {
+		let calls = 0;
+		let refreshes = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "config-token",
+			onTokenExpired: () => {
+				refreshes += 1;
+
+				return "fresh-token";
+			},
+			fetcher: () => {
+				calls += 1;
+
+				return Promise.resolve(unauthorized());
+			},
+		});
+
+		const failure = await http.request({ path: "/me", headers: { Authorization: "Bearer per-request" } }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(calls).toBe(1);
+		expect(refreshes).toBe(0);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(401);
+	});
+
+	test("a 401 is not refreshed when the authorization comes from the default headers", async () => {
+		let calls = 0;
+		let refreshes = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "config-token",
+			defaultHeaders: { Authorization: "Bearer default" },
+			onTokenExpired: () => {
+				refreshes += 1;
+
+				return "fresh-token";
+			},
+			fetcher: () => {
+				calls += 1;
+
+				return Promise.resolve(unauthorized());
+			},
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(calls).toBe(1);
+		expect(refreshes).toBe(0);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(401);
+	});
+
+	test("a 401 is not refreshed when a request interceptor supplies the authorization", async () => {
+		let calls = 0;
+		let refreshes = 0;
+		const sentAuthorization: Array<string | null> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "config-token",
+			onTokenExpired: () => {
+				refreshes += 1;
+
+				return "fresh-token";
+			},
+			requestInterceptors: [
+				(url, options) => {
+					const headers = new Headers(options.headers);
+					headers.set("authorization", "Bearer interceptor-token");
+
+					return Promise.resolve({ url, options: { ...options, headers } });
+				},
+			],
+			fetcher: (_url, options) => {
+				calls += 1;
+				sentAuthorization.push(new Headers(options.headers).get("authorization"));
+
+				return Promise.resolve(unauthorized());
+			},
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(calls).toBe(1);
+		expect(refreshes).toBe(0);
+		expect(sentAuthorization).toEqual(["Bearer interceptor-token"]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(401);
+	});
+
+	test("a 401 is still refreshed when an interceptor sets no authorization of its own", async () => {
+		const sentAuthorization: Array<string | null> = [];
+		let refreshes = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "old-token",
+			onTokenExpired: () => {
+				refreshes += 1;
+
+				return "fresh-token";
+			},
+			requestInterceptors: [
+				(url, options) => {
+					const headers = new Headers(options.headers);
+					headers.set("x-trace", "trace-1");
+
+					return Promise.resolve({ url, options: { ...options, headers } });
+				},
+			],
+			fetcher: (_url, options) => {
+				sentAuthorization.push(new Headers(options.headers).get("authorization"));
+
+				return Promise.resolve(sentAuthorization.length === 1 ? unauthorized() : ok());
+			},
+		});
+
+		const result = await http.request<{ statuses: Array<{ value: string }> }>({ path: "/metadata/filter-options" });
+
+		expect(result).toEqual({ statuses: [{ value: "Ended" }] });
+		expect(refreshes).toBe(1);
+		expect(sentAuthorization).toEqual(["Bearer old-token", "Bearer fresh-token"]);
+	});
 });
 
 describe("not modified", () => {

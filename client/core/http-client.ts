@@ -161,8 +161,11 @@ export class HttpClient {
 		for (let attempt = 0; ; attempt++) {
 			const tokenSent = this.config.accessToken;
 			let response: Response;
+			let hasOwnAuthorization = false;
 			try {
-				response = await this.sendOnce(spec, timeoutMs);
+				const sent = await this.sendOnce(spec, timeoutMs);
+				response = sent.response;
+				hasOwnAuthorization = sent.hasOwnAuthorization;
 			} catch (error) {
 				if (shouldRetry(error, attempt)) {
 					await sleep(getRetryDelay(attempt), spec.signal);
@@ -184,14 +187,15 @@ export class HttpClient {
 
 			// Automatic token refresh — only outside auth paths, behind a mutex for a
 			// single shared refresh with a bounded number of attempts. A request
-			// carrying its own authorization header is not healed by refreshing
-			// the configured token, so it skips the refresher entirely.
+			// carrying its own authorization (per-request, as a default, or set by
+			// a request interceptor) is not healed by refreshing the configured
+			// token, so it skips the refresher entirely.
 			if (
 				response.status === 401 &&
 				this.config.accessToken &&
 				this.config.onTokenExpired &&
 				refreshAttemptsLeft > 0 &&
-				!hasHeader(spec.headers, "authorization") &&
+				!hasOwnAuthorization &&
 				!isAuthEndpoint(path)
 			) {
 				// Another request already refreshed the token this one was sent with: retry with the new one.
@@ -220,12 +224,13 @@ export class HttpClient {
 		}
 	}
 
-	private async sendOnce(spec: ResolvedSpec, timeoutMs: number): Promise<Response> {
+	private async sendOnce(spec: ResolvedSpec, timeoutMs: number): Promise<{ response: Response; hasOwnAuthorization: boolean }> {
 		const requestHeaders = mergeHeaders(this.config.defaultHeaders, spec.headers);
 
 		// An authorization header the caller set for this request (or as a default)
 		// wins over the configured token; the token only fills the gap.
-		if (this.config.accessToken && !hasHeader(requestHeaders, "authorization")) {
+		const callerAuthorization = hasHeader(requestHeaders, "authorization");
+		if (this.config.accessToken && !callerAuthorization) {
 			requestHeaders.authorization = `Bearer ${this.config.accessToken}`;
 		}
 
@@ -242,13 +247,20 @@ export class HttpClient {
 			options = result.options;
 		}
 
+		// An interceptor may also supply the authorization. Anything other than the
+		// configured token is the caller's own credential: refreshing the token
+		// would resend this request with the same header.
+		const sentAuthorization = normalizeHeaders(options.headers).authorization;
+		const configuredAuthorization = this.config.accessToken ? `Bearer ${this.config.accessToken}` : undefined;
+		const hasOwnAuthorization = callerAuthorization || (sentAuthorization !== undefined && sentAuthorization !== configuredAuthorization);
+
 		let response = await this.fetchWithTimeout(url, options, timeoutMs);
 
 		for (const interceptor of this.config.responseInterceptors) {
 			response = await interceptor(response);
 		}
 
-		return response;
+		return { response, hasOwnAuthorization };
 	}
 
 	private async fetchWithTimeout(url: string, options: RequestInit, timeoutMs: number): Promise<Response> {
