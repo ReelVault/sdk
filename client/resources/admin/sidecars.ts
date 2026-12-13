@@ -54,7 +54,7 @@ export class AdminSidecarsClient extends BaseResource {
 	// ─── Trickplay ────────────────────────────────────────────────────────────
 	/** Removes the core trickplay previews of one media file. */
 	deleteTrickplay(mediaFileId: string): Promise<TrickplayDeleteResult> {
-		return this._delete(`/admin/media-files/${this.segment(mediaFileId)}/trickplay`);
+		return this._delete(`/media-files/${this.segment(mediaFileId)}/trickplay`);
 	}
 
 	/** Removes the core trickplay previews of up to 500 media files at once. */
@@ -145,7 +145,7 @@ export class AdminSidecarsClient extends BaseResource {
 
 	// ─── Trickplay, transfers, curation and worker jobs ──────────────────────
 	generateTrickplay(mediaFileId: string): Promise<GenerateTrickplayResponse> {
-		return this._post(`/admin/media-files/${this.segment(mediaFileId)}/trickplay`, { body: undefined });
+		return this._post(`/media-files/${this.segment(mediaFileId)}/trickplay`, { body: undefined });
 	}
 
 	getCurationFindings(query?: CurationFindingsQuery): Promise<PaginatedResponse<CurationFinding>> {
@@ -186,20 +186,20 @@ export class AdminSidecarsClient extends BaseResource {
 
 	// ─── Metadata merge and split ────────────────────────────────────────────
 	previewMetadataMerge(metadataId: string, body: { sourceIds: string[] }): Promise<MetadataMergePreview> {
-		return this._post(`/admin/metadata/${this.segment(metadataId)}/merge`, { body: { ...body, dryRun: true } });
+		return this._post(`/metadata/${this.segment(metadataId)}/merge`, { body: { ...body, dryRun: true } });
 	}
 
 	/** Merges up to 20 duplicate titles into the target in one transaction. */
 	mergeMetadata(metadataId: string, body: { sourceIds: string[] }): Promise<MetadataMergeResult> {
-		return this._post(`/admin/metadata/${this.segment(metadataId)}/merge`, { body });
+		return this._post(`/metadata/${this.segment(metadataId)}/merge`, { body });
 	}
 
 	previewMetadataSplit(metadataId: string, body: MetadataSplitBody): Promise<MetadataSplitPreview> {
-		return this._post(`/admin/metadata/${this.segment(metadataId)}/split`, { body: { ...body, dryRun: true } });
+		return this._post(`/metadata/${this.segment(metadataId)}/split`, { body: { ...body, dryRun: true } });
 	}
 
 	/** Splits one title into per-library or per-folder titles; the largest group keeps the original. */
 	splitMetadata(metadataId: string, body: MetadataSplitBody): Promise<MetadataSplitResult> {
-		return this._post(`/admin/metadata/${this.segment(metadataId)}/split`, { body });
+		return this._post(`/metadata/${this.segment(metadataId)}/split`, { body });
 	}
 }

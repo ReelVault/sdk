@@ -55,16 +55,16 @@ export class MediaFileClient extends BaseResource {
 
 	/** Downloads all matching markers as NDJSON; the raw response keeps the attachment headers. */
 	exportMarkers(query?: MarkerExportQuery): Promise<Response> {
-		return this._requestRaw("/media-files/markers/export", { query });
+		return this._requestRaw("/markers/export", { query });
 	}
 
 	/** Replaces the markers of every media file named in an NDJSON body (sent as text/plain). */
 	importMarkers(ndjson: string): Promise<MarkerImportResult> {
-		return this._post("/media-files/markers/import", { body: ndjson, headers: { "content-type": "text/plain; charset=utf-8" } });
+		return this._post("/markers/import", { body: ndjson, headers: { "content-type": "text/plain; charset=utf-8" } });
 	}
 
 	getAllMarkers(query?: MediaMarkerFilters & { page?: number; limit?: number }): Promise<PaginatedResponse<MediaMarker>> {
-		return this._get("/media-files/markers", { query });
+		return this._get("/markers", { query });
 	}
 
 	getMarkers(mediaFileId: string): Promise<MediaMarker[]> {

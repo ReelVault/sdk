@@ -97,33 +97,33 @@ export class AdminUsersClient extends BaseResource {
 
 	// ─── Profile policies ────────────────────────────────────────────────────
 	listProfilePolicies(): Promise<ProfilePolicy[]> {
-		return this._get("/admin/profile-policies");
+		return this._get("/profile-policies");
 	}
 
 	createProfilePolicy(body: CreateProfilePolicy): Promise<ProfilePolicy> {
-		return this._post("/admin/profile-policies", { body });
+		return this._post("/profile-policies", { body });
 	}
 
 	updateProfilePolicy(id: string, body: UpdateProfilePolicy): Promise<ProfilePolicy> {
-		return this._patch(`/admin/profile-policies/${this.segment(id)}`, { body });
+		return this._patch(`/profile-policies/${this.segment(id)}`, { body });
 	}
 
 	/** Profiles that used the policy become unrestricted. */
 	deleteProfilePolicy(id: string): Promise<DeleteProfilePolicyResponse> {
-		return this._delete(`/admin/profile-policies/${this.segment(id)}`);
+		return this._delete(`/profile-policies/${this.segment(id)}`);
 	}
 
 	/** Every rule a policy can set, from core and enabled plugins; render the policy editor from these. */
 	getProfilePolicyRules(): Promise<ProfilePolicyRuleDefinition[]> {
-		return this._get("/admin/profile-policies/rules");
+		return this._get("/profile-policies/rules");
 	}
 
 	getProfilePolicyTemplates(): Promise<ProfilePolicyTemplate[]> {
-		return this._get("/admin/profile-policies/templates");
+		return this._get("/profile-policies/templates");
 	}
 
 	getContentRatings(): Promise<ContentRatingCatalog> {
-		return this._get("/admin/profile-policies/ratings");
+		return this._get("/profile-policies/ratings");
 	}
 
 	createUserProfile(userId: string, body: AdminCreateUserProfile): Promise<AdminUserProfile> {

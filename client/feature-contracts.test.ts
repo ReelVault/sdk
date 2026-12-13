@@ -397,7 +397,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 		await client.media.importMarkers(lines);
 
 		expect(requests).toEqual([
-			{ url: `${BASE_URL}/media-files/markers/import`, method: "POST", contentType: "text/plain; charset=utf-8", body: lines },
+			{ url: `${BASE_URL}/markers/import`, method: "POST", contentType: "text/plain; charset=utf-8", body: lines },
 		]);
 	});
 });

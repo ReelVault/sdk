@@ -104,7 +104,7 @@ describe("metadata and media-file routes", () => {
 
 		const response = await client.media.exportMarkers({ type: "intro", q: "pilot" });
 
-		expect(sent[0]?.url).toBe(`${BASE_URL}/media-files/markers/export?type=intro&q=pilot`);
+		expect(sent[0]?.url).toBe(`${BASE_URL}/markers/export?type=intro&q=pilot`);
 		expect(response.headers.get("content-type")).toBe("application/x-ndjson");
 		expect(await response.text()).toBe("intro\n");
 	});
@@ -115,6 +115,19 @@ describe("metadata and media-file routes", () => {
 
 		await expect(client.media.setMarkers("file-1", markers)).resolves.toEqual([]);
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/media-files/file-1/markers`, body: { markers } }]);
+	});
+
+	test("provider linking and the all-markers list use the 1.7 routes", async () => {
+		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
+
+		await client.metadata.linkProvider("meta/1", { providerId: "prov-1", externalId: "ext-1" });
+		await client.media.getAllMarkers({ type: "intro", page: 2, limit: 5 });
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`POST ${BASE_URL}/metadata/meta%2F1/provider-links`,
+			`GET ${BASE_URL}/markers?type=intro&page=2&limit=5`,
+		]);
+		expect(sent[0]?.body).toEqual({ providerId: "prov-1", externalId: "ext-1" });
 	});
 });
 
@@ -277,17 +290,62 @@ describe("admin routes", () => {
 		]);
 	});
 
-	test("metadata merge and split previews send their source ids and mode", async () => {
+	test("metadata merge and split previews and applies use the 1.7 routes", async () => {
 		const { client, sent } = recordingClient({ dryRun: true, targetId: "meta-1", sourceIds: ["meta-2"], summary: "ok" });
 
 		await client.admin.previewMetadataMerge("meta/1", { sourceIds: ["meta-2"] });
 		await client.admin.previewMetadataSplit("meta/1", { mode: "folder", pathPrefix: "/library" });
+		await client.admin.mergeMetadata("meta/1", { sourceIds: ["meta-2"] });
+		await client.admin.splitMetadata("meta/1", { mode: "folder", pathPrefix: "/library" });
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
-			`POST ${BASE_URL}/admin/metadata/meta%2F1/merge`,
-			`POST ${BASE_URL}/admin/metadata/meta%2F1/split`,
+			`POST ${BASE_URL}/metadata/meta%2F1/merge`,
+			`POST ${BASE_URL}/metadata/meta%2F1/split`,
+			`POST ${BASE_URL}/metadata/meta%2F1/merge`,
+			`POST ${BASE_URL}/metadata/meta%2F1/split`,
 		]);
+		expect(sent[0]?.body).toEqual({ sourceIds: ["meta-2"], dryRun: true });
 		expect(sent[1]?.body).toEqual({ mode: "folder", pathPrefix: "/library", dryRun: true });
+		expect(sent[2]?.body).toEqual({ sourceIds: ["meta-2"] });
+		expect(sent[3]?.body).toEqual({ mode: "folder", pathPrefix: "/library" });
+	});
+
+	test("trickplay, profile policies, providers and collections use the 1.7 routes", async () => {
+		const { client, sent } = recordingClient({});
+
+		await client.admin.deleteTrickplay("file/1");
+		await client.admin.generateTrickplay("file/1");
+		await client.admin.listProfilePolicies();
+		await client.admin.createProfilePolicy({ name: "Kids" });
+		await client.admin.updateProfilePolicy("pol/1", { name: "Teens" });
+		await client.admin.deleteProfilePolicy("pol/1");
+		await client.admin.getProfilePolicyRules();
+		await client.admin.getProfilePolicyTemplates();
+		await client.admin.getContentRatings();
+		await client.admin.getMetadataProviderConfigurations();
+		await client.admin.updateMetadataProviderConfiguration("prov/1", { enabled: false });
+		await client.admin.reorderMetadataProviderConfigurations(["prov-1", "prov-2"]);
+		await client.collections.update("col/1", { name: "Favorites" });
+		await client.collections.updateOrder("col/1", ["meta-1", "meta-2"]);
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
+			`DELETE ${BASE_URL}/media-files/file%2F1/trickplay`,
+			`POST ${BASE_URL}/media-files/file%2F1/trickplay`,
+			`GET ${BASE_URL}/profile-policies`,
+			`POST ${BASE_URL}/profile-policies`,
+			`PATCH ${BASE_URL}/profile-policies/pol%2F1`,
+			`DELETE ${BASE_URL}/profile-policies/pol%2F1`,
+			`GET ${BASE_URL}/profile-policies/rules`,
+			`GET ${BASE_URL}/profile-policies/templates`,
+			`GET ${BASE_URL}/profile-policies/ratings`,
+			`GET ${BASE_URL}/providers`,
+			`PATCH ${BASE_URL}/providers/prov%2F1`,
+			`PUT ${BASE_URL}/providers/order`,
+			`PATCH ${BASE_URL}/collections/col%2F1`,
+			`PUT ${BASE_URL}/collections/col%2F1/order`,
+		]);
+		expect(sent[10]?.body).toEqual({ enabled: false });
+		expect(sent[13]?.body).toEqual({ metadataIds: ["meta-1", "meta-2"] });
 	});
 
 	test("diagnostics and log bundle stay raw binary responses", async () => {

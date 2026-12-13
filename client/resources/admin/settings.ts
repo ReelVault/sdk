@@ -132,19 +132,19 @@ export class AdminSettingsClient extends BaseResource {
 	}
 
 	getMetadataProviderConfigurations(): Promise<MetadataProviderConfiguration[]> {
-		return this._get("/admin/providers");
+		return this._get("/providers");
 	}
 
 	updateMetadataProviderConfiguration(
 		providerId: string,
 		body: { priority?: number; enabled?: boolean },
 	): Promise<MetadataProviderConfiguration> {
-		return this._patch(`/admin/providers/${this.segment(providerId)}`, { body });
+		return this._patch(`/providers/${this.segment(providerId)}`, { body });
 	}
 
 	/** Persists provider priority order (first = highest priority). */
 	reorderMetadataProviderConfigurations(providerIds: string[]): Promise<MetadataProviderConfiguration[]> {
-		return this._put("/admin/providers/order", { body: { providerIds } });
+		return this._put("/providers/order", { body: { providerIds } });
 	}
 
 	getStats(): Promise<AdminStats> {

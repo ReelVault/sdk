@@ -28,10 +28,10 @@ export class CollectionsClient extends BaseResource {
 		body: UpdateCollection,
 		query?: FieldsQuery<F>,
 	): Promise<SelectFields<CollectionWithRelations, F>> {
-		return this._patch(`/admin/collections/${this.segment(collectionId)}`, { body, query });
+		return this._patch(`/collections/${this.segment(collectionId)}`, { body, query });
 	}
 
 	updateOrder(collectionId: string, metadataIds: string[]): Promise<SuccessResponse> {
-		return this._put(`/admin/collections/${this.segment(collectionId)}/order`, { body: { metadataIds } });
+		return this._put(`/collections/${this.segment(collectionId)}/order`, { body: { metadataIds } });
 	}
 }

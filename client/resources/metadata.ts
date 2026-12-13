@@ -82,7 +82,7 @@ export class MetadataClient extends BaseResource {
 		body: { providerId: string; externalId: string },
 		query?: FieldsQuery<F>,
 	): Promise<SelectFields<MetadataWithRelation, F>> {
-		return this._post(`/metadata/${this.segment(metadataId)}/providers`, { body, query });
+		return this._post(`/metadata/${this.segment(metadataId)}/provider-links`, { body, query });
 	}
 
 	getImageCandidates(metadataId: string): Promise<MetadataImageOption[]> {
