@@ -3,6 +3,8 @@
 ### Features
 
 - **Transcode progress arrives over the socket** - `playback:transcode:progress` carries the same payload as the REST read, so the player stops polling.
+- **Plugin sign-in can run redirect and device flows** - `auth.beginPluginAuth(providerId, body)` and `auth.completePluginAuth(providerId, body)` start and finish those flows, and `auth.getPluginProviders()` now carries each provider's advertised methods. `PluginLoginBody`, `PluginAuthBeginRequest`, `PluginAuthBeginChallenge` and `PluginAuthCompleteRequest` describe the bodies and challenges.
+- **`metadata.create` reaches the client** - `metadata.create(body)` creates a title (admin only) and returns the created title with its relations.
 - **A library scan reports from start to finish** - `library:scan:started` and `library:scan:progress` join the completion event, so the libraries page updates instead of polling.
 - **Operations and failed jobs report over the socket** - `worker:operation:created` and `worker:job:failed` let the admin pages update instead of polling.
 - **Downloads report over the socket** - `download:progress` and `download:updated` carry the job id, whole percent and state, so a client stops polling the list.

@@ -6,6 +6,7 @@ import type { FacetResults } from "@sdk/common/contract/page";
 import type { UpNextResponse } from "@sdk/common/episode-navigation";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type {
+	CreateMetadata,
 	MetadataFilters,
 	MetadataGrouping,
 	MetadataImageTypesQuery,
@@ -49,6 +50,11 @@ export class MetadataClient extends BaseResource {
 		query?: FieldsQuery<F> & IncludeQuery,
 	): Promise<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }> {
 		return this._get(`/metadata/${metadataId}`, { query });
+	}
+
+	/** Creates a title (admin only); the route answers 201 with the created title and its relations. */
+	create<F extends string>(body: CreateMetadata, query?: FieldsQuery<F>): Promise<SelectFields<MetadataWithRelation, F>> {
+		return this._post("/metadata", { body, query });
 	}
 
 	update<F extends string>(

@@ -3,6 +3,11 @@ import type {
 	LoginRequest,
 	LoginResponse,
 	LogoutResponse,
+	PluginAuthBeginChallenge,
+	PluginAuthBeginRequest,
+	PluginAuthCompleteRequest,
+	PluginLoginBody,
+	PluginLoginProvider,
 	QuickConnectCheckResponse,
 	QuickConnectGenerateResponse,
 	QuickConnectInitiateResponse,
@@ -14,17 +19,6 @@ import type {
 } from "@sdk/common/auth";
 
 import { BaseResource } from "../core/base-resource";
-
-/** A sign-in provider contributed by an enabled plugin, for the public login page. */
-export interface PluginLoginProvider {
-	id: string;
-	displayName: string;
-}
-
-export interface PluginLoginBody {
-	username: string;
-	password: string;
-}
 
 export class AuthClient extends BaseResource {
 	register(body: RegisterRequest): Promise<RegisterResponse> {
@@ -85,5 +79,15 @@ export class AuthClient extends BaseResource {
 	/** Signs in through an enabled plugin provider, reusing the core login response shape. */
 	pluginLogin(providerId: string, body: PluginLoginBody): Promise<LoginResponse> {
 		return this._post(`/auth/providers/${encodeURIComponent(providerId)}/login`, { body });
+	}
+
+	/** Starts a redirect/device flow through a plugin provider; continue with the returned challenge. */
+	beginPluginAuth(providerId: string, body: PluginAuthBeginRequest): Promise<PluginAuthBeginChallenge> {
+		return this._post(`/auth/providers/${encodeURIComponent(providerId)}/begin`, { body });
+	}
+
+	/** Finishes a redirect/device flow started with `beginPluginAuth` and returns the session like `pluginLogin`. */
+	completePluginAuth(providerId: string, body: PluginAuthCompleteRequest): Promise<LoginResponse> {
+		return this._post(`/auth/providers/${encodeURIComponent(providerId)}/complete`, { body });
 	}
 }

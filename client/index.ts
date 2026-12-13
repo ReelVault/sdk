@@ -14,6 +14,7 @@ export type {
 } from "@sdk/common/admin-curation";
 export type { MetadataSplitBody } from "@sdk/common/admin-merge-split";
 export type { ProgressTransferCounts, SeriesProgressTransferBody as ProgressTransferBody } from "@sdk/common/admin-progress-transfer";
+export type { PluginLoginBody, PluginLoginProvider } from "@sdk/common/auth";
 export type { BulkRefreshItem as DownloadItemResult } from "@sdk/common/bulk-refresh";
 export type { DiscoverCard, RandomPick, RandomPickQuery, Top10Window, UpcomingQuery } from "@sdk/common/discover.types";
 export type {
@@ -52,7 +53,6 @@ export type {
 	RequestInterceptor,
 	ResponseInterceptor,
 } from "./core/types";
-export type { PluginLoginBody, PluginLoginProvider } from "./resources/auth";
 export type { DownloadBulkAction } from "./resources/downloads";
 export type { HistoryExport } from "./resources/me";
 export type { MarkerExportQuery } from "./resources/media";
