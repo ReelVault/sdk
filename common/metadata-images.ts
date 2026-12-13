@@ -34,6 +34,13 @@ export const SelectMetadataImageSchema = t.Object(
 
 export type SelectMetadataImage = typeof SelectMetadataImageSchema.static;
 
+/** JSON body of `PUT /metadata/:id/images/:kind`: the kind is in the path, so only the provider and url remain. */
+export const SelectMetadataImageCandidateSchema = t.Omit(SelectMetadataImageSchema, ["type"], {
+	$id: "SelectMetadataImageCandidate",
+});
+
+export type SelectMetadataImageCandidate = typeof SelectMetadataImageCandidateSchema.static;
+
 /** Image kinds a title can hold; `imageTypes` keeps only these in the `images` relation. */
 export const METADATA_IMAGE_TYPES = ["poster", "backdrop", "logo", "thumbnail"] as const;
 

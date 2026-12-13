@@ -1,10 +1,11 @@
 import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { FacetName, FacetQuery, IncludeQuery } from "@sdk/common/contract/filters";
 import type { FacetResults } from "@sdk/common/contract/page";
+import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { UpNextResponse } from "@sdk/common/episode-navigation";
-import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type {
 	CreateMetadata,
 	MetadataByIdQuery,
@@ -22,7 +23,6 @@ import type {
 import type { MetadataImageOption, MetadataImageType, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { MetadataState } from "@sdk/common/metadata-state";
 import type { MergeMetadataResponse } from "@sdk/common/operation-results";
-import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 
@@ -85,20 +85,21 @@ export class MetadataClient extends BaseResource {
 		return this._post(`/metadata/${this.segment(metadataId)}/providers`, { body, query });
 	}
 
-	getImageOptions(metadataId: string): Promise<MetadataImageOption[]> {
-		return this._get(`/metadata/${this.segment(metadataId)}/images/options`);
+	getImageCandidates(metadataId: string): Promise<MetadataImageOption[]> {
+		return this._get(`/metadata/${this.segment(metadataId)}/image-candidates`);
 	}
 
 	selectImage(metadataId: string, body: SelectMetadataImage): Promise<SuccessResponse> {
-		return this._post(`/metadata/${this.segment(metadataId)}/images/select`, { body });
+		return this._put(`/metadata/${this.segment(metadataId)}/images/${this.segment(body.type)}`, {
+			body: { providerId: body.providerId, url: body.url },
+		});
 	}
 
 	uploadImage(metadataId: string, type: MetadataImageType, file: Blob): Promise<SuccessResponse> {
 		const body = new FormData();
-		body.set("type", type);
 		body.set("file", file, `${type}.upload`);
 
-		return this._post(`/metadata/${this.segment(metadataId)}/images/upload`, { body });
+		return this._put(`/metadata/${this.segment(metadataId)}/images/${this.segment(type)}`, { body });
 	}
 
 	/** Queues a title refresh (`all`) or an artwork-only refresh (`images`); both answer the queued operation. */
