@@ -45,16 +45,20 @@ export type Gated = <T>(capability: PluginCapabilityName, work: () => T) => Prom
 /**
  * The production registration gates for one entity kind, in production
  * order: the per-scope cap first (`plugin.registration_limit.*` with the
- * limit), then a duplicate id (`plugin.entity_duplicate`).
+ * limit), then a well-formed entity (`plugin.entity_invalid` for a missing
+ * id, name or version), then a duplicate id (`plugin.entity_duplicate`).
  */
 function assertEntityRegistrable(
 	registered: ReadonlyArray<{ id: string }>,
-	entity: { id: string },
+	entity: { id: string; name: string; version: string },
 	limitCode: string,
 	limit: number,
 ): void {
 	if (registered.length >= limit) {
 		fail("validation", limitCode, `Plugin registration limit of ${limit} reached (${limitCode})`, { limit });
+	}
+	if (!(entity.id && entity.name && entity.version)) {
+		fail("validation", "plugin.entity_invalid", "Plugin entity must have id, name and version");
 	}
 	if (registered.some((existing) => existing.id === entity.id)) {
 		fail("validation", "plugin.entity_duplicate", `Plugin entity "${entity.id}" is registered more than once`, { id: entity.id });
@@ -73,6 +77,9 @@ export async function registerMetadataProvider(
 	// before registering, so a failed initialization rejects the registration
 	// and leaves no uninitialized provider behind for `search` to call.
 	await provider.initialize(context);
+	// Recheck synchronously with the push: a concurrent registration of the
+	// same id (or the last free slot) may have landed while initializing.
+	assertEntityRegistrable(registered, provider, "plugin.registration_limit.providers", PLUGIN_MAX_PROVIDERS);
 	registered.push(provider);
 }
 
@@ -252,6 +259,9 @@ export async function registerSubtitleProvider(
 	// Production initializes subtitle providers in the same phase as metadata
 	// providers, before either is used; a failed initialization registers nothing.
 	await provider.initialize(context);
+	// Recheck synchronously with the push, as for metadata providers: a
+	// concurrent registration may have landed while initializing.
+	assertEntityRegistrable(registered, provider, "plugin.registration_limit.subtitle_providers", PLUGIN_MAX_SUBTITLE_PROVIDERS);
 	registered.push(provider);
 }
 

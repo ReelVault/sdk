@@ -5,6 +5,51 @@ import { fail } from "../errors";
 import { asPromise } from "../helpers";
 import type { EnqueuedPluginJob } from "../types";
 
+/** Cron field ranges (minute, hour, day of month, month, day of week), mirroring the server's `worker-policy.utils`. */
+const CRON_RANGES: ReadonlyArray<readonly [number, number]> = [
+	[0, 59],
+	[0, 23],
+	[1, 31],
+	[1, 12],
+	[0, 6],
+];
+const CRON_NUMBER_PATTERN = /^\d+$/;
+const CRON_FIELD_SEPARATOR = /\s+/;
+
+function invalidCronExpression(expression: string): never {
+	return fail("validation", "worker.cron_invalid", `Invalid cron expression: ${expression}`, { expression });
+}
+
+function assertCronField(field: string, min: number, max: number, expression: string): void {
+	for (const part of field.split(",")) {
+		const [rangePart, stepPart, extraPart] = part.split("/");
+		if (!rangePart || extraPart) invalidCronExpression(expression);
+
+		if (stepPart && (!CRON_NUMBER_PATTERN.test(stepPart) || Number(stepPart) < 1)) invalidCronExpression(expression);
+
+		if (rangePart === "*") continue;
+
+		const range = rangePart.split("-");
+		if (range.length > 2 || !range.every((value) => CRON_NUMBER_PATTERN.test(value))) invalidCronExpression(expression);
+
+		const start = Number(range[0]);
+		const end = Number(range[1] ?? range[0]);
+		if (start < min || end > max || start > end) invalidCronExpression(expression);
+	}
+}
+
+/** The server's `assertCronExpression` check, without its compiled matcher: five fields, each in range. */
+function assertCronExpression(expression: string): void {
+	const fields = expression.trim().split(CRON_FIELD_SEPARATOR);
+	if (fields.length !== 5) invalidCronExpression(expression);
+
+	for (const [index, field] of fields.entries()) {
+		const range = CRON_RANGES[index];
+		if (!range) invalidCronExpression(expression);
+		assertCronField(field, range[0], range[1], expression);
+	}
+}
+
 export function registerJob(
 	registeredJobs: PluginJobDefinition[],
 	useCapability: (capability: PluginCapabilityName) => void,
@@ -14,6 +59,8 @@ export function registerJob(
 	if (!definition.name) {
 		fail("validation", "plugin.job_name_required", "Plugin job name must be non-empty");
 	}
+	// Production validates the schedule between the name and duplicate checks.
+	if (definition.schedule?.cron) assertCronExpression(definition.schedule.cron);
 	if (registeredJobs.some((job) => job.name === definition.name)) {
 		fail("validation", "plugin.job_duplicate", `Plugin job ${definition.name} is registered more than once`, { job: definition.name });
 	}
