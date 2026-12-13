@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { ReelVaultValidationError } from "../client/core/errors";
 import { checkProperty, custom } from "../tests/helpers/property.helper";
 import {
 	buildQuickConnectUrl,
@@ -71,8 +72,19 @@ describe("building a quick connect link", () => {
 		expect(link).toBe("https://reelvault.example/quick-connect#redeem=KMNP-QRST&server=https%3A%2F%2Fhome.example%3A3030");
 	});
 
-	test("a link is refused for a code that is not complete", () => {
-		expect(() => buildQuickConnectUrl("https://reelvault.example", { kind: "pair", code: "KMNP-QRS" })).toThrow(RangeError);
+	test("a link is refused for a code that is not complete, as a validation error carrying the code", () => {
+		let failure: unknown;
+		try {
+			buildQuickConnectUrl("https://reelvault.example", { kind: "pair", code: "KMNP-QRS" });
+		} catch (error) {
+			failure = error;
+		}
+
+		expect(failure).toBeInstanceOf(ReelVaultValidationError);
+		if (!(failure instanceof ReelVaultValidationError)) return;
+		expect(failure.errors).toEqual([
+			{ path: "code", message: "A quick connect code has 8 characters from the quick-connect alphabet", value: "KMNP-QRS" },
+		]);
 	});
 });
 

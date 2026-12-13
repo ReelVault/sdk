@@ -1,3 +1,5 @@
+import { ReelVaultValidationError } from "../client/core/errors";
+
 /** Length of a quick connect code without its separator. The server issues eight characters, shown as two groups of four. */
 export const QUICK_CONNECT_CODE_LENGTH = 8;
 
@@ -46,7 +48,13 @@ function compactCode(value: string): string {
 	return value.replaceAll(NON_ALPHANUMERIC_PATTERN, "").toUpperCase();
 }
 
-/** The code as the server shows it, `XXXX-XXXX`. Characters outside the alphabet are dropped and anything past eight is cut. */
+/**
+ * The code as the server shows it, `XXXX-XXXX`. This is display formatting for
+ * a partial or mistyped value (while typing, or showing a code on screen), so
+ * it is deliberately forgiving: characters outside the alphabet are dropped
+ * and anything past eight is cut. It does not validate — completeness is
+ * `isCompleteQuickConnectCode`, and building or parsing a link requires it.
+ */
 export function formatQuickConnectCode(value: string): string {
 	const symbols = compactCode(value)
 		.split("")
@@ -72,7 +80,13 @@ export function isCompleteQuickConnectCode(value: string): boolean {
  */
 export function buildQuickConnectUrl(origin: string, payload: QuickConnectPayload): string {
 	if (!isCompleteQuickConnectCode(payload.code)) {
-		throw new RangeError(`A quick connect code has ${QUICK_CONNECT_CODE_LENGTH} characters`);
+		throw new ReelVaultValidationError([
+			{
+				path: "code",
+				message: `A quick connect code has ${QUICK_CONNECT_CODE_LENGTH} characters from the quick-connect alphabet`,
+				value: payload.code,
+			},
+		]);
 	}
 
 	const param = payload.kind === "pair" ? "code" : "redeem";
