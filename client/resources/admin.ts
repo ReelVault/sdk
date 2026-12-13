@@ -526,7 +526,11 @@ export class AdminClient extends BaseResource {
 		return this.settings.getAnalytics(days);
 	}
 
-	/** Link to a session's log archive (ZIP). The browser opens it with the session cookie, as it does for the log bundle. */
+	/**
+	 * Link to a session's log archive (ZIP). The URL carries no credentials; the browser opens it
+	 * with the session cookie, as it does for the log bundle, and a native caller must attach
+	 * the `Cookie` (or `Authorization`) header itself.
+	 */
 	getLiveSessionLogUrl(sessionId: string): string {
 		return this.users.getLiveSessionLogUrl(sessionId);
 	}
