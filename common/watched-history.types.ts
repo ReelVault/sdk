@@ -2,8 +2,10 @@ import { SortQuerySchema } from "@sdk/common/sorting";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { BooleanFilterSchema } from "./contract/filters";
 import { EpisodeSchema } from "./episode.types";
+import type { FieldsQuery } from "./fields";
 import { ImageSchema } from "./image.types";
 import { MetadataSchema } from "./metadata.types";
+import type { CursorPaginationQuery } from "./pagination";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 import { SeasonSchema } from "./season.types";
@@ -33,6 +35,28 @@ export const WatchedHistoryWithRelationsSchema = t.Composite(
 );
 
 export type WatchedHistoryWithRelations = typeof WatchedHistoryWithRelationsSchema.static;
+
+/** The `include` values `GET /me/watched-history` accepts; every relation is off by default. */
+export type WatchedHistoryInclude = "metadata" | "episode" | "season" | "backdrop";
+
+/**
+ * `GET /me/watched-history` row: the history core row always, and each
+ * relation only when its `include` value was requested.
+ */
+export const WatchedHistoryListItemSchema = t.Composite(
+	[
+		WatchedHistorySchema,
+		t.Object({
+			metadata: t.Optional(MetadataSchema),
+			episode: t.Optional(t.Nullable(EpisodeSchema)),
+			season: t.Optional(t.Nullable(SeasonSchema)),
+			backdrop: t.Optional(t.Nullable(ImageSchema)),
+		}),
+	],
+	{ $id: "WatchedHistoryListItem" },
+);
+
+export type WatchedHistoryListItem = typeof WatchedHistoryListItemSchema.static;
 
 export const CreateWatchedHistorySchema = t.Object(
 	{
@@ -74,3 +98,9 @@ export const WatchedHistorySortingSchema = t.Composite(
 );
 
 export type WatchedHistorySorting = typeof WatchedHistorySortingSchema.static;
+
+/** Query of `GET /me/watched-history`: cursor paging, `fields` projection, filters, sorting and the opt-in `include` relations. */
+export type WatchedHistoryListQuery<F extends string = string> = CursorPaginationQuery &
+	FieldsQuery<F> &
+	WatchedHistoryFilters &
+	WatchedHistorySorting & { include?: WatchedHistoryInclude[] | undefined };

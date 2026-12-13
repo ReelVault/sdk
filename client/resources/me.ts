@@ -19,7 +19,7 @@ import type { MediaFilePreferences, UpdateMediaFilePreferencesBody } from "@sdk/
 import type { MetadataWithRelation } from "@sdk/common/metadata.types";
 import type { NextUpMaxAgeBody, NextUpMaxAgeResult, NextUpRules } from "@sdk/common/next-up";
 import type { WatchlistMembership } from "@sdk/common/operation-results";
-import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	MetadataPlaybackProgressQuery,
 	StreamPrefs,
@@ -44,12 +44,7 @@ import type {
 	UserRatingInclude,
 	UserRatingSorting,
 } from "@sdk/common/user-ratings.types";
-import type {
-	CreateWatchedHistory,
-	WatchedHistoryFilters,
-	WatchedHistorySorting,
-	WatchedHistoryWithRelations,
-} from "@sdk/common/watched-history.types";
+import type { CreateWatchedHistory, WatchedHistoryListItem, WatchedHistoryListQuery } from "@sdk/common/watched-history.types";
 import type {
 	HydratedWatchlistItem,
 	Watchlist,
@@ -236,8 +231,8 @@ export class MeClient extends BaseResource {
 
 	// Watched History
 	getWatchedHistory<F extends string = string>(
-		query?: CursorPaginationQuery & FieldsQuery<F> & WatchedHistoryFilters & WatchedHistorySorting,
-	): Promise<PaginatedResponse<SelectFields<WatchedHistoryWithRelations, F>>> {
+		query?: WatchedHistoryListQuery<F>,
+	): Promise<PaginatedResponse<SelectFields<WatchedHistoryListItem, F>>> {
 		return this._get("/me/watched-history", { query });
 	}
 
