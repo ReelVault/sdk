@@ -13,6 +13,7 @@ export type {
 	PluginConfig,
 	PluginConfigField,
 	PluginConfigFieldOption,
+	PluginConfigFieldPattern,
 	PluginConfigFieldType,
 	PluginConfigShape,
 } from "./config";

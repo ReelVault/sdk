@@ -22,6 +22,47 @@ describe("plugin configuration parsing", () => {
 	test("a required field left empty is still refused", () => {
 		expect(() => config.parse({ webhookUrl: "", token: "" })).toThrow("shorter than 8 characters");
 	});
+
+	test("descriptors carry the length and pattern constraints as plain data", () => {
+		expect(config.descriptors).toEqual([
+			{ name: "webhookUrl", type: "string", label: "Webhook", minLength: 12, pattern: { source: "^https:\\/\\/", flags: "" } },
+			{ name: "token", type: "string", label: "Token", required: true, minLength: 8 },
+		]);
+	});
+
+	test("a required field without a default refuses a missing or empty value", () => {
+		const required = defineConfig({ token: field.string({ label: "Token", required: true }) });
+
+		expect(() => required.parse({})).toThrow("is required");
+		expect(() => required.parse({ token: null })).toThrow("is required");
+		expect(() => required.parse({ token: "" })).toThrow("is required");
+		expect(required.parse({ token: "abc" })).toEqual({ token: "abc" });
+	});
+
+	test("a required field with a default keeps falling back to it when missing", () => {
+		const withDefault = defineConfig({ token: field.string({ label: "Token", required: true, default: "fallback" }) });
+
+		expect(withDefault.parse({})).toEqual({ token: "fallback" });
+		expect(withDefault.parse({ token: "" })).toEqual({ token: "" });
+	});
+
+	test("a required number without a default refuses a missing or empty value", () => {
+		const required = defineConfig({ retries: field.number({ label: "Retries", required: true }) });
+
+		expect(() => required.parse({})).toThrow("is required");
+		expect(() => required.parse({ retries: "" })).toThrow("is required");
+		expect(required.parse({ retries: 3 })).toEqual({ retries: 3 });
+	});
+
+	test("a global pattern parses the same value the same way on every call", () => {
+		const global = defineConfig({ code: field.string({ label: "Code", pattern: /^a+$/g }) });
+
+		expect(global.parse({ code: "aa" })).toEqual({ code: "aa" });
+		expect(global.parse({ code: "aa" })).toEqual({ code: "aa" });
+		expect(global.parse({ code: "aa" })).toEqual({ code: "aa" });
+		expect(() => global.parse({ code: "ab" })).toThrow("does not match the expected format");
+		expect(global.parse({ code: "aa" })).toEqual({ code: "aa" });
+	});
 });
 
 test("an empty optional string is the default whatever its constraints, while a non-empty one is kept or refused", () => {

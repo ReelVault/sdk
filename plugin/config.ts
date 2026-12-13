@@ -29,6 +29,12 @@ export interface PluginConfigFieldOption {
 	value: string | number;
 }
 
+/** A field pattern as plain data: a `RegExp` itself cannot cross to the admin form. */
+export interface PluginConfigFieldPattern {
+	source: string;
+	flags: string;
+}
+
 /** Serialisable descriptor consumed by the admin configuration form. */
 export interface PluginConfigField {
 	name: string;
@@ -40,6 +46,9 @@ export interface PluginConfigField {
 	min?: number;
 	max?: number;
 	step?: number;
+	minLength?: number;
+	maxLength?: number;
+	pattern?: PluginConfigFieldPattern;
 	options?: PluginConfigFieldOption[];
 }
 
@@ -145,7 +154,15 @@ export interface ConfigDefinition<TFields extends PluginConfigShape = PluginConf
 	readonly fields: TFields;
 	/** Serialisable descriptors for the admin configuration form. */
 	readonly descriptors: readonly PluginConfigField[];
-	/** Normalises stored values, applying defaults and per-type validation. */
+	/**
+	 * Normalises stored values, applying defaults and per-type validation.
+	 * A `required` field with no `default` refuses a missing value and (for
+	 * strings and numbers) an empty one; a field with a `default` keeps the
+	 * historical behaviour of falling back to it. A stored value of the wrong
+	 * type falls back silently to the field's `default` — by design, so a
+	 * damaged stored configuration cannot keep a plugin from being enabled;
+	 * length, range and pattern violations on a correctly typed value throw.
+	 */
 	parse(value: unknown): PluginConfig;
 }
 
@@ -174,6 +191,9 @@ function toDescriptor(name: string, configField: ConfigField): PluginConfigField
 		...(configField.min !== undefined ? { min: configField.min } : {}),
 		...(configField.max !== undefined ? { max: configField.max } : {}),
 		...(configField.step !== undefined ? { step: configField.step } : {}),
+		...(configField.minLength !== undefined ? { minLength: configField.minLength } : {}),
+		...(configField.maxLength !== undefined ? { maxLength: configField.maxLength } : {}),
+		...(configField.pattern !== undefined ? { pattern: { source: configField.pattern.source, flags: configField.pattern.flags } } : {}),
 		...(configField.options !== undefined ? { options: [...configField.options] } : {}),
 	};
 }
@@ -190,6 +210,11 @@ function parseConfig(fields: PluginConfigShape, value: unknown): PluginConfig {
 }
 
 function parseField(name: string, configField: ConfigField, raw: unknown): unknown {
+	// A required field without a default has no value to fall back to, so a missing stored value is an error, not `undefined`.
+	if ((raw === undefined || raw === null) && configField.required && configField.default === undefined) {
+		throw new Error(`Plugin configuration '${name}' is required`);
+	}
+
 	switch (configField.type) {
 		case "string":
 		case "secret":
@@ -226,15 +251,30 @@ function parseStringField(name: string, configField: ConfigField, raw: unknown):
 		throw new Error(`Plugin configuration '${name}' is longer than ${configField.maxLength} characters`);
 	}
 
-	if (configField.pattern && !configField.pattern.test(raw)) {
-		throw new Error(`Plugin configuration '${name}' does not match the expected format`);
+	if (configField.pattern) {
+		// A pattern carrying `g`/`y` remembers its last match in `lastIndex`; reset it so repeated parses agree.
+		configField.pattern.lastIndex = 0;
+		if (!configField.pattern.test(raw)) {
+			throw new Error(`Plugin configuration '${name}' does not match the expected format`);
+		}
+	}
+
+	// Length and pattern rules above got their say first; an empty required value with no default to fall back to is still refused.
+	if (raw === "" && configField.required && configField.default === undefined) {
+		throw new Error(`Plugin configuration '${name}' is required`);
 	}
 
 	return raw;
 }
 
 function parseNumberField(name: string, configField: ConfigField, raw: unknown): unknown {
-	if (raw === undefined || raw === null || raw === "") return configField.default;
+	if (raw === "") {
+		if (configField.required && configField.default === undefined) throw new Error(`Plugin configuration '${name}' is required`);
+
+		return configField.default;
+	}
+
+	if (raw === undefined || raw === null) return configField.default;
 
 	const value = typeof raw === "number" ? raw : Number(raw);
 	if (!Number.isFinite(value)) return configField.default;
