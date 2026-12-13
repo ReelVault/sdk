@@ -144,6 +144,11 @@
 - **Realtime sockets are compact** — `events.getWebSocketUrl()` always negotiates `?compact=1`, the `compact` option is gone, and `RealtimeEnvelope` no longer declares the legacy `payload` / `occurredAt` aliases; read `data` / `timestamp`.
 - **Plugin event payloads are deeply frozen** — handlers receive a cloned, deep-frozen payload, so one handler cannot mutate what another sees, and the publisher's own object is never frozen as a side effect.
 - **Test-host notifications follow the production rules** — `beforeNotificationCreate` hooks run and what they return (or mute with `skip`) is what gets captured, reserved types refuse with `plugin.notification_type_reserved`, a hook may not change the recipient or type, and stored notifications count against a daily quota (the `notificationsPerDay` host option, default 100) that refuses with `plugin.notifications.rate_limited`.
+- **Test-host outbound HTTP is programmable** — `host.http.fetch` records every call on `httpRequests` (url, method, headers, body) and answers from the `httpFetchResponders` host option; a call no responder answers rejects with `plugin.test_host_unsupported` instead of inventing an empty 200.
+- **Test-host operations run their handlers** — `before`/`around`/`after` registrations are kept and the `runOperation(id, input, execute)` driver runs them around a core call with the production bus's freezing, rejection (`plugin.operation_rejected`) and failure-isolation rules; a phase an operation does not expose refuses with `plugin.operation_phase_unsupported`.
+- **Test-host history pages like production** — `history.read` is newest-first with the default 100 and 1–5000 clamp on `limit`, a negative `offset` reads as the start, and an invalid `since` refuses with `plugin.history.invalid_since`.
+- **Test-host profile policies validate rules and show defaults** — `defineRule` refuses a default that does not match its type and a duplicate key, cuts label/description to 120/500 characters, and `getForProfile` merges rule defaults under the seeded per-profile values.
+- **Test-host storage follows the injected clock and byte quota** — blob expiry and `createdAt` use the host's `now` clock, returned blob metadata is a copy, and the `storageQuotaBytes` host option bounds key-value and blob bytes together like the manifest's `storageBytes`, refusing with `plugin.storage_quota_exceeded`.
 
 ### Fixes
 
@@ -159,6 +164,7 @@
 - **A request timeout covers the response body** - a body that stalls after the headers now fails with `TimeoutError` at the deadline (an aborted call rejects with the caller's reason) instead of hanging the request; raw streaming requests still bound only up to the headers. A failed token refresh is attached as the `cause` of the 401, and the refresher receives the caller's abort signal when the request had one.
 - **Binary and stream request bodies go out untouched** - an array-buffer view or a `ReadableStream` passed as a resource write body is sent as-is instead of being JSON-stringified into garbage.
 - **Test-host jobs follow the production queue rules** - `jobs.enqueue` and `jobs.enqueueMany` refuse an unregistered job and data JSON cannot carry, store the serialized copy so later caller mutation is invisible to the handler, a hanging `runJob` aborts its signal at the timeout (the `jobTimeoutMs` host option, or the job's own `timeoutMs`) and rejects with `plugin.job_timeout`, and `updateProgress` refuses a percent outside 0-100.
+- **A stream request body is never resent** - a `ReadableStream` body that meets a retryable failure or a token refresh now surfaces the original error instead of resending a consumed stream; byte and form bodies still retry as before.
 
 ### Performance
 
