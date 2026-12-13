@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import type { PlaybackArtifactKind } from "./playback.constants";
 
 export type { PlaybackArtifactKind } from "./playback.constants";

@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { SubtitleDelayMsSchema } from "./media-chapters";
 
 /** The three policies a profile can pick for a series' specials. */

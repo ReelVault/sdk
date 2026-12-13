@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 /** Formats the watch-history export route can stream. */
 export const HistoryExportFormatSchema = t.Union([t.Literal("csv"), t.Literal("json")], { $id: "HistoryExportFormat" });

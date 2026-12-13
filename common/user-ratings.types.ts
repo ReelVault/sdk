@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { EntitySchema } from "./schema-utils";
 
 /** The profile's rating: 0 (disliked), 1 (liked) or 2 (loved). */

@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 export const PluginCatalogCategorySchema = t.Union(
 	[t.Literal("metadata"), t.Literal("subtitles"), t.Literal("automation"), t.Literal("integrations"), t.Literal("ui"), t.Literal("other")],

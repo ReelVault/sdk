@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 /** Filters of the admin audit export; the server caps the export at 10 000 entries. */
 export const AdminAuditExportQuerySchema = t.Object(

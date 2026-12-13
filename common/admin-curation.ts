@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { MediaFileAuditReasonSchema } from "./media-file.types";
 import { PaginationQuerySchema } from "./pagination";
 import { MetadataProviderSearchResponseSchema } from "./providers";

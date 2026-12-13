@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { EntitySchema } from "./schema-utils";
 
 /** Flags every subtitle track carries, whichever schema describes the track. */

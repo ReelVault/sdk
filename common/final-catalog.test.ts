@@ -9,7 +9,7 @@ import {
 	MetadataSortingSchema,
 } from "@sdk/common";
 import { Value } from "@sinclair/typebox/value";
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import {
 	FACET_NAMES,
 	type FacetName,

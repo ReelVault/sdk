@@ -1,5 +1,5 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { BooleanFilterSchema } from "./contract/filters";
 import { EpisodeSchema } from "./episode.types";
 import { ImageSchema } from "./image.types";

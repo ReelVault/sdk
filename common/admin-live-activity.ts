@@ -1,5 +1,5 @@
 import type { Static } from "@sinclair/typebox";
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { CatalogMediaTypeSchema } from "./providers";
 import { PlaybackModeSchema, PlaybackReasonsSchema } from "./stream";
 

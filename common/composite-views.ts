@@ -2,7 +2,7 @@ import { EpisodeSchema, EpisodeWithRelationsSchema } from "@sdk/common/episode.t
 import { MediaFileSchema, MediaFileWithRelationSchema } from "@sdk/common/media-file.types";
 import { MetadataSchema, type MetadataWithRelation, MetadataWithRelationSchema } from "@sdk/common/metadata.types";
 import { SeasonSchema } from "@sdk/common/season.types";
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { ProjectedResponseSchema } from "./api";
 import type { CollectionWithRelations } from "./collection.types";
 import { ResourceActionsSchema } from "./contract/actions";

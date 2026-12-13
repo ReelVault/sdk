@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { PaginatedResponseSchema } from "./api";
 import { FieldsQuerySchema } from "./contract/filters";
 import type { SelectFields } from "./fields";

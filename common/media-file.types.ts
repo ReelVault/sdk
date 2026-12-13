@@ -1,5 +1,5 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema } from "./contract/filters";
 import { LibraryTypeSchema } from "./library-type";

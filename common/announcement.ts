@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 /** Visual weight of the banner; the client only renders the level the server sends. */
 export const AnnouncementLevelSchema = t.Union([t.Literal("info"), t.Literal("warning"), t.Literal("critical")], {

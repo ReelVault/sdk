@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { AdminDatabaseBackupSchema, AdminDatabaseRestoreResponseSchema } from "./admin";
 
 export const BackupManifestStatusSchema = t.Union([t.Literal("valid"), t.Literal("legacy"), t.Literal("invalid")], {

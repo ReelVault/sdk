@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { MaintenancePreviewResponseSchema } from "./admin-maintenance";
 import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";

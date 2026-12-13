@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { PlaybackSessionSchema } from "./playback-sessions";
 import { ClampedInteger } from "./schema-utils";
 

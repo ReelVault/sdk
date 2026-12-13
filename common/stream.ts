@@ -1,5 +1,5 @@
 import { Type } from "@sinclair/typebox";
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { CatalogMediaTypeSchema } from "./providers";
 
 export const PlaybackModeSchema = t.Union([t.Literal("direct-stream"), t.Literal("transcode")], { $id: "PlaybackMode" });

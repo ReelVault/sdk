@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 export const CatalogMediaTypeSchema = t.Union([t.Literal("movie"), t.Literal("tv_show")], { $id: "CatalogMediaType" });
 

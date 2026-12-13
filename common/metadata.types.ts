@@ -1,5 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { type TSchema, t } from "elysia";
+import type { TSchema } from "@sinclair/typebox";
+import { t } from "elysia/type-system";
 import { CollectionSchema, CollectionWithRelationsSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
 import { ResourceActionsSchema } from "./contract/actions";

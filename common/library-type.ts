@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 /**
  * The kind of a library. It lives in its own module because the library and media-file contracts both use it, and

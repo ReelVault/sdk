@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { ResourceActionsSchema } from "./contract/actions";
 import { PaginationMetaSchema } from "./pagination";

@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import type { Logger } from "./logger";
 import { PaginationMetaSchema } from "./pagination";
 import { TaskLastExecutionSchema, type TaskTrigger, TaskTriggerSchema } from "./scheduled-tasks";

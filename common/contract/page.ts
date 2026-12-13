@@ -1,4 +1,5 @@
-import { type Static, type TSchema, t } from "elysia";
+import type { Static, TSchema } from "@sinclair/typebox";
+import { t } from "elysia/type-system";
 import { PaginationMetaSchema } from "../pagination";
 
 /** One group of a grouped catalog page; counts cover the whole filtered result, not just the page. */

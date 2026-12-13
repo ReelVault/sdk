@@ -1,5 +1,5 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { MediaFileSchema } from "./media-file.types";
 import { EntitySchema } from "./schema-utils";
 

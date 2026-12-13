@@ -87,6 +87,7 @@
 ### Performance
 
 - **Lighter imports** → the bundled testing entry drops from 315,931 B to 94,471 B (220 → 56 modules) and stops pulling Elysia, while the client, plugin and testing declarations no longer reference the whole common barrel (44 → 0 files). Minified `Bun.build` probes against the previous commit; the other entries are unchanged, and unbundled plugin evaluation grows by 1.6 KB from the capability list moving to common.
+- **Lighter schema imports** — bundling just the title metadata schema now takes 231,522 B instead of 302,756 B (61,271 B instead of 81,120 B gzipped). Bundling a single small schema on its own drops from roughly 273,000 B to roughly 202,000 B (about 74,800 B to about 55,000 B gzipped), with no change to the schemas themselves.
 
 # v1.6.1
 

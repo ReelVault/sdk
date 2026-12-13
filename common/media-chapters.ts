@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 /** A container chapter, distinct from the intro/credits/highlight markers. */
 export const MediaChapterSchema = t.Object(

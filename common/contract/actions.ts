@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { ServerCapabilitiesSchema } from "../capabilities";
 
 /** Permissions come from the server; the server still enforces them on every route. */

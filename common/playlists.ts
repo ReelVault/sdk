@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { PaginatedResponseSchema, ProjectedResponseSchema } from "./api";
 import { FieldsQuerySchema, IncludeQuerySchema } from "./contract/filters";
 import { MetadataWithRelationSchema } from "./metadata.types";

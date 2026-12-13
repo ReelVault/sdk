@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 /** Ids refreshed by one bulk request (at most 50); a larger selection is sent as several requests. */
 export const BulkRefreshBodySchema = t.Object(

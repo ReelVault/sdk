@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 /** The text a client sends to the discovery port. A server answers only this exact text and ignores anything else. */
 export const SERVER_DISCOVERY_PROBE = "REELVAULT_DISCOVER_V1";

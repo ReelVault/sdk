@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { EntitySchema } from "./schema-utils";
 
 export const ImageSchema = EntitySchema(

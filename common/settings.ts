@@ -1,4 +1,5 @@
-import { type Static, t } from "elysia";
+import type { Static } from "@sinclair/typebox";
+import { t } from "elysia/type-system";
 
 export const SystemSettingGroupSchema = t.Union(
 	[

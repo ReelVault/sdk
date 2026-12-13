@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { PaginatedResponseSchema } from "./api";
 import type { PaginatedResponse } from "./pagination";
 import { EffectiveProfilePolicySchema } from "./profile-policy.types";

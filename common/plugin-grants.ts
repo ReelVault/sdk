@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { ActionDecisionSchema } from "./contract/actions";
 import { PLUGIN_CAPABILITIES } from "./plugin-runtime-limits";
 

@@ -1,5 +1,5 @@
 import type { Static } from "@sinclair/typebox";
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 export const LibraryScanAllResponseQueuedItemSchema = t.Object(
 	{ libraryId: t.String(), operationId: t.String() },
 	{ $id: "LibraryScanAllResponseQueuedItem" },

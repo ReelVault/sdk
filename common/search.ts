@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { EnumFilterSchema, EnumListSchema, FieldsQuerySchema } from "./contract/filters";
 import { PageResponseSchema } from "./contract/page";
 import { PaginationQuerySchema } from "./pagination";

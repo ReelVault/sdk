@@ -1,4 +1,4 @@
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 
 const TargetBase = {
 	id: t.String({ minLength: 1, maxLength: 64 }),
