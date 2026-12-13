@@ -471,7 +471,7 @@ export class AdminClient extends BaseResource {
 		return this.users.setUserPassword(userId, body, requestOptions);
 	}
 
-	deleteUser(userId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+	deleteUser(userId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this.users.deleteUser(userId, requestOptions);
 	}
 
@@ -523,7 +523,7 @@ export class AdminClient extends BaseResource {
 		return this.users.updateUserProfile(userId, profileId, body, requestOptions);
 	}
 
-	deleteUserProfile(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+	deleteUserProfile(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this.users.deleteUserProfile(userId, profileId, requestOptions);
 	}
 
@@ -681,7 +681,7 @@ export class AdminClient extends BaseResource {
 		return this.logs.getAuditOptions(requestOptions);
 	}
 
-	deleteLogFile(fileId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+	deleteLogFile(fileId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this.logs.deleteLogFile(fileId, requestOptions);
 	}
 

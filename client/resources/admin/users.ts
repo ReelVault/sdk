@@ -24,7 +24,6 @@ import type {
 	SeriesProgressTransferResult,
 } from "@sdk/common/admin-progress-transfer";
 import type { AdminUsersQuery } from "@sdk/common/admin-queries";
-import type { SuccessResponse } from "@sdk/common/api";
 import type { SelectFields } from "@sdk/common/contract/fields";
 import type { DeleteProfilePolicyResponse } from "@sdk/common/operation-results";
 import type {
@@ -152,8 +151,8 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	deleteUser(userId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
-		return this._delete(`/admin/users/${this.segment(userId)}`, {
+	deleteUser(userId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._delete<void>(`/admin/users/${this.segment(userId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -252,8 +251,8 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	deleteUserProfile(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
-		return this._delete(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}`, {
+	deleteUserProfile(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._delete<void>(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

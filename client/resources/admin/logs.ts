@@ -1,7 +1,6 @@
 import type { AdminAuditOptions, AdminAuditPage, AdminAuditSummary, AdminLogFileInfo, AdminLogsPage } from "@sdk/common/admin";
 import type { AdminAuditExportQuery } from "@sdk/common/admin-client-contracts";
 import type { AdminAuditQuery, AdminLogsQuery } from "@sdk/common/admin-queries";
-import type { SuccessResponse } from "@sdk/common/api";
 import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type { LogCleanupResult } from "@sdk/common/operation-results";
 import { BaseResource } from "../../core/base-resource";
@@ -71,8 +70,8 @@ export class AdminLogsClient extends BaseResource {
 		});
 	}
 
-	deleteLogFile(fileId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
-		return this._delete(`/admin/log-files/${this.segment(fileId)}`, {
+	deleteLogFile(fileId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._delete<void>(`/admin/log-files/${this.segment(fileId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
