@@ -1,3 +1,4 @@
+import type { FieldsQuery } from "./fields";
 import { t } from "./schema-t";
 
 export const PlaybackProgressItemSchema = t.Object(
@@ -46,6 +47,9 @@ export const MetadataPlaybackProgressSchema = t.Composite(
 );
 
 export type MetadataPlaybackProgress = typeof MetadataPlaybackProgressSchema.static;
+
+/** Query of `GET /me/playback-progress`: `fields` projects the aggregate, `metadataId` names the title. */
+export type MetadataPlaybackProgressQuery<F extends string = string> = FieldsQuery<F> & { metadataId: string };
 
 export interface UpdatePlaybackProgress {
 	/** Raw playback position — the server normalizes null/undefined/non-finite to 0 and clamps to duration. */

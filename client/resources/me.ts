@@ -22,6 +22,7 @@ import type { NextUpMaxAgeBody, NextUpMaxAgeResult, NextUpRules } from "@sdk/com
 import type { WatchlistMembership } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
+	MetadataPlaybackProgressQuery,
 	StreamPrefs,
 	UpdatePlaybackProgress,
 	WatchStateBulk,
@@ -141,8 +142,10 @@ export class MeClient extends BaseResource {
 		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}`);
 	}
 
-	getPlaybackProgress(metadataId: string): Promise<MetadataPlaybackProgress> {
-		return this._get("/me/playback-progress", { query: { metadataId } });
+	getPlaybackProgress<F extends string = string>(
+		query: MetadataPlaybackProgressQuery<F>,
+	): Promise<SelectFields<MetadataPlaybackProgress, F>> {
+		return this._get("/me/playback-progress", { query });
 	}
 
 	updatePlaybackProgress(mediaFileId: string, body: UpdatePlaybackProgress): Promise<void> {
