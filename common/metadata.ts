@@ -1,5 +1,5 @@
-import { t } from "elysia/type-system";
 import type { CatalogMediaType, ExternalIdentity } from "./media";
+import { t } from "./schema-t";
 
 export type ArtworkKind = "poster" | "backdrop" | "logo" | "thumbnail" | "profile";
 

@@ -1,6 +1,6 @@
-import { t } from "elysia/type-system";
 import type { MaintenanceAction } from "./admin-maintenance";
 import type { DownloadStatus } from "./downloads";
+import { t } from "./schema-t";
 import type { TranscodeProgressResponse } from "./stream";
 import type { WorkerOperationStatus } from "./workers";
 

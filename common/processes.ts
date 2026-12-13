@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 /**
  * Live view of every child process the server has spawned (ffmpeg streaming and

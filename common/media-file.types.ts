@@ -1,5 +1,4 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
 import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema } from "./contract/filters";
 import type { FieldsQuery } from "./fields";
@@ -7,6 +6,7 @@ import { LibraryTypeSchema } from "./library-type";
 import { MediaChapterListSchema } from "./media-chapters";
 import { MetadataStateSchema } from "./metadata-state";
 import { PlaybackArtifactSchema } from "./playback";
+import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 import { SubtitleEntitySchema, SubtitleTrackFlagProperties } from "./subtitle.types";
 

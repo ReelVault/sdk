@@ -1,6 +1,6 @@
 import type { Static, TSchema } from "@sinclair/typebox";
-import { t } from "elysia/type-system";
 import { PaginationMetaSchema } from "./pagination";
+import { t } from "./schema-t";
 
 export type DeepPartial<T> = T extends Date
 	? T

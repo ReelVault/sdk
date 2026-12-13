@@ -1,6 +1,6 @@
 import type { Static } from "@sinclair/typebox";
-import { t } from "elysia/type-system";
 import { CatalogMediaTypeSchema } from "./providers";
+import { t } from "./schema-t";
 import { PlaybackModeSchema, PlaybackReasonsSchema } from "./stream";
 
 export const AdminLiveStreamItemSchema = t.Object(

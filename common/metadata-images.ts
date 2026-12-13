@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 export const MetadataImageTypeSchema = t.Union([t.Literal("poster"), t.Literal("backdrop")], { $id: "MetadataImageType" });
 

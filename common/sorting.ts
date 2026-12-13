@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 export const SortQuerySchema = t.Object(
 	{

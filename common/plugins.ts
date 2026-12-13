@@ -1,5 +1,5 @@
-import { t } from "elysia/type-system";
 import { ResourceActionsSchema } from "./contract/actions";
+import { t } from "./schema-t";
 
 export const PluginLifecycleStateSchema = t.Union(
 	[

@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 import { PlaybackStatusSchema } from "./stream";
 
 /**

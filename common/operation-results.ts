@@ -1,6 +1,6 @@
-import { t } from "elysia/type-system";
 import { AdminUserProfileSchema, AdminUserSchema } from "./admin";
 import { SuccessResponseSchema } from "./api";
+import { t } from "./schema-t";
 
 /** The number of unread notifications of the caller. */
 export const UnreadNotificationCountSchema = t.Object({ count: t.Integer({ minimum: 0 }) }, { $id: "UnreadNotificationCount" });

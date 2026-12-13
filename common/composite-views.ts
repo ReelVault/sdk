@@ -2,13 +2,13 @@ import { EpisodeSchema, EpisodeWithRelationsSchema } from "@sdk/common/episode.t
 import { MediaFileSchema, MediaFileWithRelationSchema } from "@sdk/common/media-file.types";
 import { MetadataSchema, type MetadataWithRelation, MetadataWithRelationSchema } from "@sdk/common/metadata.types";
 import { SeasonSchema } from "@sdk/common/season.types";
-import { t } from "elysia/type-system";
 import { ProjectedResponseSchema } from "./api";
 import type { CollectionWithRelations } from "./collection.types";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { SelectFields } from "./fields";
 import { MediaChapterListSchema, SegmentDecisionSchema, SegmentModesSchema, SubtitleDelayMsSchema } from "./media-chapters";
 import { MediaMarkerSchema } from "./media-markers";
+import { t } from "./schema-t";
 import { MetadataPlaybackProgressSchema, PlaybackProgressItemSchema, SmartPlaySuggestionSchema } from "./stream";
 import { SubtitleSchema } from "./subtitles";
 

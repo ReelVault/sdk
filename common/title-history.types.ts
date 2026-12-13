@@ -1,5 +1,5 @@
-import { t } from "elysia/type-system";
 import { PageResponseSchema } from "./contract/page";
+import { t } from "./schema-t";
 
 /** A viewing shown on the title page; episode numbers are present only when requested. */
 export const TitleHistoryEntrySchema = t.Object(

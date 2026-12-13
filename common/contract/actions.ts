@@ -1,5 +1,5 @@
-import { t } from "elysia/type-system";
 import { ServerCapabilitiesSchema } from "../capabilities";
+import { t } from "../schema-t";
 
 /** Permissions come from the server; the server still enforces them on every route. */
 export const PermissionSchema = t.Union(

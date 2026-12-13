@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 export const ApiKeyScopeSchema = t.Union([t.Literal("read_only"), t.Literal("full")], { $id: "ApiKeyScope" });
 

@@ -1,7 +1,7 @@
-import { t } from "elysia/type-system";
 import { EnumFilterSchema, EnumListSchema, FieldsQuerySchema } from "./contract/filters";
 import { PageResponseSchema } from "./contract/page";
 import { PaginationQuerySchema } from "./pagination";
+import { t } from "./schema-t";
 
 /** Entity kinds a universal search may return and filter by. */
 export const SEARCH_RESULT_TYPES = ["movie", "tv_show", "person", "collection", "genre", "keyword", "company", "episode"] as const;

@@ -1,7 +1,7 @@
-import { t } from "elysia/type-system";
 import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { ResourceActionsSchema } from "./contract/actions";
 import { PaginationMetaSchema } from "./pagination";
+import { t } from "./schema-t";
 
 /** Lifecycle of an offline download job. */
 export const DownloadStatusSchema = t.Union(

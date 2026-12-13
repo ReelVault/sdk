@@ -1,5 +1,5 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
 export const GenreSchema = EntitySchema(t.Object({ id: t.String(), stableKey: t.String(), name: t.String() }));

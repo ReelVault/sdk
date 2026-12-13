@@ -1,6 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
 import { BulkRefreshItemSchema } from "./bulk-refresh";
+import { t } from "./schema-t";
 import { SubtitleTrackFlagProperties } from "./subtitle.types";
 
 /** `POST /subtitles/bulk-delete` — at most 200 subtitle ids per request. */

@@ -1,5 +1,5 @@
 import type { Static, TLiteral, TSchema } from "@sinclair/typebox";
-import { t } from "elysia/type-system";
+import { t } from "../schema-t";
 import { METADATA_RESOLUTION_VALUES } from "./filter-values";
 
 /** Repeated query keys or a comma-separated value; a filter accepts up to 50 ids. */

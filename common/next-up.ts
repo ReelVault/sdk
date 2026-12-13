@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 /** Shared bound for how far back Next Up may consider saved progress. */
 export const MAX_NEXT_UP_AGE_DAYS = 3650;

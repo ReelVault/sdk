@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 export const SeriesProgressTransferModeSchema = t.Union([t.Literal("copy"), t.Literal("move")], { $id: "SeriesProgressTransferMode" });
 

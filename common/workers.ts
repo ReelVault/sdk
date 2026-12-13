@@ -1,7 +1,7 @@
-import { t } from "elysia/type-system";
 import type { Logger } from "./logger";
 import { PaginationMetaSchema } from "./pagination";
 import { TaskLastExecutionSchema, type TaskTrigger, TaskTriggerSchema } from "./scheduled-tasks";
+import { t } from "./schema-t";
 
 export const WorkerJobStateSchema = t.Union(
 	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],

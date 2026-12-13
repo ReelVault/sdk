@@ -9,7 +9,6 @@ import {
 	MetadataSortingSchema,
 } from "@sdk/common";
 import { Value } from "@sinclair/typebox/value";
-import { t } from "elysia/type-system";
 import {
 	FACET_NAMES,
 	type FacetName,
@@ -19,6 +18,7 @@ import {
 	MetadataFacetQuerySchema,
 } from "./contract/filters";
 import { CatalogGroupSchema, type Page, PageResponseSchema } from "./contract/page";
+import { t } from "./schema-t";
 import { MetadataPlaybackProgressSchema } from "./stream";
 import {
 	type CreateUserRatingRequest,

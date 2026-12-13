@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 export const FfmpegHwaccelTypeSchema = t.Union(
 	[t.Literal("none"), t.Literal("nvenc"), t.Literal("vaapi"), t.Literal("qsv"), t.Literal("amf"), t.Literal("videotoolbox")],

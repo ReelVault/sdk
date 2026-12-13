@@ -1,5 +1,5 @@
 import type { Static } from "@sinclair/typebox";
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 export const TaskTriggerTypeSchema = t.Union([t.Literal("startup"), t.Literal("daily"), t.Literal("weekly"), t.Literal("interval")], {
 	$id: "TaskTriggerType",

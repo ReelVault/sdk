@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 export const LanguageCodeSchema = t.String({ minLength: 2, maxLength: 16 });
 

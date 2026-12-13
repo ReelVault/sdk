@@ -1,5 +1,5 @@
 import { PlaybackStatusSchema } from "@sdk/common/stream";
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 export interface UpdatePlaybackProgress {
 	/** Raw playback position — the server normalizes null/undefined/non-finite to 0 and clamps to duration. */

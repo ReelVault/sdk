@@ -1,8 +1,8 @@
-import { t } from "elysia/type-system";
 import { PaginatedResponseSchema } from "./api";
 import { FieldsQuerySchema } from "./contract/filters";
 import type { SelectFields } from "./fields";
 import { type MetadataWithRelation, MetadataWithRelationSchema } from "./metadata.types";
+import { t } from "./schema-t";
 import { ClampedInteger } from "./schema-utils";
 
 /**

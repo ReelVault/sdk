@@ -1,6 +1,6 @@
 import type { Static, TSchema } from "@sinclair/typebox";
-import { t } from "elysia/type-system";
 import { PaginationMetaSchema } from "../pagination";
+import { t } from "../schema-t";
 
 /** One group of a grouped catalog page; counts cover the whole filtered result, not just the page. */
 export const CatalogGroupSchema = t.Object(

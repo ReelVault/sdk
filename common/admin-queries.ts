@@ -1,6 +1,6 @@
-import { t } from "elysia/type-system";
 import { DateRangeSchema, EnumFilterSchema, FieldsQuerySchema, IdListSchema, NameListSchema, SearchQuerySchema } from "./contract/filters";
 import { PaginationQuerySchema } from "./pagination";
+import { t } from "./schema-t";
 import { SortQuerySchema } from "./sorting";
 
 /**

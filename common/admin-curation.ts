@@ -1,7 +1,7 @@
-import { t } from "elysia/type-system";
 import { MediaFileAuditReasonSchema } from "./media-file.types";
 import { PaginationQuerySchema } from "./pagination";
 import { MetadataProviderSearchResponseSchema } from "./providers";
+import { t } from "./schema-t";
 
 /**
  * Where a finding came from: `scan` — a file a scan could not ingest; `audit` — an imported file whose

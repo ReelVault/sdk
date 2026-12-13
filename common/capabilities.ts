@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 /**
  * Optional server features a client can check before offering them. `cast` and `discovery` arrived in 1.5.0:

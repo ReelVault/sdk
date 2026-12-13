@@ -1,8 +1,8 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery } from "./fields";
 import { MediaFileSchema } from "./media-file.types";
+import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 import { PlaybackStatusSchema } from "./stream";
 

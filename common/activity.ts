@@ -1,5 +1,5 @@
-import { t } from "elysia/type-system";
 import { CatalogMediaTypeSchema } from "./providers";
+import { t } from "./schema-t";
 
 export const InsightsRangeSchema = t.Union([t.Literal("7d"), t.Literal("30d"), t.Literal("90d"), t.Literal("1y"), t.Literal("all")], {
 	$id: "InsightsRange",

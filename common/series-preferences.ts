@@ -1,5 +1,5 @@
-import { t } from "elysia/type-system";
 import { SubtitleDelayMsSchema } from "./media-chapters";
+import { t } from "./schema-t";
 
 /** The three policies a profile can pick for a series' specials. */
 export const SpecialsPolicySchema = t.Union([t.Literal("separate"), t.Literal("seasonZero"), t.Literal("hidden")], {

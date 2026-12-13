@@ -1,9 +1,9 @@
-import { t } from "elysia/type-system";
 import { MaintenancePreviewResponseSchema } from "./admin-maintenance";
 import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";
 import { PaginationMetaSchema } from "./pagination";
 import { ProfilePinSchema } from "./profile.types";
+import { t } from "./schema-t";
 
 export const AdminUserSchema = t.Object(
 	{

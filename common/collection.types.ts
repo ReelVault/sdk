@@ -1,9 +1,9 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery } from "./fields";
 import { ImageSchema } from "./image.types";
 import { ProviderSchema } from "./provider.types";
+import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
 export const CollectionSortModeSchema = t.Union(

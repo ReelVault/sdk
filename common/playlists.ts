@@ -1,11 +1,10 @@
-import { t } from "elysia/type-system";
 import { PaginatedResponseSchema, ProjectedResponseSchema } from "./api";
 import { FieldsQuerySchema, IncludeQuerySchema } from "./contract/filters";
 import { MetadataWithRelationSchema } from "./metadata.types";
 import { MetadataStateSchema } from "./metadata-state";
 import { PaginationQuerySchema } from "./pagination";
-
 import { MAX_PLAYLIST_ITEMS } from "./playlists.constants";
+import { t } from "./schema-t";
 
 export { MAX_PLAYLIST_ITEMS, MAX_PLAYLISTS_PER_PROFILE } from "./playlists.constants";
 

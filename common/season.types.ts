@@ -1,8 +1,8 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
 import { EpisodeWithRelationsSchema } from "./episode.types";
 import type { FieldsQuery } from "./fields";
 import { ImageSchema } from "./image.types";
+import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
 export const SeasonSchema = EntitySchema(

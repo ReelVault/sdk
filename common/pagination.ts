@@ -1,5 +1,4 @@
 import type { Static, TSchema } from "@sinclair/typebox";
-import { t } from "elysia/type-system";
 import {
 	type FacetQuery,
 	FacetQuerySchema,
@@ -10,6 +9,7 @@ import {
 	SearchQuerySchema,
 } from "./contract/filters";
 import type { FieldsQuery } from "./fields";
+import { t } from "./schema-t";
 
 /** Offset pagination query — `page`/`limit` only; cursor endpoints use `CursorPaginationQuery`. */
 export interface PaginationQuery {

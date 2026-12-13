@@ -1,7 +1,7 @@
-import { t } from "elysia/type-system";
 import { PaginatedResponseSchema } from "./api";
 import type { PaginatedResponse } from "./pagination";
 import { EffectiveProfilePolicySchema } from "./profile-policy.types";
+import { t } from "./schema-t";
 
 export const RegisterRequestSchema = t.Object(
 	{

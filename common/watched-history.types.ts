@@ -1,10 +1,10 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
 import { BooleanFilterSchema } from "./contract/filters";
 import { EpisodeSchema } from "./episode.types";
 import { ImageSchema } from "./image.types";
 import { MetadataSchema } from "./metadata.types";
 import { CatalogMediaTypeSchema } from "./providers";
+import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 import { SeasonSchema } from "./season.types";
 

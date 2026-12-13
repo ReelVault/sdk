@@ -1,8 +1,8 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
 import { BooleanFilterSchema } from "./contract/filters";
 import { MetadataWithRelationSchema } from "./metadata.types";
 import { CatalogMediaTypeSchema } from "./providers";
+import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
 export const WatchlistSchema = EntitySchema(t.Object({ id: t.String(), profileId: t.String(), metadataId: t.String() }));

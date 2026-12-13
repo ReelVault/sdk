@@ -1,5 +1,5 @@
-import { t } from "elysia/type-system";
 import type { PlaybackArtifactKind } from "./playback.constants";
+import { t } from "./schema-t";
 
 export type { PlaybackArtifactKind } from "./playback.constants";
 export { playbackArtifactKinds } from "./playback.constants";

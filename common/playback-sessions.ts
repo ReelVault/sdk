@@ -1,5 +1,5 @@
-import { t } from "elysia/type-system";
 import type { FieldsQuery } from "./fields";
+import { t } from "./schema-t";
 import { PlaybackDiagnosticsSchema, PlaybackModeSchema, PlaybackReasonsSchema, TranscodeProgressResponseSchema } from "./stream";
 import { SubtitleTypeSchema } from "./subtitles";
 

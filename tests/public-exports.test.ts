@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { t } from "elysia";
 import {
 	BaseResource,
 	type HeadersInput,
@@ -14,6 +13,7 @@ import {
 	type ValidationFieldError,
 } from "../client";
 import { ClampedInteger, EntitySchema } from "../common";
+import { t } from "../common/schema-t";
 import type { PluginEventPayload, PluginLocalizedText, ProviderImageType } from "../plugin";
 import type { code as codeBuilder } from "../ui";
 import type { IsAssignable } from "./helpers/is-assignable";

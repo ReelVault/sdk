@@ -1,6 +1,5 @@
-import { t } from "elysia/type-system";
-
 import { BulkRefreshItemSchema } from "./bulk-refresh";
+import { t } from "./schema-t";
 
 /** Up to 50 ids to remove in one request; `force` lets a delete go ahead while a stream plays the files. */
 export const BulkDeleteBodySchema = t.Object(

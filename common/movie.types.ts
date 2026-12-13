@@ -1,6 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
 import { MediaFileSchema } from "./media-file.types";
+import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
 export const MovieSchema = EntitySchema(t.Object({ id: t.String(), stableKey: t.String(), metadataId: t.String() }));

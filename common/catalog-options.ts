@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 /**
  * One selectable value returned by `GET /metadata/filter-options`.

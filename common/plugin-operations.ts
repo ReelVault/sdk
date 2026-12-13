@@ -1,5 +1,5 @@
-import { t } from "elysia/type-system";
 import { ActionDecisionSchema } from "./contract/actions";
+import { t } from "./schema-t";
 
 /**
  * Admin-facing operation kernel contracts. These are in-memory counters kept

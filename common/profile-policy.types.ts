@@ -1,4 +1,4 @@
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 
 /** `content.allowedRatings`, `plugin.my-plugin.maxDailyMinutes`: lower-case segments joined by dots. */
 export const PROFILE_POLICY_RULE_KEY_PATTERN = "^[a-z][a-zA-Z0-9-]*(\\.[a-zA-Z0-9-]+)+$";
