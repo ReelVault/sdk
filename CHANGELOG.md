@@ -2,7 +2,6 @@
 
 ### Features
 
-- **The full admin user read is the user with profiles** - `getUserFull` is removed and `getUser(id, { include: ["profiles"] })` replaces it.
 - **A profile is core by default** - `GET /me/profiles/:id` returns the profile row and adds each related part only when `include` asks for it.
 - **A user is core by default** - `GET /admin/users/:id` returns the user row and adds its profiles only when `include` asks for them.
 - **A plugin is core by default** - `GET /plugins/:id` returns the plugin row and adds each related part only when `include` asks for it.
@@ -62,6 +61,7 @@
 - **Library client follows the regular routes** — `scanAll`, `cancelScans`, `uploadImage` and `getSidecarAssets` call the new library routes.
 - **Media, playback and subtitle clients follow the new names** — `media.scan` calls `/verify`, `playbackSessions.createCastUrl` calls `/cast-links`, and the subtitle provider methods call `/subtitle-providers`.
 - **Admin client follows the regular routes** — `setUserPassword` uses `PUT`, the audit options use `/admin/audit/facets`, and the trickplay report is read from `/admin/operations/:operationId/report`.
+- **The full admin user read is the user with profiles** - `admin.getUserFull` is removed and `admin.getUser(id, { include: ["profiles"] })` replaces it; 1.6 clients keep the old path through the server compatibility layer.
 - **Admin client follows the jobs and operations routes** — job and operation methods call `/admin/jobs` and `/admin/operations`, and the bulk cancels call `bulk-cancel`.
 - **`admin.runWorkerCategory` calls `POST /admin/workers/bulk-run`.**
 - **`admin.updateWorker(workerId, { enabled?, triggers? })` replaces `updateWorkerTriggers` and `setWorkerScheduleEnabled`** and returns the schedule state.
