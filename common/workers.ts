@@ -9,6 +9,24 @@ export const WorkerJobStateSchema = t.Union(
 	{ $id: "WorkerJobState" },
 );
 
+/** Safe, translatable description of a terminal worker failure attached to a failed job. */
+export const WorkerFailureDetailsSchema = t.Object(
+	{
+		/** Stable machine code (a DomainError code when one was thrown). */
+		code: t.String(),
+		/** Interpolation values for the code's translation, scrubbed of paths and secrets. */
+		params: t.Record(t.String(), t.Union([t.String(), t.Number(), t.Boolean(), t.Null()])),
+		jobType: t.String(),
+		jobId: t.String(),
+		attempts: t.Integer({ minimum: 0 }),
+		/** Stable translation key an admin UI can resolve instead of showing a raw stack or message. */
+		labelKey: t.String(),
+	},
+	{ $id: "WorkerFailureDetails" },
+);
+
+export type WorkerFailureDetails = typeof WorkerFailureDetailsSchema.static;
+
 export const WorkerJobSchema = t.Object(
 	{
 		id: t.String(),
@@ -26,7 +44,7 @@ export const WorkerJobSchema = t.Object(
 		progressPercent: t.Optional(t.Nullable(t.Integer({ minimum: 0, maximum: 100 }))),
 		result: t.Optional(t.Unknown()),
 		/** Safe failure details of a failed job, narrowed by the server from the stored result. */
-		failure: t.Optional(t.Unknown()),
+		failure: t.Optional(WorkerFailureDetailsSchema),
 		error: t.Optional(t.String()),
 		runAt: t.String({ format: "date-time" }),
 		startedAt: t.Optional(t.String({ format: "date-time" })),

@@ -15,7 +15,7 @@
 - **A person is core by default** - `GET /people/:id` returns the person row and adds the image only when `include` asks for it.
 - **Metadata images include logos** - `MetadataImageType` covers poster, backdrop and logo for image options, selection and `metadata.uploadImage`.
 - **Playback sessions can ask for SDR and switch in-session** - `CreatePlaybackSession` carries `forceSdr`, and `SwitchPlaybackSessionBody`/`SwitchPlaybackSessionResponse` describe the live switch, including the string `hdrStatus`, queue, segment modes and playlist URL.
-- **Library scans and worker operations report phases and counters** - scan progress and worker operations carry the scan phase plus total, analyzed, changed, skipped and failed file counts, and failed worker jobs carry `failure`.
+- **Library scans and worker operations report phases and counters** - scan progress and worker operations carry the scan phase plus total, analyzed, changed, skipped and failed file counts, and failed worker jobs carry typed `failure` details.
 - **Playback diagnostics and video streams carry color range** - diagnostics carry the source `colorRange` and the session `hdrStatus`, `audioFilters` and `audioFilterReason`, video streams carry `colorRange`, and smart-play responses carry `specialsCount`.
 - **Company titles and database backups carry their extra fields** - `companies.getMetadata` returns titles with their new-content fields, and database backup list, create and upload return `manifestStatus`.
 - **Pre-major checklist details and title history are fully typed** - each checklist item's `details` has its own shape, and title-history entries always carry `completed`, `season` and `episode`.
