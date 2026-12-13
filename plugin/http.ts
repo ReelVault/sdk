@@ -140,13 +140,17 @@ export function created(body?: unknown): PluginHttpResponse {
  * `type`/`status` are the required RFC 9457 members (`about:blank` — no URI is
  * registered for plugin codes), `statusCode` stays as the compat field, and
  * `params` carries only the scalar interpolation values the envelope admits.
+ * Entries valued `undefined` are dropped, so an optional scalar may be passed
+ * as-is instead of being conditionalised at every call site.
  */
 export function fail(
 	status: number,
 	code: string,
-	params?: Readonly<Record<string, string | number | boolean | null>>,
+	params?: Readonly<Record<string, string | number | boolean | null | undefined>>,
 ): PluginHttpResponse {
-	return { status, body: { type: "about:blank", status, statusCode: status, code, ...(params ? { params } : {}) } };
+	const definedParams = params ? Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined)) : undefined;
+
+	return { status, body: { type: "about:blank", status, statusCode: status, code, ...(definedParams ? { params: definedParams } : {}) } };
 }
 
 /**

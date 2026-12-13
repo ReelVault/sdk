@@ -58,6 +58,19 @@ describe("plugin HTTP helpers", () => {
 		expect(Value.Check(ApiErrorResponseSchema, response.body)).toBe(true);
 	});
 
+	test("fail drops undefined params so optional scalars stay in the envelope", () => {
+		const response = fail(502, "collection-gaps.tmdb_auth_failed", { status: undefined, id: "m-1" });
+
+		expect(response.body).toEqual({
+			type: "about:blank",
+			status: 502,
+			statusCode: 502,
+			code: "collection-gaps.tmdb_auth_failed",
+			params: { id: "m-1" },
+		});
+		expect(Value.Check(ApiErrorResponseSchema, response.body)).toBe(true);
+	});
+
 	test("fail without params carries no params key and still satisfies the envelope", () => {
 		const response = fail(503, "kitchensink.playback_unavailable");
 
