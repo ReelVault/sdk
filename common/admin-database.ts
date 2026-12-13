@@ -1,5 +1,64 @@
-import { AdminDatabaseBackupSchema, AdminDatabaseRestoreResponseSchema } from "./admin";
 import { t } from "./schema-t";
+
+export const AdminDatabaseBackupSchema = t.Object(
+	{
+		fileName: t.String(),
+		filePath: t.String(),
+		sizeBytes: t.Integer({ minimum: 0 }),
+		createdAt: t.String({ format: "date-time" }),
+	},
+	{ $id: "AdminDatabaseBackup" },
+);
+
+export type AdminDatabaseBackup = typeof AdminDatabaseBackupSchema.static;
+
+/** Result of SQLite's quick check: `ok` only when the database reports nothing but the healthy answer. */
+export const DatabaseIntegritySchema = t.Object(
+	{
+		ok: t.Boolean(),
+		messages: t.Array(t.String()),
+	},
+	{ $id: "DatabaseIntegrity" },
+);
+
+export type DatabaseIntegrity = typeof DatabaseIntegritySchema.static;
+export const DatabaseMigrationStatusMigrationsItemSchema = t.Object(
+	{ tag: t.String(), applied: t.Boolean() },
+	{ $id: "DatabaseMigrationStatusMigrationsItem" },
+);
+
+export type DatabaseMigrationStatusMigrationsItem = typeof DatabaseMigrationStatusMigrationsItemSchema.static;
+
+export const DatabaseMigrationStatusSchema = t.Object(
+	{
+		/** Migrations shipped with the server. */
+		total: t.Integer({ minimum: 0 }),
+		/** Migrations the database has recorded as applied. */
+		applied: t.Integer({ minimum: 0 }),
+		pending: t.Integer({ minimum: 0 }),
+		/** Tag of the newest applied migration; `null` before any was recorded. */
+		latest: t.Nullable(t.String()),
+		migrations: t.Array(DatabaseMigrationStatusMigrationsItemSchema),
+	},
+	{ $id: "DatabaseMigrationStatus" },
+);
+
+export type DatabaseMigrationStatus = typeof DatabaseMigrationStatusSchema.static;
+
+/** Restore queues a detached process: it waits for server exit, swaps the
+ * database file and relaunches — the caller always gets an ack, not a result. */
+export const AdminDatabaseRestoreResponseSchema = t.Object(
+	{
+		success: t.Boolean(),
+		restarting: t.Boolean(),
+		restoredFrom: t.String(),
+		/** Copy of the database taken just before the swap; restoring it undoes this restore. */
+		preRestoreBackup: t.String(),
+	},
+	{ $id: "AdminDatabaseRestoreResponse" },
+);
+
+export type AdminDatabaseRestoreResponse = typeof AdminDatabaseRestoreResponseSchema.static;
 
 export const BackupManifestStatusSchema = t.Union([t.Literal("valid"), t.Literal("legacy"), t.Literal("invalid")], {
 	$id: "BackupManifestStatus",

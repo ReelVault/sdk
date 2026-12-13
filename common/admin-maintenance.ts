@@ -76,3 +76,23 @@ export const MaintenanceStatusSchema = t.Object(
 	{ $id: "MaintenanceStatus" },
 );
 export type MaintenanceStatus = typeof MaintenanceStatusSchema.static;
+
+/** The core notification webhook routing; the signing secret is never returned. */
+export const NotificationWebhookSchema = t.Object(
+	{ url: t.String(), types: t.Array(t.String()), hasSecret: t.Boolean() },
+	{ $id: "NotificationWebhook" },
+);
+
+export type NotificationWebhook = typeof NotificationWebhookSchema.static;
+
+/** `PATCH /admin/notification-webhook`: where to deliver, which notification types, and an optional new signing secret. */
+export const UpdateNotificationWebhookBodySchema = t.Object(
+	{
+		url: t.String({ maxLength: 2048 }),
+		types: t.Array(t.String({ maxLength: 100 }), { maxItems: 64 }),
+		secret: t.Optional(t.String({ maxLength: 4096 })),
+	},
+	{ $id: "UpdateNotificationWebhookBody" },
+);
+
+export type UpdateNotificationWebhookBody = typeof UpdateNotificationWebhookBodySchema.static;
