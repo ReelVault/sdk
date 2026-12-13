@@ -9,6 +9,8 @@ export const WorkerJobStateSchema = t.Union(
 	{ $id: "WorkerJobState" },
 );
 
+export type WorkerJobState = typeof WorkerJobStateSchema.static;
+
 /** Safe, translatable description of a terminal worker failure attached to a failed job. */
 export const WorkerFailureDetailsSchema = t.Object(
 	{
@@ -96,6 +98,8 @@ export const WorkerStatusFilterSchema = t.Union(
 	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled"), t.Literal("active")],
 	{ $id: "WorkerStatusFilter" },
 );
+
+export type WorkerStatusFilter = typeof WorkerStatusFilterSchema.static;
 
 export const WorkerOperationSchema = t.Object(
 	{

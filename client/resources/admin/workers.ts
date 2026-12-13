@@ -7,7 +7,7 @@ import type {
 	ResumeWorkerOperationResponse,
 	RunWorkerResponse,
 } from "@sdk/common/operation-results";
-import type { PaginatedResponse } from "@sdk/common/pagination";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	PurgeWorkerHistoryOptions,
 	PurgeWorkerHistoryResponse,
@@ -16,9 +16,11 @@ import type {
 	WorkerCategory,
 	WorkerCategoryRunResponse,
 	WorkerJob,
+	WorkerJobState,
 	WorkerOperation,
 	WorkerOperationJobsResponse,
 	WorkerRetryResponse,
+	WorkerStatusFilter,
 	WorkerSummary,
 	WorkerWatchdogState,
 } from "@sdk/common/workers";
@@ -77,11 +79,7 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	// ─── Worker Operations (Batches) ──────────────────────────────────────────
-	getWorkerOperations(query?: {
-		page?: number | undefined;
-		limit?: number | undefined;
-		status?: "pending" | "running" | "completed" | "failed" | "cancelled" | "active" | undefined;
-	}): Promise<PaginatedResponse<WorkerOperation>> {
+	getWorkerOperations(query?: PaginationQuery & { status?: WorkerStatusFilter | undefined }): Promise<PaginatedResponse<WorkerOperation>> {
 		return this._get("/admin/operations", { query });
 	}
 
@@ -91,12 +89,7 @@ export class AdminWorkersClient extends BaseResource {
 
 	getWorkerOperationJobs(
 		operationId: string,
-		query?: {
-			page?: number | undefined;
-			limit?: number | undefined;
-			status?: "pending" | "running" | "completed" | "failed" | "cancelled" | undefined;
-			q?: string | undefined;
-		},
+		query?: PaginationQuery & { status?: WorkerJobState | undefined; q?: string | undefined },
 	): Promise<WorkerOperationJobsResponse> {
 		return this._get(`/admin/operations/${this.segment(operationId)}/jobs`, { query });
 	}

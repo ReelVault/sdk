@@ -11,7 +11,14 @@ import type {
 	ReassignMediaFile,
 	UpdateMediaFile,
 } from "@sdk/common/media-file.types";
-import type { CreateMediaMarker, MarkerImportResult, MediaMarker, MediaMarkerFilters } from "@sdk/common/media-markers";
+import type {
+	CreateMediaMarker,
+	MarkerImportResult,
+	MediaMarker,
+	MediaMarkerFilters,
+	MediaMarkerSource,
+	MediaMarkerType,
+} from "@sdk/common/media-markers";
 import type { MediaFileScanResult } from "@sdk/common/operation-results";
 import type { PaginatedResponse } from "@sdk/common/pagination";
 import type { PlaybackArtifact } from "@sdk/common/playback";
@@ -20,8 +27,8 @@ import { BaseResource } from "../core/base-resource";
 import { ReelVaultValidationError } from "../core/errors";
 
 export interface MarkerExportQuery {
-	type?: "intro" | "credits" | "recap" | "chapter" | "highlight" | undefined;
-	source?: "automatic" | "manual" | "plugin" | undefined;
+	type?: MediaMarkerType | undefined;
+	source?: MediaMarkerSource | undefined;
 	q?: string | undefined;
 }
 

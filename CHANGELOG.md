@@ -8,6 +8,7 @@
 - **A library is core by default** - `GET /libraries/:id` returns the library row and adds its actions, scan, health or paths only when `include` asks for them.
 - **The library list is core by default** - `GET /libraries` returns each library row and adds its actions, scan, health or paths only when `include` asks for them.
 - **The admin and stream deep entries expose their whole group** - `@reelvault/sdk/common/admin` and `@reelvault/sdk/common/stream` re-export every schema of the modules they aggregate, matching the main `common` entry.
+- **Worker status and marker types are named** - `WorkerJobState`, `WorkerStatusFilter` and `MediaMarkerSource` are exported instead of repeating their literal unions in client signatures.
 - **The library scan and health reads are includes** - the global scan-progress and health routes are gone; `GET /libraries?include=scan,health` and `GET /libraries/:id?include=health` answer the same data, and the old paths stay served for 1.6 clients.
 - **A playback session is core by default** - `GET /playback-sessions/:id` returns the session row and adds its transcode progress or diagnostics only when `include` asks for them.
 - **A media file is core by default** - `GET /media-files/:id` and each `GET /media-files` row return the file row and add its streams, artifacts, chapters, state or actions only when `include` asks for them.
@@ -29,6 +30,7 @@
 - **Operations and failed jobs report over the socket** - `worker:operation:created` and `worker:job:failed` let the admin pages update instead of polling.
 - **Downloads report over the socket** - `download:progress` and `download:updated` carry the job id, whole percent and state, so a client stops polling the list.
 - **The downloads list projects its rows** - `GET /me/downloads` accepts `fields`, so a client asks for just the columns it shows; without it the page is unchanged.
+- **One download job projects its fields** - `GET /me/downloads/:jobId` accepts `fields`, so a client asks for just the job columns it shows; without it the job is unchanged.
 - **The title playback progress projects its fields** - `GET /me/playback-progress` accepts `fields`, so a client asks for just the progress keys it shows; without it the aggregate is unchanged.
 - **Notification types are one read** - `notifications.getTypes` returns the distinct types of the caller's notifications instead of paging the list.
 - **The watchlist reports its per-type totals** - `GET /me/watchlist` carries `counts` with the movie and show totals of the filtered list.

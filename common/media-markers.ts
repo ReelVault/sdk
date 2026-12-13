@@ -6,6 +6,8 @@ export type MediaMarkerType = (typeof mediaMarkerTypes)[number];
 
 export const mediaMarkerSources = ["automatic", "manual", "plugin"] as const;
 
+export type MediaMarkerSource = (typeof mediaMarkerSources)[number];
+
 export const MediaMarkerSchema = t.Object(
 	{
 		id: t.String(),
