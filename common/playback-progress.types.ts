@@ -48,8 +48,34 @@ export const MetadataPlaybackProgressSchema = t.Composite(
 
 export type MetadataPlaybackProgress = typeof MetadataPlaybackProgressSchema.static;
 
-/** Query of `GET /me/playback-progress`: `fields` projects the aggregate, `metadataId` names the title. */
-export type MetadataPlaybackProgressQuery<F extends string = string> = FieldsQuery<F> & { metadataId: string };
+/** The `include` values `GET /me/playback-progress` accepts; every relation is off by default. */
+export type MetadataPlaybackProgressInclude = "fileProgress" | "episodes";
+
+/**
+ * `GET /me/playback-progress` aggregate: the title status and episode counts
+ * always, and each per-file or per-episode record only when its `include`
+ * value was requested.
+ */
+export const MetadataPlaybackProgressItemSchema = t.Composite(
+	[
+		PlaybackItemStatusSchema,
+		t.Object({
+			completedEpisodes: t.Integer({ minimum: 0 }),
+			totalEpisodes: t.Integer({ minimum: 0 }),
+			fileProgress: t.Optional(t.Record(t.String(), PlaybackItemStatusSchema)),
+			episodes: t.Optional(t.Record(t.String(), PlaybackItemStatusSchema)),
+		}),
+	],
+	{ $id: "MetadataPlaybackProgressItem" },
+);
+
+export type MetadataPlaybackProgressItem = typeof MetadataPlaybackProgressItemSchema.static;
+
+/** Query of `GET /me/playback-progress`: `fields` projects the aggregate, `metadataId` names the title, `include` opts into the per-file or per-episode records. */
+export type MetadataPlaybackProgressQuery<F extends string = string> = FieldsQuery<F> & {
+	metadataId: string;
+	include?: MetadataPlaybackProgressInclude[] | undefined;
+};
 
 export interface UpdatePlaybackProgress {
 	/** Raw playback position — the server normalizes null/undefined/non-finite to 0 and clamps to duration. */

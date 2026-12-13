@@ -21,6 +21,7 @@ import type { NextUpMaxAgeBody, NextUpMaxAgeResult, NextUpRules } from "@sdk/com
 import type { WatchlistMembership } from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
+	MetadataPlaybackProgressItem,
 	MetadataPlaybackProgressQuery,
 	StreamPrefs,
 	UpdatePlaybackProgress,
@@ -29,13 +30,7 @@ import type {
 	WatchStateScope,
 } from "@sdk/common/playback-progress.types";
 import type { SeriesPreferences, UpdateSeriesPreferencesBody } from "@sdk/common/series-preferences";
-import type {
-	BatchSmartPlayResponse,
-	ContinueWatchingQuery,
-	ContinueWatchingResponse,
-	MetadataPlaybackProgress,
-	SmartPlayResponse,
-} from "@sdk/common/stream";
+import type { BatchSmartPlayResponse, ContinueWatchingQuery, ContinueWatchingResponse, SmartPlayResponse } from "@sdk/common/stream";
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import type {
 	UpdateUserRatingRequest,
@@ -145,7 +140,7 @@ export class MeClient extends BaseResource {
 
 	getPlaybackProgress<F extends string = string>(
 		query: MetadataPlaybackProgressQuery<F>,
-	): Promise<SelectFields<MetadataPlaybackProgress, F>> {
+	): Promise<SelectFields<MetadataPlaybackProgressItem, F>> {
 		return this._get("/me/playback-progress", { query });
 	}
 
