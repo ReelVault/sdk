@@ -179,7 +179,7 @@ export const MetadataByIdResponseSchema = t.Composite(
 export type MetadataByIdResponse = typeof MetadataByIdResponseSchema.static;
 
 /** The `include` values `GET /metadata` accepts; every fragment is off by default. */
-export type MetadataListInclude = "state" | "actions" | "images" | "genres";
+export type MetadataListInclude = "state" | "actions" | "images" | "genres" | "rating";
 
 /**
  * `GET /metadata` row: the core title plus its new-content fields always, and
@@ -193,6 +193,7 @@ export const MetadataListItemSchema = t.Composite(
 		t.Object({
 			images: t.Optional(MetadataWithRelationSchema.properties.images),
 			genres: t.Optional(MetadataWithRelationSchema.properties.genres),
+			rating: t.Optional(MetadataWithRelationSchema.properties.rating),
 			state: t.Optional(MetadataStateSchema),
 			actions: t.Optional(ResourceActionsSchema),
 		}),

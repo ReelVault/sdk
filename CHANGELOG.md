@@ -30,6 +30,7 @@
 - **A title refresh is one queued action** - `POST /metadata/:id/refresh` takes `scope: all | images` and answers the queued operation, replacing the image-only and admin refresh routes.
 - **Media-file stream counts are declared by id** - `MediaFileByIdResponse` carries `audioStreamCount` and `subtitleCount` when the projection asks for them.
 - **Library list rows declare the projected relations** - `LibraryListItem` carries `mediaFiles`, the counters, `providerPriorities` and `scanTimeoutMinutes` when `fields` names them.
+- **The metadata list can carry ratings** - `include=rating` adds each row's provider rating, off by default.
 - **Episodes declare their artwork** - `EpisodeByIdResponse` carries `images` under `include=images`.
 - **A download job carries its pin** - `DownloadJob` declares `pinned`, so the by-id read no longer drops it; the list still answers it only with `include=display`.
 - **More title relations ride on include** - `GET /metadata/:id` can add `crew`, `rating` and the raw `collections` list, each only when its `include` name is asked for.
