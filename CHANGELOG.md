@@ -19,6 +19,7 @@
 - **The title list is core by default** - `GET /metadata` returns the core row and adds images, genres, state or actions only when `include` asks for them.
 - **An episode is core by default** - `GET /episodes/:id` returns the episode row and adds its media files, watch state or actions only when `include` asks for them.
 - **A person is core by default** - `GET /people/:id` returns the person row and adds the image only when `include` asks for it.
+- **The people list is core by default** - `GET /people` returns each person row and adds the image only when `include` asks for it.
 - **Metadata images include logos** - `MetadataImageType` covers poster, backdrop and logo for image options, selection and `metadata.uploadImage`.
 - **Playback sessions can ask for SDR and switch in-session** - `CreatePlaybackSession` carries `forceSdr`, and `SwitchPlaybackSessionBody`/`SwitchPlaybackSessionResponse` describe the live switch, including the string `hdrStatus`, queue, segment modes and playlist URL.
 - **Library scans and worker operations report phases and counters** - scan progress and worker operations carry the scan phase plus total, analyzed, changed, skipped and failed file counts, and failed worker jobs carry typed `failure` details.

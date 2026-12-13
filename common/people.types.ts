@@ -1,6 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import type { FieldsQuery } from "./fields";
 import { ImageSchema } from "./image.types";
+import type { CursorPaginationQuery } from "./pagination";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
@@ -34,7 +35,7 @@ export const PersonWithRelationsSchema = t.Composite(
 
 export type PersonWithRelations = typeof PersonWithRelationsSchema.static;
 
-/** The `include` values `GET /people/:id` accepts; every fragment is off by default. */
+/** The `include` values `GET /people` and `GET /people/:id` accept; every fragment is off by default. */
 export type PersonInclude = "image";
 
 /** Query of `GET /people/:id`: `fields` projects the core row, `include` adds the named fragments. */
@@ -55,6 +56,12 @@ export const PersonByIdResponseSchema = t.Composite(
 );
 
 export type PersonByIdResponse = typeof PersonByIdResponseSchema.static;
+
+/** Query of `GET /people`: cursor-capable paging, `fields` projection, filters, sorting and the opt-in `include` fragments. */
+export type PersonListQuery<F extends string = string> = CursorPaginationQuery &
+	FieldsQuery<F> &
+	PersonFilters &
+	PersonSorting & { include?: PersonInclude[] | undefined };
 
 export const CreatePersonSchema = t.Object(
 	{
