@@ -154,6 +154,11 @@
 - **Quick connect links refuse bad codes as validation errors** — `buildQuickConnectUrl` throws `ReelVaultValidationError` instead of `RangeError` when the code is not complete.
 - **Trickplay previews are removed and queued from the media file** — `admin.deleteTrickplay` and `admin.generateTrickplay` call the media-file trickplay routes, so deleting or generating one file's previews works instead of answering 404.
 - **Webhook verification refuses a zero-sized replay cache** — `createWebhookVerifier` rejects `maxCachedNonces: 0` instead of accepting deliveries with no replay memory, retries a failed signing-key import on the next verify, and answers `key_unavailable` instead of throwing when the key cannot be imported or used.
+- **A server's `Retry-After` is honored in full** - a wait the server asks for is no longer cut to 30 seconds; it is capped only at 300 seconds, the largest value the server can send.
+- **Query values serialize explicitly** - dates go out as ISO strings and arrays repeat their key, while a nested object or array value now refuses with `ReelVaultValidationError` instead of being sent as `[object Object]`; a base url with several trailing slashes collapses into one.
+- **A request timeout covers the response body** - a body that stalls after the headers now fails with `TimeoutError` at the deadline (an aborted call rejects with the caller's reason) instead of hanging the request; raw streaming requests still bound only up to the headers. A failed token refresh is attached as the `cause` of the 401, and the refresher receives the caller's abort signal when the request had one.
+- **Binary and stream request bodies go out untouched** - an array-buffer view or a `ReadableStream` passed as a resource write body is sent as-is instead of being JSON-stringified into garbage.
+- **Test-host jobs follow the production queue rules** - `jobs.enqueue` and `jobs.enqueueMany` refuse an unregistered job and data JSON cannot carry, store the serialized copy so later caller mutation is invisible to the handler, a hanging `runJob` aborts its signal at the timeout (the `jobTimeoutMs` host option, or the job's own `timeoutMs`) and rejects with `plugin.job_timeout`, and `updateProgress` refuses a percent outside 0-100.
 
 ### Performance
 
