@@ -1,5 +1,51 @@
-import { PlaybackStatusSchema } from "@sdk/common/stream";
 import { t } from "./schema-t";
+
+export const PlaybackProgressItemSchema = t.Object(
+	{
+		mediaFileId: t.String(),
+		position: t.Number({ minimum: 0 }),
+		duration: t.Number({ minimum: 0 }),
+		completed: t.Boolean(),
+		audioStreamIndex: t.Optional(t.Union([t.Nullable(t.Integer({ minimum: 0 })), t.Undefined()])),
+		subtitleId: t.Optional(t.Union([t.Nullable(t.String()), t.Undefined()])),
+		updatedAt: t.String({ format: "date-time" }),
+	},
+	{ $id: "PlaybackProgressItem" },
+);
+
+export type PlaybackProgressItem = typeof PlaybackProgressItemSchema.static;
+
+export const PlaybackStatusSchema = t.Union([t.Literal("unwatched"), t.Literal("in_progress"), t.Literal("watched")], {
+	$id: "PlaybackStatus",
+});
+
+export const PlaybackItemStatusSchema = t.Object(
+	{
+		status: PlaybackStatusSchema,
+		progress: t.Nullable(PlaybackProgressItemSchema),
+	},
+	{ $id: "PlaybackItemStatus" },
+);
+
+export type PlaybackItemStatus = typeof PlaybackItemStatusSchema.static;
+
+export const MetadataPlaybackProgressSchema = t.Composite(
+	[
+		PlaybackItemStatusSchema,
+		t.Object({
+			// Per-media-file playback status (watched/in_progress/unwatched + progress)
+			// for every file of this title, resolved server-side so clients don't
+			// re-derive it from the episodes map.
+			fileProgress: t.Record(t.String(), PlaybackItemStatusSchema),
+			completedEpisodes: t.Integer({ minimum: 0 }),
+			totalEpisodes: t.Integer({ minimum: 0 }),
+			episodes: t.Record(t.String(), PlaybackItemStatusSchema),
+		}),
+	],
+	{ $id: "MetadataPlaybackProgress" },
+);
+
+export type MetadataPlaybackProgress = typeof MetadataPlaybackProgressSchema.static;
 
 export interface UpdatePlaybackProgress {
 	/** Raw playback position — the server normalizes null/undefined/non-finite to 0 and clamps to duration. */
