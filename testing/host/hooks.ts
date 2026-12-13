@@ -18,7 +18,7 @@ import type {
 } from "../../plugin/hooks";
 import { PluginHookRejection } from "../../plugin/hooks";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
-import { PluginTestHostError } from "../errors";
+import { fail, PluginTestHostError } from "../errors";
 import { deepFreeze, TEST_PLUGIN_ID, toError, withTimeout } from "../helpers";
 
 /** One candidate handed to a hook, frozen and cloned before it is seen. */
@@ -105,6 +105,27 @@ export function createHooksCapability(context: HooksCapabilityContext): PluginHo
 	};
 }
 
+/**
+ * Fields each hook may change, mirroring the production call sites'
+ * `assertHookChangesAllowed` lists (`plugin.hooks.ts` on the server).
+ * `beforeArtifactCreate` and `beforeNotificationCreate` are absent on
+ * purpose: the test host already refuses their forbidden changes with the
+ * production-shaped controls in `artifacts.ts` and `registries.ts`.
+ */
+const HOOK_MUTABLE_FIELDS: Readonly<Record<string, readonly string[]>> = {
+	beforeMetadataSave: ["title", "originalTitle", "overview", "tagline", "releaseDate", "artwork"],
+	beforeMediaRecognition: ["title", "year", "season", "episode", "episodeEnd"],
+	beforeUserRegister: ["email", "name"],
+	beforeUserLogin: [],
+	beforeUserCreate: ["name", "role"],
+	beforeProfileCreate: ["name"],
+	beforeStreamInit: ["mode", "maxBitrate", "audioStreamIndex", "subtitleId"],
+	beforeSeek: ["position"],
+	beforeDownloadQueue: ["quality"],
+	beforeLibraryCreate: ["name", "paths"],
+	beforeSettingsUpdate: ["changes"],
+};
+
 /** Runs every registered hook in order; a failing or hanging hook is logged and skipped, as in production. */
 export async function runPluginHook<TCandidate>(
 	name: string,
@@ -129,5 +150,66 @@ export async function runPluginHook<TCandidate>(
 		}
 	}
 
+	const mutableFields = HOOK_MUTABLE_FIELDS[name];
+	if (mutableFields !== undefined) assertHookChangesAllowed(name, candidate, transformed, mutableFields);
+
 	return transformed;
+}
+
+/** Refuses a hook result that changed any field outside `mutableFields`, as the production call sites do. */
+function assertHookChangesAllowed(hook: string, original: unknown, changed: unknown, mutableFields: readonly string[]): void {
+	if (changed === original) return;
+	if (typeof original !== "object" || original === null || typeof changed !== "object" || changed === null) return;
+
+	const refuse = (field: string): never =>
+		fail("validation", "plugin.hook_candidate_invalid", `Plugin ${hook} hook returned an invalid ${field}`, { hook, field });
+
+	for (const field of Object.keys(original)) {
+		if (mutableFields.includes(field)) continue;
+		if (valuesEqual(Reflect.get(original, field), Reflect.get(changed, field))) continue;
+
+		refuse(field);
+	}
+
+	for (const field of Object.keys(changed)) {
+		if (Object.hasOwn(original, field) || mutableFields.includes(field)) continue;
+		if (Reflect.get(changed, field) === undefined) continue;
+
+		refuse(field);
+	}
+}
+
+/** Deep equality for the plain-data candidates hooks receive (hooks run on clones, so identity never proves "unchanged"). */
+function valuesEqual(left: unknown, right: unknown, seen = new WeakMap<object, WeakSet<object>>()): boolean {
+	if (Object.is(left, right)) return true;
+	if (left instanceof Date || right instanceof Date) {
+		return left instanceof Date && right instanceof Date && left.getTime() === right.getTime();
+	}
+	if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) return false;
+
+	const seenForLeft = seen.get(left);
+	if (seenForLeft?.has(right)) return true;
+	const paired = seenForLeft ?? new WeakSet<object>();
+	paired.add(right);
+	seen.set(left, paired);
+
+	if (Array.isArray(left) || Array.isArray(right)) {
+		return (
+			Array.isArray(left) &&
+			Array.isArray(right) &&
+			left.length === right.length &&
+			left.every((value, index) => valuesEqual(value, right[index], seen))
+		);
+	}
+
+	if (!(isRecord(left) && isRecord(right))) return false;
+
+	return (
+		Object.keys(left).length === Object.keys(right).length &&
+		Object.keys(left).every((key) => Object.hasOwn(right, key) && valuesEqual(left[key], right[key], seen))
+	);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,3 +1,4 @@
+import type { LogLevel } from "../common/logger";
 import type { PluginHttpStream, PluginHttpUser } from "../plugin/http";
 import type { PluginOperationPhase } from "../plugin/manifest";
 import type { PluginOperationId } from "../plugin/operations";
@@ -117,6 +118,14 @@ export interface PluginTestHostHttpResponseSpec {
 export type PluginTestHostHttpResponder = (
 	request: PluginTestHostHttpCapture,
 ) => PluginTestHostHttpResponseSpec | Response | undefined | Promise<PluginTestHostHttpResponseSpec | Response | undefined>;
+
+/** One entry `host.logger` recorded instead of emitting; hook and provider failures are assertable through it. */
+export interface PluginTestHostLogEntry {
+	readonly level: LogLevel;
+	readonly message: string;
+	readonly error?: unknown;
+	readonly meta?: Record<string, unknown> | undefined;
+}
 
 /** Seeded result for `ffmpeg.runAnalyse`; unset means the host's success stub. */
 export interface PluginTestHostFfmpegAnalyseResult {

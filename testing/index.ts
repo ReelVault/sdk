@@ -12,6 +12,7 @@ export type {
 	PluginTestHostHttpResponder,
 	PluginTestHostHttpResponseSpec,
 	PluginTestHostJobOptions,
+	PluginTestHostLogEntry,
 	PluginTestHostRouteRequest,
 	PluginTestHostRouteResponse,
 } from "./types";
