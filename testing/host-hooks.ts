@@ -1,3 +1,4 @@
+import type { Logger } from "../common/logger";
 import type {
 	BeforeArtifactCreateHook,
 	BeforeDownloadQueueHook,
@@ -15,7 +16,10 @@ import type {
 	PluginHooks,
 	UserLoginCandidate,
 } from "../plugin/hooks";
+import { PluginHookRejection } from "../plugin/hooks";
 import type { PluginCapabilityName } from "../plugin/vocabulary";
+import { PluginTestHostError } from "./errors";
+import { deepFreeze, TEST_PLUGIN_ID, toError, withTimeout } from "./helpers";
 
 /** One candidate handed to a hook, frozen and cloned before it is seen. */
 export type Hook<TCandidate> = (context: {
@@ -99,4 +103,31 @@ export function createHooksCapability(context: HooksCapabilityContext): PluginHo
 			context.beforeSettingsUpdateHooks.add(handler);
 		},
 	};
+}
+
+/** Runs every registered hook in order; a failing or hanging hook is logged and skipped, as in production. */
+export async function runPluginHook<TCandidate>(
+	name: string,
+	hooks: ReadonlySet<Hook<TCandidate>>,
+	candidate: TCandidate,
+	options: { timeoutMs: number; logger: Logger },
+): Promise<TCandidate> {
+	let transformed = candidate;
+	for (const hook of hooks) {
+		const frozen = deepFreeze(structuredClone(transformed));
+		try {
+			const result = await withTimeout(() => hook({ candidate: frozen }), options.timeoutMs);
+			if (result !== undefined) transformed = result;
+		} catch (error) {
+			if (error instanceof PluginHookRejection) {
+				throw new PluginTestHostError("forbidden", "plugin.hook_rejected", error.message, error, {
+					hook: name,
+					plugin: TEST_PLUGIN_ID,
+				});
+			}
+			options.logger.error(`Plugin ${name} hook failed`, toError(error));
+		}
+	}
+
+	return transformed;
 }

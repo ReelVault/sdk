@@ -16,33 +16,32 @@ import {
 } from "../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../common/profile-policy.types";
 import type { PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "../plugin/access";
-import { createPluginEventPayload, type PluginEventHandler, type PluginEventInput, type PluginEventName } from "../plugin/events";
-import {
-	type ArtifactCreationCandidate,
-	type BeforeArtifactCreateHook,
-	type BeforeDownloadQueueHook,
-	type BeforeLibraryCreateHook,
-	type BeforeMediaRecognitionHook,
-	type BeforeMetadataSaveHook,
-	type BeforeNotificationCreateHook,
-	type BeforeProfileCreateHook,
-	type BeforeSeekHook,
-	type BeforeSettingsUpdateHook,
-	type BeforeStreamInitHook,
-	type BeforeUserCreateHook,
-	type BeforeUserRegisterHook,
-	type DownloadQueueCandidate,
-	type LibraryCreationCandidate,
-	type MediaRecognitionCandidate,
-	type NotificationCreationCandidate,
-	PluginHookRejection,
-	type ProfileCreationCandidate,
-	type SeekCandidate,
-	type SettingsUpdateCandidate,
-	type StreamInitCandidate,
-	type UserCreationCandidate,
-	type UserLoginCandidate,
-	type UserRegistrationCandidate,
+import type { PluginEventHandler, PluginEventInput, PluginEventName } from "../plugin/events";
+import type {
+	ArtifactCreationCandidate,
+	BeforeArtifactCreateHook,
+	BeforeDownloadQueueHook,
+	BeforeLibraryCreateHook,
+	BeforeMediaRecognitionHook,
+	BeforeMetadataSaveHook,
+	BeforeNotificationCreateHook,
+	BeforeProfileCreateHook,
+	BeforeSeekHook,
+	BeforeSettingsUpdateHook,
+	BeforeStreamInitHook,
+	BeforeUserCreateHook,
+	BeforeUserRegisterHook,
+	DownloadQueueCandidate,
+	LibraryCreationCandidate,
+	MediaRecognitionCandidate,
+	NotificationCreationCandidate,
+	ProfileCreationCandidate,
+	SeekCandidate,
+	SettingsUpdateCandidate,
+	StreamInitCandidate,
+	UserCreationCandidate,
+	UserLoginCandidate,
+	UserRegistrationCandidate,
 } from "../plugin/hooks";
 import type { PluginHttpMethod, PluginHttpRoute } from "../plugin/http";
 import type { OutgoingNotification, PluginAdminNotification, PluginNotification, PluginNotificationChannel } from "../plugin/notifications";
@@ -85,23 +84,13 @@ import type {
 	SubtitleProvider,
 } from "../plugin/types";
 import type { PluginCapabilityName } from "../plugin/vocabulary";
-import { fail, PluginTestHostError } from "./errors";
-import {
-	asPromise,
-	deepFreeze,
-	detach,
-	mapConcurrent,
-	noop,
-	TEST_PLUGIN_ID,
-	timeoutFromConfig,
-	toError,
-	unsupportedMediaWrite,
-	unsupportedMetadataWrite,
-	withTimeout,
-} from "./helpers";
+import { fail } from "./errors";
+import { asPromise, detach, noop, TEST_PLUGIN_ID, timeoutFromConfig, unsupportedMediaWrite, unsupportedMetadataWrite } from "./helpers";
+import { checkPluginAccess } from "./host-access";
 import { callRoute as callRouteDriver, runJob as runJobDriver, runTask as runTaskDriver } from "./host-driver";
+import { type ErasedEventHandler, emitPluginEvent } from "./host-events";
 import { createHistoryCapability } from "./host-history";
-import { createHooksCapability, type Hook } from "./host-hooks";
+import { createHooksCapability, type Hook, runPluginHook } from "./host-hooks";
 import { clearMarkers, listMarkers, setMarkers } from "./host-markers";
 import { createRealtimeCapability, type TestRoomEntry } from "./host-realtime";
 import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./host-storage";
@@ -126,8 +115,6 @@ function assertArtifactContentType(contentType: string): void {
 		fail("validation", "artifact.invalid_content_type", `Content type "${contentType}" is not allowed`);
 	}
 }
-
-type ErasedEventHandler = (payload: never) => void | Promise<void>;
 
 export class PluginTestHost implements PluginHost {
 	readonly logger: Logger = createTestLogger();
@@ -702,18 +689,10 @@ export class PluginTestHost implements PluginHost {
 	 * a failing or slow handler never reaches the publisher.
 	 */
 	async emit<TEvent extends PluginEventName>(event: TEvent, input: PluginEventInput<TEvent>): Promise<void> {
-		const handlers = this.eventHandlers.get(event);
-		if (!handlers || handlers.size === 0) return;
-
-		const payload = createPluginEventPayload(input);
-		await mapConcurrent([...handlers], EVENT_CONCURRENCY, async (handler) => {
-			try {
-				await withTimeout(async () => {
-					await Reflect.apply(handler, undefined, [payload]);
-				}, this.eventHandlerTimeoutMs);
-			} catch (error) {
-				this.logger.error(`Plugin event handler for "${event}" failed`, toError(error));
-			}
+		return await emitPluginEvent(this.eventHandlers, event, input, {
+			concurrency: EVENT_CONCURRENCY,
+			timeoutMs: this.eventHandlerTimeoutMs,
+			logger: this.logger,
 		});
 	}
 
@@ -818,25 +797,7 @@ export class PluginTestHost implements PluginHost {
 	}
 
 	private async runHook<TCandidate>(name: string, hooks: ReadonlySet<Hook<TCandidate>>, candidate: TCandidate): Promise<TCandidate> {
-		let transformed = candidate;
-		for (const hook of hooks) {
-			const frozen = deepFreeze(structuredClone(transformed));
-			try {
-				const result = await withTimeout(() => hook({ candidate: frozen }), this.hookTimeoutMs);
-				if (result !== undefined) transformed = result;
-			} catch (error) {
-				if (error instanceof PluginHookRejection) {
-					throw new PluginTestHostError("forbidden", "plugin.hook_rejected", error.message, error, {
-						hook: name,
-						plugin: TEST_PLUGIN_ID,
-					});
-				}
-				// Production logs a failing or hanging hook and lets the next one run.
-				this.logger.error(`Plugin ${name} hook failed`, toError(error));
-			}
-		}
-
-		return transformed;
+		return await runPluginHook(name, hooks, candidate, { timeoutMs: this.hookTimeoutMs, logger: this.logger });
 	}
 
 	runBeforeMetadataSave(candidate: MetadataCandidate): Promise<MetadataCandidate> {
@@ -893,18 +854,7 @@ export class PluginTestHost implements PluginHost {
 
 	/** First denial wins; a throwing or slow policy fails closed, as it does in production. */
 	async checkAccess(context: PluginAccessContext): Promise<PluginAccessDenial | undefined> {
-		const frozen = Object.freeze({ ...context });
-		for (const policy of this.registeredAccessPolicies) {
-			let denial: PluginAccessDenial | undefined;
-			try {
-				denial = await withTimeout(() => policy.beforeAccess(frozen), this.accessPolicyTimeoutMs);
-			} catch {
-				return { allowed: false, code: "PLUGIN_ACCESS_UNAVAILABLE", message: "Access could not be verified" };
-			}
-			if (denial) return denial;
-		}
-
-		return undefined;
+		return await checkPluginAccess(this.registeredAccessPolicies, context, this.accessPolicyTimeoutMs);
 	}
 }
 
