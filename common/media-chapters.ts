@@ -38,6 +38,9 @@ export const MediaFilePreferencesSchema = t.Object(
 	{
 		mediaFileId: t.String(),
 		subtitleDelayMs: SubtitleDelayMsSchema,
+		/** The track the profile last picked for the title; read-only here, saved by playback. */
+		audioLanguage: t.Nullable(t.String()),
+		subtitleLanguage: t.Nullable(t.String()),
 	},
 	{ $id: "MediaFilePreferences" },
 );

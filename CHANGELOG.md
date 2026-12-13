@@ -28,6 +28,7 @@
 - **The people list is core by default** - `GET /people` returns each person row and adds the image only when `include` asks for it.
 - **Metadata images include logos** - `MetadataImageType` covers poster, backdrop and logo for image options, selection and `metadata.uploadImage`.
 - **A title refresh is one queued action** - `POST /metadata/:id/refresh` takes `scope: all | images` and answers the queued operation, replacing the image-only and admin refresh routes.
+- **Media-file preferences carry the track selection** - `MediaFilePreferences` adds the read-only `audioLanguage` and `subtitleLanguage`, and `getStreamPrefs` reads them from `GET /me/media-files/:id/preferences`.
 - **A backup upload is one backups call** - `POST /admin/database/backups` takes the multipart `file`, replacing `/admin/database/backups/upload`, and `uploadDatabaseBackup` posts there.
 - **The provider list is one read** - `GET /providers` carries each provider's priority and enabled flag, replacing `GET /providers/configurations`, and `ProvidersClient.list()` returns the configuration rows.
 - **A catalog refresh takes a scope** - `POST /people/:id/refresh` and `POST /episodes/:id/refresh` take `{ scope: all | images }`, and `refreshImage` sends `scope: images`.

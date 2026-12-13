@@ -12,14 +12,14 @@ import type {
 	TwoFactorStatus,
 } from "@sdk/common/auth";
 import type { MeNavigation, MePermissions } from "@sdk/common/contract/actions";
-import type { SeriesProgressResponse, UpNextQuery, UpNextResponse } from "@sdk/common/episode-navigation";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { SeriesProgressResponse, UpNextQuery, UpNextResponse } from "@sdk/common/episode-navigation";
 import type { HistoryExportQuery } from "@sdk/common/history-export";
 import type { MediaFilePreferences, UpdateMediaFilePreferencesBody } from "@sdk/common/media-chapters";
 import type { MetadataWithRelation } from "@sdk/common/metadata.types";
 import type { NextUpMaxAgeBody, NextUpMaxAgeResult, NextUpRules } from "@sdk/common/next-up";
 import type { WatchlistMembership } from "@sdk/common/operation-results";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	MetadataPlaybackProgressItem,
 	MetadataPlaybackProgressQuery,
@@ -161,8 +161,9 @@ export class MeClient extends BaseResource {
 		return this._post(path, { body: { mediaFileIds: body.mediaFileIds } });
 	}
 
+	/** Track selection is read through the media-file preferences. */
 	getStreamPrefs(mediaFileId: string): Promise<StreamPrefs> {
-		return this._get(`/me/stream-prefs/${this.segment(mediaFileId)}`);
+		return this._get(`/me/media-files/${this.segment(mediaFileId)}/preferences`);
 	}
 
 	getPlaybackSuggestions(metadataId: string): Promise<SmartPlayResponse> {
