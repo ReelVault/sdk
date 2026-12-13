@@ -53,7 +53,7 @@ export const CopyProfilePreferencesSchema = t.Object(
 export type CopyProfilePreferences = typeof CopyProfilePreferencesSchema.static;
 
 /** A profile PIN, wherever it is set or entered: the switch accepts no other length. */
-export const ProfilePinSchema = t.String({ minLength: 4, maxLength: 8 });
+export const ProfilePinSchema = t.String({ minLength: 4, maxLength: 8, $id: "ProfilePin" });
 
 export const CreateProfileSchema = t.Object(
 	{

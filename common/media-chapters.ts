@@ -29,7 +29,7 @@ export const MediaChaptersResponseSchema = t.Object(
 
 export type MediaChaptersResponse = typeof MediaChaptersResponseSchema.static;
 
-export const SubtitleDelayMsSchema = t.Integer({ minimum: -10_000, maximum: 10_000 });
+export const SubtitleDelayMsSchema = t.Integer({ minimum: -10_000, maximum: 10_000, $id: "SubtitleDelayMs" });
 
 export type SubtitleDelayMs = typeof SubtitleDelayMsSchema.static;
 

@@ -1,6 +1,6 @@
 import { t } from "./schema-t";
 
-export const LanguageCodeSchema = t.String({ minLength: 2, maxLength: 16 });
+export const LanguageCodeSchema = t.String({ minLength: 2, maxLength: 16, $id: "LanguageCode" });
 
 /**
  * Every preference a profile can set, defined once. The stored preferences, the update body and

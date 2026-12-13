@@ -1,7 +1,7 @@
 import { t } from "./schema-t";
 
 /** What a catalog refresh touches: the whole record, or only its artwork. */
-export const RefreshScopeSchema = t.Union([t.Literal("all"), t.Literal("images")]);
+export const RefreshScopeSchema = t.Union([t.Literal("all"), t.Literal("images")], { $id: "RefreshScope" });
 
 export type RefreshScope = typeof RefreshScopeSchema.static;
 

@@ -34,7 +34,7 @@ export const ProgressTransferCountsSchema = t.Object(
 export type ProgressTransferCounts = typeof ProgressTransferCountsSchema.static;
 
 /** Collisions are settled by newest watched date; equal dates keep the target. */
-export const ProgressTransferCollisionRuleSchema = t.Literal("newest_watched_at_wins");
+export const ProgressTransferCollisionRuleSchema = t.Literal("newest_watched_at_wins", { $id: "ProgressTransferCollisionRule" });
 
 export type ProgressTransferCollisionRule = typeof ProgressTransferCollisionRuleSchema.static;
 
