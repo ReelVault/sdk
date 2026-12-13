@@ -88,6 +88,13 @@ async function untilInstances(count: number): Promise<void> {
 	}
 }
 
+function answer401(xhr: FakeXhr): void {
+	xhr.status = 401;
+	xhr.statusText = "Unauthorized";
+	xhr.responseText = JSON.stringify({ message: "expired" });
+	xhr.fire("load");
+}
+
 describe("installPluginArchive errors", () => {
 	test("an HTTP failure is a ReelVaultError with status, code, url and request id", async () => {
 		await withFakeXhr(async (start, last) => {
@@ -265,6 +272,97 @@ describe("installPluginArchive errors", () => {
 				expect(FakeXhr.instances).toHaveLength(2);
 			},
 			{ accessToken: "old-token", onTokenExpired: () => "new-token" },
+		);
+	});
+
+	test("maxTokenRefreshAttempts: 0 sends no refresh and no resend after a 401", async () => {
+		let refreshes = 0;
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				answer401(last());
+
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 401 });
+				expect(refreshes).toBe(0);
+				expect(FakeXhr.instances).toHaveLength(1);
+			},
+			{
+				accessToken: "old-token",
+				maxTokenRefreshAttempts: 0,
+				onTokenExpired: () => {
+					refreshes++;
+
+					return "new-token";
+				},
+			},
+		);
+	});
+
+	test("maxTokenRefreshAttempts: 2 refreshes twice and succeeds on the third send", async () => {
+		let refreshes = 0;
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				answer401(last());
+
+				await untilInstances(2);
+				expect(refreshes).toBe(1);
+				const second = FakeXhr.instances[1] as FakeXhr;
+				expect(second.headers.get("authorization")).toBe("Bearer new-token-1");
+				answer401(second);
+
+				await untilInstances(3);
+				expect(refreshes).toBe(2);
+				const third = FakeXhr.instances[2] as FakeXhr;
+				expect(third.headers.get("authorization")).toBe("Bearer new-token-2");
+				third.status = 200;
+				third.responseText = installSuccess;
+				third.fire("load");
+
+				await expect(pending).resolves.toMatchObject({ pluginId: "plugin-1", version: "1.0.0" });
+				expect(FakeXhr.instances).toHaveLength(3);
+			},
+			{
+				accessToken: "old-token",
+				maxTokenRefreshAttempts: 2,
+				onTokenExpired: () => {
+					refreshes++;
+
+					return `new-token-${refreshes}`;
+				},
+			},
+		);
+	});
+
+	test("maxTokenRefreshAttempts: 2 rejects after the second resend also answers 401", async () => {
+		let refreshes = 0;
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				answer401(last());
+
+				await untilInstances(2);
+				answer401(FakeXhr.instances[1] as FakeXhr);
+
+				await untilInstances(3);
+				answer401(FakeXhr.instances[2] as FakeXhr);
+
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 401 });
+				await new Promise((resolve) => {
+					setTimeout(resolve, 5);
+				});
+				expect(refreshes).toBe(2);
+				expect(FakeXhr.instances).toHaveLength(3);
+			},
+			{
+				accessToken: "old-token",
+				maxTokenRefreshAttempts: 2,
+				onTokenExpired: () => {
+					refreshes++;
+
+					return `new-token-${refreshes}`;
+				},
+			},
 		);
 	});
 

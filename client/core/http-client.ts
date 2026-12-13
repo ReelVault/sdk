@@ -252,10 +252,12 @@ export class HttpClient {
 	 * The 401 decision for a transport that cannot go through `fetch` (the
 	 * plugin-archive upload, which needs `XMLHttpRequest` upload progress):
 	 * runs the same guarded refresh as `run` — shared `TokenManager`, the
-	 * request's timeout budget and signal, at most one refresh attempt — and
-	 * reports whether the caller should resend once with the current token.
-	 * A failed refresh throws the 401 with the refresh failure as its cause,
-	 * exactly as a fetch request surfaces it.
+	 * request's timeout budget and signal, and the configured
+	 * `maxTokenRefreshAttempts` budget — and reports whether the caller
+	 * should resend with the current token. The caller owns the counting
+	 * (decrementing per resend, as `run` does); this only forwards the
+	 * budget. A failed refresh throws the 401 with the refresh failure as
+	 * its cause, exactly as a fetch request surfaces it.
 	 */
 	async resendAfterUnauthorized(
 		error: ReelVaultError,
@@ -274,7 +276,7 @@ export class HttpClient {
 			options.path,
 			options.tokenSent,
 			options.hasOwnAuthorization,
-			1,
+			this.maxTokenRefreshAttempts,
 			options.timeoutMs,
 		);
 	}

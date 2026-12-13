@@ -12,7 +12,12 @@ export interface InstallPluginArchiveOptions {
 	signal?: AbortSignal | undefined;
 	/** Headers for this upload; they win over the client's default headers. */
 	headers?: HeadersInput | undefined;
-	/** Upload timeout in milliseconds; defaults to the configured timeout, at least 120 seconds. */
+	/**
+	 * Upload timeout in milliseconds; defaults to the configured timeout, at
+	 * least 120 seconds. The value reaches `XMLHttpRequest.timeout` as given,
+	 * so `0` means no timeout there — unlike a fetch request, where a zero
+	 * timeout expires immediately.
+	 */
 	timeoutMs?: number | undefined;
 }
 
@@ -44,11 +49,15 @@ export class AdminPluginUploadClient extends BaseResource {
 	 * The upload runs through the client's transport policy like every other
 	 * request: default and per-call headers merge (per-call wins), the
 	 * configured access token fills in only when no authorization was supplied,
-	 * request interceptors apply, and a 401 triggers at most one token refresh
-	 * and resend with a rebuilt form body. Response interceptors do not run
-	 * here: they operate on a fetch `Response`, which this transport never
-	 * produces. The timeout is `options.timeoutMs` or the configured timeout,
-	 * at least 120 seconds; aborting `options.signal` aborts the upload.
+	 * request interceptors apply, and a 401 triggers a token refresh and a
+	 * resend with a rebuilt form body, up to the configured
+	 * `maxTokenRefreshAttempts` times — the same budget the fetch transport
+	 * counts down per resend, counted here in this loop alone. Response
+	 * interceptors do not run here: they operate on a fetch `Response`, which
+	 * this transport never produces. The timeout is `options.timeoutMs` or
+	 * the configured timeout, at least 120 seconds (a `timeoutMs` of 0 goes
+	 * to `XMLHttpRequest` as-is, where 0 means no timeout, unlike fetch);
+	 * aborting `options.signal` aborts the upload.
 	 */
 	async installPluginArchive(
 		file: File,
@@ -56,16 +65,21 @@ export class AdminPluginUploadClient extends BaseResource {
 		options?: InstallPluginArchiveOptions,
 	): Promise<InstallCatalogPluginResponse> {
 		const timeoutMs = options?.timeoutMs ?? Math.max(this.config.timeout, MIN_UPLOAD_TIMEOUT_MS);
+		// The one counter: decremented per resend, exactly as `run()` counts
+		// down `refreshAttemptsLeft` for fetch requests. The delegate under
+		// `resendAfterUnauthorized` only forwards the same configured budget
+		// as resolveUnauthorized's gate; it does not count.
+		let refreshAttemptsLeft = this.config.maxTokenRefreshAttempts ?? 1;
 
-		for (let attempt = 0; ; attempt++) {
+		for (;;) {
 			const outcome = await this.sendArchiveOnce(file, onProgress, options, timeoutMs);
 			if (outcome.ok) return outcome.value;
 
 			const { error } = outcome;
-			if (error.status !== 401 || attempt > 0) throw error;
+			if (error.status !== 401 || refreshAttemptsLeft <= 0) throw error;
 
-			// Exactly one resend after a 401: the form body is rebuilt from the
-			// same File, so nothing about the first send is consumed.
+			// The form body is rebuilt from the same File on every send, so
+			// nothing about a previous send is consumed by a resend.
 			const shouldResend = await this.resendAfterUnauthorized(error, {
 				method: "POST",
 				path: UPLOAD_PATH,
@@ -75,6 +89,7 @@ export class AdminPluginUploadClient extends BaseResource {
 				hasOwnAuthorization: outcome.hasOwnAuthorization,
 			});
 			if (!shouldResend) throw error;
+			refreshAttemptsLeft--;
 		}
 	}
 
