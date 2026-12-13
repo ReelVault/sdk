@@ -45,7 +45,7 @@ export const PlaybackViewResponseSchema = t.Object(
 		// the core always carries the complete file.
 		mediaFile: MediaFileWithRelationSchema,
 		metadata: ProjectedResponseSchema(MetadataSchema),
-		episode: t.Optional(t.Nullable(ProjectedResponseSchema(EpisodeSchema))),
+		episode: t.Optional(t.Nullable(ProjectedResponseSchema(EpisodeWithRelationsSchema))),
 		markers: t.Optional(t.Array(MediaMarkerSchema)),
 		subtitles: t.Optional(t.Array(SubtitleSchema)),
 		progress: t.Optional(t.Nullable(PlaybackProgressItemSchema)),

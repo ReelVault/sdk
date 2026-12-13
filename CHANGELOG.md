@@ -30,6 +30,7 @@
 - **A title refresh is one queued action** - `POST /metadata/:id/refresh` takes `scope: all | images` and answers the queued operation, replacing the image-only and admin refresh routes.
 - **Media-file stream counts are declared by id** - `MediaFileByIdResponse` carries `audioStreamCount` and `subtitleCount` when the projection asks for them.
 - **Library list rows declare the projected relations** - `LibraryListItem` carries `mediaFiles`, the counters, `providerPriorities` and `scanTimeoutMinutes` when `fields` names them.
+- **The playback view's episode carries its media files** - the `episode` section answers `EpisodeWithRelations`, so alternate files are visible.
 - **A session's display fields ride an include** - `MyPlaybackSessionsListItem` adds the title id, release date, bit rate and episode fields only with `include=display`.
 - **The metadata list can carry ratings** - `include=rating` adds each row's provider rating, off by default.
 - **Episodes declare their artwork** - `EpisodeByIdResponse` carries `images` under `include=images`.
