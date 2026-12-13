@@ -81,7 +81,7 @@ import type {
 } from "../plugin/types";
 import type { PluginCapabilityName } from "../plugin/vocabulary";
 import { fail } from "./errors";
-import { asPromise, detach, noop, TEST_PLUGIN_ID, timeoutFromConfig, unsupportedMediaWrite, unsupportedMetadataWrite } from "./helpers";
+import { asPromise, detach, noop, timeoutFromConfig, unsupportedMediaWrite, unsupportedMetadataWrite } from "./helpers";
 import { checkPluginAccess } from "./host-access";
 import { deleteArtifactsByKind, writeArtifact } from "./host-artifacts";
 import { callRoute as callRouteDriver, runJob as runJobDriver, runTask as runTaskDriver } from "./host-driver";
@@ -92,6 +92,30 @@ import { createHooksCapability, type Hook, runPluginHook } from "./host-hooks";
 import { enqueueJob, enqueueManyJobs, registerJob } from "./host-jobs";
 import { clearMarkers, listMarkers, setMarkers } from "./host-markers";
 import { createRealtimeCapability, type TestRoomEntry } from "./host-realtime";
+import {
+	createAdminNotification,
+	createPluginNotification,
+	defineProfilePolicyRule,
+	fetchHttp,
+	findManyMetadataAvailability,
+	findMetadataAvailability,
+	getMediaFile,
+	getMediaRevision,
+	getMetadataItem,
+	listAllMediaFiles,
+	listEpisodeFilesBySeason,
+	listMetadataItems,
+	listMetadataProviders,
+	readProfilePolicies,
+	registerAccessPolicy,
+	registerEventHandler,
+	registerMediaAnalyzer,
+	registerMetadataProvider,
+	registerNotificationChannel,
+	registerRoute,
+	registerScheduledTask,
+	registerSubtitleProvider,
+} from "./host-registries";
 import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./host-storage";
 import { TestServiceRegistry } from "./service-registry";
 import type {
@@ -110,7 +134,7 @@ export class PluginTestHost implements PluginHost {
 	readonly logger: Logger = createTestLogger();
 	readonly config: Readonly<Record<string, unknown>> = {};
 	readonly http = {
-		fetch: (): Promise<Response> => this.gated("httpFetch", () => new Response("")),
+		fetch: (): Promise<Response> => fetchHttp((capability, work) => this.gated(capability, work)),
 	};
 	readonly registeredProviders: MetadataProvider[] = [];
 	readonly registeredSubtitleProviders: SubtitleProvider[] = [];
@@ -191,21 +215,10 @@ export class PluginTestHost implements PluginHost {
 	private jobRunCount = 0;
 
 	readonly providers = {
-		register: (provider: MetadataProvider): Promise<void> => {
-			this.useCapability("metadataProvider");
-			this.registeredProviders.push(provider);
-
-			return Promise.resolve();
-		},
+		register: (provider: MetadataProvider): Promise<void> =>
+			registerMetadataProvider(this.registeredProviders, (capability) => this.useCapability(capability), provider),
 		list: (): Promise<ProviderStatus[]> =>
-			this.gated("providerAccess", () =>
-				this.registeredProviders.map((provider) => ({
-					id: provider.id,
-					name: provider.name,
-					version: provider.version,
-					pluginId: TEST_PLUGIN_ID,
-				})),
-			),
+			listMetadataProviders(this.registeredProviders, (capability, work) => this.gated(capability, work)),
 		search: (_request: ProviderSearchRequest): Promise<ProviderSearchResponse[]> => this.gated("providerAccess", () => []),
 		getDetails: (_providerId: string, _type: ProviderMediaType, _externalId: string): Promise<ProviderMetadataResult | null> =>
 			this.gated("providerAccess", () => null),
@@ -218,51 +231,38 @@ export class PluginTestHost implements PluginHost {
 	};
 
 	readonly subtitles = {
-		register: (provider: SubtitleProvider): Promise<void> => {
-			this.useCapability("subtitleProvider");
-			this.registeredSubtitleProviders.push(provider);
-
-			return Promise.resolve();
-		},
+		register: (provider: SubtitleProvider): Promise<void> =>
+			registerSubtitleProvider(this.registeredSubtitleProviders, (capability) => this.useCapability(capability), provider),
 	};
 
 	readonly media = {
-		get: (mediaFileId: string): Promise<PluginMediaFile | null> => this.gated("mediaRead", () => this.mediaFiles.get(mediaFileId) ?? null),
+		get: (mediaFileId: string): Promise<PluginMediaFile | null> =>
+			getMediaFile(this.mediaFiles, (capability, work) => this.gated(capability, work), mediaFileId),
 		getRevision: (mediaFileId: string): Promise<PluginMediaRevision | null> =>
-			this.gated("mediaRead", () => structuredClone(this.mediaRevisions.get(mediaFileId) ?? null)),
+			getMediaRevision(this.mediaRevisions, (capability, work) => this.gated(capability, work), mediaFileId),
 		listEpisodeFilesBySeason: (): Promise<Map<string, PluginEpisodeMediaFile[]>> =>
-			this.gated("mediaRead", () => structuredClone(this.seededEpisodeFiles)),
+			listEpisodeFilesBySeason(this.seededEpisodeFiles, (capability, work) => this.gated(capability, work)),
 		listAllMediaFiles: (options?: { limit?: number; offset?: number }): Promise<PluginMediaFileInfo[]> =>
-			this.gated("mediaRead", () => {
-				const offset = options?.offset ?? 0;
-				const end = options?.limit === undefined ? undefined : offset + options.limit;
-
-				return structuredClone(this.seededMediaFiles.slice(offset, end));
-			}),
-		registerAnalyzer: (analyzer: MediaAnalyzer): Promise<void> => {
-			this.useCapability("mediaAnalyzer");
-			this.registeredMediaAnalyzers.push(analyzer);
-
-			return Promise.resolve();
-		},
+			listAllMediaFiles(this.seededMediaFiles, (capability, work) => this.gated(capability, work), options),
+		registerAnalyzer: (analyzer: MediaAnalyzer): Promise<void> =>
+			registerMediaAnalyzer(this.registeredMediaAnalyzers, (capability) => this.useCapability(capability), analyzer),
 	};
 
 	readonly metadata = {
-		get: (metadataId: string): Promise<MetadataItem | null> => this.gated("metadataRead", () => this.metadataItems.get(metadataId) ?? null),
+		get: (metadataId: string): Promise<MetadataItem | null> =>
+			getMetadataItem(this.metadataItems, (capability, work) => this.gated(capability, work), metadataId),
 		list: (options: { limit?: number; offset?: number }): Promise<MetadataItem[]> =>
-			this.gated("metadataRead", () => {
-				const offset = options.offset ?? 0;
-				const end = options.limit === undefined ? undefined : offset + options.limit;
-
-				return structuredClone([...this.metadataItems.values()].slice(offset, end));
-			}),
+			listMetadataItems(this.metadataItems, (capability, work) => this.gated(capability, work), options),
 		findByExternalId: (providerId: string, externalId: string, type: ProviderMediaType): Promise<MetadataAvailability | null> =>
-			this.gated("metadataRead", () => this.findAvailability(providerId, externalId, type)),
+			this.gated("metadataRead", () => findMetadataAvailability(this.metadataItems, this.mediaFiles, providerId, externalId, type)),
 		findManyByExternalIds: (providerId: string, externalIds: readonly string[], type: ProviderMediaType): Promise<MetadataAvailability[]> =>
-			this.gated("metadataRead", () =>
-				externalIds
-					.map((externalId) => this.findAvailability(providerId, externalId, type))
-					.filter((availability): availability is MetadataAvailability => availability !== null),
+			findManyMetadataAvailability(
+				this.metadataItems,
+				this.mediaFiles,
+				(capability, work) => this.gated(capability, work),
+				providerId,
+				externalIds,
+				type,
 			),
 	};
 
@@ -329,57 +329,33 @@ export class PluginTestHost implements PluginHost {
 	};
 
 	readonly tasks = {
-		register: (task: PluginScheduledTaskDefinition): Promise<void> => {
-			this.useCapability("jobs");
-			this.registeredTasks.push(task);
-
-			return Promise.resolve();
-		},
+		register: (task: PluginScheduledTaskDefinition): Promise<void> =>
+			registerScheduledTask(this.registeredTasks, (capability) => this.useCapability(capability), task),
 	};
 
 	readonly routes = {
-		register: (route: PluginHttpRoute): Promise<void> => {
-			this.useCapability(route.access === "public" ? "httpPublicRoute" : "httpRoute");
-			this.registeredRoutes.push(route);
-
-			return Promise.resolve();
-		},
+		register: (route: PluginHttpRoute): Promise<void> =>
+			registerRoute(this.registeredRoutes, (capability) => this.useCapability(capability), route),
 	};
 
 	readonly access = {
-		register: (policy: PluginAccessPolicy): void => {
-			this.useCapability("accessPolicy");
-			if (!policy.id.trim()) fail("validation", "plugin.access_policy_id_required", "An access policy needs a non-empty id");
-			if (this.registeredAccessPolicies.some((registered) => registered.id === policy.id)) {
-				fail("conflict", "plugin.access_policy_duplicate", `Access policy "${policy.id}" is already registered`);
-			}
-			this.registeredAccessPolicies.push(policy);
-		},
+		register: (policy: PluginAccessPolicy): void =>
+			registerAccessPolicy(this.registeredAccessPolicies, (capability) => this.useCapability(capability), policy),
 	};
 
 	readonly notifications = {
-		create: (notification: PluginNotification): Promise<void> => {
-			this.useCapability("notification");
-			this.createdNotifications.push(structuredClone(notification));
-
-			return Promise.resolve();
-		},
-		createForAdmins: (notification: PluginAdminNotification): Promise<void> => {
-			this.useCapability("notification");
-			this.createdAdminNotifications.push(structuredClone(notification));
-
-			return Promise.resolve();
-		},
+		create: (notification: PluginNotification): Promise<void> =>
+			createPluginNotification(this.createdNotifications, (capability) => this.useCapability(capability), notification),
+		createForAdmins: (notification: PluginAdminNotification): Promise<void> =>
+			createAdminNotification(this.createdAdminNotifications, (capability) => this.useCapability(capability), notification),
 	};
 
 	/** Channels registered through `host.notificationChannels` during tests. */
 	readonly registeredChannels: PluginNotificationChannel[] = [];
 
 	readonly notificationChannels = {
-		register: (channel: PluginNotificationChannel): void => {
-			this.useCapability("notificationChannel");
-			this.registeredChannels.push(channel);
-		},
+		register: (channel: PluginNotificationChannel): void =>
+			registerNotificationChannel(this.registeredChannels, (capability) => this.useCapability(capability), channel),
 	};
 
 	/** Deliver an outgoing notification to every registered test channel. */
@@ -484,23 +460,14 @@ export class PluginTestHost implements PluginHost {
 	readonly profilePolicyRules = new Map<string, EffectiveProfilePolicy["rules"]>();
 
 	readonly profilePolicies: PluginProfilePolicies = {
-		defineRule: (rule) => {
-			this.useCapability("profilePolicy");
-			this.definedPolicyRules.push(rule);
-
-			return `plugin.${TEST_PLUGIN_ID}.${rule.key}`;
-		},
+		defineRule: (rule) => defineProfilePolicyRule(this.definedPolicyRules, (capability) => this.useCapability(capability), rule),
 		getForProfile: (profileId) =>
-			this.gated("profilePolicy", () => ({ id: null, name: null, rules: { ...this.profilePolicyRules.get(profileId) } })),
+			readProfilePolicies(this.profilePolicyRules, (capability, work) => this.gated(capability, work), profileId),
 	};
 
 	readonly events = {
-		on: <TEvent extends PluginEventName>(event: TEvent, handler: PluginEventHandler<TEvent>): void => {
-			this.useCapability("eventHandler");
-			const handlers = this.eventHandlers.get(event) ?? new Set<ErasedEventHandler>();
-			handlers.add(handler);
-			this.eventHandlers.set(event, handlers);
-		},
+		on: <TEvent extends PluginEventName>(event: TEvent, handler: PluginEventHandler<TEvent>): void =>
+			registerEventHandler(this.eventHandlers, (capability) => this.useCapability(capability), event, handler),
 	};
 
 	readonly hooks = createHooksCapability({
@@ -666,23 +633,6 @@ export class PluginTestHost implements PluginHost {
 			mediaFileId,
 			markers.map((marker) => structuredClone(marker)),
 		);
-	}
-
-	private findAvailability(providerId: string, externalId: string, type: ProviderMediaType): MetadataAvailability | null {
-		for (const metadata of this.metadataItems.values()) {
-			if (metadata.type !== type) continue;
-
-			const matches = metadata.externalIds.some(
-				(identity) => identity.providerId === providerId && identity.entityType === type && identity.externalId === externalId,
-			);
-			if (!matches) continue;
-
-			const fileCount = [...this.mediaFiles.values()].filter((file) => file.metadataId === metadata.id).length;
-
-			return { externalId, metadataId: metadata.id, title: metadata.title, type, hasFiles: fileCount > 0, fileCount };
-		}
-
-		return null;
 	}
 
 	/** Test driver: every marker on the file, including user and other-plugin markers. */

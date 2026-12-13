@@ -1,0 +1,245 @@
+import type { PluginMediaFile as CommonPluginMediaFile } from "../common/media";
+import type { MetadataItem } from "../common/metadata";
+import type { EffectiveProfilePolicy } from "../common/profile-policy.types";
+import type { MetadataProviderStatus } from "../common/providers";
+import type { PluginAccessPolicy } from "../plugin/access";
+import type { PluginEventHandler, PluginEventName } from "../plugin/events";
+import type { PluginHttpRoute } from "../plugin/http";
+import type { PluginScheduledTaskDefinition } from "../plugin/jobs";
+import type { MediaAnalyzer } from "../plugin/media-analysis";
+import type { PluginEpisodeMediaFile, PluginMediaFileInfo, PluginMediaRevision } from "../plugin/media-write";
+import type { PluginAdminNotification, PluginNotification, PluginNotificationChannel } from "../plugin/notifications";
+import type { PluginPolicyRuleInput } from "../plugin/profile-policies";
+import type { MetadataAvailability, MetadataProvider, ProviderMediaType } from "../plugin/providers";
+import type { SubtitleProvider } from "../plugin/subtitle-providers";
+import type { PluginCapabilityName } from "../plugin/vocabulary";
+import { fail } from "./errors";
+import { TEST_PLUGIN_ID } from "./helpers";
+import type { ErasedEventHandler } from "./host-events";
+
+export type UseCapability = (capability: PluginCapabilityName) => void;
+export type Gated = <T>(capability: PluginCapabilityName, work: () => T) => Promise<T>;
+
+export function registerMetadataProvider(
+	registered: MetadataProvider[],
+	useCapability: UseCapability,
+	provider: MetadataProvider,
+): Promise<void> {
+	useCapability("metadataProvider");
+	registered.push(provider);
+
+	return Promise.resolve();
+}
+
+export function listMetadataProviders(registered: readonly MetadataProvider[], gated: Gated): Promise<MetadataProviderStatus[]> {
+	return gated("providerAccess", () =>
+		registered.map((provider) => ({
+			id: provider.id,
+			name: provider.name,
+			version: provider.version,
+			pluginId: TEST_PLUGIN_ID,
+		})),
+	);
+}
+
+export function registerSubtitleProvider(
+	registered: SubtitleProvider[],
+	useCapability: UseCapability,
+	provider: SubtitleProvider,
+): Promise<void> {
+	useCapability("subtitleProvider");
+	registered.push(provider);
+
+	return Promise.resolve();
+}
+
+export function getMediaFile(
+	mediaFiles: Map<string, CommonPluginMediaFile>,
+	gated: Gated,
+	mediaFileId: string,
+): Promise<CommonPluginMediaFile | null> {
+	return gated("mediaRead", () => mediaFiles.get(mediaFileId) ?? null);
+}
+
+export function getMediaRevision(
+	mediaRevisions: Map<string, PluginMediaRevision | null>,
+	gated: Gated,
+	mediaFileId: string,
+): Promise<PluginMediaRevision | null> {
+	return gated("mediaRead", () => structuredClone(mediaRevisions.get(mediaFileId) ?? null));
+}
+
+export function listEpisodeFilesBySeason(
+	seededEpisodeFiles: Map<string, PluginEpisodeMediaFile[]>,
+	gated: Gated,
+): Promise<Map<string, PluginEpisodeMediaFile[]>> {
+	return gated("mediaRead", () => structuredClone(seededEpisodeFiles));
+}
+
+export function listAllMediaFiles(
+	seededMediaFiles: PluginMediaFileInfo[],
+	gated: Gated,
+	options?: { limit?: number; offset?: number },
+): Promise<PluginMediaFileInfo[]> {
+	return gated("mediaRead", () => {
+		const offset = options?.offset ?? 0;
+		const end = options?.limit === undefined ? undefined : offset + options.limit;
+
+		return structuredClone(seededMediaFiles.slice(offset, end));
+	});
+}
+
+export function registerMediaAnalyzer(registered: MediaAnalyzer[], useCapability: UseCapability, analyzer: MediaAnalyzer): Promise<void> {
+	useCapability("mediaAnalyzer");
+	registered.push(analyzer);
+
+	return Promise.resolve();
+}
+
+export function getMetadataItem(metadataItems: Map<string, MetadataItem>, gated: Gated, metadataId: string): Promise<MetadataItem | null> {
+	return gated("metadataRead", () => metadataItems.get(metadataId) ?? null);
+}
+
+export function listMetadataItems(
+	metadataItems: Map<string, MetadataItem>,
+	gated: Gated,
+	options: { limit?: number; offset?: number },
+): Promise<MetadataItem[]> {
+	return gated("metadataRead", () => {
+		const offset = options.offset ?? 0;
+		const end = options.limit === undefined ? undefined : offset + options.limit;
+
+		return structuredClone([...metadataItems.values()].slice(offset, end));
+	});
+}
+
+export function findMetadataAvailability(
+	metadataItems: Map<string, MetadataItem>,
+	mediaFiles: Map<string, CommonPluginMediaFile>,
+	providerId: string,
+	externalId: string,
+	type: ProviderMediaType,
+): MetadataAvailability | null {
+	for (const metadata of metadataItems.values()) {
+		if (metadata.type !== type) continue;
+
+		const matches = metadata.externalIds.some(
+			(identity) => identity.providerId === providerId && identity.entityType === type && identity.externalId === externalId,
+		);
+		if (!matches) continue;
+
+		const fileCount = [...mediaFiles.values()].filter((file) => file.metadataId === metadata.id).length;
+
+		return { externalId, metadataId: metadata.id, title: metadata.title, type, hasFiles: fileCount > 0, fileCount };
+	}
+
+	return null;
+}
+
+export function findManyMetadataAvailability(
+	metadataItems: Map<string, MetadataItem>,
+	mediaFiles: Map<string, CommonPluginMediaFile>,
+	gated: Gated,
+	providerId: string,
+	externalIds: readonly string[],
+	type: ProviderMediaType,
+): Promise<MetadataAvailability[]> {
+	return gated("metadataRead", () =>
+		externalIds
+			.map((externalId) => findMetadataAvailability(metadataItems, mediaFiles, providerId, externalId, type))
+			.filter((availability): availability is MetadataAvailability => availability !== null),
+	);
+}
+
+export function registerScheduledTask(
+	registered: PluginScheduledTaskDefinition[],
+	useCapability: UseCapability,
+	task: PluginScheduledTaskDefinition,
+): Promise<void> {
+	useCapability("jobs");
+	registered.push(task);
+
+	return Promise.resolve();
+}
+
+export function registerRoute(registered: PluginHttpRoute[], useCapability: UseCapability, route: PluginHttpRoute): Promise<void> {
+	useCapability(route.access === "public" ? "httpPublicRoute" : "httpRoute");
+	registered.push(route);
+
+	return Promise.resolve();
+}
+
+export function registerAccessPolicy(registered: PluginAccessPolicy[], useCapability: UseCapability, policy: PluginAccessPolicy): void {
+	useCapability("accessPolicy");
+	if (!policy.id.trim()) fail("validation", "plugin.access_policy_id_required", "An access policy needs a non-empty id");
+	if (registered.some((registeredPolicy) => registeredPolicy.id === policy.id)) {
+		fail("conflict", "plugin.access_policy_duplicate", `Access policy "${policy.id}" is already registered`);
+	}
+	registered.push(policy);
+}
+
+export function registerNotificationChannel(
+	registered: PluginNotificationChannel[],
+	useCapability: UseCapability,
+	channel: PluginNotificationChannel,
+): void {
+	useCapability("notificationChannel");
+	registered.push(channel);
+}
+
+export function createPluginNotification(
+	created: PluginNotification[],
+	useCapability: UseCapability,
+	notification: PluginNotification,
+): Promise<void> {
+	useCapability("notification");
+	created.push(structuredClone(notification));
+
+	return Promise.resolve();
+}
+
+export function createAdminNotification(
+	created: PluginAdminNotification[],
+	useCapability: UseCapability,
+	notification: PluginAdminNotification,
+): Promise<void> {
+	useCapability("notification");
+	created.push(structuredClone(notification));
+
+	return Promise.resolve();
+}
+
+export function registerEventHandler<TEvent extends PluginEventName>(
+	eventHandlers: Map<PluginEventName, Set<ErasedEventHandler>>,
+	useCapability: UseCapability,
+	event: TEvent,
+	handler: PluginEventHandler<TEvent>,
+): void {
+	useCapability("eventHandler");
+	const handlers = eventHandlers.get(event) ?? new Set<ErasedEventHandler>();
+	handlers.add(handler);
+	eventHandlers.set(event, handlers);
+}
+
+export function defineProfilePolicyRule(
+	defined: PluginPolicyRuleInput[],
+	useCapability: UseCapability,
+	rule: PluginPolicyRuleInput,
+): string {
+	useCapability("profilePolicy");
+	defined.push(rule);
+
+	return `plugin.${TEST_PLUGIN_ID}.${rule.key}`;
+}
+
+export function readProfilePolicies(
+	rulesByProfile: Map<string, EffectiveProfilePolicy["rules"]>,
+	gated: Gated,
+	profileId: string,
+): Promise<{ id: null; name: null; rules: EffectiveProfilePolicy["rules"] }> {
+	return gated("profilePolicy", () => ({ id: null, name: null, rules: { ...rulesByProfile.get(profileId) } }));
+}
+
+export function fetchHttp(gated: Gated): Promise<Response> {
+	return gated("httpFetch", () => new Response(""));
+}
