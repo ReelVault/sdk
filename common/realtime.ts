@@ -1,6 +1,7 @@
 import { t } from "elysia";
 import type { MaintenanceAction } from "./admin-maintenance";
 import type { DownloadStatus } from "./downloads";
+import type { WorkerOperationStatus } from "./workers";
 
 export const PlaybackCommandTypeSchema = t.Union(
 	[t.Literal("play"), t.Literal("pause"), t.Literal("seek"), t.Literal("stop"), t.Literal("setVolume")],
@@ -91,6 +92,19 @@ export interface RealtimeEventMap {
 		jobId: string;
 		workerId: string;
 		type: string;
+		[key: string]: unknown;
+	};
+	"worker:job:failed": {
+		jobId: string;
+		workerId: string;
+		type: string;
+		errorCode: string;
+		[key: string]: unknown;
+	};
+	"worker:operation:created": {
+		operationId: string;
+		type: string;
+		status: WorkerOperationStatus;
 		[key: string]: unknown;
 	};
 	/** Throttled to at most one message per second per running job (matches the DB progress-write throttle). */
