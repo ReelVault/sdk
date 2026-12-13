@@ -140,6 +140,10 @@
 - **Catalog and admin writes call the current routes** — profile policies, provider configurations, collection updates, the all-markers list and import/export, provider linking, and metadata merge and split call the resource routes instead of the removed `/admin/...` paths. Method names and results are unchanged; servers before 1.7 no longer answer these calls.
 - **Test-host rooms enforce the production limits** — the in-memory host now bounds rooms per plugin, members per room, message size and send rate, expires rooms idle for twelve hours, and answers the production error codes. Tests can inject a clock through the host's `now` option.
 - **Test-host routes need an explicit user** — `callRoute` no longer invents a signed-in user for non-public routes, refuses a route registration that conflicts with an existing one, and strips the caller's `Authorization`, `Cookie` and `X-Api-Key` headers before the handler runs.
+- **`metadata.merge` sends the current merge body** — it posts `{ sourceIds: [source] }` to the merge route and returns `MetadataMergeResult` (use `admin.mergeMetadata` for several); the unused `MergeMetadataResponse` schema and type are removed.
+- **Realtime sockets are compact** — `events.getWebSocketUrl()` always negotiates `?compact=1`, the `compact` option is gone, and `RealtimeEnvelope` no longer declares the legacy `payload` / `occurredAt` aliases; read `data` / `timestamp`.
+- **Plugin event payloads are deeply frozen** — handlers receive a cloned, deep-frozen payload, so one handler cannot mutate what another sees, and the publisher's own object is never frozen as a side effect.
+- **Test-host notifications follow the production rules** — `beforeNotificationCreate` hooks run and what they return (or mute with `skip`) is what gets captured, reserved types refuse with `plugin.notification_type_reserved`, a hook may not change the recipient or type, and stored notifications count against a daily quota (the `notificationsPerDay` host option, default 100) that refuses with `plugin.notifications.rate_limited`.
 
 ### Fixes
 
