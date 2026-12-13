@@ -1,5 +1,11 @@
 import type { SuccessResponse } from "@sdk/common/api";
-import type { CollectionFilters, CollectionWithRelations, UpdateCollection } from "@sdk/common/collection.types";
+import type {
+	CollectionByIdQuery,
+	CollectionByIdResponse,
+	CollectionFilters,
+	CollectionWithRelations,
+	UpdateCollection,
+} from "@sdk/common/collection.types";
 
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
@@ -13,7 +19,7 @@ export class CollectionsClient extends BaseResource {
 		return this._get("/collections", { query });
 	}
 
-	getById<F extends string>(collectionId: string, query?: FieldsQuery<F>): Promise<SelectFields<CollectionWithRelations, F>> {
+	getById<F extends string>(collectionId: string, query?: CollectionByIdQuery<F>): Promise<SelectFields<CollectionByIdResponse, F>> {
 		return this._get(`/collections/${collectionId}`, { query });
 	}
 

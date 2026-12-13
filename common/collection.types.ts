@@ -1,6 +1,8 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia";
+import { t } from "elysia/type-system";
 import { ResourceActionsSchema } from "./contract/actions";
+import type { FieldsQuery } from "./fields";
+import { ImageSchema } from "./image.types";
 import { ProviderSchema } from "./provider.types";
 import { EntitySchema } from "./schema-utils";
 
@@ -28,6 +30,37 @@ export const CollectionSchema = EntitySchema(
 );
 
 export type Collection = typeof CollectionSchema.static;
+
+/** The `include` values `GET /collections/:id` accepts; every fragment is off by default. */
+export type CollectionInclude = "actions" | "images";
+
+/** Query of `GET /collections/:id`: `fields` projects the core row, `include` adds the named fragments. */
+export type CollectionByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: CollectionInclude[] | undefined };
+
+/**
+ * `GET /collections/:id` response: the frozen core row always (`actions` stays
+ * the core schema's optional server-owned policy, present only when asked
+ * for), and each `include` fragment — `actions` or the collection's images —
+ * only when its value was requested.
+ */
+export const CollectionByIdResponseSchema = t.Composite(
+	[
+		CollectionSchema,
+		t.Object({
+			images: t.Optional(
+				t.Array(
+					t.Object({
+						imageType: t.String(),
+						data: t.Nullable(ImageSchema),
+					}),
+				),
+			),
+		}),
+	],
+	{ $id: "CollectionByIdResponse" },
+);
+
+export type CollectionByIdResponse = typeof CollectionByIdResponseSchema.static;
 
 export const CollectionWithRelationsSchema = t.Composite(
 	[
