@@ -144,7 +144,7 @@
 
 - **Library order** — `libraries.reorder(libraryIds)` sets the order libraries are listed in. It takes every library id exactly once, in the new order.
 
-- **Cast flags and stream links** — `ServerCapabilities` gains optional `cast` and `discovery` flags, where a missing flag means off so older servers stay valid. `playbackSessions.createCastUrl(sessionId)` returns a `CastUrlResponse`, a stream link a cast receiver can open until `expiresAt`.
+- **Cast flags and stream links** — `ServerCapabilities` gains optional `cast` and `discovery` flags, where a missing flag means off so older servers stay valid. `playbackSessions.createCastUrl(sessionId)` returns a `CastUrlResponse`, a stream link a cast receiver can open until `expiresAt`; `getCastPlaylistUrl` and `getCastSegmentUrl` build the receiver's manifest and segment URLs from it.
 - **LAN discovery contract** — `ServerDiscoveryReplySchema` describes a server's answer to a discovery probe, with its name, id, address and versions. `SERVER_DISCOVERY_PROBE` is the text a client sends, and `SERVER_DISCOVERY_DEFAULT_PORT` is the default port.
 - **Push devices** — `notifications.registerDevice()` registers a phone's Expo push token, `listDevices()` lists the registered devices and `unregisterDevice(id)` removes one. `PushDeviceSchema`, `RegisterPushDeviceRequest` and `PushDeviceRegistration` describe the payloads.
 - **Playlists** — the `playlists` client lists, creates, renames and deletes playlists, adds, removes and reorders their items, and reads a playlist's items with the count the profile's policy hides. `MAX_PLAYLISTS_PER_PROFILE` (100) and `MAX_PLAYLIST_ITEMS` (500) give the limits.

@@ -62,6 +62,16 @@ export class PlaybackSessionsClient extends BaseResource {
 		return this._post<CastUrlResponse>(`/playback-sessions/${sessionId}/cast-links`);
 	}
 
+	/** The HLS manifest a cast receiver opens; the cast link is the credential, so no cookie is needed. */
+	getCastPlaylistUrl(sessionId: string, link: string): string {
+		return this.apiUrl(`/playback-sessions/${sessionId}/cast/${link}/playlist`).toString();
+	}
+
+	/** One HLS segment of a cast stream, authorised by the same cast link. */
+	getCastSegmentUrl(sessionId: string, link: string, segment: string): string {
+		return this.apiUrl(`/playback-sessions/${sessionId}/cast/${link}/segments/${segment}`).toString();
+	}
+
 	/** Sends a control command to the players subscribed to a playback session. */
 	sendCommand(sessionId: string, command: PlaybackCommand): Promise<PlaybackCommandResponse> {
 		return this._post<PlaybackCommandResponse>(`/events/playback-sessions/${sessionId}/command`, {
