@@ -152,6 +152,18 @@ export interface RealtimeEventMap {
 		actorUserId?: string | undefined;
 		updatedAt: string;
 	};
+	"library:scan:started": {
+		libraryId?: string | undefined;
+		libraryTitle?: string | undefined;
+		[key: string]: unknown;
+	};
+	/** Whole-percent enqueue progress of a library scan, broadcast like the completion event. */
+	"library:scan:progress": {
+		libraryId?: string | undefined;
+		libraryTitle?: string | undefined;
+		percent: number;
+		[key: string]: unknown;
+	};
 	"library:scan:completed": {
 		libraryId?: string | undefined;
 		libraryTitle?: string | undefined;
