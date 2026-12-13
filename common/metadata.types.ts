@@ -1,11 +1,12 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import type { TSchema } from "@sinclair/typebox";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
+import { RefreshScopeSchema } from "./catalog-refresh";
 import { CollectionSchema, CollectionWithRelationsSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
 import { ResourceActionsSchema } from "./contract/actions";
-import { BooleanFilterSchema, MetadataResolutionFilterSchema } from "./contract/filters";
 import type { FieldsQuery } from "./contract/fields";
+import { BooleanFilterSchema, MetadataResolutionFilterSchema } from "./contract/filters";
 import { GenreSchema } from "./genre.types";
 import { ImageSchema } from "./image.types";
 import { KeywordSchema } from "./keyword.types";
@@ -223,10 +224,7 @@ export const UpdateMetadataSchema = t.Partial(CreateMetadataSchema, { $id: "Upda
 export type UpdateMetadata = typeof UpdateMetadataSchema.static;
 
 /** Body of `POST /metadata/:id/refresh`: a full title refresh, or its artwork only. Both answer the queued operation. */
-export const MetadataRefreshBodySchema = t.Object(
-	{ scope: t.Union([t.Literal("all"), t.Literal("images")]) },
-	{ $id: "MetadataRefreshBody" },
-);
+export const MetadataRefreshBodySchema = t.Object({ scope: RefreshScopeSchema }, { $id: "MetadataRefreshBody" });
 
 export type MetadataRefreshBody = typeof MetadataRefreshBodySchema.static;
 
