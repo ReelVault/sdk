@@ -9,7 +9,7 @@ import type { PaginationQuery } from "./pagination";
 import { PlaybackArtifactSchema } from "./playback-artifacts";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
-import { SubtitleEntitySchema, SubtitleTrackFlagProperties } from "./subtitle.types";
+import { SubtitleEntitySchema, SubtitleTrackFlagProperties } from "./subtitle-entity.types";
 
 export const EmbeddedSubtitleSchema = t.Object(
 	{

@@ -1,4 +1,4 @@
-import type { PluginUiSchemaSurface } from "./ui-schema";
+import type { PluginUiSchemaSurface } from "./ui-node.types";
 import type { PluginDialogSize, PluginLocalizedText, PluginSlotName, PluginTabHostName } from "./vocabulary";
 
 export type { PluginDialogSize, PluginLocalizedText, PluginSlotName, PluginTabHostName } from "./vocabulary";

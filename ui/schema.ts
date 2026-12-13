@@ -19,7 +19,7 @@
  * ```
  */
 
-import type { PluginSchemaField, PluginSchemaFieldNode, PluginSchemaNode, PluginUiSchemaSurface } from "../plugin/ui-schema";
+import type { PluginSchemaField, PluginSchemaFieldNode, PluginSchemaNode, PluginUiSchemaSurface } from "../plugin/ui-node.types";
 import type { PluginLocalizedText } from "../plugin/vocabulary";
 
 export function defineSchema(surface: PluginUiSchemaSurface): PluginUiSchemaSurface {

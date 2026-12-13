@@ -8,7 +8,7 @@ import {
 	type MediaFileWithRelation,
 	MediaFileWithRelationSchema,
 } from "./media-file.types";
-import { type SubtitleEntity, SubtitleEntitySchema } from "./subtitle.types";
+import { type SubtitleEntity, SubtitleEntitySchema } from "./subtitle-entity.types";
 import { type Subtitle, SubtitleSchema } from "./subtitles";
 
 /**

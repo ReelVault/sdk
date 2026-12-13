@@ -185,7 +185,7 @@ export type {
 	PluginSchemaNode,
 	PluginSchemaValue,
 	PluginUiSchemaSurface,
-} from "./ui-schema";
+} from "./ui-node.types";
 
 export type {
 	PluginCspDirective,

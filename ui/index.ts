@@ -47,7 +47,7 @@ export type {
 	PluginSchemaNode,
 	PluginSchemaValue,
 	PluginUiSchemaSurface,
-} from "../plugin/ui-schema";
+} from "../plugin/ui-node.types";
 
 export {
 	alert,
