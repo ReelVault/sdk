@@ -154,12 +154,14 @@ export class MetadataClient extends BaseResource {
 		});
 	}
 
+	/** Uploads an artwork file for one kind; never retried, like every other image upload. */
 	uploadImage(metadataId: string, type: MetadataImageType, file: Blob, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		const body = new FormData();
 		body.set("file", file, `${type}.upload`);
 
 		return this._put(`/metadata/${this.segment(metadataId)}/images/${this.segment(type)}`, {
 			body,
+			skipRetry: true,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
