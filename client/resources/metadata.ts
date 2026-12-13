@@ -12,6 +12,8 @@ import type {
 	MetadataFilters,
 	MetadataGrouping,
 	MetadataImageTypesQuery,
+	MetadataListInclude,
+	MetadataListItem,
 	MetadataSorting,
 	MetadataWithRelation,
 	UpdateMetadata,
@@ -25,7 +27,7 @@ import { BaseResource } from "../core/base-resource";
 export type UpNextEntry = UpNextResponse["data"][number];
 
 export class MetadataClient extends BaseResource {
-	/** `include=state` adds the active profile's `state` (watchlist flag, watch status) to every row. */
+	/** The core row by default; each `include` value adds only its own fragment (`state`, `actions`, `images` or `genres`). */
 	getAll<F extends string>(
 		query?: CursorPaginationQuery &
 			FieldsQuery<F> &
@@ -33,9 +35,8 @@ export class MetadataClient extends BaseResource {
 			MetadataSorting &
 			MetadataGrouping &
 			MetadataImageTypesQuery &
-			FacetQuery &
-			IncludeQuery,
-	): Promise<PaginatedResponse<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }>> {
+			FacetQuery & { include?: MetadataListInclude[] | undefined },
+	): Promise<PaginatedResponse<SelectFields<MetadataListItem, F>>> {
 		return this._get("/metadata", { query });
 	}
 

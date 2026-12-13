@@ -1,7 +1,13 @@
 import { PaginatedResponseSchema } from "./api";
 import { FieldsQuerySchema } from "./contract/filters";
 import type { SelectFields } from "./fields";
-import { MetadataSchema, type MetadataWithRelation, MetadataWithRelationSchema } from "./metadata.types";
+import {
+	type MetadataNewContentFields,
+	MetadataNewContentFieldsSchema,
+	MetadataSchema,
+	type MetadataWithRelation,
+	MetadataWithRelationSchema,
+} from "./metadata.types";
 import { t } from "./schema-t";
 import { ClampedInteger } from "./schema-utils";
 
@@ -92,18 +98,8 @@ export interface DiscoverTitlesResponse<F extends string = string> {
 	reasons?: RecommendationReason[] | undefined;
 }
 
-/** Optional call-out fields the server adds to discover cards. */
-export const MetadataNewContentFieldsSchema = t.Object(
-	{
-		/** ISO timestamp of the newest media file; null when the title has no media. */
-		latestMediaCreatedAt: t.Optional(t.Nullable(t.String())),
-		/** `"title"` for a newly added title, `"episodes"` for new media on an existing title. */
-		newContent: t.Optional(t.Union([t.Literal("title"), t.Literal("episodes"), t.Null()])),
-	},
-	{ $id: "MetadataNewContentFields" },
-);
-
-export type MetadataNewContentFields = typeof MetadataNewContentFieldsSchema.static;
+/** Optional call-out fields the server adds to discover cards; defined with the metadata schemas they extend. */
+export { type MetadataNewContentFields, MetadataNewContentFieldsSchema };
 
 /** The metadata card shared by discover sections, Top 10 and upcoming items. */
 export const DiscoverMetadataSchema = t.Composite([MetadataWithRelationSchema, MetadataNewContentFieldsSchema], {

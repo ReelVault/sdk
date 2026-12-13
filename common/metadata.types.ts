@@ -105,6 +105,19 @@ export const MetadataWithRelationSchema = t.Composite(
 
 export type MetadataWithRelation = typeof MetadataWithRelationSchema.static;
 
+/** Optional call-out fields the server adds to title cards. */
+export const MetadataNewContentFieldsSchema = t.Object(
+	{
+		/** ISO timestamp of the newest media file; null when the title has no media. */
+		latestMediaCreatedAt: t.Optional(t.Nullable(t.String())),
+		/** `"title"` for a newly added title, `"episodes"` for new media on an existing title. */
+		newContent: t.Optional(t.Union([t.Literal("title"), t.Literal("episodes"), t.Null()])),
+	},
+	{ $id: "MetadataNewContentFields" },
+);
+
+export type MetadataNewContentFields = typeof MetadataNewContentFieldsSchema.static;
+
 /** The `include` values `GET /metadata/:id` accepts; every relation is off by default. */
 export const METADATA_INCLUDES = [
 	"state",
@@ -157,6 +170,30 @@ export const MetadataByIdResponseSchema = t.Composite(
 );
 
 export type MetadataByIdResponse = typeof MetadataByIdResponseSchema.static;
+
+/** The `include` values `GET /metadata` accepts; every fragment is off by default. */
+export type MetadataListInclude = "state" | "actions" | "images" | "genres";
+
+/**
+ * `GET /metadata` row: the core title plus its new-content fields always, and
+ * each `include` fragment (`images`, `genres`, `state`, `actions`) only when
+ * its value was requested.
+ */
+export const MetadataListItemSchema = t.Composite(
+	[
+		MetadataSchema,
+		MetadataNewContentFieldsSchema,
+		t.Object({
+			images: t.Optional(MetadataWithRelationSchema.properties.images),
+			genres: t.Optional(MetadataWithRelationSchema.properties.genres),
+			state: t.Optional(MetadataStateSchema),
+			actions: t.Optional(ResourceActionsSchema),
+		}),
+	],
+	{ $id: "MetadataListItem" },
+);
+
+export type MetadataListItem = typeof MetadataListItemSchema.static;
 
 export const CreateMetadataSchema = t.Object(
 	{
