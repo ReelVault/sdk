@@ -55,6 +55,8 @@ export const CollectionByIdResponseSchema = t.Composite(
 					}),
 				),
 			),
+			providers: t.Optional(t.Array(ProviderSchema)),
+			metadataCount: t.Optional(t.Number()),
 		}),
 	],
 	{ $id: "CollectionByIdResponse" },
