@@ -66,8 +66,14 @@ export class PlaybackSessionsClient extends BaseResource {
 		});
 	}
 
-	getPlaylist(sessionId: string, requestOptions?: RequestOptions): Promise<Blob> {
-		return this._get<Blob>(`/playback-sessions/${this.segment(sessionId)}/playlist`, {
+	/**
+	 * The raw HLS playlist response, like `media.getArtifact`: headers are kept
+	 * and the body is the caller's to read (`text()` for the manifest). The
+	 * request timeout covers the headers only — no deadline bounds the body
+	 * read afterwards.
+	 */
+	getPlaylist(sessionId: string, requestOptions?: RequestOptions): Promise<Response> {
+		return this._requestRaw(`/playback-sessions/${this.segment(sessionId)}/playlist`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -79,8 +85,14 @@ export class PlaybackSessionsClient extends BaseResource {
 		return this.apiUrl(`/playback-sessions/${this.segment(sessionId)}/playlist`).toString();
 	}
 
-	getSegment(sessionId: string, segment: string, requestOptions?: RequestOptions): Promise<Blob> {
-		return this._get<Blob>(`/playback-sessions/${this.segment(sessionId)}/segments/${this.segment(segment)}`, {
+	/**
+	 * One raw HLS segment response, like `media.getArtifact`: headers are kept
+	 * and the body is the caller's to read (`arrayBuffer()` for the media
+	 * bytes). The request timeout covers the headers only — no deadline bounds
+	 * the body read afterwards.
+	 */
+	getSegment(sessionId: string, segment: string, requestOptions?: RequestOptions): Promise<Response> {
+		return this._requestRaw(`/playback-sessions/${this.segment(sessionId)}/segments/${this.segment(segment)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
