@@ -46,7 +46,7 @@
 - **A download job carries its pin** - `DownloadJob` declares `pinned`, so the by-id read no longer drops it; the list still answers it only with `include=display`.
 - **More title relations ride on include** - `GET /metadata/:id` can add `crew`, `rating` and the raw `collections` list, each only when its `include` name is asked for.
 - **The download plan has its own read** - `DownloadPlanQuery` describes `GET /me/downloads/plan`, the dry-run next-episodes plan of a series.
-- **Artwork is set per kind** - `PUT /metadata/:id/images/:kind` selects a candidate (JSON) or uploads a file (multipart), replacing the select and upload routes, and `getImageCandidates` reads `GET /metadata/:id/image-candidates`.
+- **Artwork is set per kind** - `PUT /metadata/:id/images/:kind` selects a candidate (JSON) or uploads a file (multipart), replacing the select and upload routes, and `getImageCandidates` reads `GET /metadata/:id/image-candidates`. Image uploads are sent once, without transport retries.
 - **Provider subtitle downloads name their provider in the body** - `SubtitleProviderDownloadRequest` carries `providerId` and `resultId`, and the upload and download share `POST /subtitles`.
 - **Media-file preferences carry the track selection** - `MediaFilePreferences` adds the read-only `audioLanguage` and `subtitleLanguage`, and `getStreamPrefs` reads them from `GET /me/media-files/:id/preferences`.
 - **A backup upload is one backups call** - `POST /admin/database/backups` takes the multipart `file`, replacing `/admin/database/backups/upload`, and `uploadDatabaseBackup` posts there.
@@ -122,7 +122,7 @@
 - **Trickplay, curation and admin download calls follow the new resource and bulk routes** — the method names do not change.
 - **Plugin admin calls follow the new routes** — `enablePlugin`, `disablePlugin`, `setPluginPinned` and `setPluginCsp` send one `PATCH` (`UpdatePluginBody`), and the repository, catalog, grant, call-stats and upload methods use the new paths.
 - **`getDashboard` and `getDashboardView` are removed** — read stats, libraries, operations, audit, logs and update status directly. `downloadDatabaseBackup` and `getMaintenanceStatus` follow the new paths.
-- **Season and smart download calls share `POST /me/downloads/bulk-create`** — `queueSeason`, `queueSmart` and `getSmartPlan` keep their names; the request schemas carry `scope`, and `DownloadPlanQuery` is removed.
+- **Season and smart download calls share `POST /me/downloads/bulk-create`** — `queueSeason` and `queueSmart` keep their names; the request schemas carry `scope`.
 - **Merge and split previews send `dryRun: true`** to the merge and split routes (`MetadataMergeBody` and `MetadataSplitBody` gain `dryRun`).
 - **Playback progress and watch-state calls use the new routes** — `WatchStateBulk` is now a type; the request schema is `WatchStateBulkIds`.
 - **Every client method returns a named type** — results that were anonymous objects (`{ success: boolean }`, worker and curation results, the watchlist and watched checks, and others) are now exported schemas and types such as `SuccessResponse`, `CancelAllResponse`, `LogCleanupResult` and `WatchedState`.
