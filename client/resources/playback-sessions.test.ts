@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
+import { ReelVaultValidationError } from "../core/errors";
 
 const switchResponse = {
 	operationId: "op-1",
@@ -36,6 +37,14 @@ describe("playback session switch client", () => {
 		expect(result.positionSeconds).toBe(120);
 		expect(result.queue).toEqual({ position: 2, total: 12 });
 		expect(result.segmentModes.intro).toBe("auto");
+	});
+
+	test("keepAlive and release refuse an empty session id before any request is sent", async () => {
+		const { client, sent } = recordingClient(switchResponse);
+
+		await expect(client.playbackSessions.keepAlive("")).rejects.toThrow(ReelVaultValidationError);
+		await expect(client.playbackSessions.release("")).rejects.toThrow(ReelVaultValidationError);
+		expect(sent).toEqual([]);
 	});
 
 	test("create sends the forceSdr hint with the session body", async () => {

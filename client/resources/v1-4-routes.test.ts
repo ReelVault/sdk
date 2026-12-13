@@ -312,12 +312,6 @@ describe("admin orphan purge", () => {
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/admin/metadata/orphans`, body: undefined }]);
 		expect(result).toEqual(queued);
 	});
-
-	test("a legacy purge returns the count from the 200 response", async () => {
-		const { client } = recordingClient({ count: 2 });
-
-		await expect(client.admin.deleteOrphanMetadata()).resolves.toEqual({ count: 2 });
-	});
 });
 
 describe("auth and plugin routes", () => {

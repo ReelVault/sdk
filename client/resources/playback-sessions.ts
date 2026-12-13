@@ -1,6 +1,6 @@
 import type { PlaybackViewQuery, PlaybackViewResponse } from "@sdk/common/composite-views";
-import type { SessionQueueResponse } from "@sdk/common/episode-navigation";
 import type { SelectFields } from "@sdk/common/contract/fields";
+import type { SessionQueueResponse } from "@sdk/common/episode-navigation";
 import type { ClosedCountResponse } from "@sdk/common/operation-results";
 import type {
 	CastUrlResponse,
@@ -106,20 +106,12 @@ export class PlaybackSessionsClient extends BaseResource {
 			isPaused?: boolean | null;
 		},
 	): Promise<StreamHeartbeatResponse> {
-		if (!sessionId || typeof sessionId !== "string" || sessionId.trim().length === 0) {
-			return Promise.resolve({ status: "ok", sessionId: "", timestamp: new Date().toISOString(), state: "active", generation: 0 });
-		}
-
 		// Optional piggy-backed playback progress — one request instead of
 		// heartbeat + progress-save on every interval.
 		return this._post<StreamHeartbeatResponse>(`/playback-sessions/${this.segment(sessionId)}/heartbeat`, { body: progress ?? undefined });
 	}
 
 	release(sessionId: string): Promise<void> {
-		if (!sessionId || typeof sessionId !== "string" || sessionId.trim().length === 0) {
-			return Promise.resolve();
-		}
-
 		return this._delete<void>(`/playback-sessions/${this.segment(sessionId)}`);
 	}
 
