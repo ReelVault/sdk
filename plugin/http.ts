@@ -58,7 +58,8 @@ export interface PluginHttpResponse {
  * `body`/`query`/`params` are TypeBox schemas — when present, the host checks
  * the request against them before the handler runs: `body` is parsed (and
  * handed over as the parsed, statically-typed value), while `params` and
- * `query` are only checked and reach the handler as the raw values.
+ * `query` are only checked and reach the handler as the raw string values —
+ * so a `params`/`query` schema in a `route()` definition must be string-valued.
  * `response` is optional; when omitted any serialisable body is returned as-is.
  */
 export interface PluginHttpRoute<TBody = unknown, TQuery = Readonly<Record<string, string>>, TParams = Readonly<Record<string, string>>> {
@@ -75,6 +76,19 @@ export interface PluginHttpRoute<TBody = unknown, TQuery = Readonly<Record<strin
 
 type StaticOr<TValue, TDefault> = TValue extends TSchema ? Static<TValue> : TDefault;
 
+/**
+ * Hosts only `Check` `params`/`query` and hand the handler the raw URL
+ * strings, so a schema whose values are not strings can never pass that check
+ * against a real request. Intersecting the schema with this guard keeps the
+ * inference of the schema itself while refusing non-string fields (a number,
+ * an object, …) at the definition site — the handler's `StaticOr` type then
+ * describes values that can actually arrive. An optional string field is
+ * string-valued on the wire, hence `string | undefined` in the target record.
+ */
+type StringValued<TValue> = [StaticOr<TValue, Readonly<Record<string, string>>>] extends [Readonly<Record<string, string | undefined>>]
+	? TSchema
+	: never;
+
 export interface RouteDefinition<
 	TBody extends TSchema | undefined = undefined,
 	TQuery extends TSchema | undefined = undefined,
@@ -84,8 +98,8 @@ export interface RouteDefinition<
 	path: string;
 	access?: PluginRouteAccess | undefined;
 	body?: TBody | undefined;
-	query?: TQuery | undefined;
-	params?: TParams | undefined;
+	query?: (TQuery & StringValued<TQuery>) | undefined;
+	params?: (TParams & StringValued<TParams>) | undefined;
 	response?: TSchema | undefined;
 	handler(
 		request: PluginHttpRequest<
@@ -121,8 +135,18 @@ export function created(body?: unknown): PluginHttpResponse {
 	return { status: 201, body };
 }
 
-export function fail(status: number, code: string, params?: Readonly<Record<string, unknown>>): PluginHttpResponse {
-	return { status, body: { statusCode: status, code, ...(params ? { params } : {}) } };
+/**
+ * An error response in the shared problem envelope (`ApiErrorResponse`):
+ * `type`/`status` are the required RFC 9457 members (`about:blank` — no URI is
+ * registered for plugin codes), `statusCode` stays as the compat field, and
+ * `params` carries only the scalar interpolation values the envelope admits.
+ */
+export function fail(
+	status: number,
+	code: string,
+	params?: Readonly<Record<string, string | number | boolean | null>>,
+): PluginHttpResponse {
+	return { status, body: { type: "about:blank", status, statusCode: status, code, ...(params ? { params } : {}) } };
 }
 
 /**

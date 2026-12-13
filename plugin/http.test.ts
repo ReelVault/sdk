@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { Type as t } from "@sinclair/typebox";
+import { Value } from "@sinclair/typebox/value";
+import { ApiErrorResponseSchema } from "../common/api";
 import type { PluginHttpStream } from "./http";
-import { sse } from "./http";
+import { fail, ok, route, sse } from "./http";
 import { PLUGIN_CAPABILITIES } from "./vocabulary";
 
 async function readStream(stream: PluginHttpStream | undefined): Promise<string> {
@@ -39,5 +42,72 @@ describe("plugin HTTP helpers", () => {
 
 	test("a public route capability is part of the shared vocabulary", () => {
 		expect(PLUGIN_CAPABILITIES).toContain("httpPublicRoute");
+	});
+
+	test("fail emits the full problem envelope the shared schema requires", () => {
+		const response = fail(404, "kitchensink.metadata_missing", { id: "m-1", count: 2, deleted: false, parent: null });
+
+		expect(response.status).toBe(404);
+		expect(response.body).toEqual({
+			type: "about:blank",
+			status: 404,
+			statusCode: 404,
+			code: "kitchensink.metadata_missing",
+			params: { id: "m-1", count: 2, deleted: false, parent: null },
+		});
+		expect(Value.Check(ApiErrorResponseSchema, response.body)).toBe(true);
+	});
+
+	test("fail without params carries no params key and still satisfies the envelope", () => {
+		const response = fail(503, "kitchensink.playback_unavailable");
+
+		expect(response.body).toEqual({
+			type: "about:blank",
+			status: 503,
+			statusCode: 503,
+			code: "kitchensink.playback_unavailable",
+		});
+		expect(response.body).not.toHaveProperty("params");
+		expect(Value.Check(ApiErrorResponseSchema, response.body)).toBe(true);
+	});
+
+	test("a route with string-valued params and query keeps the handler's static types", async () => {
+		const definition = route({
+			method: "GET",
+			path: "/items/:id",
+			params: t.Object({ id: t.String() }),
+			query: t.Object({ name: t.String(), nick: t.Optional(t.String()) }),
+			body: t.Object({ count: t.Number() }),
+			handler: ({ params, query, body }) => {
+				const id: string = params.id;
+				const name: string = query.name;
+				const nick: string | undefined = query.nick;
+				const count: number = body.count;
+
+				return ok({ id, name, nick: nick ?? "", count });
+			},
+		});
+
+		expect(definition.path).toBe("/items/:id");
+		expect(
+			await definition.handler({
+				params: { id: "42" },
+				query: { name: "x" },
+				body: { count: 3 },
+				user: { id: "u-1", role: "user" },
+			}),
+		).toEqual({ status: 200, body: { id: "42", name: "x", nick: "", count: 3 } });
+	});
+
+	test("route refuses non-string params and query schemas the hosts could never check", () => {
+		// Hosts only Check params/query against the raw URL strings, so an
+		// integer field can never pass at runtime; the definition must not compile.
+		// @ts-expect-error an integer query field is not string-valued wire data
+		const badQuery = route({ method: "GET", path: "/bad-query", query: t.Object({ limit: t.Integer() }), handler: () => ok(null) });
+		// @ts-expect-error an integer path param is not string-valued wire data
+		const badParams = route({ method: "GET", path: "/bad-params/:id", params: t.Object({ id: t.Integer() }), handler: () => ok(null) });
+
+		expect(badQuery.path).toBe("/bad-query");
+		expect(badParams.path).toBe("/bad-params/:id");
 	});
 });
