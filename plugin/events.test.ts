@@ -35,6 +35,63 @@ describe("createPluginEventPayload", () => {
 		expect(payload.data).toEqual({ nested: { counts: [1, 2] } });
 	});
 
+	test("a cyclic graph and shared references survive the clone as one graph", () => {
+		const shared = { count: 1 };
+		const data: Record<string, unknown> = { first: shared, second: shared };
+		data.self = data;
+		const payload = createPluginEventPayload<"notification.created">({
+			notificationId: "n-1",
+			userId: "user-1",
+			type: "watchlist",
+			title: "Saved",
+			data,
+		});
+
+		expect(payload.data?.self).toBe(payload.data);
+		expect(payload.data?.first).toBe(payload.data?.second);
+		expect(payload.data?.first).not.toBe(shared);
+		expect(Object.isFrozen(payload.data?.first)).toBe(true);
+	});
+
+	test("a Date in data is cloned, and its time slot stays mutable through the freeze", () => {
+		const when = new Date("2026-01-01T00:00:00.000Z");
+		const payload = createPluginEventPayload<"notification.created">({
+			notificationId: "n-1",
+			userId: "user-1",
+			type: "watchlist",
+			title: "Saved",
+			data: { when },
+		});
+		const payloadWhen = payload.data?.when as Date;
+
+		expect(payloadWhen).toBeInstanceOf(Date);
+		expect(payloadWhen).not.toBe(when);
+		expect(payloadWhen.getTime()).toBe(when.getTime());
+		// The freeze holds properties, not the Date's internal slot: every
+		// handler sharing this payload sees the new time, the input does not.
+		payloadWhen.setTime(Date.parse("2026-06-01T00:00:00.000Z"));
+		expect(payload.data?.when).toBe(payloadWhen);
+		expect(payloadWhen.getTime()).toBe(Date.parse("2026-06-01T00:00:00.000Z"));
+		expect(when.getTime()).toBe(Date.parse("2026-01-01T00:00:00.000Z"));
+	});
+
+	test("a function in data refuses with the clone error instead of being dropped", () => {
+		let caught: unknown;
+		try {
+			createPluginEventPayload<"notification.created">({
+				notificationId: "n-1",
+				userId: "user-1",
+				type: "watchlist",
+				title: "Saved",
+				data: { run: () => 1 },
+			});
+		} catch (error) {
+			caught = error;
+		}
+
+		expect(caught).toMatchObject({ name: "DataCloneError" });
+	});
+
 	test("a mutation of a nested field does not reach the payload another handler sees", () => {
 		const payload = createPluginEventPayload<"notification.created">({
 			notificationId: "n-1",

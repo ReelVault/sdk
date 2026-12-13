@@ -193,6 +193,19 @@ function deepFreeze<T>(value: T, seen = new WeakSet<object>()): T {
 	return value;
 }
 
+/**
+ * Builds the frozen payload every handler of an event shares. The input is
+ * cloned first, so neither the caller's object nor a later handler's view is
+ * affected by freezes or mutations here.
+ *
+ * The clone is `structuredClone`, so the payload must be cloneable data
+ * (JSON-like values, `Date`, cyclic graphs — the clone preserves cycles and
+ * shared references between fields). A function or symbol anywhere in `data`
+ * refuses with structuredClone's `DataCloneError` instead of being dropped.
+ * `Date` values are cloned like everything else, but freezing a `Date` does
+ * not freeze its internal time slot: `setTime()` on the payload's `Date`
+ * still mutates the one copy every handler sees (never the caller's original).
+ */
 export function createPluginEventPayload<TEvent extends PluginEventName>(
 	payload: PluginEventInput<TEvent>,
 	now = new Date(),
