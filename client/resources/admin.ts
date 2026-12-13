@@ -161,6 +161,7 @@ import type {
 	SystemSettingsGrouped,
 	UpdateSystemSettings,
 } from "@sdk/common/settings";
+import type { UserByIdQuery, UserByIdResponse } from "@sdk/common/user.types";
 import type {
 	OperationQueuedResponse,
 	PurgeWorkerHistoryOptions,
@@ -402,8 +403,8 @@ export class AdminClient extends BaseResource {
 		return this._post("/admin/sessions/bulk-revoke", { body });
 	}
 
-	getUser(userId: string): Promise<AdminUser> {
-		return this._get(`/admin/users/${userId}`);
+	getUser<F extends string>(userId: string, query?: UserByIdQuery<F>): Promise<SelectFields<UserByIdResponse, F>> {
+		return this._get(`/admin/users/${userId}`, { query });
 	}
 
 	getUserFull(userId: string): Promise<AdminUserFull> {
