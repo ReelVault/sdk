@@ -1,4 +1,6 @@
 import { ResourceActionsSchema } from "./contract/actions";
+import type { FieldsQuery } from "./fields";
+import { PluginGrantViewSchema } from "./plugin-grants";
 import { t } from "./schema-t";
 
 export const PluginLifecycleStateSchema = t.Union(
@@ -233,6 +235,32 @@ export const PluginConfigDetailsSchema = t.Object(
 );
 
 export type PluginConfigDetails = typeof PluginConfigDetailsSchema.static;
+
+/** The `include` values `GET /admin/plugins/:id` accepts; every fragment is off by default. */
+export type PluginInclude = "contributions" | "config" | "grant";
+
+/** Query of `GET /admin/plugins/:id`: `fields` projects the core row, `include` adds the named fragments. */
+export type PluginByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: PluginInclude[] | undefined };
+
+/**
+ * `GET /admin/plugins/:id` response: the frozen core row always, and each
+ * `include` fragment — what the plugin contributes (`contributions`), its
+ * redacted configuration (`config`) or its consent view (`grant`) — only
+ * when its value was requested.
+ */
+export const PluginByIdResponseSchema = t.Composite(
+	[
+		PluginAdminStatusSchema,
+		t.Object({
+			contributions: t.Optional(PluginContributionsViewSchema),
+			config: t.Optional(PluginConfigDetailsSchema),
+			grant: t.Optional(PluginGrantViewSchema),
+		}),
+	],
+	{ $id: "PluginByIdResponse" },
+);
+
+export type PluginByIdResponse = typeof PluginByIdResponseSchema.static;
 
 export const UpdatePluginConfigBodySchema = t.Record(t.String(), t.Unknown(), { $id: "UpdatePluginConfigBody" });
 

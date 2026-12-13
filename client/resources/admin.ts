@@ -102,6 +102,7 @@ import type { SuccessResponse } from "@sdk/common/api";
 import type { ApiKey, ApiKeyCreated, CreateApiKeyRequest, UpdateApiKeyRequest } from "@sdk/common/api-keys";
 import type { AdminDownloadsResponse, AutoDeletePreview } from "@sdk/common/downloads";
 import type { AdminFfmpegCapabilities } from "@sdk/common/ffmpeg-capabilities";
+import type { SelectFields } from "@sdk/common/fields";
 import type {
 	AdminUserFull,
 	CancelAllResponse,
@@ -132,6 +133,8 @@ import type {
 	PluginAdminStatus,
 	PluginBulkStateBody,
 	PluginBulkStateResult,
+	PluginByIdQuery,
+	PluginByIdResponse,
 	PluginConfigDetails,
 	PluginConfigExport,
 	PluginContributionsView,
@@ -1027,8 +1030,8 @@ export class AdminClient extends BaseResource {
 		return this._post("/admin/plugins/uploads", { body });
 	}
 
-	getPlugin(pluginId: string): Promise<PluginAdminStatus> {
-		return this._get(`/admin/plugins/${encodeURIComponent(pluginId)}`);
+	getPlugin<F extends string>(pluginId: string, query?: PluginByIdQuery<F>): Promise<SelectFields<PluginByIdResponse, F>> {
+		return this._get(`/admin/plugins/${encodeURIComponent(pluginId)}`, { query });
 	}
 
 	// ─── Sidecars ─────────────────────────────────────────────────────────────
