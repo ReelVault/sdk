@@ -1,4 +1,5 @@
 import { serializeBody } from "./body";
+import type { ReelVaultError } from "./errors";
 import { HttpClient, type HttpRequestSpec } from "./http-client";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
 import { buildUrl, encodePathSegment } from "./url";
@@ -22,9 +23,35 @@ export abstract class BaseResource {
 		this.http = http ?? new HttpClient(config);
 	}
 
-	/** Absolute URL of an API path, for links the caller opens itself (players, downloads, sockets). */
+	/**
+	 * Absolute URL of an API path, for links the caller opens itself (players, downloads, sockets).
+	 * The URL carries no credentials: opening it requires the session cookie — a same-origin
+	 * browser sends it automatically, while a cross-origin or native caller must attach the
+	 * `Cookie` (or `Authorization`) header itself when it opens the URL. Cast links are the
+	 * exception: the link in the path is the credential, so no cookie is needed there.
+	 */
 	protected apiUrl(path: string): URL {
 		return buildUrl(this.config.baseUrl, path);
+	}
+
+	/**
+	 * The shared 401 refresh decision for a request lifecycle that does not go
+	 * through the transport (an `XMLHttpRequest` upload): resolves whether the
+	 * caller should resend once, and throws the 401 with a failed refresh as
+	 * its cause when the refresh itself fails.
+	 */
+	protected resendAfterUnauthorized(
+		error: ReelVaultError,
+		options: {
+			method: string;
+			path: string;
+			signal?: AbortSignal | undefined;
+			timeoutMs: number;
+			tokenSent: string | undefined;
+			hasOwnAuthorization: boolean;
+		},
+	): Promise<boolean> {
+		return this.http.resendAfterUnauthorized(error, options);
 	}
 
 	/** Encodes one id or key as a single path segment; use it for every `${param}` in a path. */

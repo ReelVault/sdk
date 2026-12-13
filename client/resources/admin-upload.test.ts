@@ -1,28 +1,40 @@
 import { describe, expect, test } from "bun:test";
-import { NetworkError, ReelVaultClient, ReelVaultError, TimeoutError } from "../index";
+import { type ClientConfig, NetworkError, ReelVaultClient, ReelVaultError, TimeoutError } from "../index";
+import type { InstallPluginArchiveOptions } from "./admin/plugin-upload";
 
 /** Minimal XHR stand-in: installPluginArchive uses it for upload progress. */
 class FakeXhr {
 	static instances: FakeXhr[] = [];
 	readonly listeners = new Map<string, Array<() => void>>();
 	readonly upload = { addEventListener: (): void => undefined };
+	readonly headers = new Map<string, string>();
 	status = 0;
 	statusText = "";
 	responseText = "";
 	timeout = 0;
+	withCredentials = false;
+	aborted = false;
+	openedMethod = "";
+	openedUrl = "";
+	sentBody: BodyInit | null | undefined;
 
 	constructor() {
 		FakeXhr.instances.push(this);
 	}
 
-	open(): void {
-		// no-op
+	open(method: string, url: string): void {
+		this.openedMethod = method;
+		this.openedUrl = url;
 	}
-	setRequestHeader(): void {
-		// no-op
+	setRequestHeader(name: string, value: string): void {
+		this.headers.set(name.toLowerCase(), value);
 	}
-	send(): void {
-		// no-op
+	send(body?: BodyInit | null): void {
+		this.sentBody = body;
+	}
+	abort(): void {
+		this.aborted = true;
+		this.fire("abort");
 	}
 	getResponseHeader(name: string): string | null {
 		return name === "x-request-id" ? "req-1" : null;
@@ -37,16 +49,43 @@ class FakeXhr {
 
 const ORIGIN = "http://reelvault.test";
 
-function withFakeXhr(run: (start: () => Promise<unknown>, last: () => FakeXhr) => Promise<void>): Promise<void> {
+const installSuccess = JSON.stringify({ pluginId: "plugin-1", version: "1.0.0", upgraded: false });
+
+function withFakeXhr(
+	run: (
+		start: (options?: InstallPluginArchiveOptions) => Promise<unknown>,
+		last: () => FakeXhr,
+		client: () => ReelVaultClient,
+	) => Promise<void>,
+	config: Omit<ClientConfig, "baseUrl"> = {},
+): Promise<void> {
 	const original = globalThis.XMLHttpRequest;
 	globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
+	FakeXhr.instances = [];
+	let created: ReelVaultClient | undefined;
+
+	const start = (options?: InstallPluginArchiveOptions): Promise<unknown> => {
+		created = new ReelVaultClient({ baseUrl: ORIGIN, ...config });
+
+		return created.admin.installPluginArchive(new File(["zip"], "plugin.zip"), undefined, options);
+	};
 
 	return run(
-		() => new ReelVaultClient({ baseUrl: ORIGIN }).admin.installPluginArchive(new File(["zip"], "plugin.zip")),
+		start,
 		() => FakeXhr.instances.at(-1) as FakeXhr,
+		() => created as ReelVaultClient,
 	).finally(() => {
 		globalThis.XMLHttpRequest = original;
 	});
+}
+
+/** Waits until the Nth upload attempt has created its request (a 401 resend creates it after the refresh). */
+async function untilInstances(count: number): Promise<void> {
+	for (let tick = 0; tick < 100 && FakeXhr.instances.length < count; tick++) {
+		await new Promise((resolve) => {
+			setTimeout(resolve, 1);
+		});
+	}
 }
 
 describe("installPluginArchive errors", () => {
@@ -106,6 +145,147 @@ describe("installPluginArchive errors", () => {
 			last().fire("timeout");
 			await expect(timeout).rejects.toMatchObject({ timeout: 120_000 });
 			await expect(timeout).rejects.toBeInstanceOf(TimeoutError);
+		});
+	});
+
+	test("merged default, per-call and interceptor headers are sent, with the 120s floor over a short configured timeout", async () => {
+		let responseInterceptorCalls = 0;
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start({ headers: { "x-shared": "per-call" } });
+				await untilInstances(1);
+				const xhr = last();
+
+				expect(xhr.headers.get("x-default")).toBe("default-value");
+				expect(xhr.headers.get("x-shared")).toBe("per-call");
+				expect(xhr.headers.get("x-interceptor")).toBe("yes");
+				expect(xhr.headers.get("authorization")).toBe("Bearer old-token");
+				expect(xhr.timeout).toBe(120_000);
+				expect(xhr.sentBody).toBeInstanceOf(FormData);
+
+				xhr.status = 200;
+				xhr.responseText = installSuccess;
+				xhr.fire("load");
+
+				await expect(pending).resolves.toMatchObject({ pluginId: "plugin-1" });
+				// Response interceptors operate on a fetch Response and never run on the XHR path.
+				expect(responseInterceptorCalls).toBe(0);
+			},
+			{
+				accessToken: "old-token",
+				headers: { "x-default": "default-value", "x-shared": "default-value" },
+				timeout: 5_000,
+				requestInterceptors: [
+					(url, options) => {
+						const headers = new Headers(options.headers);
+						headers.set("x-interceptor", "yes");
+
+						return { url, options: { ...options, headers } };
+					},
+				],
+				responseInterceptors: [
+					(response) => {
+						responseInterceptorCalls++;
+
+						return response;
+					},
+				],
+			},
+		);
+	});
+
+	test("an explicit timeoutMs wins over the configured timeout and the floor", async () => {
+		await withFakeXhr(async (start, last) => {
+			const pending = start({ timeoutMs: 7_000 });
+			expect(last().timeout).toBe(7_000);
+			last().fire("error");
+			await expect(pending).rejects.toBeInstanceOf(NetworkError);
+		});
+	});
+
+	test("a 401 refreshes the token once and resends with a rebuilt form body", async () => {
+		let refreshes = 0;
+		await withFakeXhr(
+			async (start, last, client) => {
+				const pending = start();
+				const first = last();
+				expect(first.headers.get("authorization")).toBe("Bearer old-token");
+
+				first.status = 401;
+				first.statusText = "Unauthorized";
+				first.responseText = JSON.stringify({ message: "expired" });
+				first.fire("load");
+
+				await untilInstances(2);
+				const second = FakeXhr.instances[1] as FakeXhr;
+				expect(refreshes).toBe(1);
+				expect(client().getAccessToken()).toBe("new-token");
+				expect(second.headers.get("authorization")).toBe("Bearer new-token");
+				expect(second.sentBody).toBeInstanceOf(FormData);
+				if (second.sentBody instanceof FormData) expect(second.sentBody.get("file")).toBeInstanceOf(File);
+
+				second.status = 200;
+				second.responseText = installSuccess;
+				second.fire("load");
+
+				await expect(pending).resolves.toMatchObject({ pluginId: "plugin-1", version: "1.0.0" });
+				expect(FakeXhr.instances).toHaveLength(2);
+			},
+			{
+				accessToken: "old-token",
+				onTokenExpired: () => {
+					refreshes++;
+
+					return "new-token";
+				},
+			},
+		);
+	});
+
+	test("a second 401 after the resend rejects without a third send", async () => {
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				last().status = 401;
+				last().statusText = "Unauthorized";
+				last().responseText = JSON.stringify({ message: "expired" });
+				last().fire("load");
+
+				await untilInstances(2);
+				const second = FakeXhr.instances[1] as FakeXhr;
+				second.status = 401;
+				second.statusText = "Unauthorized";
+				second.responseText = JSON.stringify({ message: "still expired" });
+				second.fire("load");
+
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 401 });
+				await new Promise((resolve) => {
+					setTimeout(resolve, 5);
+				});
+				expect(FakeXhr.instances).toHaveLength(2);
+			},
+			{ accessToken: "old-token", onTokenExpired: () => "new-token" },
+		);
+	});
+
+	test("aborting the signal aborts the upload in flight", async () => {
+		await withFakeXhr(async (start, last) => {
+			const controller = new AbortController();
+			const pending = start({ signal: controller.signal });
+			const xhr = last();
+
+			controller.abort();
+
+			expect(xhr.aborted).toBe(true);
+			await expect(pending).rejects.toBeInstanceOf(NetworkError);
+		});
+	});
+
+	test("without XMLHttpRequest the upload rejects with NetworkError, not ReferenceError", async () => {
+		await withFakeXhr(async (start) => {
+			globalThis.XMLHttpRequest = undefined as unknown as typeof XMLHttpRequest;
+
+			await expect(start()).rejects.toBeInstanceOf(NetworkError);
 		});
 	});
 });

@@ -182,7 +182,7 @@ import { AdminApiKeysClient } from "./admin/api-keys";
 import { AdminDatabaseClient } from "./admin/database";
 import type { AdminAuditQueryParams } from "./admin/logs";
 import { AdminLogsClient } from "./admin/logs";
-import { AdminPluginUploadClient } from "./admin/plugin-upload";
+import { AdminPluginUploadClient, type InstallPluginArchiveOptions } from "./admin/plugin-upload";
 import { AdminPluginsClient } from "./admin/plugins";
 import { AdminSettingsClient } from "./admin/settings";
 import { AdminSidecarsClient } from "./admin/sidecars";
@@ -864,13 +864,17 @@ export class AdminClient extends BaseResource {
 	 * `.tar.gz` archive. Uses XMLHttpRequest rather than fetch because fetch
 	 * exposes no upload-progress events; `onProgress` reports byte counts while
 	 * the request body is being sent. Failures use the same structured errors
-	 * as every other client request.
+	 * as every other client request. Like every other request it carries the
+	 * client's merged headers and request interceptors, refreshes once after a
+	 * 401, and honors `options.signal`/`options.timeoutMs`; response
+	 * interceptors do not run on this path.
 	 */
 	installPluginArchive(
 		file: File,
 		onProgress?: (uploadedBytes: number, totalBytes: number) => void,
+		options?: InstallPluginArchiveOptions,
 	): Promise<InstallCatalogPluginResponse> {
-		return this.pluginUpload.installPluginArchive(file, onProgress);
+		return this.pluginUpload.installPluginArchive(file, onProgress, options);
 	}
 
 	uninstallPlugin(pluginId: string, options: { dryRun?: boolean; confirm?: string } = {}): Promise<UninstallPluginResult> {

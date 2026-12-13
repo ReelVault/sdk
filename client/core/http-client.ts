@@ -49,6 +49,26 @@ function assertPending<T>(_value: unknown, _witness?: Partial<T>): asserts _valu
 }
 
 /**
+ * One deduplicated caller's own copy of a shared result: objects and arrays
+ * (parsed JSON) are cloned so mutating one caller's result cannot leak into
+ * another's, while text, numbers, `Blob`s and errors pass through shared —
+ * they are immutable or carry no caller-owned structure to mutate. A value
+ * that cannot be cloned is handed back as-is rather than failing the read.
+ */
+function cloneSharedResult<T>(value: T): T {
+	if (value === null || typeof value !== "object" || value instanceof Blob || value instanceof Error) return value;
+
+	try {
+		const cloned: unknown = structuredClone(value);
+		assertResponse<T>(cloned);
+
+		return cloned;
+	} catch {
+		return value;
+	}
+}
+
+/**
  * One attempt's combined caller/timeout signal. The timer stays armed while
  * the response body is read: `consume` races every read against the deadline
  * (and aborts the fetch signal, which tears down a real body stream), so the
@@ -147,7 +167,11 @@ export class HttpClient {
 
 	/**
 	 * Runs a request and returns the parsed response (JSON/text/blob).
-	 * Concurrent GETs with the same key are deduplicated.
+	 * Concurrent GETs with the same key share one network request, and each
+	 * caller — the first and every joiner — receives its own copy of an
+	 * object or array result, so mutating one caller's result does not
+	 * change another's; text, `Blob` and other non-object results pass
+	 * through shared.
 	 */
 	request<T>(options: HttpRequestSpec): Promise<T> {
 		let spec: ResolvedSpec;
@@ -171,7 +195,7 @@ export class HttpClient {
 			if (pending !== undefined) {
 				assertPending<T>(pending);
 
-				return pending;
+				return pending.then((value) => cloneSharedResult(value));
 			}
 		}
 
@@ -194,6 +218,10 @@ export class HttpClient {
 		tracked.promise = promise;
 		if (useDedup) {
 			this.inflight.set(requestKey, promise);
+
+			// The tracked promise keeps the shared original; the leader gets
+			// its own copy of it like every joiner.
+			return promise.then((value) => cloneSharedResult(value));
 		}
 
 		return promise;
@@ -218,6 +246,37 @@ export class HttpClient {
 
 			return response;
 		});
+	}
+
+	/**
+	 * The 401 decision for a transport that cannot go through `fetch` (the
+	 * plugin-archive upload, which needs `XMLHttpRequest` upload progress):
+	 * runs the same guarded refresh as `run` — shared `TokenManager`, the
+	 * request's timeout budget and signal, at most one refresh attempt — and
+	 * reports whether the caller should resend once with the current token.
+	 * A failed refresh throws the 401 with the refresh failure as its cause,
+	 * exactly as a fetch request surfaces it.
+	 */
+	async resendAfterUnauthorized(
+		error: ReelVaultError,
+		options: {
+			method: string;
+			path: string;
+			signal?: AbortSignal | undefined;
+			timeoutMs: number;
+			tokenSent: string | undefined;
+			hasOwnAuthorization: boolean;
+		},
+	): Promise<boolean> {
+		return await this.resolveUnauthorized(
+			error,
+			{ method: options.method, url: error.url, headers: {}, signal: options.signal, timeout: options.timeoutMs },
+			options.path,
+			options.tokenSent,
+			options.hasOwnAuthorization,
+			1,
+			options.timeoutMs,
+		);
 	}
 
 	private resolve(options: HttpRequestSpec): ResolvedSpec {
