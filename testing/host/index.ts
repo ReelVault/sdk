@@ -685,9 +685,9 @@ export class PluginTestHost implements PluginHost {
 		return await runOperationDriver(this.operationTables, this.logger, this.hookTimeoutMs, id, input, execute);
 	}
 
-	/** Test driver: runs a registered scheduled task's handler. */
+	/** Test driver: runs a registered scheduled task's handler under the job timeout budget. */
 	async runTask(id: string): Promise<string | undefined> {
-		return await runTaskDriver(this.registeredTasks, id);
+		return await runTaskDriver(this.registeredTasks, id, this.jobTimeoutMs);
 	}
 
 	useCapability(capability: PluginCapabilityName): void {
@@ -937,6 +937,18 @@ export function createPluginTestHost(config: PluginTestHostConfig = {}): PluginT
 	return new PluginTestHost(config);
 }
 
+/** The production logger's duration shape: minutes, seconds and milliseconds (`m:ss.mmm`). */
+function formatDuration(ms: number): string {
+	const totalSeconds = Math.floor(ms / 1000);
+	const minutes = Math.floor(totalSeconds / 60);
+	const seconds = totalSeconds % 60;
+	const millis = Math.floor(ms % 1000)
+		.toString()
+		.padStart(3, "0");
+
+	return `${minutes}:${seconds.toString().padStart(2, "0")}.${millis}`;
+}
+
 function createTestLogger(logs: PluginTestHostLogEntry[]): Logger {
 	const makeLogger = (baseMeta?: LogMeta): Logger => {
 		const record = (level: LogLevel, message: string, error?: unknown, meta?: LogMeta): void => {
@@ -957,10 +969,17 @@ function createTestLogger(logs: PluginTestHostLogEntry[]): Logger {
 			error: (message, error, meta) => record("error", message, error, meta),
 			fatal: (message, error, meta) => record("fatal", message, error, meta),
 			child: (context) => makeLogger({ ...baseMeta, ...context }),
-			time: (label) => {
+			// Mirrors the production logger: the start entry is recorded at
+			// once, and finishing records the finish label with the elapsed
+			// `durationMs` and its `m:ss.mmm` formatting.
+			time: (label, meta) => {
 				const startedAt = Date.now();
+				record("info", label, undefined, meta);
 
-				return (finishLabel, meta) => record("info", label, undefined, { ...meta, finishLabel, durationMs: Date.now() - startedAt });
+				return (finishLabel, finishMeta) => {
+					const durationMs = Date.now() - startedAt;
+					record("info", finishLabel, undefined, { ...finishMeta, durationMs, duration: formatDuration(durationMs) });
+				};
 			},
 		};
 	};

@@ -40,10 +40,11 @@ export type PluginTestHostConfig = Readonly<Record<string, unknown>> & {
 	/** Stored notifications per day before `plugin.notifications.rate_limited`; defaults to the server's 100. A muted notification spends no slot. */
 	notificationsPerDay?: number | undefined;
 	/**
-	 * Budget for one test-driver `runJob`, in milliseconds: on expiry the job's
-	 * signal aborts and the run rejects with `plugin.job_timeout`. Defaults to
-	 * 300000, the production worker default; a job definition's own `timeoutMs`
-	 * wins when it sets one.
+	 * Budget for one test-driver `runJob` or `runTask`, in milliseconds: on
+	 * expiry the job's signal aborts (jobs) and the run rejects with
+	 * `plugin.job_timeout` (params `{ job }`/`{ task }`). Defaults to 300000,
+	 * the production worker default; a job definition's own `timeoutMs` wins
+	 * when it sets one.
 	 */
 	jobTimeoutMs?: number | undefined;
 	/**

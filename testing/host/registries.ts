@@ -373,6 +373,20 @@ export function registerScheduledTask(
 	if (!(task.id && task.name)) {
 		fail("validation", "plugin.scheduled_task_invalid", "Plugin scheduled task must have id and name");
 	}
+	// Production lets the scope collect duplicates and refuses the second at
+	// activation, when the worker registry answers `worker.already_registered`
+	// under the namespaced id, wrapped as `plugin.scheduled_task_failed`. The
+	// test host registers and activates in one phase, so it refuses here,
+	// right after the id/name gate.
+	if (registered.some((existing) => existing.id === task.id)) {
+		const taskId = task.id.startsWith(`${TEST_PLUGIN_ID}:`) ? task.id : `${TEST_PLUGIN_ID}:${task.id}`;
+		fail(
+			"validation",
+			"plugin.scheduled_task_failed",
+			`Plugin '${TEST_PLUGIN_ID}' scheduled task registration failed: Worker "${taskId}" is already registered`,
+			{ plugin: TEST_PLUGIN_ID },
+		);
+	}
 	if (registered.length >= PLUGIN_MAX_SCHEDULED_TASKS) {
 		fail(
 			"validation",

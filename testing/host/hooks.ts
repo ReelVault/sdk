@@ -201,6 +201,19 @@ function assertHookChangesAllowed(hook: string, original: unknown, changed: unkn
 			{ hook, field },
 		);
 
+	// Production decides the metadata identity (`type`, then the identity's
+	// providerId/externalId) before every other field, so a hook that changed
+	// both `type` and `identity.entityType` refuses as an identity change,
+	// whatever order the candidate's keys are in here.
+	if (hook === "beforeMetadataSave") {
+		for (const field of ["type", "identity"]) {
+			if (mutableFields.includes(field)) continue;
+			if (valuesEqual(Reflect.get(original, field), Reflect.get(changed, field))) continue;
+
+			refuse(field);
+		}
+	}
+
 	for (const field of Object.keys(original)) {
 		if (mutableFields.includes(field)) continue;
 		if (valuesEqual(Reflect.get(original, field), Reflect.get(changed, field))) continue;

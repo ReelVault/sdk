@@ -188,10 +188,42 @@ export async function runJob(
 	}
 }
 
-/** Runs a registered scheduled task's handler. */
-export async function runTask(tasks: readonly PluginScheduledTaskDefinition[], id: string): Promise<string | undefined> {
+/**
+ * Runs a registered scheduled task's handler under the host's job budget —
+ * a scheduled task is a worker job in production, killed at the same
+ * default timeout — so a handler that never settles rejects with
+ * `plugin.job_timeout` (params `{ task }`, as `runJob` answers `{ job }`)
+ * instead of hanging the test.
+ */
+export async function runTask(
+	tasks: readonly PluginScheduledTaskDefinition[],
+	id: string,
+	timeoutMs?: number,
+): Promise<string | undefined> {
 	const task = tasks.find((candidate) => candidate.id === id);
 	if (!task) fail("not_found", "plugin.task_not_found", `Plugin scheduled task "${id}" is not registered`, { task: id });
 
-	return await task.run();
+	const running = (async (): Promise<string | undefined> => await task.run())();
+	if (timeoutMs === undefined) return await running;
+
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		const deadline = new Promise<never>((_resolve, reject) => {
+			timer = setTimeout(() => {
+				reject(
+					new PluginTestHostError(
+						"internal",
+						"plugin.job_timeout",
+						`Plugin scheduled task "${id}" timed out after ${timeoutMs}ms`,
+						undefined,
+						{ task: id },
+					),
+				);
+			}, timeoutMs);
+		});
+
+		return await Promise.race([running, deadline]);
+	} finally {
+		if (timer !== undefined) clearTimeout(timer);
+	}
 }

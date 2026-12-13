@@ -13,6 +13,9 @@ import { createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 
 const candidate: ArtifactCreationCandidate = { mediaFileId: "mf-1", kind: "chapters", contentType: "application/json", size: 8 };
 
+/** The production logger's duration shape (`m:ss.mmm`). */
+const DURATION_PATTERN = /^\d+:\d{2}\.\d{3}$/;
+
 class TestJobError extends Error {
 	readonly code = "job.broken";
 }
@@ -142,6 +145,32 @@ describe("testing host matches the production contract", () => {
 		expect(entry?.error instanceof Error ? entry.error.message : "").toBe("seek hook exploded");
 	});
 
+	test("logger.time records a start entry and a finish entry with the production duration shape", () => {
+		const host = createPluginTestHost();
+		const finish = host.logger.time("Processing video", { jobId: "job-1" });
+
+		// The start entry lands immediately, before any finish.
+		expect(host.logs).toEqual([{ level: "info", message: "Processing video", meta: { jobId: "job-1" } }]);
+
+		finish("Processing completed", { attempt: 1 });
+
+		expect(host.logs).toHaveLength(2);
+		const finished = host.logs[1];
+		expect(finished?.level).toBe("info");
+		expect(finished?.message).toBe("Processing completed");
+		expect(finished?.meta).toMatchObject({ attempt: 1 });
+		expect(typeof finished?.meta?.durationMs).toBe("number");
+		expect(finished?.meta?.duration).toMatch(DURATION_PATTERN);
+		expect(finished?.meta).not.toHaveProperty("finishLabel");
+
+		// A child logger keeps its base meta on both entries.
+		const childFinish = host.logger.child({ jobId: "job-2" }).time("Child operation");
+		childFinish("Child completed");
+
+		expect(host.logs[2]).toMatchObject({ level: "info", message: "Child operation", meta: { jobId: "job-2" } });
+		expect(host.logs[3]).toMatchObject({ level: "info", message: "Child completed", meta: { jobId: "job-2" } });
+	});
+
 	test("a hook may change its mutable fields but not the candidate identity", async () => {
 		const host = createPluginTestHost();
 		host.hooks.beforeSeek(({ candidate: value }) => ({ ...value, position: 99 }));
@@ -200,6 +229,22 @@ describe("testing host matches the production contract", () => {
 			category: "validation",
 			code: "metadata.invalid_candidate",
 			params: { hook: "beforeMetadataSave", field: "identity" },
+		});
+
+		// Identity is decided before the rest of the candidate, as in production:
+		// a hook changing both `type` and `identity.entityType` refuses as an
+		// identity change even when `identity` is the candidate's first key.
+		const typeAndEntityType = createPluginTestHost();
+		typeAndEntityType.hooks.beforeMetadataSave(({ candidate: value }) => ({
+			identity: { ...value.identity, entityType: "tv_show" },
+			type: "tv_show" as const,
+			title: value.title,
+			artwork: value.artwork,
+		}));
+		await expect(typeAndEntityType.runBeforeMetadataSave(metadataCandidate)).rejects.toMatchObject({
+			category: "validation",
+			code: "metadata.identity_change",
+			params: { hook: "beforeMetadataSave", field: "type" },
 		});
 
 		const extraField = createPluginTestHost();
@@ -418,6 +463,20 @@ describe("testing host matches the production contract", () => {
 		expect(() => host.tasks.register({ id: "nightly", name: "", description: "Nightly", run: async () => undefined })).toThrow(
 			expect.objectContaining({ code: "plugin.scheduled_task_invalid" }),
 		);
+
+		// A duplicate scheduled task id refuses like production activation:
+		// `plugin.scheduled_task_failed` for the plugin, whatever the name.
+		await host.tasks.register({ id: "nightly", name: "Nightly", description: "Nightly", run: async () => undefined });
+		expect(() => host.tasks.register({ id: "nightly", name: "Other nightly", description: "Copy", run: async () => undefined })).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.scheduled_task_failed",
+				params: { plugin: "test-plugin" },
+			}),
+		);
+		// The same name under a different id is a different task in production too.
+		await host.tasks.register({ id: "nightly-2", name: "Nightly", description: "Second", run: async () => undefined });
+		expect(host.registeredTasks.map((task) => task.id)).toEqual(["nightly", "nightly-2"]);
 	});
 
 	test("concurrent registrations of one provider id register exactly once", async () => {
@@ -1340,6 +1399,25 @@ describe("testing host matches the production contract", () => {
 			category: "not_found",
 			code: "plugin.task_not_found",
 			params: { task: "missing" },
+		});
+	});
+
+	test("a hanging scheduled task times out at the job budget instead of hanging the test", async () => {
+		const host = createPluginTestHost({ jobTimeoutMs: 25 });
+		await host.tasks.register({
+			id: "hang",
+			name: "Hang",
+			description: "Never settles",
+			run: () =>
+				new Promise<never>(() => {
+					// Intentionally never settles: the task hangs until its timeout.
+				}),
+		});
+
+		await expect(host.runTask("hang")).rejects.toMatchObject({
+			category: "internal",
+			code: "plugin.job_timeout",
+			params: { task: "hang" },
 		});
 	});
 
