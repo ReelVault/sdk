@@ -109,6 +109,35 @@ describe("metadata and media-file routes", () => {
 		expect(await response.text()).toBe("intro\n");
 	});
 
+	test("an artifact is returned as the raw response, whatever its content type", async () => {
+		const json = binaryClient(new TextEncoder().encode('{"peaks":[0.1,0.2]}'), "application/json");
+
+		const jsonResponse = await json.client.media.getArtifact("file-1", "art-1");
+
+		expect(jsonResponse).toBeInstanceOf(Response);
+		expect(json.sent[0]?.url).toBe(`${BASE_URL}/media-files/file-1/artifacts/art-1`);
+		expect(jsonResponse.headers.get("content-type")).toBe("application/json");
+		// The body is untouched: a JSON artifact is not parsed into an object.
+		expect(await jsonResponse.text()).toBe('{"peaks":[0.1,0.2]}');
+
+		const vtt = binaryClient(new TextEncoder().encode("WEBVTT\n\n00:00.000 --> 00:01.000\nthumb.jpg\n"), "text/vtt");
+
+		const vttResponse = await vtt.client.media.getArtifact("file-1", "art-2");
+
+		expect(vttResponse).toBeInstanceOf(Response);
+		expect(vttResponse.headers.get("content-type")).toBe("text/vtt");
+		expect(await vttResponse.text()).toBe("WEBVTT\n\n00:00.000 --> 00:01.000\nthumb.jpg\n");
+	});
+
+	test("a failed artifact fetch keeps the structured error", async () => {
+		const { client } = recordingClient({ statusCode: 404, code: "media_file.not_found", message: "No such artifact" }, 404);
+
+		const pending = client.media.getArtifact("file-1", "missing");
+
+		await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
+		await expect(pending).rejects.toMatchObject({ status: 404, code: "media_file.not_found" });
+	});
+
 	test("setMarkers sends a marker whose end is not after its start; the server owns the range rule", async () => {
 		const { client, sent } = recordingClient([]);
 		const markers = [{ type: "intro", startSeconds: 30, endSeconds: 10 } as const];

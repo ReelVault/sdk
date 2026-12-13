@@ -44,8 +44,14 @@ export class MediaFileClient extends BaseResource {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/artifacts`);
 	}
 
-	getArtifact(mediaFileId: string, artifactId: string): Promise<Blob | string> {
-		return this._get(`/media-files/${this.segment(mediaFileId)}/artifacts/${this.segment(artifactId)}`);
+	/**
+	 * The raw artifact response, like `downloads.getFile`: headers are kept
+	 * and the body is the caller's to read (`text()` for VTT or JSON,
+	 * `blob()`/`arrayBuffer()` for binary artifacts). The request timeout
+	 * covers the headers only — no deadline bounds the body read afterwards.
+	 */
+	getArtifact(mediaFileId: string, artifactId: string): Promise<Response> {
+		return this._requestRaw(`/media-files/${this.segment(mediaFileId)}/artifacts/${this.segment(artifactId)}`);
 	}
 
 	/** Container chapters in playback order, separate from intro/credits markers. */
