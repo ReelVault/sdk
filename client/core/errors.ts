@@ -149,6 +149,34 @@ export class ReelVaultValidationError extends Error {
 	}
 }
 
+/**
+ * Raised when a conditional request answers `304 Not Modified`. This is a
+ * typed outcome, not a failure envelope: the SDK keeps no response cache, so
+ * the caller keeps its own cached copy and reuses it. The error carries the
+ * response `etag` (also in `params`), has name `NotModifiedError` and code
+ * `not_modified`, and status `304`.
+ */
+export class NotModifiedError extends ReelVaultError {
+	public readonly etag: string | undefined;
+
+	constructor(etag: string | undefined, url: string, options: { method?: string | undefined; attempt?: number | undefined } = {}) {
+		super(
+			304,
+			"Not Modified",
+			etag === undefined ? { code: "not_modified" } : { code: "not_modified", params: { etag } },
+			url,
+			undefined,
+			options,
+		);
+		this.name = "NotModifiedError";
+		this.etag = etag;
+	}
+
+	override toJSON(): Record<string, unknown> {
+		return { ...super.toJSON(), etag: this.etag };
+	}
+}
+
 export class TimeoutError extends Error {
 	public readonly url: string;
 	public readonly timeout: number;

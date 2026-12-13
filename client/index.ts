@@ -41,7 +41,7 @@ export type { SeriesPreferences } from "@sdk/common/series-preferences";
 export { ReelVaultClient } from "./core/app-client";
 export { BaseResource } from "./core/base-resource";
 export type { ValidationFieldError } from "./core/errors";
-export { isRetryableStatus, NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./core/errors";
+export { isRetryableStatus, NetworkError, NotModifiedError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./core/errors";
 export type { HttpRequestSpec } from "./core/http-client";
 export { HttpClient } from "./core/http-client";
 export { isRetryableError } from "./core/retry";

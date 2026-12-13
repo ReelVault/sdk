@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ReelVaultClient } from "./app-client";
-import { ReelVaultError, ReelVaultValidationError } from "./errors";
+import { NotModifiedError, ReelVaultError, ReelVaultValidationError } from "./errors";
 import { HttpClient } from "./http-client";
 import type { ClientConfig, Fetcher, ResourceConfig } from "./types";
 
@@ -132,6 +132,52 @@ describe("token refresh", () => {
 		expect(first).toBe("rejected");
 		expect(second.statuses).toEqual([{ value: "Ended" }]);
 		expect(calls).toBe(2);
+	});
+});
+
+describe("not modified", () => {
+	test("a conditional GET answered 304 rejects with NotModifiedError carrying the ETag, without a retry", async () => {
+		let calls = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: () => {
+				calls += 1;
+
+				return Promise.resolve(new Response(null, { status: 304, headers: { etag: '"v1-etag"' } }));
+			},
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(calls).toBe(1);
+		expect(failure).toBeInstanceOf(NotModifiedError);
+		if (!(failure instanceof NotModifiedError)) return;
+		expect(failure.name).toBe("NotModifiedError");
+		expect(failure.code).toBe("not_modified");
+		expect(failure.status).toBe(304);
+		expect(failure.etag).toBe('"v1-etag"');
+		expect(failure.params).toEqual({ etag: '"v1-etag"' });
+		expect(failure.url).toBe(`${ORIGIN}/v1/me`);
+	});
+
+	test("a 200 still resolves normally", async () => {
+		let calls = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: () => {
+				calls += 1;
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		const result = await http.request<{ statuses: Array<{ value: string }> }>({ path: "/metadata/filter-options" });
+
+		expect(calls).toBe(1);
+		expect(result).toEqual({ statuses: [{ value: "Ended" }] });
 	});
 });
 

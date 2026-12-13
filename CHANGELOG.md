@@ -2,6 +2,7 @@
 
 ### Features
 
+- **A 304 is a typed answer** - a conditional GET that is not modified rejects with `NotModifiedError` carrying the ETag instead of a parse error, and the SDK keeps no response cache.
 - **A person is core by default** - `GET /people/:id` returns the person row and adds the image only when `include` asks for it.
 - **A profile is core by default** - `GET /me/profiles/:id` returns the profile row and adds each related part only when `include` asks for it.
 - **A user is core by default** - `GET /admin/users/:id` returns the user row and adds its profiles only when `include` asks for them.

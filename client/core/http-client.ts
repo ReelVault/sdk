@@ -1,4 +1,4 @@
-import { NetworkError, ReelVaultError, TimeoutError } from "./errors";
+import { NetworkError, NotModifiedError, ReelVaultError, TimeoutError } from "./errors";
 import { canRetry } from "./retry";
 import { TokenManager } from "./token-manager";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
@@ -181,6 +181,10 @@ export class HttpClient {
 				}
 
 				throw error;
+			}
+
+			if (response.status === 304) {
+				throw new NotModifiedError(response.headers.get("etag") ?? undefined, spec.url, { method: spec.method, attempt });
 			}
 
 			if (response.ok) {
