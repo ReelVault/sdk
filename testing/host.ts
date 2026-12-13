@@ -86,8 +86,10 @@ import { checkPluginAccess } from "./host-access";
 import { deleteArtifactsByKind, writeArtifact } from "./host-artifacts";
 import { callRoute as callRouteDriver, runJob as runJobDriver, runTask as runTaskDriver } from "./host-driver";
 import { type ErasedEventHandler, emitPluginEvent } from "./host-events";
+import { toFfmpegAnalyseResult } from "./host-ffmpeg";
 import { createHistoryCapability } from "./host-history";
 import { createHooksCapability, type Hook, runPluginHook } from "./host-hooks";
+import { enqueueJob, enqueueManyJobs, registerJob } from "./host-jobs";
 import { clearMarkers, listMarkers, setMarkers } from "./host-markers";
 import { createRealtimeCapability, type TestRoomEntry } from "./host-realtime";
 import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./host-storage";
@@ -295,16 +297,8 @@ export class PluginTestHost implements PluginHost {
 
 	readonly ffmpeg = {
 		runAnalyse: (): Promise<{ exitCode: number; stderr: string; stdout?: Uint8Array }> =>
-			this.gated("ffmpegRun", () => {
-				const result = this.ffmpegAnalyseResult;
-				if (!result) return { exitCode: 0, stderr: "" };
+			this.gated("ffmpegRun", () => toFfmpegAnalyseResult(this.ffmpegAnalyseResult)),
 
-				return {
-					exitCode: result.exitCode,
-					stderr: result.stderr ?? "",
-					...(result.stdout === undefined ? {} : { stdout: new Uint8Array(result.stdout) }),
-				};
-			}),
 		extractFrame: (request: FrameExtractionRequest): Promise<ExtractedFrame> =>
 			this.gated("ffmpegRun", () => ({
 				content: new Uint8Array([0]),
@@ -322,34 +316,16 @@ export class PluginTestHost implements PluginHost {
 	};
 
 	readonly jobs = {
-		register: <TData = unknown, TResult = unknown>(definition: PluginJobDefinition<TData, TResult>): Promise<void> => {
-			this.useCapability("jobs");
-			this.registeredJobs.push(definition);
-
-			return Promise.resolve();
-		},
-		enqueue: (name: string, data: unknown, options?: PluginEnqueueOptions): Promise<PluginJobHandle> => {
-			this.useCapability("jobs");
-			this.enqueuedJobs.push({ name, data, options });
-
-			return Promise.resolve({ id: crypto.randomUUID(), name, operationId: options?.operationId });
-		},
+		register: <TData = unknown, TResult = unknown>(definition: PluginJobDefinition<TData, TResult>): Promise<void> =>
+			registerJob(this.registeredJobs, (capability) => this.useCapability(capability), definition),
+		enqueue: (name: string, data: unknown, options?: PluginEnqueueOptions): Promise<PluginJobHandle> =>
+			enqueueJob(this.enqueuedJobs, (capability) => this.useCapability(capability), name, data, options),
 		enqueueMany: (
 			name: string,
 			items: Array<{ data: unknown; options?: PluginEnqueueOptions }>,
 			commonOptions?: { operationId?: string; reference?: { type: string; id: string } },
-		): Promise<PluginJobHandle[]> => {
-			this.useCapability("jobs");
-			const handles: PluginJobHandle[] = [];
-			const opId = commonOptions?.operationId ?? crypto.randomUUID();
-			for (const item of items) {
-				const opts = { ...item.options, operationId: item.options?.operationId ?? opId };
-				this.enqueuedJobs.push({ name, data: item.data, options: opts });
-				handles.push({ id: crypto.randomUUID(), name, operationId: opId });
-			}
-
-			return Promise.resolve(handles);
-		},
+		): Promise<PluginJobHandle[]> =>
+			enqueueManyJobs(this.enqueuedJobs, (capability) => this.useCapability(capability), name, items, commonOptions),
 	};
 
 	readonly tasks = {
