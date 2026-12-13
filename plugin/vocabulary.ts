@@ -39,7 +39,13 @@ export type PluginCspDirective = (typeof PLUGIN_CSP_DIRECTIVES)[number];
 
 export const PLUGIN_CSP_DIRECTIVE_SET: ReadonlySet<string> = new Set(PLUGIN_CSP_DIRECTIVES);
 
-/** Directive → origin sources the host appends to its web UI policy. */
+/**
+ * Directive → origin sources the host appends to its web UI policy. Each array
+ * must be non-empty and hold at most 50 sources in total across directives.
+ * Every source is a bare `http://`/`https://` origin (for example
+ * `"https://cdn.example.com"`), optionally with a `*.` subdomain wildcard and
+ * a port, never a path.
+ */
 export type PluginCspDirectives = Partial<Record<PluginCspDirective, string[]>>;
 
 export const PLUGIN_DIALOG_SIZES = ["sm", "md", "lg", "xl"] as const;
