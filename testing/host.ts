@@ -1,4 +1,3 @@
-import { Value } from "@sinclair/typebox/value";
 import type { Logger } from "../common/logger";
 import type { PluginMediaFile } from "../common/media";
 import type { CreateMediaMarker, MediaMarker } from "../common/media-markers";
@@ -65,7 +64,6 @@ import type {
 	PluginHistory,
 	PluginHistoryEntry,
 	PluginHost,
-	PluginJobContext,
 	PluginJobDefinition,
 	PluginJobHandle,
 	PluginMediaFileInfo,
@@ -92,7 +90,6 @@ import {
 	asPromise,
 	deepFreeze,
 	detach,
-	isPluginHttpResponse,
 	mapConcurrent,
 	noop,
 	TEST_PLUGIN_ID,
@@ -102,6 +99,7 @@ import {
 	unsupportedMetadataWrite,
 	withTimeout,
 } from "./helpers";
+import { callRoute as callRouteDriver, runJob as runJobDriver, runTask as runTaskDriver } from "./host-driver";
 import { createHistoryCapability } from "./host-history";
 import { createHooksCapability, type Hook } from "./host-hooks";
 import { clearMarkers, listMarkers, setMarkers } from "./host-markers";
@@ -655,6 +653,29 @@ export class PluginTestHost implements PluginHost {
 		}
 	}
 
+	/** Test driver: resolves one registered route, validates the request and runs its handler. */
+	async callRoute(method: PluginHttpMethod, path: string, request: PluginTestHostRouteRequest = {}): Promise<PluginTestHostRouteResponse> {
+		return await callRouteDriver(this.registeredRoutes, method, path, request);
+	}
+
+	/** Test driver: runs a registered job handler with a production-shaped context. */
+	async runJob(name: string, data: unknown, options?: PluginTestHostJobOptions): Promise<unknown> {
+		return await runJobDriver(
+			this.registeredJobs,
+			this.logger,
+			() => `test-job-${++this.jobRunCount}`,
+			(entry) => this.jobProgress.push(entry),
+			name,
+			data,
+			options,
+		);
+	}
+
+	/** Test driver: runs a registered scheduled task's handler. */
+	async runTask(id: string): Promise<string | undefined> {
+		return await runTaskDriver(this.registeredTasks, id);
+	}
+
 	useCapability(capability: PluginCapabilityName): void {
 		if (this.declaredCapabilities && !this.declaredCapabilities.has(capability)) {
 			fail("validation", "plugin.capability_undeclared", `Plugin uses capability '${capability}' that is missing from plugin.json`, {
@@ -694,127 +715,6 @@ export class PluginTestHost implements PluginHost {
 				this.logger.error(`Plugin event handler for "${event}" failed`, toError(error));
 			}
 		});
-	}
-
-	/** Test driver: resolves one registered route, validates the request and runs its handler. */
-	async callRoute(method: PluginHttpMethod, path: string, request: PluginTestHostRouteRequest = {}): Promise<PluginTestHostRouteResponse> {
-		const resolved = this.resolveRoute(method, path);
-		if (!resolved) {
-			fail("not_found", "plugin.route_not_found", `Plugin route ${method} ${path} is not registered`, { method, path });
-		}
-		const { route } = resolved;
-		const access = route.access ?? "user";
-		const isPublic = access === "public";
-		// Public routes do not see a caller identity even when a session is present.
-		const user = isPublic ? { id: "", role: "public" } : (request.user ?? { id: "test-user", role: "user" });
-		if (!isPublic && (!user.id || (access === "admin" && user.role !== "admin"))) {
-			fail("forbidden", "plugin.route_forbidden", `Plugin route ${method} ${path} requires ${access} access`, {
-				access,
-				method,
-				path,
-			});
-		}
-		const params: Record<string, string> = { ...request.params, ...resolved.params };
-		const query: Readonly<Record<string, string>> = request.query ?? {};
-		this.assertRoutePart(route, "params", params);
-		this.assertRoutePart(route, "query", query);
-		let body = request.body;
-		if (route.body) {
-			try {
-				body = Value.Parse(route.body, body);
-			} catch (cause) {
-				fail("validation", "plugin.route_request_invalid", "Plugin HTTP body did not match its schema", toError(cause), {
-					part: "body",
-				});
-			}
-		}
-		const response = await route.handler({
-			params,
-			query,
-			body,
-			headers: request.headers,
-			rawBody: request.rawBody,
-			isPublic,
-			user,
-		});
-		if (!isPluginHttpResponse(response)) {
-			fail("validation", "plugin.route_response_invalid", "Plugin HTTP route must return a response object");
-		}
-		// Streams are not buffered or schema-checked; only a buffered body is.
-		if (route.response && response.stream === undefined && !Value.Check(route.response, response.body)) {
-			fail("validation", "plugin.route_response_schema", "Plugin HTTP response did not match its schema", { method, path });
-		}
-
-		return {
-			status: response.status ?? 200,
-			headers: response.headers ?? {},
-			body: response.body,
-			...(response.stream === undefined ? {} : { stream: response.stream }),
-		};
-	}
-
-	/** Test driver: runs a registered job handler with a production-shaped context. */
-	async runJob(name: string, data: unknown, options?: PluginTestHostJobOptions): Promise<unknown> {
-		const job = this.registeredJobs.find((candidate) => candidate.name === name);
-		if (!job) fail("not_found", "plugin.job_not_found", `Plugin job "${name}" is not registered`, { job: name });
-		const taskId = `test-job-${++this.jobRunCount}`;
-		const controller = new AbortController();
-		const context: PluginJobContext = {
-			taskId,
-			name,
-			data,
-			attempt: 1,
-			signal: controller.signal,
-			logger: this.logger,
-			updateProgress: (percent: number): Promise<void> => {
-				this.jobProgress.push({ name, taskId, percent });
-				return Promise.resolve();
-			},
-			...(options?.operationId === undefined ? {} : { operationId: options.operationId }),
-		};
-
-		return await job.handler(context);
-	}
-
-	/** Test driver: runs a registered scheduled task's handler. */
-	async runTask(id: string): Promise<string | undefined> {
-		const task = this.registeredTasks.find((candidate) => candidate.id === id);
-		if (!task) fail("not_found", "plugin.task_not_found", `Plugin scheduled task "${id}" is not registered`, { task: id });
-
-		return await task.run();
-	}
-
-	private resolveRoute(method: PluginHttpMethod, path: string): { route: PluginHttpRoute; params: Record<string, string> } | undefined {
-		const segments = path.split("/").filter(Boolean);
-		for (const route of this.registeredRoutes) {
-			if (route.method !== method) continue;
-			const routeSegments = route.path.split("/").filter(Boolean);
-			if (routeSegments.length !== segments.length) continue;
-			const params: Record<string, string> = {};
-			let matched = true;
-			for (const [index, segment] of routeSegments.entries()) {
-				const value = segments[index];
-				if (value === undefined) {
-					matched = false;
-					break;
-				}
-				if (segment.startsWith(":")) params[segment.slice(1)] = value;
-				else if (segment !== value) {
-					matched = false;
-					break;
-				}
-			}
-			if (matched) return { route, params };
-		}
-
-		return undefined;
-	}
-
-	private assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value: unknown): void {
-		const schema = part === "params" ? route.params : route.query;
-		if (schema && !Value.Check(schema, value)) {
-			fail("validation", "plugin.route_request_invalid", `Plugin HTTP ${part} did not match its schema`, { part });
-		}
 	}
 
 	setMediaFile(mediaFile: PluginMediaFile): void {

@@ -1,0 +1,145 @@
+import { Value } from "@sinclair/typebox/value";
+import type { Logger } from "../common/logger";
+import type { PluginHttpMethod, PluginHttpRoute } from "../plugin/http";
+import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefinition } from "../plugin/jobs";
+import { fail } from "./errors";
+import { isPluginHttpResponse, toError } from "./helpers";
+import type { PluginTestHostJobOptions, PluginTestHostRouteRequest, PluginTestHostRouteResponse } from "./types";
+
+export function resolveRoute(
+	routes: readonly PluginHttpRoute[],
+	method: PluginHttpMethod,
+	path: string,
+): { route: PluginHttpRoute; params: Record<string, string> } | undefined {
+	const segments = path.split("/").filter(Boolean);
+	for (const route of routes) {
+		if (route.method !== method) continue;
+		const routeSegments = route.path.split("/").filter(Boolean);
+		if (routeSegments.length !== segments.length) continue;
+		const params: Record<string, string> = {};
+		let matched = true;
+		for (const [index, segment] of routeSegments.entries()) {
+			const value = segments[index];
+			if (value === undefined) {
+				matched = false;
+				break;
+			}
+			if (segment.startsWith(":")) params[segment.slice(1)] = value;
+			else if (segment !== value) {
+				matched = false;
+				break;
+			}
+		}
+		if (matched) return { route, params };
+	}
+
+	return undefined;
+}
+
+function assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value: unknown): void {
+	const schema = part === "params" ? route.params : route.query;
+	if (schema && !Value.Check(schema, value)) {
+		fail("validation", "plugin.route_request_invalid", `Plugin HTTP ${part} did not match its schema`, { part });
+	}
+}
+
+/** Resolves one registered route, validates the request and runs its handler. */
+export async function callRoute(
+	routes: readonly PluginHttpRoute[],
+	method: PluginHttpMethod,
+	path: string,
+	request: PluginTestHostRouteRequest = {},
+): Promise<PluginTestHostRouteResponse> {
+	const resolved = resolveRoute(routes, method, path);
+	if (!resolved) {
+		fail("not_found", "plugin.route_not_found", `Plugin route ${method} ${path} is not registered`, { method, path });
+	}
+	const { route } = resolved;
+	const access = route.access ?? "user";
+	const isPublic = access === "public";
+	// Public routes do not see a caller identity even when a session is present.
+	const user = isPublic ? { id: "", role: "public" } : (request.user ?? { id: "test-user", role: "user" });
+	if (!isPublic && (!user.id || (access === "admin" && user.role !== "admin"))) {
+		fail("forbidden", "plugin.route_forbidden", `Plugin route ${method} ${path} requires ${access} access`, {
+			access,
+			method,
+			path,
+		});
+	}
+	const params: Record<string, string> = { ...request.params, ...resolved.params };
+	const query: Readonly<Record<string, string>> = request.query ?? {};
+	assertRoutePart(route, "params", params);
+	assertRoutePart(route, "query", query);
+	let body = request.body;
+	if (route.body) {
+		try {
+			body = Value.Parse(route.body, body);
+		} catch (cause) {
+			fail("validation", "plugin.route_request_invalid", "Plugin HTTP body did not match its schema", toError(cause), {
+				part: "body",
+			});
+		}
+	}
+	const response = await route.handler({
+		params,
+		query,
+		body,
+		headers: request.headers,
+		rawBody: request.rawBody,
+		isPublic,
+		user,
+	});
+	if (!isPluginHttpResponse(response)) {
+		fail("validation", "plugin.route_response_invalid", "Plugin HTTP route must return a response object");
+	}
+	// Streams are not buffered or schema-checked; only a buffered body is.
+	if (route.response && response.stream === undefined && !Value.Check(route.response, response.body)) {
+		fail("validation", "plugin.route_response_schema", "Plugin HTTP response did not match its schema", { method, path });
+	}
+
+	return {
+		status: response.status ?? 200,
+		headers: response.headers ?? {},
+		body: response.body,
+		...(response.stream === undefined ? {} : { stream: response.stream }),
+	};
+}
+
+/** Runs a registered job handler with a production-shaped context. */
+export async function runJob(
+	jobs: readonly PluginJobDefinition[],
+	logger: Logger,
+	nextTaskId: () => string,
+	onProgress: (entry: { name: string; taskId: string; percent: number }) => void,
+	name: string,
+	data: unknown,
+	options?: PluginTestHostJobOptions,
+): Promise<unknown> {
+	const job = jobs.find((candidate) => candidate.name === name);
+	if (!job) fail("not_found", "plugin.job_not_found", `Plugin job "${name}" is not registered`, { job: name });
+	const taskId = nextTaskId();
+	const controller = new AbortController();
+	const context: PluginJobContext = {
+		taskId,
+		name,
+		data,
+		attempt: 1,
+		signal: controller.signal,
+		logger,
+		updateProgress: (percent: number): Promise<void> => {
+			onProgress({ name, taskId, percent });
+			return Promise.resolve();
+		},
+		...(options?.operationId === undefined ? {} : { operationId: options.operationId }),
+	};
+
+	return await job.handler(context);
+}
+
+/** Runs a registered scheduled task's handler. */
+export async function runTask(tasks: readonly PluginScheduledTaskDefinition[], id: string): Promise<string | undefined> {
+	const task = tasks.find((candidate) => candidate.id === id);
+	if (!task) fail("not_found", "plugin.task_not_found", `Plugin scheduled task "${id}" is not registered`, { task: id });
+
+	return await task.run();
+}
