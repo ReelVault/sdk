@@ -205,6 +205,15 @@ export const PluginConfigFieldOptionSchema = t.Object(
 	{ $id: "PluginConfigFieldOption" },
 );
 
+/** A string field's pattern as plain data — the `RegExp` itself cannot cross to the admin form. */
+export const PluginConfigFieldPatternSchema = t.Object(
+	{
+		source: t.String(),
+		flags: t.String(),
+	},
+	{ $id: "PluginConfigFieldPattern" },
+);
+
 export const PluginConfigFieldSchema = t.Object(
 	{
 		name: t.String(),
@@ -218,6 +227,9 @@ export const PluginConfigFieldSchema = t.Object(
 		min: t.Optional(t.Number()),
 		max: t.Optional(t.Number()),
 		step: t.Optional(t.Number()),
+		minLength: t.Optional(t.Integer({ minimum: 0 })),
+		maxLength: t.Optional(t.Integer({ minimum: 0 })),
+		pattern: t.Optional(PluginConfigFieldPatternSchema),
 		options: t.Optional(t.Array(PluginConfigFieldOptionSchema)),
 	},
 	{ $id: "PluginConfigField" },

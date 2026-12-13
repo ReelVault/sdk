@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
+import { defineConfig, field } from "../plugin/config";
 import { AdminAnalyticsSchema } from "./activity";
 import { AdminUpdateEnvironmentSchema, DatabaseIntegritySchema, TrickplayDeleteResultSchema } from "./admin";
 import { AdminEndedLiveSessionItemSchema } from "./admin-live-activity";
@@ -20,6 +21,8 @@ import { PurgeWorkerHistoryResponseSchema } from "./workers";
  * Contract checks for the shapes that 1.3.0 added or changed. Each feature has a payload the server sends or
  * accepts, and a payload that must be refused; a bound that moves on either side fails here first.
  */
+
+const HTTPS_PATTERN = /^https:\/\//;
 
 const analytics = {
 	totalWatchMinutes: 0,
@@ -159,6 +162,18 @@ describe("plugin configuration and settings metadata", () => {
 	test("a secret field reports whether a value is stored, never the value", () => {
 		expect(Value.Check(PluginConfigFieldSchema, { name: "apiKey", type: "secret", label: "API key", hasValue: true })).toBe(true);
 		expect(Value.Check(PluginConfigFieldSchema, { name: "apiKey", type: "secret", label: "API key", hasValue: "yes" })).toBe(false);
+	});
+
+	test("a config descriptor carries its length and pattern constraints to the admin form", () => {
+		const definition = defineConfig({
+			webhookUrl: field.string({ label: "Webhook", pattern: HTTPS_PATTERN, minLength: 12, maxLength: 200 }),
+		});
+
+		expect(Value.Check(PluginConfigFieldSchema, definition.descriptors[0])).toBe(true);
+		expect(Value.Check(PluginConfigFieldSchema, { name: "webhookUrl", type: "string", label: "Webhook", minLength: -1 })).toBe(false);
+		expect(
+			Value.Check(PluginConfigFieldSchema, { name: "webhookUrl", type: "string", label: "Webhook", pattern: { source: "^https:" } }),
+		).toBe(false);
 	});
 
 	test("a number setting carries its bounds, unit and whether a change needs a restart", () => {

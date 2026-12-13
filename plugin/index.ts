@@ -15,6 +15,7 @@ export type {
 	PluginConfigFieldOption,
 	PluginConfigFieldPattern,
 	PluginConfigFieldType,
+	PluginConfigParseOptions,
 	PluginConfigShape,
 } from "./config";
 export { defineConfig, field, isConfigDefinition } from "./config";

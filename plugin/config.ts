@@ -149,6 +149,22 @@ export type InferFields<TFields extends PluginConfigShape> = {
 export type InferConfig<T> =
 	T extends ConfigDefinition<infer TFields> ? InferFields<TFields> : T extends PluginConfigShape ? InferFields<T> : never;
 
+export interface PluginConfigParseOptions {
+	/**
+	 * Load-time leniency. The default (`false`) is the strict save-time
+	 * contract: a length, range or pattern violation — or a missing/empty
+	 * `required` field with no `default` — throws, so the admin cannot save
+	 * (or enable through a save) a form that leaves the plugin misconfigured.
+	 * With `true`, every non-conforming value falls back to the field's
+	 * `default` (`undefined` when none is declared) instead of throwing, so a
+	 * plugin whose key was never entered still loads and runs on defaults
+	 * until the admin fills the form in. Use strict when persisting a form,
+	 * lenient when loading stored values at plugin start. A configuration
+	 * that is not an object still throws in both modes.
+	 */
+	lenient?: boolean | undefined;
+}
+
 export interface ConfigDefinition<TFields extends PluginConfigShape = PluginConfigShape> {
 	/** The raw field specs (only the SDK and server read this). */
 	readonly fields: TFields;
@@ -162,8 +178,10 @@ export interface ConfigDefinition<TFields extends PluginConfigShape = PluginConf
 	 * type falls back silently to the field's `default` — by design, so a
 	 * damaged stored configuration cannot keep a plugin from being enabled;
 	 * length, range and pattern violations on a correctly typed value throw.
+	 * Pass `{ lenient: true }` at load time to fall back to the default for
+	 * those violations too (see `PluginConfigParseOptions`).
 	 */
-	parse(value: unknown): PluginConfig;
+	parse(value: unknown, options?: PluginConfigParseOptions): PluginConfig;
 }
 
 export function defineConfig<TFields extends PluginConfigShape>(fields: TFields): ConfigDefinition<TFields> {
@@ -172,7 +190,7 @@ export function defineConfig<TFields extends PluginConfigShape>(fields: TFields)
 	return {
 		fields,
 		descriptors,
-		parse: (value) => parseConfig(fields, value),
+		parse: (value, options) => parseConfig(fields, value, options?.lenient === true),
 	};
 }
 
@@ -198,29 +216,32 @@ function toDescriptor(name: string, configField: ConfigField): PluginConfigField
 	};
 }
 
-function parseConfig(fields: PluginConfigShape, value: unknown): PluginConfig {
+function parseConfig(fields: PluginConfigShape, value: unknown, lenient: boolean): PluginConfig {
 	if (!isRecord(value)) throw new Error("Plugin configuration must be an object");
 
 	const parsed: Record<string, unknown> = {};
 	for (const [name, configField] of Object.entries(fields)) {
-		parsed[name] = parseField(name, configField, value[name]);
+		parsed[name] = parseField(name, configField, value[name], lenient);
 	}
 
 	return parsed;
 }
 
-function parseField(name: string, configField: ConfigField, raw: unknown): unknown {
-	// A required field without a default has no value to fall back to, so a missing stored value is an error, not `undefined`.
+function parseField(name: string, configField: ConfigField, raw: unknown, lenient: boolean): unknown {
+	// A required field without a default has no value to fall back to, so a missing stored value is an error, not `undefined` —
+	// except at load time, where the plugin must still start (unset) until the admin enters it.
 	if ((raw === undefined || raw === null) && configField.required && configField.default === undefined) {
-		throw new Error(`Plugin configuration '${name}' is required`);
+		if (!lenient) throw new Error(`Plugin configuration '${name}' is required`);
+
+		return configField.default;
 	}
 
 	switch (configField.type) {
 		case "string":
 		case "secret":
-			return parseStringField(name, configField, raw);
+			return parseStringField(name, configField, raw, lenient);
 		case "number":
-			return parseNumberField(name, configField, raw);
+			return parseNumberField(name, configField, raw, lenient);
 		case "boolean":
 			return typeof raw === "boolean" ? raw : configField.default;
 		case "select": {
@@ -235,7 +256,7 @@ function parseField(name: string, configField: ConfigField, raw: unknown): unkno
 	}
 }
 
-function parseStringField(name: string, configField: ConfigField, raw: unknown): unknown {
+function parseStringField(name: string, configField: ConfigField, raw: unknown, lenient: boolean): unknown {
 	if (raw === undefined || raw === null) return configField.default;
 
 	if (typeof raw !== "string") return configField.default;
@@ -243,33 +264,45 @@ function parseStringField(name: string, configField: ConfigField, raw: unknown):
 	// An optional field the admin left empty is unset, not a too-short or malformed value.
 	if (raw === "" && !configField.required) return configField.default;
 
+	// At load time an empty required value is unset too: fall back to the default (or `undefined`) instead of refusing the plugin.
+	if (lenient && raw === "" && configField.required) return configField.default;
+
 	if (configField.minLength !== undefined && raw.length < configField.minLength) {
-		throw new Error(`Plugin configuration '${name}' is shorter than ${configField.minLength} characters`);
+		if (!lenient) throw new Error(`Plugin configuration '${name}' is shorter than ${configField.minLength} characters`);
+
+		return configField.default;
 	}
 
 	if (configField.maxLength !== undefined && raw.length > configField.maxLength) {
-		throw new Error(`Plugin configuration '${name}' is longer than ${configField.maxLength} characters`);
+		if (!lenient) throw new Error(`Plugin configuration '${name}' is longer than ${configField.maxLength} characters`);
+
+		return configField.default;
 	}
 
 	if (configField.pattern) {
 		// A pattern carrying `g`/`y` remembers its last match in `lastIndex`; reset it so repeated parses agree.
 		configField.pattern.lastIndex = 0;
 		if (!configField.pattern.test(raw)) {
-			throw new Error(`Plugin configuration '${name}' does not match the expected format`);
+			if (!lenient) throw new Error(`Plugin configuration '${name}' does not match the expected format`);
+
+			return configField.default;
 		}
 	}
 
 	// Length and pattern rules above got their say first; an empty required value with no default to fall back to is still refused.
 	if (raw === "" && configField.required && configField.default === undefined) {
-		throw new Error(`Plugin configuration '${name}' is required`);
+		if (!lenient) throw new Error(`Plugin configuration '${name}' is required`);
+
+		return configField.default;
 	}
 
 	return raw;
 }
 
-function parseNumberField(name: string, configField: ConfigField, raw: unknown): unknown {
+function parseNumberField(name: string, configField: ConfigField, raw: unknown, lenient: boolean): unknown {
 	if (raw === "") {
-		if (configField.required && configField.default === undefined) throw new Error(`Plugin configuration '${name}' is required`);
+		if (configField.required && configField.default === undefined && !lenient)
+			throw new Error(`Plugin configuration '${name}' is required`);
 
 		return configField.default;
 	}
@@ -280,11 +313,15 @@ function parseNumberField(name: string, configField: ConfigField, raw: unknown):
 	if (!Number.isFinite(value)) return configField.default;
 
 	if (configField.min !== undefined && value < configField.min) {
-		throw new Error(`Plugin configuration '${name}' must be at least ${configField.min}`);
+		if (!lenient) throw new Error(`Plugin configuration '${name}' must be at least ${configField.min}`);
+
+		return configField.default;
 	}
 
 	if (configField.max !== undefined && value > configField.max) {
-		throw new Error(`Plugin configuration '${name}' must be at most ${configField.max}`);
+		if (!lenient) throw new Error(`Plugin configuration '${name}' must be at most ${configField.max}`);
+
+		return configField.default;
 	}
 
 	return value;

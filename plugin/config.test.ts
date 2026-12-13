@@ -54,6 +54,36 @@ describe("plugin configuration parsing", () => {
 		expect(required.parse({ retries: 3 })).toEqual({ retries: 3 });
 	});
 
+	test("lenient parsing falls back to defaults at load time while strict parsing still refuses at save time", () => {
+		const loadable = defineConfig({
+			token: field.string({ label: "Token", required: true, minLength: 8 }),
+			webhookUrl: field.string({ label: "Webhook", pattern: HTTPS_URL, default: "https://fallback.example" }),
+			retries: field.number({ label: "Retries", min: 1, max: 5, default: 3 }),
+			quota: field.number({ label: "Quota", required: true, min: 10 }),
+		});
+		const stored = { token: "short", webhookUrl: "http://plain", retries: 99 };
+
+		expect(() => loadable.parse(stored)).toThrow("shorter than 8 characters");
+		expect(loadable.parse(stored, { lenient: true })).toEqual({
+			token: undefined,
+			webhookUrl: "https://fallback.example",
+			retries: 3,
+			quota: undefined,
+		});
+		// A conforming stored value is kept as-is in both modes.
+		const conforming = { token: "long-enough", webhookUrl: "https://hook.example", retries: 2, quota: 12 };
+		expect(loadable.parse(conforming, { lenient: true })).toEqual(conforming);
+		expect(loadable.parse(conforming)).toEqual(conforming);
+	});
+
+	test("lenient parsing treats an empty required string as unset, strict keeps the defaulted-empty quirk", () => {
+		const withDefault = defineConfig({ token: field.string({ label: "Token", required: true, default: "fallback" }) });
+
+		expect(withDefault.parse({ token: "" }, { lenient: true })).toEqual({ token: "fallback" });
+		expect(withDefault.parse({ token: "" })).toEqual({ token: "" });
+		expect(() => withDefault.parse(["not-an-object"], { lenient: true })).toThrow("must be an object");
+	});
+
 	test("a global pattern parses the same value the same way on every call", () => {
 		const global = defineConfig({ code: field.string({ label: "Code", pattern: /^a+$/g }) });
 
