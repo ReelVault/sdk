@@ -166,7 +166,9 @@ export const Top10QuerySchema = t.Composite(
 			window: t.Optional(Top10WindowSchema),
 			type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
 			limit: t.Optional(ClampedInteger(1, 50, 10)),
-			include: t.Optional(t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres")]), { maxItems: 3 })),
+			include: t.Optional(
+				t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres"), t.Literal("rating")]), { maxItems: 4 }),
+			),
 		}),
 		FieldsQuerySchema,
 		MetadataImageTypesQuerySchema,

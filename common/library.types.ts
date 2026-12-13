@@ -249,7 +249,6 @@ export const LibraryListItemSchema = t.Composite(
 			totalMediaFiles: t.Optional(t.Integer()),
 			totalSize: t.Optional(t.Integer()),
 			mediaFileCount: t.Optional(t.Integer()),
-			providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
 			scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
 		}),
 	],
