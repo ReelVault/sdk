@@ -77,10 +77,10 @@ import type { MovieDetail, RealtimeEventMap } from "@reelvault/sdk/common";
 ### Realtime
 
 ```ts
-const wsUrl = api.events.getWebSocketUrl({ compact: true });
+const wsUrl = api.events.getWebSocketUrl();
 ```
 
-Compact sockets receive only `data` and `timestamp`. `payload`/`occurredAt` are optional legacy aliases, still sent to clients that don't opt in. Read `data`/`timestamp` regardless of the negotiated shape.
+The SDK always negotiates the compact envelope, so frames carry only `data` and `timestamp`. Read `data`/`timestamp`.
 
 ### Plugin
 

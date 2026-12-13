@@ -4,28 +4,18 @@ import { type MaintenanceAction, MaintenanceActionSchema } from "./admin-mainten
 import { REALTIME_SCHEMA_VERSION, type RealtimeEnvelope, type RealtimeEventMap } from "./realtime";
 
 /**
- * A socket that negotiated `?compact=1` omits the legacy aliases; an older
- * socket still sends them. Both wire forms must satisfy the one public type.
+ * Sockets opened through the SDK always negotiate `?compact=1`; the envelope
+ * carries only `data` and `timestamp`, with no legacy aliases.
  */
 
-// Compile-time assignments: these fail `check-types` if the aliases become
-// required again, which would break compact frames at the type boundary.
-const compactFrame: RealtimeEnvelope<{ jobId: string }> = {
+// Compile-time assignment: this fails `check-types` if a legacy alias field
+// becomes required again, which would break compact frames at the type boundary.
+const frame: RealtimeEnvelope<{ jobId: string }> = {
 	version: REALTIME_SCHEMA_VERSION,
 	type: "worker:job:completed",
 	seq: 7,
 	timestamp: "2026-11-30T09:00:00.000Z",
 	data: { jobId: "job-7" },
-};
-
-const legacyFrame: RealtimeEnvelope<{ jobId: string }> = {
-	version: REALTIME_SCHEMA_VERSION,
-	type: "worker:job:completed",
-	seq: 7,
-	timestamp: "2026-11-30T09:00:00.000Z",
-	data: { jobId: "job-7" },
-	payload: { jobId: "job-7" },
-	occurredAt: "2026-11-30T09:00:00.000Z",
 };
 
 type Identity<T> = <U>() => U extends T ? 1 : 2;
@@ -74,15 +64,9 @@ describe("maintenance progress frames", () => {
 });
 
 describe("realtime envelope", () => {
-	test("a compact frame leaves both legacy aliases undefined", () => {
-		expect(compactFrame.payload).toBeUndefined();
-		expect(compactFrame.occurredAt).toBeUndefined();
-		expect(compactFrame.data).toEqual({ jobId: "job-7" });
-	});
-
-	test("a legacy frame still carries both aliases alongside data and timestamp", () => {
-		expect(legacyFrame.payload).toEqual({ jobId: "job-7" });
-		expect(legacyFrame.occurredAt).toBe("2026-11-30T09:00:00.000Z");
-		expect(legacyFrame.timestamp).toBe("2026-11-30T09:00:00.000Z");
+	test("a compact frame carries data and timestamp", () => {
+		expect(frame.data).toEqual({ jobId: "job-7" });
+		expect(frame.timestamp).toBe("2026-11-30T09:00:00.000Z");
+		expect(frame.seq).toBe(7);
 	});
 });
