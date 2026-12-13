@@ -31,7 +31,7 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	runWorker(workerId: string, data?: unknown): Promise<RunWorkerResponse> {
-		return this._post(`/admin/workers/${workerId}/run`, { body: data });
+		return this._post(`/admin/workers/${this.segment(workerId)}/run`, { body: data });
 	}
 
 	runWorkerCategory(category: WorkerCategory): Promise<WorkerCategoryRunResponse> {
@@ -39,7 +39,7 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	cancelWorker(workerId: string): Promise<CancelWorkerResponse> {
-		return this._post(`/admin/workers/${workerId}/cancel`, { body: undefined });
+		return this._post(`/admin/workers/${this.segment(workerId)}/cancel`, { body: undefined });
 	}
 
 	cancelAllWorkers(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
@@ -47,12 +47,12 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	resumeWorkerOperation(operationId: string): Promise<ResumeWorkerOperationResponse> {
-		return this._post(`/admin/operations/${operationId}/resume`, { body: undefined });
+		return this._post(`/admin/operations/${this.segment(operationId)}/resume`, { body: undefined });
 	}
 
 	/** Pauses or resumes a worker's scheduled runs and/or replaces its triggers; returns the resulting schedule state. */
 	updateWorker(workerId: string, body: UpdateWorkerBody): Promise<UpdateWorkerResult> {
-		return this._patch(`/admin/workers/${workerId}`, { body });
+		return this._patch(`/admin/workers/${this.segment(workerId)}`, { body });
 	}
 
 	purgeWorkerHistory(options?: PurgeWorkerHistoryOptions): Promise<PurgeWorkerHistoryResponse> {
@@ -65,11 +65,11 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	cancelWorkerJob(jobId: string): Promise<SuccessResponse> {
-		return this._post(`/admin/jobs/${jobId}/cancel`, { body: undefined });
+		return this._post(`/admin/jobs/${this.segment(jobId)}/cancel`, { body: undefined });
 	}
 
 	retryWorkerJob(jobId: string): Promise<WorkerRetryResponse> {
-		return this._post(`/admin/jobs/${jobId}/retry`, { body: undefined });
+		return this._post(`/admin/jobs/${this.segment(jobId)}/retry`, { body: undefined });
 	}
 
 	getWorkerWatchdog(): Promise<WorkerWatchdogState> {
@@ -86,7 +86,7 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	getWorkerOperation(operationId: string): Promise<WorkerOperation> {
-		return this._get(`/admin/operations/${operationId}`);
+		return this._get(`/admin/operations/${this.segment(operationId)}`);
 	}
 
 	getWorkerOperationJobs(
@@ -98,11 +98,11 @@ export class AdminWorkersClient extends BaseResource {
 			q?: string | undefined;
 		},
 	): Promise<WorkerOperationJobsResponse> {
-		return this._get(`/admin/operations/${operationId}/jobs`, { query });
+		return this._get(`/admin/operations/${this.segment(operationId)}/jobs`, { query });
 	}
 
 	cancelWorkerOperation(operationId: string): Promise<SuccessResponse> {
-		return this._post(`/admin/operations/${operationId}/cancel`, { body: undefined });
+		return this._post(`/admin/operations/${this.segment(operationId)}/cancel`, { body: undefined });
 	}
 
 	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
@@ -114,7 +114,7 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	deleteDownloadJob(jobId: string): Promise<void> {
-		return this._delete<void>(`/admin/downloads/${encodeURIComponent(jobId)}`);
+		return this._delete<void>(`/admin/downloads/${this.segment(jobId)}`);
 	}
 
 	getDownloadsAutoDeletePreview(): Promise<AutoDeletePreview> {
@@ -122,6 +122,6 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	getWorkerJob(jobId: string): Promise<WorkerJob> {
-		return this._get(`/admin/jobs/${encodeURIComponent(jobId)}`);
+		return this._get(`/admin/jobs/${this.segment(jobId)}`);
 	}
 }

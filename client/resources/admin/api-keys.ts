@@ -11,14 +11,14 @@ export class AdminApiKeysClient extends BaseResource {
 	}
 
 	updateApiKey(id: string, body: UpdateApiKeyRequest): Promise<ApiKey> {
-		return this._patch(`/admin/api-keys/${id}`, { body });
+		return this._patch(`/admin/api-keys/${this.segment(id)}`, { body });
 	}
 
 	rotateApiKey(id: string): Promise<ApiKeyCreated> {
-		return this._post(`/admin/api-keys/${id}/rotate`, { body: undefined });
+		return this._post(`/admin/api-keys/${this.segment(id)}/rotate`, { body: undefined });
 	}
 
 	revokeApiKey(id: string): Promise<void> {
-		return this._delete<void>(`/admin/api-keys/${id}`);
+		return this._delete<void>(`/admin/api-keys/${this.segment(id)}`);
 	}
 }

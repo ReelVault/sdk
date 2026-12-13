@@ -31,20 +31,20 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	getById<F extends string>(mediaFileId: string, query?: MediaFileByIdQuery<F>): Promise<SelectFields<MediaFileByIdResponse, F>> {
-		return this._get(`/media-files/${mediaFileId}`, { query });
+		return this._get(`/media-files/${this.segment(mediaFileId)}`, { query });
 	}
 
 	getArtifacts(mediaFileId: string): Promise<PlaybackArtifact[]> {
-		return this._get(`/media-files/${mediaFileId}/artifacts`);
+		return this._get(`/media-files/${this.segment(mediaFileId)}/artifacts`);
 	}
 
 	getArtifact(mediaFileId: string, artifactId: string): Promise<Blob | string> {
-		return this._get(`/media-files/${mediaFileId}/artifacts/${artifactId}`);
+		return this._get(`/media-files/${this.segment(mediaFileId)}/artifacts/${this.segment(artifactId)}`);
 	}
 
 	/** Container chapters in playback order, separate from intro/credits markers. */
 	getChapters(mediaFileId: string): Promise<MediaChapter[]> {
-		return this._get(`/media-files/${encodeURIComponent(mediaFileId)}/chapters`);
+		return this._get(`/media-files/${this.segment(mediaFileId)}/chapters`);
 	}
 
 	/** Downloads all matching markers as NDJSON; the raw response keeps the attachment headers. */
@@ -62,7 +62,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	getMarkers(mediaFileId: string): Promise<MediaMarker[]> {
-		return this._get(`/media-files/${mediaFileId}/markers`);
+		return this._get(`/media-files/${this.segment(mediaFileId)}/markers`);
 	}
 
 	setMarkers(mediaFileId: string, markers: readonly CreateMediaMarker[]): Promise<MediaMarker[]> {
@@ -72,19 +72,19 @@ export class MediaFileClient extends BaseResource {
 			return Promise.reject(error);
 		}
 
-		return this._post(`/media-files/${mediaFileId}/markers`, { body: { markers } });
+		return this._post(`/media-files/${this.segment(mediaFileId)}/markers`, { body: { markers } });
 	}
 
 	deleteMarkers(mediaFileId: string): Promise<void> {
-		return this._delete<void>(`/media-files/${mediaFileId}/markers`);
+		return this._delete<void>(`/media-files/${this.segment(mediaFileId)}/markers`);
 	}
 
 	refresh(mediaFileId: string): Promise<OperationQueuedResponse> {
-		return this._post(`/media-files/${mediaFileId}/refresh`, { body: undefined });
+		return this._post(`/media-files/${this.segment(mediaFileId)}/refresh`, { body: undefined });
 	}
 
 	scan(mediaFileId: string, options?: { durationSeconds?: number | null }): Promise<MediaFileScanResult> {
-		return this._post(`/media-files/${mediaFileId}/verify`, { body: options });
+		return this._post(`/media-files/${this.segment(mediaFileId)}/verify`, { body: options });
 	}
 
 	refreshAll(): Promise<OperationQueuedResponse> {
@@ -106,7 +106,7 @@ export class MediaFileClient extends BaseResource {
 		body: UpdateMediaFile,
 		query?: FieldsQuery<F>,
 	): Promise<SelectFields<MediaFileWithRelation, F>> {
-		return this._patch(`/media-files/${mediaFileId}`, { body, query });
+		return this._patch(`/media-files/${this.segment(mediaFileId)}`, { body, query });
 	}
 
 	reassign<F extends string>(
@@ -114,11 +114,11 @@ export class MediaFileClient extends BaseResource {
 		body: ReassignMediaFile,
 		query?: FieldsQuery<F>,
 	): Promise<SelectFields<MediaFileWithRelation, F>> {
-		return this._post(`/media-files/${mediaFileId}/reassign`, { body, query });
+		return this._post(`/media-files/${this.segment(mediaFileId)}/reassign`, { body, query });
 	}
 
 	delete(mediaFileId: string): Promise<void> {
-		return this._delete<void>(`/media-files/${mediaFileId}`);
+		return this._delete<void>(`/media-files/${this.segment(mediaFileId)}`);
 	}
 }
 

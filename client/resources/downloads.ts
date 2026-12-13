@@ -35,7 +35,7 @@ export class DownloadsClient extends BaseResource {
 	/** The job, or `null` when it is missing or belongs to another profile (the server answers `404`). */
 	async getStatus(jobId: string): Promise<DownloadJob | null> {
 		try {
-			return await this._get<DownloadJob>(`/me/downloads/${jobId}`);
+			return await this._get<DownloadJob>(`/me/downloads/${this.segment(jobId)}`);
 		} catch (error) {
 			if (error instanceof ReelVaultError && error.status === 404) return null;
 			throw error;
@@ -43,24 +43,24 @@ export class DownloadsClient extends BaseResource {
 	}
 
 	getFileUrl(jobId: string): string {
-		return this.apiUrl(`/me/downloads/${jobId}/file`).toString();
+		return this.apiUrl(`/me/downloads/${this.segment(jobId)}/file`).toString();
 	}
 
 	/** Downloads the finished MP4 of a completed job; the raw response keeps the attachment headers. */
 	getFile(jobId: string): Promise<Response> {
-		return this._requestRaw(`/me/downloads/${encodeURIComponent(jobId)}/file`);
+		return this._requestRaw(`/me/downloads/${this.segment(jobId)}/file`);
 	}
 
 	cancel(jobId: string): Promise<SuccessResponse> {
-		return this._post<{ success: boolean }>(`/me/downloads/${jobId}/cancel`, { body: undefined });
+		return this._post<{ success: boolean }>(`/me/downloads/${this.segment(jobId)}/cancel`, { body: undefined });
 	}
 
 	retry(jobId: string): Promise<DownloadJob> {
-		return this._post<DownloadJob>(`/me/downloads/${jobId}/retry`, { body: undefined });
+		return this._post<DownloadJob>(`/me/downloads/${this.segment(jobId)}/retry`, { body: undefined });
 	}
 
 	remove(jobId: string): Promise<void> {
-		return this._delete<void>(`/me/downloads/${jobId}`);
+		return this._delete<void>(`/me/downloads/${this.segment(jobId)}`);
 	}
 
 	/** Applies one action to up to 50 of the active profile's jobs; each job reports its own outcome. */
@@ -84,7 +84,7 @@ export class DownloadsClient extends BaseResource {
 
 	/** Pinned downloads survive the daily watched-retention sweep. */
 	pin(jobId: string, pinned: boolean): Promise<PinDownloadResult> {
-		return this._put(`/me/downloads/${encodeURIComponent(jobId)}/pin`, { body: { pinned } });
+		return this._put(`/me/downloads/${this.segment(jobId)}/pin`, { body: { pinned } });
 	}
 
 	getAutoDeletePreview(): Promise<AutoDeletePreview> {

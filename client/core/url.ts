@@ -2,6 +2,14 @@ import type { QueryParams } from "./types";
 
 const TRAILING_SLASH_REGEX = /\/$/;
 
+/**
+ * Encodes one value as a single path segment. An id containing "/" must not
+ * become two segments, and "?" or "#" must not start a query or fragment.
+ */
+export function encodePathSegment(value: string | number): string {
+	return encodeURIComponent(String(value));
+}
+
 function baseOf(baseUrl: string | (() => string)): string {
 	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
 

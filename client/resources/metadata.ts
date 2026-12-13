@@ -49,7 +49,7 @@ export class MetadataClient extends BaseResource {
 
 	/** The core row always; each `include` value adds only its own fragment. */
 	getById<F extends string>(metadataId: string, query?: MetadataByIdQuery<F>): Promise<SelectFields<MetadataByIdResponse, F>> {
-		return this._get(`/metadata/${metadataId}`, { query });
+		return this._get(`/metadata/${this.segment(metadataId)}`, { query });
 	}
 
 	/** Creates a title (admin only); the route answers 201 with the created title and its relations. */
@@ -62,7 +62,7 @@ export class MetadataClient extends BaseResource {
 		body: UpdateMetadata,
 		query?: FieldsQuery<F>,
 	): Promise<SelectFields<MetadataWithRelation, F>> {
-		return this._patch(`/metadata/${metadataId}`, { body, query });
+		return this._patch(`/metadata/${this.segment(metadataId)}`, { body, query });
 	}
 
 	rematch<F extends string>(
@@ -70,7 +70,7 @@ export class MetadataClient extends BaseResource {
 		body: { providerId: string; externalId: string; overwriteLocked?: boolean | undefined },
 		query?: FieldsQuery<F>,
 	): Promise<SelectFields<MetadataWithRelation, F>> {
-		return this._post(`/metadata/${metadataId}/rematch`, { body, query });
+		return this._post(`/metadata/${this.segment(metadataId)}/rematch`, { body, query });
 	}
 
 	/** Links an additional provider and re-aggregates without replacing the primary provider. */
@@ -79,15 +79,15 @@ export class MetadataClient extends BaseResource {
 		body: { providerId: string; externalId: string },
 		query?: FieldsQuery<F>,
 	): Promise<SelectFields<MetadataWithRelation, F>> {
-		return this._post(`/metadata/${metadataId}/providers`, { body, query });
+		return this._post(`/metadata/${this.segment(metadataId)}/providers`, { body, query });
 	}
 
 	getImageOptions(metadataId: string): Promise<MetadataImageOption[]> {
-		return this._get(`/metadata/${metadataId}/images/options`);
+		return this._get(`/metadata/${this.segment(metadataId)}/images/options`);
 	}
 
 	selectImage(metadataId: string, body: SelectMetadataImage): Promise<SuccessResponse> {
-		return this._post(`/metadata/${metadataId}/images/select`, { body });
+		return this._post(`/metadata/${this.segment(metadataId)}/images/select`, { body });
 	}
 
 	uploadImage(metadataId: string, type: MetadataImageType, file: Blob): Promise<SuccessResponse> {
@@ -95,11 +95,11 @@ export class MetadataClient extends BaseResource {
 		body.set("type", type);
 		body.set("file", file, `${type}.upload`);
 
-		return this._post(`/metadata/${metadataId}/images/upload`, { body });
+		return this._post(`/metadata/${this.segment(metadataId)}/images/upload`, { body });
 	}
 
 	refreshImages(metadataId: string, body?: { force?: boolean }): Promise<SuccessResponse> {
-		return this._post(`/metadata/${metadataId}/refresh-images`, { body });
+		return this._post(`/metadata/${this.segment(metadataId)}/refresh-images`, { body });
 	}
 
 	/** Removes several titles in turn; a delete held back by active streams needs `force`. */
@@ -113,17 +113,17 @@ export class MetadataClient extends BaseResource {
 	}
 
 	merge(metadataId: string, sourceMetadataId: string): Promise<MergeMetadataResponse> {
-		return this._post(`/metadata/${metadataId}/merge`, { body: { sourceMetadataId } });
+		return this._post(`/metadata/${this.segment(metadataId)}/merge`, { body: { sourceMetadataId } });
 	}
 
 	delete(metadataId: string): Promise<void> {
-		return this._delete<void>(`/metadata/${metadataId}`);
+		return this._delete<void>(`/metadata/${this.segment(metadataId)}`);
 	}
 
 	getSimilar<F extends string>(
 		metadataId: string,
 		query?: PaginationQuery & FieldsQuery<F> & IncludeQuery,
 	): Promise<PaginatedResponse<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }>> {
-		return this._get(`/metadata/${metadataId}/similar`, { query });
+		return this._get(`/metadata/${this.segment(metadataId)}/similar`, { query });
 	}
 }

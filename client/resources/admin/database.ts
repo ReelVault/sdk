@@ -42,7 +42,7 @@ export class AdminDatabaseClient extends BaseResource {
 	}
 
 	deleteDatabaseBackup(fileName: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/database/backups/${fileName}`);
+		return this._delete(`/admin/database/backups/${this.segment(fileName)}`);
 	}
 
 	restoreDatabase(
@@ -65,16 +65,16 @@ export class AdminDatabaseClient extends BaseResource {
 	}
 
 	testBackupTarget(id: string): Promise<BackupTargetResult> {
-		return this._post(`/admin/backup-targets/${encodeURIComponent(id)}/test`, { body: undefined });
+		return this._post(`/admin/backup-targets/${this.segment(id)}/test`, { body: undefined });
 	}
 
 	runBackupTarget(id: string): Promise<BackupTargetResult> {
-		return this._post(`/admin/backup-targets/${encodeURIComponent(id)}/run`, { body: undefined });
+		return this._post(`/admin/backup-targets/${this.segment(id)}/run`, { body: undefined });
 	}
 
 	/** Downloads a stored SQLite backup; `X-Backup-Manifest-Status` reports its manifest state. */
 	downloadDatabaseBackup(fileName: string): Promise<Response> {
-		return this._requestRaw(`/admin/database/backups/${encodeURIComponent(fileName)}`);
+		return this._requestRaw(`/admin/database/backups/${this.segment(fileName)}`);
 	}
 
 	/** Read-only validation of a restore: row counts, migrations, streams, disk space and the path remap plan. */

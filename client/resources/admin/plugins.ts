@@ -27,11 +27,11 @@ import { BaseResource } from "../../core/base-resource";
 
 export class AdminPluginsClient extends BaseResource {
 	getPluginConfig(pluginId: string): Promise<PluginConfigDetails> {
-		return this._get(`/admin/plugins/${pluginId}/config`);
+		return this._get(`/admin/plugins/${this.segment(pluginId)}/config`);
 	}
 
 	updatePluginConfig(pluginId: string, body: Record<string, unknown>): Promise<PluginConfigDetails> {
-		return this._put(`/admin/plugins/${pluginId}/config`, { body });
+		return this._put(`/admin/plugins/${this.segment(pluginId)}/config`, { body });
 	}
 
 	setPluginsEnabled(body: PluginBulkStateBody): Promise<PluginBulkStateResult> {
@@ -39,28 +39,28 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	setPluginPinned(pluginId: string, pinned: boolean): Promise<PluginAdminStatus> {
-		return this._patch(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: { pinned } });
+		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, { body: { pinned } });
 	}
 
 	setPluginCsp(pluginId: string, enabled: boolean): Promise<PluginAdminStatus> {
-		return this._patch(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: { cspEnabled: enabled } });
+		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, { body: { cspEnabled: enabled } });
 	}
 
 	resetPluginConfig(pluginId: string, body: ResetPluginConfigBody = {}): Promise<PluginConfigDetails> {
-		return this._delete(`/admin/plugins/${pluginId}/config`, { body });
+		return this._delete(`/admin/plugins/${this.segment(pluginId)}/config`, { body });
 	}
 
 	exportPluginConfig(pluginId: string): Promise<PluginConfigExport> {
-		return this._get(`/admin/plugins/${pluginId}/config/export`);
+		return this._get(`/admin/plugins/${this.segment(pluginId)}/config/export`);
 	}
 
 	importPluginConfig(pluginId: string, body: PluginConfigExport): Promise<PluginConfigDetails> {
-		return this._post(`/admin/plugins/${pluginId}/config/import`, { body });
+		return this._post(`/admin/plugins/${this.segment(pluginId)}/config/import`, { body });
 	}
 
 	/** Declared vs runtime contributions and live quota use for one plugin. */
 	getPluginContributions(pluginId: string): Promise<PluginContributionsView> {
-		return this._get(`/admin/plugins/${encodeURIComponent(pluginId)}/contributions`);
+		return this._get(`/admin/plugins/${this.segment(pluginId)}/contributions`);
 	}
 
 	getPlugins(): Promise<PluginAdminStatus[]> {
@@ -72,25 +72,25 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	enablePlugin(pluginId: string): Promise<PluginAdminStatus> {
-		return this._patch(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: { enabled: true } });
+		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, { body: { enabled: true } });
 	}
 
 	disablePlugin(pluginId: string): Promise<PluginAdminStatus> {
-		return this._patch(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: { enabled: false } });
+		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, { body: { enabled: false } });
 	}
 
 	/** The manifest declarations, stored consent and the server's approve/revoke decisions. */
 	getPluginGrant(pluginId: string): Promise<PluginGrantView> {
-		return this._get(`/admin/plugins/${pluginId}/grant`);
+		return this._get(`/admin/plugins/${this.segment(pluginId)}/grant`);
 	}
 
 	/** Omitting `capabilities` grants every declared capability. */
 	approvePluginGrant(pluginId: string, body: ApprovePluginGrantBody = {}): Promise<PluginGrantView> {
-		return this._put(`/admin/plugins/${pluginId}/grant`, { body });
+		return this._put(`/admin/plugins/${this.segment(pluginId)}/grant`, { body });
 	}
 
 	revokePluginGrant(pluginId: string): Promise<PluginGrantView> {
-		return this._delete(`/admin/plugins/${pluginId}/grant`);
+		return this._delete(`/admin/plugins/${this.segment(pluginId)}/grant`);
 	}
 
 	/**
@@ -103,24 +103,24 @@ export class AdminPluginsClient extends BaseResource {
 
 	/** Clears one operation's circuit, or every circuit of the plugin when `operation` is omitted. */
 	resetPluginOperationCircuits(pluginId: string, body: ResetPluginOperationBody = {}): Promise<PluginOperationStatsView> {
-		return this._delete(`/admin/plugins/${encodeURIComponent(pluginId)}/call-stats`, { body });
+		return this._delete(`/admin/plugins/${this.segment(pluginId)}/call-stats`, { body });
 	}
 
 	getPluginUiSettings(pluginId: string): Promise<PluginUiSettings> {
-		return this._get(`/admin/plugins/${pluginId}/ui`);
+		return this._get(`/admin/plugins/${this.segment(pluginId)}/ui`);
 	}
 
 	updatePluginUiSettings(pluginId: string, body: UpdatePluginUiSettingsBody): Promise<PluginUiSettings> {
-		return this._put(`/admin/plugins/${pluginId}/ui`, { body });
+		return this._put(`/admin/plugins/${this.segment(pluginId)}/ui`, { body });
 	}
 
 	/** Clears every switch so the plugin's whole UI is visible again. */
 	resetPluginUiSettings(pluginId: string): Promise<PluginUiSettings> {
-		return this._delete(`/admin/plugins/${pluginId}/ui`);
+		return this._delete(`/admin/plugins/${this.segment(pluginId)}/ui`);
 	}
 
 	reloadPlugin(pluginId: string): Promise<PluginAdminStatus> {
-		return this._post(`/admin/plugins/${pluginId}/reload`, { body: undefined });
+		return this._post(`/admin/plugins/${this.segment(pluginId)}/reload`, { body: undefined });
 	}
 
 	// ─── Plugin catalog ───────────────────────────────────────────────────────
@@ -133,15 +133,15 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	updatePluginRepository(repositoryId: string, body: UpdatePluginRepositoryBody): Promise<PluginRepository> {
-		return this._patch(`/admin/plugin-repositories/${repositoryId}`, { body });
+		return this._patch(`/admin/plugin-repositories/${this.segment(repositoryId)}`, { body });
 	}
 
 	deletePluginRepository(repositoryId: string): Promise<void> {
-		return this._delete<void>(`/admin/plugin-repositories/${repositoryId}`);
+		return this._delete<void>(`/admin/plugin-repositories/${this.segment(repositoryId)}`);
 	}
 
 	refreshPluginRepository(repositoryId: string): Promise<PluginRepository> {
-		return this._post(`/admin/plugin-repositories/${repositoryId}/refresh`, { body: undefined });
+		return this._post(`/admin/plugin-repositories/${this.segment(repositoryId)}/refresh`, { body: undefined });
 	}
 
 	getPluginCatalog(): Promise<PluginCatalogResult> {
@@ -161,7 +161,7 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	uninstallPlugin(pluginId: string, options: { dryRun?: boolean; confirm?: string } = {}): Promise<UninstallPluginResult> {
-		return this._delete(`/admin/plugins/${encodeURIComponent(pluginId)}`, { body: options });
+		return this._delete(`/admin/plugins/${this.segment(pluginId)}`, { body: options });
 	}
 
 	// ─── Plugins ──────────────────────────────────────────────────────────────
@@ -174,6 +174,6 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	getPlugin<F extends string>(pluginId: string, query?: PluginByIdQuery<F>): Promise<SelectFields<PluginByIdResponse, F>> {
-		return this._get(`/admin/plugins/${encodeURIComponent(pluginId)}`, { query });
+		return this._get(`/admin/plugins/${this.segment(pluginId)}`, { query });
 	}
 }

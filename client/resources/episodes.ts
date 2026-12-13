@@ -19,20 +19,20 @@ export class EpisodesClient extends BaseResource {
 	}
 
 	getById<F extends string>(episodeId: string, query?: EpisodeByIdQuery<F>): Promise<SelectFields<EpisodeByIdResponse, F>> {
-		return this._get(`/episodes/${episodeId}`, { query });
+		return this._get(`/episodes/${this.segment(episodeId)}`, { query });
 	}
 
 	/** Previous and next episode in the active profile's effective order, across season boundaries and excluding specials per policy. */
 	getNeighbors(episodeId: string): Promise<EpisodeNeighborsResponse> {
-		return this._get(`/episodes/${encodeURIComponent(episodeId)}/neighbors`);
+		return this._get(`/episodes/${this.segment(episodeId)}/neighbors`);
 	}
 
 	refresh<F extends string>(episodeId: string): Promise<SelectFields<EpisodeWithRelations, F>> {
-		return this._post(`/episodes/${episodeId}/refresh`);
+		return this._post(`/episodes/${this.segment(episodeId)}/refresh`);
 	}
 
 	refreshImage<F extends string>(episodeId: string): Promise<SelectFields<EpisodeWithRelations, F>> {
-		return this._post(`/episodes/${episodeId}/refresh-image`);
+		return this._post(`/episodes/${this.segment(episodeId)}/refresh-image`);
 	}
 
 	/** Refreshes several episodes in turn; the outcome of each id comes back in `results`. */

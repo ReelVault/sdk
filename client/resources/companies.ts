@@ -12,10 +12,10 @@ export class CompaniesClient extends BaseResource {
 	}
 
 	getById<F extends string>(companyId: string, query?: FieldsQuery<F>): Promise<SelectFields<Company, F>> {
-		return this._get(`/companies/${companyId}`, { query });
+		return this._get(`/companies/${this.segment(companyId)}`, { query });
 	}
 
 	getMetadata(companyId: string, query?: { limit?: number }): Promise<MetadataWithNewContent[]> {
-		return this._get(`/companies/${companyId}/metadata`, { query });
+		return this._get(`/companies/${this.segment(companyId)}/metadata`, { query });
 	}
 }

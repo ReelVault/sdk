@@ -31,7 +31,7 @@ export class NotificationsClient extends BaseResource {
 	}
 
 	markRead(id: string): Promise<void> {
-		return this._patch<void>(`/me/notifications/${id}`, { body: { read: true } });
+		return this._patch<void>(`/me/notifications/${this.segment(id)}`, { body: { read: true } });
 	}
 
 	/** Marks the caller's notifications read; with `type`, only the notifications of that type. */
@@ -41,7 +41,7 @@ export class NotificationsClient extends BaseResource {
 
 	/** Removes one notification from the caller's list. */
 	delete(id: string): Promise<DeletedCountResponse> {
-		return this._delete(`/me/notifications/${id}`);
+		return this._delete(`/me/notifications/${this.segment(id)}`);
 	}
 
 	/** Removes up to 200 notifications from the caller's list in one request. */
@@ -56,7 +56,7 @@ export class NotificationsClient extends BaseResource {
 
 	/** Removes one registered push device, so it stops receiving pushes. */
 	unregisterDevice(deviceId: string): Promise<void> {
-		return this._delete<void>(`/me/push-devices/${deviceId}`);
+		return this._delete<void>(`/me/push-devices/${this.segment(deviceId)}`);
 	}
 
 	/** The caller's registered push devices. */

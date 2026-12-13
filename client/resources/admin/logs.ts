@@ -45,7 +45,7 @@ export class AdminLogsClient extends BaseResource {
 	}
 
 	deleteLogFile(fileId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/log-files/${encodeURIComponent(fileId)}`);
+		return this._delete(`/admin/log-files/${this.segment(fileId)}`);
 	}
 
 	/** With `dryRun` the call only counts the log files that would be removed. */
@@ -72,7 +72,7 @@ export class AdminLogsClient extends BaseResource {
 	// ─── Logs and live sessions ───────────────────────────────────────────────
 	/** Downloads the FFmpeg log archive of a live or recently ended session. */
 	getLiveSessionLog(sessionId: string): Promise<Response> {
-		return this._requestRaw(`/admin/live-activity/${encodeURIComponent(sessionId)}/log`);
+		return this._requestRaw(`/admin/live-activity/${this.segment(sessionId)}/log`);
 	}
 
 	getLogsBundle(): Promise<Response> {
@@ -80,6 +80,6 @@ export class AdminLogsClient extends BaseResource {
 	}
 
 	downloadLog(fileId: string): Promise<Response> {
-		return this._requestRaw(`/admin/log-files/${encodeURIComponent(fileId)}`);
+		return this._requestRaw(`/admin/log-files/${this.segment(fileId)}`);
 	}
 }

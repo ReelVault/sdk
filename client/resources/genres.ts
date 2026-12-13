@@ -11,6 +11,6 @@ export class GenresClient extends BaseResource {
 	}
 
 	getById<F extends string>(genreId: string, query?: FieldsQuery<F>): Promise<SelectFields<Genre, F>> {
-		return this._get(`/genres/${genreId}`, { query });
+		return this._get(`/genres/${this.segment(genreId)}`, { query });
 	}
 }

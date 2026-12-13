@@ -12,15 +12,15 @@ export class PeopleClient extends BaseResource {
 	}
 
 	getById<F extends string>(personId: string, query?: PersonByIdQuery<F>): Promise<SelectFields<PersonByIdResponse, F>> {
-		return this._get(`/people/${personId}`, { query });
+		return this._get(`/people/${this.segment(personId)}`, { query });
 	}
 
 	refresh<F extends string>(personId: string): Promise<SelectFields<PersonWithRelations, F>> {
-		return this._post(`/people/${personId}/refresh`);
+		return this._post(`/people/${this.segment(personId)}/refresh`);
 	}
 
 	refreshImage<F extends string>(personId: string): Promise<SelectFields<PersonWithRelations, F>> {
-		return this._post(`/people/${personId}/refresh-image`);
+		return this._post(`/people/${this.segment(personId)}/refresh-image`);
 	}
 
 	/** Refreshes several people in turn; the outcome of each id comes back in `results`. */

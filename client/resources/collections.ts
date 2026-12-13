@@ -20,7 +20,7 @@ export class CollectionsClient extends BaseResource {
 	}
 
 	getById<F extends string>(collectionId: string, query?: CollectionByIdQuery<F>): Promise<SelectFields<CollectionByIdResponse, F>> {
-		return this._get(`/collections/${collectionId}`, { query });
+		return this._get(`/collections/${this.segment(collectionId)}`, { query });
 	}
 
 	update<F extends string>(
@@ -28,10 +28,10 @@ export class CollectionsClient extends BaseResource {
 		body: UpdateCollection,
 		query?: FieldsQuery<F>,
 	): Promise<SelectFields<CollectionWithRelations, F>> {
-		return this._patch(`/admin/collections/${collectionId}`, { body, query });
+		return this._patch(`/admin/collections/${this.segment(collectionId)}`, { body, query });
 	}
 
 	updateOrder(collectionId: string, metadataIds: string[]): Promise<SuccessResponse> {
-		return this._put(`/admin/collections/${collectionId}/order`, { body: { metadataIds } });
+		return this._put(`/admin/collections/${this.segment(collectionId)}/order`, { body: { metadataIds } });
 	}
 }

@@ -28,7 +28,7 @@ export class PluginsClient extends BaseResource {
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		const url = `/ext/${pluginId}/${cleanPath}`;
+		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
 
 		if (method === "GET") return this._get<TResponse>(url, { query: options?.query });
 
@@ -44,18 +44,17 @@ export class PluginsClient extends BaseResource {
 
 	/** Dispatches the plugin's root route; the plugin owns the response schema and may return any JSON body. */
 	dispatch<TResponse = unknown>(pluginId: string, options?: PluginDispatchOptions): Promise<TResponse> {
-		const id = encodeURIComponent(pluginId);
 		const method = options?.method ?? "GET";
-		if (method === "GET") return this._get<TResponse>(`/ext/${id}`, { query: options?.query });
+		if (method === "GET") return this._get<TResponse>(`/ext/${this.segment(pluginId)}`, { query: options?.query });
 
 		const request = { body: options?.body, query: options?.query };
-		if (method === "DELETE") return this._delete<TResponse>(`/ext/${id}`, request);
+		if (method === "DELETE") return this._delete<TResponse>(`/ext/${this.segment(pluginId)}`, request);
 
-		if (method === "PUT") return this._put<TResponse>(`/ext/${id}`, request);
+		if (method === "PUT") return this._put<TResponse>(`/ext/${this.segment(pluginId)}`, request);
 
-		if (method === "PATCH") return this._patch<TResponse>(`/ext/${id}`, request);
+		if (method === "PATCH") return this._patch<TResponse>(`/ext/${this.segment(pluginId)}`, request);
 
-		return this._post<TResponse>(`/ext/${id}`, request);
+		return this._post<TResponse>(`/ext/${this.segment(pluginId)}`, request);
 	}
 
 	/**
@@ -66,7 +65,7 @@ export class PluginsClient extends BaseResource {
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		const url = `/ext/${encodeURIComponent(pluginId)}/${cleanPath}`;
+		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
 
 		return this._requestRaw(url, {
 			method: options?.method,
@@ -80,7 +79,7 @@ export class PluginsClient extends BaseResource {
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		const url = `/plugins/ui/${encodeURIComponent(pluginId)}/${cleanPath}`;
+		const url = `/plugins/ui/${this.segment(pluginId)}/${cleanPath}`;
 
 		return this._requestRaw(url);
 	}

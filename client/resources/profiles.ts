@@ -27,15 +27,15 @@ export class ProfilesClient extends BaseResource {
 	}
 
 	getById<F extends string>(id: string, query?: ProfileByIdQuery<F>): Promise<SelectFields<ProfileByIdResponse, F>> {
-		return this._get(`/me/profiles/${id}`, { query });
+		return this._get(`/me/profiles/${this.segment(id)}`, { query });
 	}
 
 	update<F extends string>(id: string, body: UpdateProfile, query?: FieldsQuery<F>): Promise<SelectFields<ProfileWithPin, F>> {
-		return this._patch(`/me/profiles/${id}`, { body, query });
+		return this._patch(`/me/profiles/${this.segment(id)}`, { body, query });
 	}
 
 	delete(id: string): Promise<void> {
-		return this._delete<void>(`/me/profiles/${id}`);
+		return this._delete<void>(`/me/profiles/${this.segment(id)}`);
 	}
 
 	/** Policies the administrator defined; a profile without a policy may assign one to any profile of its account. */
@@ -49,11 +49,11 @@ export class ProfilesClient extends BaseResource {
 	}
 
 	getPreferences(id: string): Promise<ProfilePreferences> {
-		return this._get(`/me/profiles/${id}/preferences`);
+		return this._get(`/me/profiles/${this.segment(id)}/preferences`);
 	}
 
 	updatePreferences(id: string, body: UpdateProfilePreferences): Promise<ProfilePreferences> {
-		return this._patch(`/me/profiles/${id}/preferences`, { body });
+		return this._patch(`/me/profiles/${this.segment(id)}/preferences`, { body });
 	}
 
 	getPreferenceDefaults(): Promise<ProfilePreferenceDefaults> {
@@ -61,18 +61,18 @@ export class ProfilesClient extends BaseResource {
 	}
 
 	resetPreferences(id: string): Promise<ProfilePreferences> {
-		return this._delete(`/me/profiles/${id}/preferences`);
+		return this._delete(`/me/profiles/${this.segment(id)}/preferences`);
 	}
 
 	/** Replaces this profile's preference overrides with a copy of another profile's (same account). */
 	copyPreferences(id: string, sourceProfileId: string): Promise<ProfilePreferences> {
-		return this._post(`/me/profiles/${id}/preferences/copy`, { body: { sourceProfileId } });
+		return this._post(`/me/profiles/${this.segment(id)}/preferences/copy`, { body: { sourceProfileId } });
 	}
 
 	uploadAvatar(id: string, file: Blob): Promise<ProfileAvatarResponse> {
 		const body = new FormData();
 		body.set("file", file, "avatar.upload");
 
-		return this._put(`/me/profiles/${id}/avatar`, { body, skipRetry: true });
+		return this._put(`/me/profiles/${this.segment(id)}/avatar`, { body, skipRetry: true });
 	}
 }

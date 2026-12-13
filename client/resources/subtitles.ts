@@ -34,15 +34,15 @@ export class SubtitlesClient extends BaseResource {
 	}
 
 	getById(id: string): Promise<Subtitle> {
-		return this._get(`/subtitles/${id}`);
+		return this._get(`/subtitles/${this.segment(id)}`);
 	}
 
 	update(id: string, body: UpdateSubtitleRequest): Promise<Subtitle> {
-		return this._patch(`/subtitles/${id}`, { body });
+		return this._patch(`/subtitles/${this.segment(id)}`, { body });
 	}
 
 	delete(id: string): Promise<void> {
-		return this._delete<void>(`/subtitles/${id}`);
+		return this._delete<void>(`/subtitles/${this.segment(id)}`);
 	}
 
 	/** Removes several subtitles one after another; the outcome of each id comes back in `results`. */
@@ -56,7 +56,7 @@ export class SubtitlesClient extends BaseResource {
 
 	/** Turns a subtitle provider on or off (admin). */
 	setProviderEnabled(providerId: string, enabled: boolean): Promise<SubtitleProviderInfo> {
-		return this._patch(`/subtitle-providers/${providerId}`, { body: { enabled } });
+		return this._patch(`/subtitle-providers/${this.segment(providerId)}`, { body: { enabled } });
 	}
 
 	/** Searches the installed subtitle providers for a media file. */
@@ -65,10 +65,10 @@ export class SubtitlesClient extends BaseResource {
 	}
 
 	downloadFromProvider(providerId: string, body: SubtitleProviderDownloadRequest): Promise<Subtitle> {
-		return this._post(`/subtitles/providers/${providerId}/download`, { body });
+		return this._post(`/subtitles/providers/${this.segment(providerId)}/download`, { body });
 	}
 
 	getContent(id: string): Promise<string> {
-		return this._get(`/subtitles/${id}/content`);
+		return this._get(`/subtitles/${this.segment(id)}/content`);
 	}
 }

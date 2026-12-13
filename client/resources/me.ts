@@ -78,7 +78,7 @@ export class MeClient extends BaseResource {
 	}
 
 	revokeSession(sessionId: string): Promise<void> {
-		return this._delete<void>(`/me/sessions/${encodeURIComponent(sessionId)}`);
+		return this._delete<void>(`/me/sessions/${this.segment(sessionId)}`);
 	}
 
 	/** Signs out every session except the current one. */
@@ -128,17 +128,17 @@ export class MeClient extends BaseResource {
 
 	/** Pins a title to the top of Continue Watching for the active profile. */
 	pinContinueWatching(metadataId: string): Promise<void> {
-		return this._put<void>(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
+		return this._put<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`);
 	}
 
 	/** Removes a title from the active profile's Continue Watching pins. */
 	unpinContinueWatching(metadataId: string): Promise<void> {
-		return this._delete<void>(`/me/continue-watching/${encodeURIComponent(metadataId)}/pin`);
+		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`);
 	}
 
 	/** Removes a title from Continue Watching; resume positions are kept and playing the title again brings it back. */
 	dismissContinueWatching(metadataId: string): Promise<void> {
-		return this._delete<void>(`/me/continue-watching/${metadataId}`);
+		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}`);
 	}
 
 	getPlaybackProgress(metadataId: string): Promise<MetadataPlaybackProgress> {
@@ -146,12 +146,12 @@ export class MeClient extends BaseResource {
 	}
 
 	updatePlaybackProgress(mediaFileId: string, body: UpdatePlaybackProgress): Promise<void> {
-		return this._put<void>(`/me/playback-progress/${encodeURIComponent(mediaFileId)}`, { body });
+		return this._put<void>(`/me/playback-progress/${this.segment(mediaFileId)}`, { body });
 	}
 
 	/** `scope` defaults to `title` on the server: every file of the title, not just this one. */
 	resetPlaybackProgress(mediaFileId: string, options?: { scope?: WatchStateScope | undefined }): Promise<void> {
-		return this._delete<void>(`/me/playback-progress/${encodeURIComponent(mediaFileId)}`, {
+		return this._delete<void>(`/me/playback-progress/${this.segment(mediaFileId)}`, {
 			query: options?.scope ? { scope: options.scope } : undefined,
 		});
 	}
@@ -163,11 +163,11 @@ export class MeClient extends BaseResource {
 	}
 
 	getStreamPrefs(mediaFileId: string): Promise<StreamPrefs> {
-		return this._get(`/me/stream-prefs/${mediaFileId}`);
+		return this._get(`/me/stream-prefs/${this.segment(mediaFileId)}`);
 	}
 
 	getPlaybackSuggestions(metadataId: string): Promise<SmartPlayResponse> {
-		return this._get(`/me/playback-suggestions/${metadataId}`);
+		return this._get(`/me/playback-suggestions/${this.segment(metadataId)}`);
 	}
 
 	/** Batch smart-play suggestions + watchlist flags for card grids (up to 500 ids; a longer list is a 400). */
@@ -189,11 +189,11 @@ export class MeClient extends BaseResource {
 	}
 
 	addToWatchlist(metadataId: string): Promise<void> {
-		return this._put<void>(`/me/watchlist/${encodeURIComponent(metadataId)}`);
+		return this._put<void>(`/me/watchlist/${this.segment(metadataId)}`);
 	}
 
 	removeFromWatchlist(metadataId: string): Promise<void> {
-		return this._delete<void>(`/me/watchlist/${metadataId}`);
+		return this._delete<void>(`/me/watchlist/${this.segment(metadataId)}`);
 	}
 
 	/** Puts up to 500 titles on the watchlist; an unknown title rejects the whole request. */
@@ -212,17 +212,17 @@ export class MeClient extends BaseResource {
 	}
 
 	isInWatchlist(metadataId: string): Promise<WatchlistMembership> {
-		return this._get(`/me/watchlist/${metadataId}`);
+		return this._get(`/me/watchlist/${this.segment(metadataId)}`);
 	}
 
 	/** Viewings of one title for the active profile, newest first, with its play counters. */
 	getTitleHistory(metadataId: string, query?: TitleHistoryQuery): Promise<TitleHistoryResponse> {
-		return this._get(`/me/title-history/${encodeURIComponent(metadataId)}`, { query });
+		return this._get(`/me/title-history/${this.segment(metadataId)}`, { query });
 	}
 
 	/** Records a completed viewing; repeating the same day and media file is a no-op. */
 	addTitleViewing(metadataId: string, body: AddTitleHistoryEntry): Promise<void> {
-		return this._post<void>(`/me/title-history/${encodeURIComponent(metadataId)}`, { body });
+		return this._post<void>(`/me/title-history/${this.segment(metadataId)}`, { body });
 	}
 
 	// Watched History
@@ -246,7 +246,7 @@ export class MeClient extends BaseResource {
 
 	/** Removes one of the active profile's own viewing rows. */
 	deleteWatchedHistoryEntry(historyId: string): Promise<void> {
-		return this._delete<void>(`/me/watched-history/${encodeURIComponent(historyId)}`);
+		return this._delete<void>(`/me/watched-history/${this.segment(historyId)}`);
 	}
 
 	clearWatchedHistory(): Promise<void> {
@@ -274,40 +274,40 @@ export class MeClient extends BaseResource {
 
 	/** Creates or replaces the active profile's rating; `rating` is the 0–2 bucket (0 = disliked, 1 = liked, 2 = loved). */
 	rate(metadataId: string, body: UpdateUserRatingRequest): Promise<UserRating> {
-		return this._put(`/me/ratings/${encodeURIComponent(metadataId)}`, { body });
+		return this._put(`/me/ratings/${this.segment(metadataId)}`, { body });
 	}
 
 	deleteRating(metadataId: string): Promise<void> {
-		return this._delete<void>(`/me/ratings/${metadataId}`);
+		return this._delete<void>(`/me/ratings/${this.segment(metadataId)}`);
 	}
 
 	/** Watched/total episode counts and the next and last watched episodes of a series. */
 	getSeriesProgress(metadataId: string): Promise<SeriesProgressResponse> {
-		return this._get(`/me/series/${encodeURIComponent(metadataId)}/progress`);
+		return this._get(`/me/series/${this.segment(metadataId)}/progress`);
 	}
 
 	/** Next few episodes of a series in the effective order, with the active profile's Next Up rules applied. */
 	getSeriesUpNext(metadataId: string, query?: UpNextQuery): Promise<UpNextResponse> {
-		return this._get(`/me/series/${encodeURIComponent(metadataId)}/up-next`, { query });
+		return this._get(`/me/series/${this.segment(metadataId)}/up-next`, { query });
 	}
 
 	// Series and media-file preferences
 	getSeriesPreferences(metadataId: string): Promise<SeriesPreferences> {
-		return this._get(`/me/series/${encodeURIComponent(metadataId)}/preferences`);
+		return this._get(`/me/series/${this.segment(metadataId)}/preferences`);
 	}
 
 	/** Merge-patch: send only the fields to change. `subtitleDelayMs: null` removes the series delay; `order.mode: "manual"` needs `episodeIds`. */
 	updateSeriesPreferences(metadataId: string, body: UpdateSeriesPreferencesBody): Promise<SeriesPreferences> {
-		return this._patch(`/me/series/${encodeURIComponent(metadataId)}/preferences`, { body });
+		return this._patch(`/me/series/${this.segment(metadataId)}/preferences`, { body });
 	}
 
 	getMediaFilePreferences(mediaFileId: string): Promise<MediaFilePreferences> {
-		return this._get(`/me/media-files/${encodeURIComponent(mediaFileId)}/preferences`);
+		return this._get(`/me/media-files/${this.segment(mediaFileId)}/preferences`);
 	}
 
 	/** Merge-patch: `subtitleDelayMs: null` removes the file override so it falls back to its series. */
 	updateMediaFilePreferences(mediaFileId: string, body: UpdateMediaFilePreferencesBody): Promise<MediaFilePreferences> {
-		return this._patch(`/me/media-files/${encodeURIComponent(mediaFileId)}/preferences`, { body });
+		return this._patch(`/me/media-files/${this.segment(mediaFileId)}/preferences`, { body });
 	}
 
 	// Next Up rules

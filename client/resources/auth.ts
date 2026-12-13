@@ -78,16 +78,16 @@ export class AuthClient extends BaseResource {
 
 	/** Signs in through an enabled plugin provider, reusing the core login response shape. */
 	pluginLogin(providerId: string, body: PluginLoginBody): Promise<LoginResponse> {
-		return this._post(`/auth/providers/${encodeURIComponent(providerId)}/login`, { body });
+		return this._post(`/auth/providers/${this.segment(providerId)}/login`, { body });
 	}
 
 	/** Starts a redirect/device flow through a plugin provider; continue with the returned challenge. */
 	beginPluginAuth(providerId: string, body: PluginAuthBeginRequest): Promise<PluginAuthBeginChallenge> {
-		return this._post(`/auth/providers/${encodeURIComponent(providerId)}/begin`, { body });
+		return this._post(`/auth/providers/${this.segment(providerId)}/begin`, { body });
 	}
 
 	/** Finishes a redirect/device flow started with `beginPluginAuth` and returns the session like `pluginLogin`. */
 	completePluginAuth(providerId: string, body: PluginAuthCompleteRequest): Promise<LoginResponse> {
-		return this._post(`/auth/providers/${encodeURIComponent(providerId)}/complete`, { body });
+		return this._post(`/auth/providers/${this.segment(providerId)}/complete`, { body });
 	}
 }

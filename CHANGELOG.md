@@ -99,6 +99,7 @@
 
 ### Fixes
 
+- **Ids with reserved characters reach the right route** - every path parameter is encoded as one segment, so a title, library, session or plugin id containing `/`, `?` or `#` no longer points at a different endpoint.
 - **Missing playback and download ids** — an empty id in a `playbackSessions` or `downloads` call now rejects with `ReelVaultValidationError` instead of a plain `Error`, like every other client path.
 
 ### Performance

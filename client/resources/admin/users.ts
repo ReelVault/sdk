@@ -50,7 +50,7 @@ export class AdminUsersClient extends BaseResource {
 	}
 
 	revokeUserSession(sessionId: string): Promise<void> {
-		return this._delete<void>(`/admin/sessions/${sessionId}`);
+		return this._delete<void>(`/admin/sessions/${this.segment(sessionId)}`);
 	}
 
 	/** Issues a single-use registration invite; the token is only in this reply. */
@@ -64,7 +64,7 @@ export class AdminUsersClient extends BaseResource {
 	}
 
 	revokeRegistrationInvite(inviteId: string): Promise<void> {
-		return this._delete<void>(`/admin/registration-invites/${inviteId}`);
+		return this._delete<void>(`/admin/registration-invites/${this.segment(inviteId)}`);
 	}
 
 	revokeUsersSessions(body: RevokeUsersSessions): Promise<RevokeUsersSessionsResult> {
@@ -72,7 +72,7 @@ export class AdminUsersClient extends BaseResource {
 	}
 
 	getUser<F extends string>(userId: string, query?: UserByIdQuery<F>): Promise<SelectFields<UserByIdResponse, F>> {
-		return this._get(`/admin/users/${userId}`, { query });
+		return this._get(`/admin/users/${this.segment(userId)}`, { query });
 	}
 
 	createUser(body: AdminCreateUser): Promise<AdminUser> {
@@ -80,19 +80,19 @@ export class AdminUsersClient extends BaseResource {
 	}
 
 	updateUser(userId: string, body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null }): Promise<AdminUser> {
-		return this._patch(`/admin/users/${userId}`, { body });
+		return this._patch(`/admin/users/${this.segment(userId)}`, { body });
 	}
 
 	setUserPassword(userId: string, body: AdminSetUserPassword): Promise<void> {
-		return this._put<void>(`/admin/users/${userId}/password`, { body });
+		return this._put<void>(`/admin/users/${this.segment(userId)}/password`, { body });
 	}
 
 	deleteUser(userId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/users/${userId}`);
+		return this._delete(`/admin/users/${this.segment(userId)}`);
 	}
 
 	getUserProfiles(userId: string): Promise<AdminUserProfile[]> {
-		return this._get(`/admin/users/${userId}/profiles`);
+		return this._get(`/admin/users/${this.segment(userId)}/profiles`);
 	}
 
 	// ─── Profile policies ────────────────────────────────────────────────────
@@ -105,12 +105,12 @@ export class AdminUsersClient extends BaseResource {
 	}
 
 	updateProfilePolicy(id: string, body: UpdateProfilePolicy): Promise<ProfilePolicy> {
-		return this._patch(`/admin/profile-policies/${encodeURIComponent(id)}`, { body });
+		return this._patch(`/admin/profile-policies/${this.segment(id)}`, { body });
 	}
 
 	/** Profiles that used the policy become unrestricted. */
 	deleteProfilePolicy(id: string): Promise<DeleteProfilePolicyResponse> {
-		return this._delete(`/admin/profile-policies/${encodeURIComponent(id)}`);
+		return this._delete(`/admin/profile-policies/${this.segment(id)}`);
 	}
 
 	/** Every rule a policy can set, from core and enabled plugins; render the policy editor from these. */
@@ -127,32 +127,32 @@ export class AdminUsersClient extends BaseResource {
 	}
 
 	createUserProfile(userId: string, body: AdminCreateUserProfile): Promise<AdminUserProfile> {
-		return this._post(`/admin/users/${userId}/profiles`, { body });
+		return this._post(`/admin/users/${this.segment(userId)}/profiles`, { body });
 	}
 
 	updateUserProfile(userId: string, profileId: string, body: AdminUpdateUserProfile): Promise<AdminUserProfile> {
-		return this._patch(`/admin/users/${userId}/profiles/${profileId}`, { body });
+		return this._patch(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}`, { body });
 	}
 
 	deleteUserProfile(userId: string, profileId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/users/${userId}/profiles/${profileId}`);
+		return this._delete(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}`);
 	}
 
 	getUserProfilePreferences(userId: string, profileId: string): Promise<ProfilePreferences> {
-		return this._get(`/admin/users/${userId}/profiles/${profileId}/preferences`);
+		return this._get(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}/preferences`);
 	}
 
 	updateUserProfilePreferences(userId: string, profileId: string, body: UpdateProfilePreferences): Promise<ProfilePreferences> {
-		return this._patch(`/admin/users/${userId}/profiles/${profileId}/preferences`, { body });
+		return this._patch(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}/preferences`, { body });
 	}
 
 	resetUserProfilePreferences(userId: string, profileId: string): Promise<ProfilePreferences> {
-		return this._delete(`/admin/users/${userId}/profiles/${profileId}/preferences`);
+		return this._delete(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}/preferences`);
 	}
 
 	/** Link to a session's log archive (ZIP). The browser opens it with the session cookie, as it does for the log bundle. */
 	getLiveSessionLogUrl(sessionId: string): string {
-		return this.apiUrl(`/admin/live-activity/${encodeURIComponent(sessionId)}/log`).toString();
+		return this.apiUrl(`/admin/live-activity/${this.segment(sessionId)}/log`).toString();
 	}
 
 	/** The most recently ended playback sessions, newest first; `limit` caps how many come back. */
@@ -171,14 +171,14 @@ export class AdminUsersClient extends BaseResource {
 	}
 
 	terminateLiveStream(sessionId: string, reason?: string): Promise<void> {
-		return this._delete<void>(`/admin/live-activity/${sessionId}`, { query: reason ? { reason } : undefined });
+		return this._delete<void>(`/admin/live-activity/${this.segment(sessionId)}`, { query: reason ? { reason } : undefined });
 	}
 
 	previewProgressTransfer(userId: string, body: ProgressTransferBody): Promise<ProgressTransferPreview> {
-		return this._post(`/admin/users/${encodeURIComponent(userId)}/profiles/progress-transfer`, { body: { ...body, dryRun: true } });
+		return this._post(`/admin/users/${this.segment(userId)}/profiles/progress-transfer`, { body: { ...body, dryRun: true } });
 	}
 
 	transferProgress(userId: string, body: ProgressTransferBody): Promise<ProgressTransferResult> {
-		return this._post(`/admin/users/${encodeURIComponent(userId)}/profiles/progress-transfer`, { body });
+		return this._post(`/admin/users/${this.segment(userId)}/profiles/progress-transfer`, { body });
 	}
 }

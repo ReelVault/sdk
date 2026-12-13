@@ -11,6 +11,6 @@ export class SeasonsClient extends BaseResource {
 	}
 
 	getById<F extends string>(seasonId: string, query?: SeasonByIdQuery<F>): Promise<SelectFields<SeasonByIdResponse, F>> {
-		return this._get(`/seasons/${seasonId}`, { query });
+		return this._get(`/seasons/${this.segment(seasonId)}`, { query });
 	}
 }

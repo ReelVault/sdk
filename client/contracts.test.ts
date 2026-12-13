@@ -215,3 +215,37 @@ describe("plugin requests", () => {
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/ext/org.example.plugin/reports`, body: { ids: ["r1"] } }]);
 	});
 });
+
+describe("path parameters", () => {
+	test("a title history id encodes slash, space, question mark and hash as one segment", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.me.getTitleHistory("meta/1 ?#2");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/me/title-history/meta%2F1%20%3F%232`, body: undefined }]);
+	});
+
+	test("a metadata id containing a slash stays one path segment", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.metadata.getById("a/b");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/metadata/a%2Fb`, body: undefined }]);
+	});
+
+	test("a library id containing a slash stays one path segment", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.libraries.getById("lib/1");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/libraries/lib%2F1`, body: undefined }]);
+	});
+
+	test("an admin user id containing a slash stays one path segment", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.admin.getUser("u/1");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/users/u%2F1`, body: undefined }]);
+	});
+});

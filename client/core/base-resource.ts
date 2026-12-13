@@ -1,7 +1,7 @@
 import { serializeBody } from "./body";
 import { HttpClient, type HttpRequestSpec } from "./http-client";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
-import { buildUrl } from "./url";
+import { buildUrl, encodePathSegment } from "./url";
 import { assertValidPath } from "./validation";
 
 /** Options of a request that may carry a body. */
@@ -25,6 +25,11 @@ export abstract class BaseResource {
 	/** Absolute URL of an API path, for links the caller opens itself (players, downloads, sockets). */
 	protected apiUrl(path: string): URL {
 		return buildUrl(this.config.baseUrl, path);
+	}
+
+	/** Encodes one id or key as a single path segment; use it for every `${param}` in a path. */
+	protected segment(value: string | number): string {
+		return encodePathSegment(value);
 	}
 
 	/**

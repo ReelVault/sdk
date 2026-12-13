@@ -28,7 +28,7 @@ export type PlaylistItemsWithCardsResponse<F extends string = string> = Omit<Pla
 export class PlaylistsClient extends BaseResource {
 	/** One playlist of the active profile; `404` for another profile's. */
 	get(playlistId: string): Promise<Playlist> {
-		return this._get(`/me/playlists/${playlistId}`);
+		return this._get(`/me/playlists/${this.segment(playlistId)}`);
 	}
 
 	/** One page of the active profile's playlists. */
@@ -41,29 +41,29 @@ export class PlaylistsClient extends BaseResource {
 	}
 
 	rename(playlistId: string, body: RenamePlaylistRequest): Promise<Playlist> {
-		return this._patch(`/me/playlists/${playlistId}`, { body });
+		return this._patch(`/me/playlists/${this.segment(playlistId)}`, { body });
 	}
 
 	/** Deletes the playlist. The titles it referred to stay in the library. */
 	delete(playlistId: string): Promise<void> {
-		return this._delete<void>(`/me/playlists/${playlistId}`);
+		return this._delete<void>(`/me/playlists/${this.segment(playlistId)}`);
 	}
 
 	/** One page of a playlist's items in playlist order, with the count the profile's policy hides. `include: "metadata"` adds each title's card. */
 	listItems<F extends string>(playlistId: string, query?: PlaylistItemsQuery & FieldsQuery<F>): Promise<PlaylistItemsWithCardsResponse<F>> {
-		return this._get(`/me/playlists/${playlistId}/items`, { query });
+		return this._get(`/me/playlists/${this.segment(playlistId)}/items`, { query });
 	}
 
 	addItem(playlistId: string, body: AddPlaylistItemRequest): Promise<PlaylistItem> {
-		return this._post(`/me/playlists/${playlistId}/items`, { body });
+		return this._post(`/me/playlists/${this.segment(playlistId)}/items`, { body });
 	}
 
 	removeItem(playlistId: string, itemId: string): Promise<void> {
-		return this._delete<void>(`/me/playlists/${playlistId}/items/${itemId}`);
+		return this._delete<void>(`/me/playlists/${this.segment(playlistId)}/items/${this.segment(itemId)}`);
 	}
 
 	/** Saves the new order of a playlist's items. */
 	reorder(playlistId: string, body: ReorderPlaylistItemsRequest): Promise<void> {
-		return this._put<void>(`/me/playlists/${playlistId}/items/order`, { body });
+		return this._put<void>(`/me/playlists/${this.segment(playlistId)}/items/order`, { body });
 	}
 }

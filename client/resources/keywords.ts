@@ -11,6 +11,6 @@ export class KeywordsClient extends BaseResource {
 	}
 
 	getById<F extends string>(keywordId: string, query?: FieldsQuery<F>): Promise<SelectFields<Keyword, F>> {
-		return this._get(`/keywords/${keywordId}`, { query });
+		return this._get(`/keywords/${this.segment(keywordId)}`, { query });
 	}
 }

@@ -65,7 +65,7 @@ export class AdminSettingsClient extends BaseResource {
 	}
 
 	getMaintenanceStatus(operationId: string): Promise<MaintenanceStatus> {
-		return this._get(`/admin/maintenance-operations/${encodeURIComponent(operationId)}`);
+		return this._get(`/admin/maintenance-operations/${this.segment(operationId)}`);
 	}
 
 	// ─── System Updates ───────────────────────────────────────────────────────
@@ -139,7 +139,7 @@ export class AdminSettingsClient extends BaseResource {
 		providerId: string,
 		body: { priority?: number; enabled?: boolean },
 	): Promise<MetadataProviderConfiguration> {
-		return this._patch(`/admin/providers/${providerId}`, { body });
+		return this._patch(`/admin/providers/${this.segment(providerId)}`, { body });
 	}
 
 	/** Persists provider priority order (first = highest priority). */

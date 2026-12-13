@@ -18,7 +18,7 @@ import { BaseResource } from "../core/base-resource";
 export class PlaybackSessionsClient extends BaseResource {
 	/** The file, its title and the effective preferences; `query.include` adds the named sections. */
 	getView(mediaFileId: string, query?: PlaybackViewQuery): Promise<PlaybackViewResponse> {
-		return this._get<PlaybackViewResponse>(`/playback-sessions/view/${mediaFileId}`, {
+		return this._get<PlaybackViewResponse>(`/playback-sessions/view/${this.segment(mediaFileId)}`, {
 			query: query?.include?.length ? { include: query.include.join(",") } : undefined,
 		});
 	}
@@ -38,60 +38,62 @@ export class PlaybackSessionsClient extends BaseResource {
 
 	/** The session row; `query.include` adds its transcode progress or diagnostics. */
 	getById<F extends string>(sessionId: string, query?: PlaybackSessionByIdQuery<F>): Promise<SelectFields<PlaybackSessionByIdResponse, F>> {
-		return this._get<SelectFields<PlaybackSessionByIdResponse, F>>(`/playback-sessions/${sessionId}`, { query });
+		return this._get<SelectFields<PlaybackSessionByIdResponse, F>>(`/playback-sessions/${this.segment(sessionId)}`, { query });
 	}
 
 	getPlaylist(sessionId: string): Promise<Blob> {
-		return this._get<Blob>(`/playback-sessions/${sessionId}/playlist`);
+		return this._get<Blob>(`/playback-sessions/${this.segment(sessionId)}/playlist`);
 	}
 
 	getPlaylistUrl(sessionId: string): string {
-		return this.apiUrl(`/playback-sessions/${sessionId}/playlist`).toString();
+		return this.apiUrl(`/playback-sessions/${this.segment(sessionId)}/playlist`).toString();
 	}
 
 	getSegment(sessionId: string, segment: string): Promise<Blob> {
-		return this._get<Blob>(`/playback-sessions/${sessionId}/segments/${segment}`);
+		return this._get<Blob>(`/playback-sessions/${this.segment(sessionId)}/segments/${this.segment(segment)}`);
 	}
 
 	getSegmentUrl(sessionId: string, segment: string): string {
-		return this.apiUrl(`/playback-sessions/${sessionId}/segments/${segment}`).toString();
+		return this.apiUrl(`/playback-sessions/${this.segment(sessionId)}/segments/${this.segment(segment)}`).toString();
 	}
 
 	/** A stream link a cast receiver can open without cookies. The server refuses it while `cast` is off. */
 	createCastUrl(sessionId: string): Promise<CastUrlResponse> {
-		return this._post<CastUrlResponse>(`/playback-sessions/${sessionId}/cast-links`);
+		return this._post<CastUrlResponse>(`/playback-sessions/${this.segment(sessionId)}/cast-links`);
 	}
 
 	/** The HLS manifest a cast receiver opens; the cast link is the credential, so no cookie is needed. */
 	getCastPlaylistUrl(sessionId: string, link: string): string {
-		return this.apiUrl(`/playback-sessions/${sessionId}/cast/${link}/playlist`).toString();
+		return this.apiUrl(`/playback-sessions/${this.segment(sessionId)}/cast/${this.segment(link)}/playlist`).toString();
 	}
 
 	/** One HLS segment of a cast stream, authorised by the same cast link. */
 	getCastSegmentUrl(sessionId: string, link: string, segment: string): string {
-		return this.apiUrl(`/playback-sessions/${sessionId}/cast/${link}/segments/${segment}`).toString();
+		return this.apiUrl(
+			`/playback-sessions/${this.segment(sessionId)}/cast/${this.segment(link)}/segments/${this.segment(segment)}`,
+		).toString();
 	}
 
 	/** Sends a control command to the players subscribed to a playback session. */
 	sendCommand(sessionId: string, command: PlaybackCommand): Promise<PlaybackCommandResponse> {
-		return this._post<PlaybackCommandResponse>(`/events/playback-sessions/${sessionId}/command`, {
+		return this._post<PlaybackCommandResponse>(`/events/playback-sessions/${this.segment(sessionId)}/command`, {
 			body: command,
 		});
 	}
 
 	seek(sessionId: string, position: number): Promise<StreamSeekResponse> {
 		// The server clamps the position to [0, duration].
-		return this._post<StreamSeekResponse>(`/playback-sessions/${sessionId}/seek`, {
+		return this._post<StreamSeekResponse>(`/playback-sessions/${this.segment(sessionId)}/seek`, {
 			body: { position },
 		});
 	}
 
 	getTranscodeProgress(sessionId: string): Promise<TranscodeProgressResponse> {
-		return this._get<TranscodeProgressResponse>(`/playback-sessions/${sessionId}/transcode-progress`);
+		return this._get<TranscodeProgressResponse>(`/playback-sessions/${this.segment(sessionId)}/transcode-progress`);
 	}
 
 	getDiagnostics(sessionId: string): Promise<PlaybackDiagnostics> {
-		return this._get<PlaybackDiagnostics>(`/playback-sessions/${sessionId}/diagnostics`);
+		return this._get<PlaybackDiagnostics>(`/playback-sessions/${this.segment(sessionId)}/diagnostics`);
 	}
 
 	keepAlive(
@@ -110,7 +112,7 @@ export class PlaybackSessionsClient extends BaseResource {
 
 		// Optional piggy-backed playback progress — one request instead of
 		// heartbeat + progress-save on every interval.
-		return this._post<StreamHeartbeatResponse>(`/playback-sessions/${sessionId}/heartbeat`, { body: progress ?? undefined });
+		return this._post<StreamHeartbeatResponse>(`/playback-sessions/${this.segment(sessionId)}/heartbeat`, { body: progress ?? undefined });
 	}
 
 	release(sessionId: string): Promise<void> {
@@ -118,7 +120,7 @@ export class PlaybackSessionsClient extends BaseResource {
 			return Promise.resolve();
 		}
 
-		return this._delete<void>(`/playback-sessions/${sessionId}`);
+		return this._delete<void>(`/playback-sessions/${this.segment(sessionId)}`);
 	}
 
 	/** Ends every playback session of the calling profile (the close-all action on the remote-control page). */
@@ -128,6 +130,6 @@ export class PlaybackSessionsClient extends BaseResource {
 
 	/** Replaces an active session in place with a new playlist using the requested tracks. */
 	switchSession(sessionId: string, body: SwitchPlaybackSessionBody): Promise<SwitchPlaybackSessionResponse> {
-		return this._post(`/playback-sessions/${encodeURIComponent(sessionId)}/switch`, { body });
+		return this._post(`/playback-sessions/${this.segment(sessionId)}/switch`, { body });
 	}
 }
