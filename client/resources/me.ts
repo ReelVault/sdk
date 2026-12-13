@@ -41,12 +41,11 @@ import type {
 } from "@sdk/common/user-ratings.types";
 import type { CreateWatchedHistory, WatchedHistoryListItem, WatchedHistoryListQuery } from "@sdk/common/watched-history.types";
 import type {
-	HydratedWatchlistItem,
-	Watchlist,
+	HydratedWatchlistPage,
 	WatchlistBulkResponse,
 	WatchlistClearResponse,
-	WatchlistCounts,
 	WatchlistFilters,
+	WatchlistPage,
 	WatchlistSorting,
 } from "@sdk/common/watchlist.types";
 import { BaseResource } from "../core/base-resource";
@@ -178,13 +177,13 @@ export class MeClient extends BaseResource {
 	// Watchlist
 	getWatchlist<F extends string = string>(
 		query?: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting,
-	): Promise<PaginatedResponse<SelectFields<Watchlist, F>> & { counts?: WatchlistCounts }>;
+	): Promise<WatchlistPage<F>>;
 	getWatchlist<F extends string = string>(
 		query: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate: true },
-	): Promise<PaginatedResponse<HydratedWatchlistItem> & { counts?: WatchlistCounts }>;
+	): Promise<HydratedWatchlistPage>;
 	getWatchlist<F extends string = string>(
 		query?: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate?: boolean },
-	): Promise<(PaginatedResponse<SelectFields<Watchlist, F>> | PaginatedResponse<HydratedWatchlistItem>) & { counts?: WatchlistCounts }> {
+	): Promise<WatchlistPage<F> | HydratedWatchlistPage> {
 		return this._get("/me/watchlist", { query });
 	}
 

@@ -89,7 +89,8 @@ export function createRealtimeCapability(context: RealtimeCapabilityContext): Pl
  * In-memory room registry with the same wire shape, limits and error codes as
  * the production host: bounded rooms, members, message size and rate, a
  * sliding inactivity expiry, and one serialization of every message before
- * it is captured (captured payloads are clones, never the caller's object).
+ * it is captured (captured payloads are parsed back from that serialization,
+ * so they match the wire form and are never the caller's object).
  */
 function createRoomCapability(context: RealtimeCapabilityContext): PluginRealtimeRooms {
 	const purgeExpired = (): void => {
@@ -197,7 +198,10 @@ function createRoomCapability(context: RealtimeCapabilityContext): PluginRealtim
 						try {
 							payloadJson = JSON.stringify({ roomId: id, type, data: payload });
 							dataPrefix = `${JSON.stringify({ roomId: id, type }).slice(0, -1)},"data":`;
-							data = structuredClone(payload);
+							// Capture the wire form, not the caller's object: fields a
+							// serialization drops (functions, undefined) stay dropped and
+							// dates arrive as strings, exactly as production sends them.
+							data = JSON.parse(payloadJson.slice(dataPrefix.length, -1)) as unknown;
 						} catch (cause) {
 							fail("validation", "plugin.room.invalid_message", "Plugin room message must be JSON-serializable", toError(cause));
 						}

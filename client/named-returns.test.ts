@@ -1,22 +1,195 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 const RESOURCES_DIR = join(import.meta.dir, "resources");
-const ANONYMOUS_RETURN = /Promise<\s*\{/;
+const WHITESPACE = /\s/;
+const ARRAY_OPEN = /^Array\s*</;
+const PROMISE_OPEN = /Promise\s*</g;
+
+/** Index just past the string literal starting at `start` (quotes and template literals, escapes honored). */
+function skipString(text: string, start: number): number {
+	const quote = text[start];
+	let index = start + 1;
+	while (index < text.length) {
+		if (text[index] === "\\") index += 2;
+		else if (text[index] === quote) return index + 1;
+		else index++;
+	}
+
+	return text.length;
+}
+
+/** Index of the `>` closing the `<` at `openIndex`, or -1 when the brackets never balance. */
+function matchingAngle(text: string, openIndex: number): number {
+	let depth = 0;
+	for (let index = openIndex; index < text.length; index++) {
+		const char = text[index];
+		if (char === '"' || char === "'" || char === "`") {
+			index = skipString(text, index) - 1;
+		} else if (char === "=" && text[index + 1] === ">") {
+			index++;
+		} else if (char === "<") {
+			depth++;
+		} else if (char === ">") {
+			depth--;
+			if (depth === 0) return index;
+		}
+	}
+
+	return -1;
+}
+
+/** Splits a type expression on a separator that sits at bracket depth zero. */
+function splitTopLevel(text: string, separator: string): string[] {
+	const parts: string[] = [];
+	let angle = 0;
+	let paren = 0;
+	let brace = 0;
+	let bracket = 0;
+	let start = 0;
+	for (let index = 0; index < text.length; index++) {
+		const char = text[index];
+		if (char === '"' || char === "'" || char === "`") {
+			index = skipString(text, index) - 1;
+			continue;
+		}
+		if (char === "=" && text[index + 1] === ">") {
+			index++;
+			continue;
+		}
+		if (char === "<") angle++;
+		else if (char === ">") angle--;
+		else if (char === "(") paren++;
+		else if (char === ")") paren--;
+		else if (char === "{") brace++;
+		else if (char === "}") brace--;
+		else if (char === "[") bracket++;
+		else if (char === "]") bracket--;
+		else if (char === separator && angle === 0 && paren === 0 && brace === 0 && bracket === 0) {
+			parts.push(text.slice(start, index));
+			start = index + 1;
+		}
+	}
+	parts.push(text.slice(start));
+
+	return parts;
+}
+
+function matchingParen(text: string, openIndex: number): number {
+	let depth = 0;
+	for (let index = openIndex; index < text.length; index++) {
+		const char = text[index];
+		if (char === '"' || char === "'" || char === "`") {
+			index = skipString(text, index) - 1;
+		} else if (char === "(") depth++;
+		else if (char === ")") {
+			depth--;
+			if (depth === 0) return index;
+		}
+	}
+
+	return -1;
+}
+
+/**
+ * An anonymous object type in return position: the Promise argument itself is
+ * an object literal type, one member of its top-level union/intersection is
+ * (`Omit<…> & { … }`, `Named | { … }`), or an `Array<…>` of one. Fragments
+ * inside a named generic's own arguments (`PaginatedResponse<X & { … }>`)
+ * are that type's business, not an anonymous return.
+ */
+function isAnonymousReturnShape(typeText: string): boolean {
+	return splitTopLevel(typeText, "|").some((unionMember) =>
+		splitTopLevel(unionMember, "&").some((segment) => isAnonymousSegment(segment.trim())),
+	);
+}
+
+function isAnonymousSegment(segment: string): boolean {
+	if (segment.startsWith("(") && matchingParen(segment, 0) === segment.length - 1) {
+		return isAnonymousReturnShape(segment.slice(1, -1));
+	}
+	if (segment.startsWith("{")) return true;
+	const arrayOpen = ARRAY_OPEN.exec(segment);
+	if (arrayOpen) {
+		const openIndex = arrayOpen[0].length - 1;
+		const closeIndex = matchingAngle(segment, openIndex);
+
+		return closeIndex === segment.length - 1 && isAnonymousReturnShape(segment.slice(openIndex + 1, closeIndex));
+	}
+
+	return false;
+}
+
+function anonymousReturns(source: string, fileName: string): string[] {
+	const offenders: string[] = [];
+	for (const match of source.matchAll(PROMISE_OPEN)) {
+		const start = match.index;
+		// Only a method's annotated return type counts: `): Promise<…>`.
+		let before = start - 1;
+		while (before >= 0 && WHITESPACE.test(source[before] ?? "")) before--;
+		if (source[before] !== ":") continue;
+		before--;
+		while (before >= 0 && WHITESPACE.test(source[before] ?? "")) before--;
+		if (source[before] !== ")") continue;
+
+		const openIndex = start + match[0].length - 1;
+		const closeIndex = matchingAngle(source, openIndex);
+		if (closeIndex === -1) continue;
+		if (isAnonymousReturnShape(source.slice(openIndex + 1, closeIndex))) {
+			const line = source.slice(0, start).split("\n").length;
+			offenders.push(`${fileName}:${line}`);
+		}
+	}
+
+	return offenders;
+}
+
+function resourceFiles(dir: string): string[] {
+	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) return resourceFiles(path);
+
+		return entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") ? [path] : [];
+	});
+}
 
 /** A client method returns a named, exported type: a consumer can import it, and the contract names what the server sends. */
 describe("client resource return types", () => {
 	test("no method returns an anonymous object type", () => {
-		const offenders: string[] = [];
-		for (const name of readdirSync(RESOURCES_DIR)) {
-			if (!name.endsWith(".ts") || name.endsWith(".test.ts")) continue;
-			const lines = readFileSync(join(RESOURCES_DIR, name), "utf8").split("\n");
-			for (const [index, line] of lines.entries()) {
-				if (ANONYMOUS_RETURN.test(line)) offenders.push(`${name}:${index + 1}`);
-			}
-		}
+		const offenders = resourceFiles(RESOURCES_DIR).flatMap((path) =>
+			anonymousReturns(readFileSync(path, "utf8"), relative(RESOURCES_DIR, path)),
+		);
 
 		expect(offenders).toEqual([]);
+	});
+
+	test("detects the return shapes a line regex used to miss", () => {
+		const rejected = [
+			`class C { m(): Promise<{ a: string }> { throw new Error(); } }`,
+			"class C {\n\tm(): Promise<\n\t\t{ a: string }\n\t> { throw new Error(); }\n}",
+			`class C { m(): Promise<Omit<Named, "data"> & { data: Named[] }> { throw new Error(); } }`,
+			`class C { m(): Promise<Named | { a: string }> { throw new Error(); } }`,
+			`class C { m(): Promise<Array<{ a: string }>> { throw new Error(); } }`,
+			`class C { m(): Promise<{ a: string }[]> { throw new Error(); } }`,
+		];
+		for (const source of rejected) {
+			expect(anonymousReturns(source, "fixture.ts")).toHaveLength(1);
+		}
+	});
+
+	test("accepts named returns, projections and fragments inside named generics", () => {
+		const accepted = [
+			`class C { m(): Promise<Named> { throw new Error(); } }`,
+			`class C { m(): Promise<Array<Named>> { throw new Error(); } }`,
+			`class C { m(): Promise<SelectFields<Named, F> | null> { throw new Error(); } }`,
+			`class C { m(): Promise<PaginatedResponse<SelectFields<Named, F> & { state?: number }>> { throw new Error(); } }`,
+			`class C { m(): Promise<void> { throw new Error(); } }`,
+			`class C { m(body: { a: string }): Promise<Named> { throw new Error(); } }`,
+			`type Alias = Omit<Named, "x"> & { x: string }; class C { m(): Promise<Alias> { throw new Error(); } }`,
+		];
+		for (const source of accepted) {
+			expect(anonymousReturns(source, "fixture.ts")).toEqual([]);
+		}
 	});
 });

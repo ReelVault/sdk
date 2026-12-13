@@ -86,7 +86,7 @@ import type {
 } from "../../plugin/types";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
-import { asPromise, detach, noop, timeoutFromConfig } from "../helpers";
+import { asPromise, detach, noop, TEST_PLUGIN_ID, timeoutFromConfig } from "../helpers";
 import { TestServiceRegistry } from "../service-registry";
 import type {
 	EnqueuedPluginJob,
@@ -122,6 +122,7 @@ import {
 	listEpisodeFilesBySeason,
 	listMetadataItems,
 	listMetadataProviders,
+	type NotificationCreateContext,
 	readProfilePolicies,
 	registerAccessPolicy,
 	registerEventHandler,
@@ -218,6 +219,9 @@ export class PluginTestHost implements PluginHost {
 	private readonly eventHandlerTimeoutMs: number;
 	private readonly declaredCapabilities: ReadonlySet<PluginCapabilityName> | null;
 	private readonly now: () => number;
+	private readonly notificationsPerDay: number;
+	private notificationQuotaDay = "";
+	private notificationCountToday = 0;
 	private jobRunCount = 0;
 
 	readonly providers = {
@@ -349,11 +353,28 @@ export class PluginTestHost implements PluginHost {
 			registerAccessPolicy(this.registeredAccessPolicies, (capability) => this.useCapability(capability), policy),
 	};
 
+	/**
+	 * Captures notifications after the production gates: reserved types are
+	 * refused, `beforeNotificationCreate` hooks run (a muted or changed
+	 * candidate is what gets captured), and stored notifications count
+	 * against the daily quota. Profile ownership is not checked — the test
+	 * host seeds no users or profiles, so there is nothing to check against.
+	 */
 	readonly notifications = {
 		create: (notification: PluginNotification): Promise<void> =>
-			createPluginNotification(this.createdNotifications, (capability) => this.useCapability(capability), notification),
+			createPluginNotification(
+				this.createdNotifications,
+				(capability) => this.useCapability(capability),
+				this.notificationCreateContext(),
+				notification,
+			),
 		createForAdmins: (notification: PluginAdminNotification): Promise<void> =>
-			createAdminNotification(this.createdAdminNotifications, (capability) => this.useCapability(capability), notification),
+			createAdminNotification(
+				this.createdAdminNotifications,
+				(capability) => this.useCapability(capability),
+				this.notificationCreateContext(),
+				notification,
+			),
 	};
 
 	/** Channels registered through `host.notificationChannels` during tests. */
@@ -501,6 +522,11 @@ export class PluginTestHost implements PluginHost {
 		this.eventHandlerTimeoutMs = timeoutFromConfig(config.eventHandlerTimeoutMs, EVENT_HANDLER_TIMEOUT_MS);
 		this.declaredCapabilities = config.declaredCapabilities === undefined ? null : new Set(config.declaredCapabilities);
 		this.now = typeof config.now === "function" ? config.now : Date.now;
+		const notificationsPerDay = config.notificationsPerDay;
+		this.notificationsPerDay =
+			typeof notificationsPerDay === "number" && Number.isFinite(notificationsPerDay) && notificationsPerDay >= 0
+				? Math.floor(notificationsPerDay)
+				: 100;
 		wireCapabilities(this, { gated: (capability, work) => this.gated(capability, work), historyEntries: this.historyEntries });
 	}
 
@@ -689,6 +715,30 @@ export class PluginTestHost implements PluginHost {
 
 	runBeforeNotificationCreate(candidate: NotificationCreationCandidate): Promise<NotificationCreationCandidate> {
 		return this.runHook("beforeNotificationCreate", this.beforeNotificationCreateHooks, candidate);
+	}
+
+	private notificationCreateContext(): NotificationCreateContext {
+		return {
+			runBeforeNotificationCreate: (candidate) => this.runBeforeNotificationCreate(candidate),
+			consumeNotificationSlot: () => this.consumeNotificationSlot(),
+		};
+	}
+
+	/** Spends one of today's notification slots; the count resets with the injected clock's calendar day, as in production. */
+	private consumeNotificationSlot(): void {
+		const day = new Date(this.now()).toDateString();
+		if (day !== this.notificationQuotaDay) {
+			this.notificationQuotaDay = day;
+			this.notificationCountToday = 0;
+		}
+		if (this.notificationCountToday >= this.notificationsPerDay) {
+			fail(
+				"validation",
+				"plugin.notifications.rate_limited",
+				`Plugin '${TEST_PLUGIN_ID}' exceeded the daily notification limit (${this.notificationsPerDay})`,
+			);
+		}
+		this.notificationCountToday++;
 	}
 
 	runBeforeLibraryCreate(candidate: LibraryCreationCandidate): Promise<LibraryCreationCandidate> {

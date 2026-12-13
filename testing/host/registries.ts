@@ -4,6 +4,7 @@ import type { MetadataProviderStatus } from "../../common/metadata-providers";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
 import type { PluginAccessPolicy } from "../../plugin/access";
 import type { PluginEventHandler, PluginEventName } from "../../plugin/events";
+import type { NotificationCreationCandidate } from "../../plugin/hooks";
 import type { PluginHttpRoute } from "../../plugin/http";
 import type { PluginScheduledTaskDefinition } from "../../plugin/jobs";
 import type { MediaAnalyzer } from "../../plugin/media-analysis";
@@ -211,26 +212,115 @@ export function registerNotificationChannel(
 	registered.push(channel);
 }
 
-export function createPluginNotification(
+export interface NotificationCreateContext {
+	runBeforeNotificationCreate: (candidate: NotificationCreationCandidate) => Promise<NotificationCreationCandidate>;
+	/** Records one stored notification against today's quota; refuses with `plugin.notifications.rate_limited` when it is spent. */
+	consumeNotificationSlot: () => void;
+}
+
+/** Server notification types a plugin may not mint, mirroring the production categories policy. */
+const NOTIFICATION_CRITICAL_TYPES = new Set([
+	"update_failed",
+	"worker_failed",
+	"resource_alert",
+	"backup_verification_failed",
+	"backup_stale",
+	"notification_channel_failed",
+]);
+
+function assertPluginNotificationType(type: string): void {
+	if (type.startsWith("security") || type.startsWith("auth") || NOTIFICATION_CRITICAL_TYPES.has(type)) {
+		fail("validation", "plugin.notification_type_reserved", "A plugin cannot emit a reserved notification type", { type });
+	}
+}
+
+/** A hook may change `title`, `message` and `data` (and mute with `skip`); recipient and type stay as the caller set them. */
+function assertNotificationCandidate(candidate: NotificationCreationCandidate, original: NotificationCreationCandidate): void {
+	for (const field of ["userId", "profileId", "type"] as const) {
+		if (candidate[field] !== original[field]) {
+			fail("validation", "plugin.hook_candidate_invalid", `Plugin beforeNotificationCreate hook returned an invalid ${field}`, {
+				hook: "beforeNotificationCreate",
+				field,
+			});
+		}
+	}
+}
+
+/**
+ * Applies the hook's candidate to the captured notification. Title always
+ * follows the candidate; message/data follow only where the hook changed
+ * them, so a key the plugin never set stays absent from the capture.
+ */
+function applyNotificationCandidate<T extends PluginAdminNotification>(
+	notification: T,
+	original: NotificationCreationCandidate,
+	candidate: NotificationCreationCandidate,
+): T {
+	const stored = structuredClone(notification);
+	stored.title = candidate.title;
+	if (candidate.message !== original.message) {
+		stored.message = candidate.message ?? undefined;
+	}
+	if (candidate.data !== original.data) {
+		stored.data = candidate.data === null ? undefined : structuredClone(candidate.data);
+	}
+
+	return stored;
+}
+
+/**
+ * Production order for a plugin notification: reserved types are refused,
+ * then `beforeNotificationCreate` runs (a `skip` mutes the notification
+ * without consuming quota), then one slot of the daily quota is spent.
+ * Profile ownership is not checked: the test host seeds no users or
+ * profiles, so there is nothing to check against.
+ */
+export async function createPluginNotification(
 	created: PluginNotification[],
 	useCapability: UseCapability,
+	context: NotificationCreateContext,
 	notification: PluginNotification,
 ): Promise<void> {
 	useCapability("notification");
-	created.push(structuredClone(notification));
-
-	return Promise.resolve();
+	assertPluginNotificationType(notification.type);
+	const original: NotificationCreationCandidate = {
+		userId: notification.userId,
+		profileId: notification.profileId ?? null,
+		type: notification.type,
+		title: notification.title,
+		message: notification.message ?? null,
+		data: notification.data ?? {},
+	};
+	const candidate = await context.runBeforeNotificationCreate(original);
+	assertNotificationCandidate(candidate, original);
+	if (candidate.skip === true) return;
+	context.consumeNotificationSlot();
+	created.push(applyNotificationCandidate(notification, original, candidate));
 }
 
-export function createAdminNotification(
+export async function createAdminNotification(
 	created: PluginAdminNotification[],
 	useCapability: UseCapability,
+	context: NotificationCreateContext,
 	notification: PluginAdminNotification,
 ): Promise<void> {
 	useCapability("notification");
-	created.push(structuredClone(notification));
-
-	return Promise.resolve();
+	assertPluginNotificationType(notification.type);
+	const original: NotificationCreationCandidate = {
+		userId: null,
+		profileId: null,
+		type: notification.type,
+		title: notification.title,
+		message: notification.message ?? null,
+		data: notification.data ?? {},
+	};
+	const candidate = await context.runBeforeNotificationCreate(original);
+	assertNotificationCandidate(candidate, original);
+	if (candidate.skip === true) return;
+	// Production counts one slot per administrator recipient; the test host
+	// seeds no administrators, so one broadcast counts once.
+	context.consumeNotificationSlot();
+	created.push(applyNotificationCandidate(notification, original, candidate));
 }
 
 export function registerEventHandler<TEvent extends PluginEventName>(

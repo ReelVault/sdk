@@ -775,6 +775,15 @@ describe("testing host matches the production contract", () => {
 		expect(host.realtimeRoomSends[0]?.payload.data).toEqual({ position: 1, nested: { playing: true } });
 	});
 
+	test("a captured room payload matches the wire form: function fields drop and dates become strings", () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["realtimeRooms"] });
+		const room = host.realtime.rooms.open("watch-1");
+
+		room.send("play", { when: new Date("2026-12-13T10:00:00.000Z"), callback: () => 1, position: 3, missing: undefined });
+
+		expect(host.realtimeRoomSends[0]?.payload.data).toEqual({ when: "2026-12-13T10:00:00.000Z", position: 3 });
+	});
+
 	test("rooms expire after twelve idle hours; activity slides the expiry", () => {
 		const hour = 60 * 60 * 1000;
 		let current = 1_000_000;
@@ -1076,6 +1085,106 @@ describe("extension points added in 1.6", () => {
 				data: null,
 			}),
 		).toMatchObject({ type: "new_episode", skip: true });
+	});
+
+	test("a notification hook's changes are what gets captured, for users and admins alike", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeNotificationCreate(({ candidate: value }) => ({
+			...value,
+			title: "Changed",
+			message: "Edited",
+			data: { ...value.data, seen: true },
+		}));
+
+		await host.notifications.create({ userId: "user-1", profileId: "profile-1", type: "info", title: "Original", link: "/x" });
+		await host.notifications.createForAdmins({ type: "info", title: "Broadcast" });
+
+		expect(host.createdNotifications).toEqual([
+			{ userId: "user-1", profileId: "profile-1", type: "info", title: "Changed", message: "Edited", data: { seen: true }, link: "/x" },
+		]);
+		expect(host.createdAdminNotifications).toEqual([{ type: "info", title: "Changed", message: "Edited", data: { seen: true } }]);
+	});
+
+	test("a notification muted by a hook is not captured and spends no quota slot", async () => {
+		const host = createPluginTestHost({ notificationsPerDay: 1 });
+		host.hooks.beforeNotificationCreate(({ candidate: value }) => (value.title === "Muted" ? { ...value, skip: true } : value));
+
+		await host.notifications.create({ userId: "user-1", type: "info", title: "Muted" });
+		await host.notifications.create({ userId: "user-1", type: "info", title: "Kept" });
+
+		expect(host.createdNotifications.map((notification) => notification.title)).toEqual(["Kept"]);
+	});
+
+	test("notifications beyond the daily quota refuse with the production code", async () => {
+		const host = createPluginTestHost({ notificationsPerDay: 2 });
+
+		await host.notifications.create({ userId: "user-1", type: "info", title: "One" });
+		await host.notifications.create({ userId: "user-1", type: "info", title: "Two" });
+		await expect(host.notifications.create({ userId: "user-1", type: "info", title: "Three" })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.notifications.rate_limited",
+		});
+		expect(host.createdNotifications).toHaveLength(2);
+	});
+
+	test("an admin broadcast counts once against the daily quota", async () => {
+		const host = createPluginTestHost({ notificationsPerDay: 1 });
+
+		await host.notifications.createForAdmins({ type: "info", title: "One" });
+		await expect(host.notifications.createForAdmins({ type: "info", title: "Two" })).rejects.toMatchObject({
+			code: "plugin.notifications.rate_limited",
+		});
+	});
+
+	test("a plugin cannot emit a reserved notification type", async () => {
+		const host = createPluginTestHost();
+
+		await expect(host.notifications.create({ userId: "user-1", type: "security_alert", title: "Fake" })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.notification_type_reserved",
+			params: { type: "security_alert" },
+		});
+		await expect(host.notifications.createForAdmins({ type: "worker_failed", title: "Fake" })).rejects.toMatchObject({
+			code: "plugin.notification_type_reserved",
+			params: { type: "worker_failed" },
+		});
+		expect(host.createdNotifications).toEqual([]);
+		expect(host.createdAdminNotifications).toEqual([]);
+	});
+
+	test("a notification hook may not change the recipient or the type", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeNotificationCreate(({ candidate: value }) => ({ ...value, type: "other" }));
+
+		await expect(host.notifications.create({ userId: "user-1", type: "info", title: "Hello" })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.hook_candidate_invalid",
+			params: { hook: "beforeNotificationCreate", field: "type" },
+		});
+		expect(host.createdNotifications).toEqual([]);
+	});
+
+	test("one event handler cannot mutate what another handler sees", async () => {
+		const host = createPluginTestHost();
+		const seen: number[] = [];
+		host.events.on("notification.created", (payload) => {
+			const nested = payload.data?.nested as { count: number };
+			nested.count = 99;
+		});
+		host.events.on("notification.created", (payload) => {
+			const nested = payload.data?.nested as { count: number } | undefined;
+			seen.push(nested?.count ?? -1);
+		});
+
+		await host.emit("notification.created", {
+			notificationId: "n-1",
+			userId: "user-1",
+			type: "info",
+			title: "Hello",
+			data: { nested: { count: 1 } },
+		});
+
+		expect(seen).toEqual([1]);
 	});
 
 	test("access policies receive a download and a subtitle read as the resource and action pairs", async () => {

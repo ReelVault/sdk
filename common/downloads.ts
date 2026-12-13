@@ -1,6 +1,6 @@
 import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { ResourceActionsSchema } from "./contract/actions";
-import type { FieldsQuery } from "./contract/fields";
+import type { FieldsQuery, SelectFields } from "./contract/fields";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 
@@ -112,6 +112,11 @@ export const DownloadsListResponseSchema = t.Object(
 );
 
 export type DownloadsListResponse = typeof DownloadsListResponseSchema.static;
+
+/** A `GET /me/downloads` page with the caller's field projection applied to each row. */
+export type DownloadsListPage<F extends string = string> = Omit<DownloadsListResponse, "data"> & {
+	data: Array<SelectFields<DownloadsListItem, F>>;
+};
 
 export const AutoDeletePreviewSchema = t.Object(
 	{

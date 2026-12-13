@@ -184,6 +184,15 @@ export interface PluginEvents {
 	on<TEvent extends PluginEventName>(event: TEvent, handler: PluginEventHandler<TEvent>): void;
 }
 
+function deepFreeze<T>(value: T, seen = new WeakSet<object>()): T {
+	if (value === null || typeof value !== "object" || seen.has(value)) return value;
+	seen.add(value);
+	Object.freeze(value);
+	for (const child of Object.values(value)) deepFreeze(child, seen);
+
+	return value;
+}
+
 export function createPluginEventPayload<TEvent extends PluginEventName>(
 	payload: PluginEventInput<TEvent>,
 	now = new Date(),
@@ -194,8 +203,10 @@ export function createPluginEventPayload<TEvent extends PluginEventName>(
 		occurredAt: now.toISOString(),
 		correlationId: payload.correlationId ?? crypto.randomUUID(),
 	};
-	const combined = { ...payload, ...envelope };
-	Object.freeze(combined);
+	// Handlers share the payload, so clone the caller's data first: a handler
+	// cannot mutate what another handler sees, and the caller's own object
+	// (and everything nested in it) is never frozen as a side effect.
+	const combined = { ...structuredClone(payload), ...envelope };
 
-	return combined;
+	return deepFreeze(combined);
 }

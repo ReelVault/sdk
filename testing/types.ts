@@ -22,6 +22,8 @@ export type PluginTestHostConfig = Readonly<Record<string, unknown>> & {
 	declaredCapabilities?: readonly PluginCapabilityName[] | undefined;
 	/** Clock for room expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
 	now?: (() => number) | undefined;
+	/** Stored notifications per day before `plugin.notifications.rate_limited`; defaults to the server's 100. A muted notification spends no slot. */
+	notificationsPerDay?: number | undefined;
 };
 
 /** Inputs a test supplies to `callRoute`; only method and path are required. */

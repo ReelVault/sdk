@@ -6,9 +6,8 @@ import type {
 	DownloadJob,
 	DownloadJobQuery,
 	DownloadSeasonQueueResult,
-	DownloadsListItem,
+	DownloadsListPage,
 	DownloadsListQuery,
-	DownloadsListResponse,
 	PinDownloadResult,
 	PrepareDownload,
 	QueueSeasonDownload,
@@ -22,9 +21,7 @@ import { ReelVaultError } from "../core/errors";
 export type DownloadBulkAction = "cancel" | "retry" | "delete";
 
 export class DownloadsClient extends BaseResource {
-	list<F extends string>(
-		query?: DownloadsListQuery<F>,
-	): Promise<Omit<DownloadsListResponse, "data"> & { data: Array<SelectFields<DownloadsListItem, F>> }> {
+	list<F extends string>(query?: DownloadsListQuery<F>): Promise<DownloadsListPage<F>> {
 		return this._get("/me/downloads", { query });
 	}
 

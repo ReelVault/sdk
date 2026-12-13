@@ -1,6 +1,8 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
+import type { SelectFields } from "./contract/fields";
 import { BooleanFilterSchema } from "./contract/filters";
+import type { PaginatedResponse } from "./contract/pagination";
 import { MetadataWithRelationSchema } from "./metadata.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
@@ -22,6 +24,12 @@ export const HydratedWatchlistItemSchema = t.Composite([WatchlistSchema, t.Objec
 });
 
 export type HydratedWatchlistItem = typeof HydratedWatchlistItemSchema.static;
+
+/** A `GET /me/watchlist` page with the caller's field projection and the per-type totals. */
+export type WatchlistPage<F extends string = string> = PaginatedResponse<SelectFields<Watchlist, F>> & { counts?: WatchlistCounts };
+
+/** A hydrated `GET /me/watchlist` page with the per-type totals. */
+export type HydratedWatchlistPage = PaginatedResponse<HydratedWatchlistItem> & { counts?: WatchlistCounts };
 
 export const CreateWatchlistSchema = t.Object(
 	{
