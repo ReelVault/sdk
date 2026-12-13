@@ -1,5 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import type { TSchema } from "@sinclair/typebox";
+import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { CollectionSchema, CollectionWithRelationsSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
 import { ResourceActionsSchema } from "./contract/actions";
@@ -12,7 +13,6 @@ import { MediaFileWithRelationSchema } from "./media-file.types";
 import { MetadataStateSchema } from "./metadata-state";
 import { PersonSchema } from "./people.types";
 import { ProviderSchema } from "./provider.types";
-import { CatalogMediaTypeSchema } from "./providers";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 import { SeasonSchema } from "./season.types";

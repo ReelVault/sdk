@@ -1,5 +1,5 @@
 import type { Static } from "@sinclair/typebox";
-import { CatalogMediaTypeSchema } from "./providers";
+import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { t } from "./schema-t";
 import { PlaybackModeSchema, PlaybackReasonsSchema } from "./stream";
 

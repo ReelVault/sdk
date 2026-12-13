@@ -1,4 +1,4 @@
-import { CatalogMediaTypeSchema } from "./providers";
+import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { t } from "./schema-t";
 
 /** Keys accepted by the server-side sort of `GET /me/continue-watching`. */

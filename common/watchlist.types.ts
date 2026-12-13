@@ -1,7 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
+import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { BooleanFilterSchema } from "./contract/filters";
 import { MetadataWithRelationSchema } from "./metadata.types";
-import { CatalogMediaTypeSchema } from "./providers";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 

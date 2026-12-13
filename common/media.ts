@@ -1,5 +1,6 @@
-/** A media type supported by ReelVault metadata providers. */
-export type CatalogMediaType = "movie" | "tv_show";
+import type { CatalogMediaType } from "./catalog-media-type";
+
+export type { CatalogMediaType } from "./catalog-media-type";
 
 /** A catalog element kind used by title parsing and identity matching. */
 export type MediaType = CatalogMediaType | "episode";

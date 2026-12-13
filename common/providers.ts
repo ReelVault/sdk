@@ -1,6 +1,7 @@
+import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { t } from "./schema-t";
 
-export const CatalogMediaTypeSchema = t.Union([t.Literal("movie"), t.Literal("tv_show")], { $id: "CatalogMediaType" });
+export { CatalogMediaTypeSchema } from "./catalog-media-type";
 
 export const MetadataProviderStatusSchema = t.Object(
 	{
