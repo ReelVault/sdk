@@ -1,7 +1,7 @@
 import type { InstallCatalogPluginResponse } from "@sdk/common/plugin-catalog";
 import { BaseResource } from "../../core/base-resource";
 import { NetworkError, ReelVaultError, TimeoutError } from "../../core/errors";
-import { buildUrl } from "../../core/utils";
+import { buildUrl } from "../../core/url";
 
 export class AdminPluginUploadClient extends BaseResource {
 	/**

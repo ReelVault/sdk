@@ -1,6 +1,7 @@
 import { isRetryableStatus, NetworkError, ReelVaultError, TimeoutError } from "./errors";
+import { hasHeader, normalizeHeaders } from "./headers";
+import { isIdempotentMethod } from "./request-key";
 import type { HeadersInput } from "./types";
-import { hasHeader, isIdempotentMethod, normalizeHeaders } from "./utils";
 
 /**
  * Whether an error qualifies for a retry.
@@ -33,4 +34,71 @@ export function canRetry(error: unknown, options: RetryDecision): boolean {
 	if (!isRetryableError(error)) return false;
 
 	return isIdempotentMethod(options.method) || hasHeader(normalizeHeaders(options.headers), "idempotency-key");
+}
+
+/** Waits `ms`, or rejects with the abort reason as soon as `signal` aborts. */
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+	return new Promise((resolve, reject) => {
+		if (signal?.aborted) {
+			reject(getAbortReason(signal));
+
+			return;
+		}
+
+		const timer = setTimeout(() => {
+			signal?.removeEventListener("abort", onAbort);
+			resolve();
+		}, ms);
+		function onAbort() {
+			clearTimeout(timer);
+			if (signal) reject(getAbortReason(signal));
+		}
+		signal?.addEventListener("abort", onAbort, { once: true });
+	});
+}
+
+/** True when `value` is a finite number (not NaN, not Infinity). */
+export function isFiniteNumber(value: unknown): value is number {
+	return typeof value === "number" && Number.isFinite(value);
+}
+
+/**
+ * Delay before the next attempt. Honors the `Retry-After` header; otherwise
+ * uses exponential backoff with a low starting base (200ms) and
+ * ±20% jitter.
+ */
+export function getRetryDelay(attempt: number, retryAfterMs?: number): number {
+	if (retryAfterMs !== undefined && retryAfterMs >= 0) {
+		// Never earlier than the server asked for: the jitter only adds.
+		return Math.min(retryAfterMs, 30_000) + Math.abs(jitter(250));
+	}
+
+	const baseDelay = 200;
+	const maxDelay = 5_000;
+	const delay = Math.min(baseDelay * 2 ** attempt, maxDelay);
+
+	return delay + jitter(delay * 0.2);
+}
+
+/**
+ * Parses the `Retry-After` header (seconds or an HTTP date) into milliseconds.
+ */
+export function parseRetryAfter(value: string | null | undefined): number | undefined {
+	if (!value) return undefined;
+
+	const seconds = Number(value);
+	if (isFiniteNumber(seconds)) return Math.max(0, seconds) * 1000;
+
+	const date = new Date(value);
+	if (!Number.isNaN(date.getTime())) return Math.max(0, date.getTime() - Date.now());
+
+	return undefined;
+}
+
+export function getAbortReason(signal: AbortSignal): unknown {
+	return signal.reason ?? new DOMException("Request aborted", "AbortError");
+}
+
+function jitter(max: number): number {
+	return max * (Math.random() * 2 - 1);
 }

@@ -1,23 +1,12 @@
+import { shouldSetJsonContentType } from "./body";
+import { isEmptyResponse, isJsonContentType, isTextContentType, looksLikeJson } from "./content";
 import { NetworkError, NotModifiedError, ReelVaultError, TimeoutError } from "./errors";
-import { canRetry } from "./retry";
+import { hasHeader, normalizeHeaders } from "./headers";
+import { createRequestKey, isReadMethod } from "./request-key";
+import { canRetry, getAbortReason, getRetryDelay, parseRetryAfter, sleep } from "./retry";
 import { TokenManager } from "./token-manager";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
-import {
-	buildRequestUrl,
-	createRequestKey,
-	getAbortReason,
-	getRetryDelay,
-	hasHeader,
-	isEmptyResponse,
-	isJsonContentType,
-	isReadMethod,
-	isTextContentType,
-	looksLikeJson,
-	normalizeHeaders,
-	parseRetryAfter,
-	shouldSetJsonContentType,
-	sleep,
-} from "./utils";
+import { buildRequestUrl } from "./url";
 
 export interface HttpRequestSpec {
 	method?: string | undefined;

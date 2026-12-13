@@ -29,9 +29,9 @@ import { ServerClient } from "../resources/server";
 import { SetupClient } from "../resources/setup";
 import { SubtitlesClient } from "../resources/subtitles";
 import type { BaseResource } from "./base-resource";
+import { normalizeHeaders } from "./headers";
 import { HttpClient } from "./http-client";
 import type { ClientConfig, ResourceConfig } from "./types";
-import { normalizeHeaders } from "./utils";
 
 export class ReelVaultClient {
 	// Administration

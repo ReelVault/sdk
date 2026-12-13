@@ -1,7 +1,7 @@
 import type { PluginRuntimeStatus } from "@sdk/common/plugins";
 import type { PluginUiManifestResponse } from "@sdk/plugin";
 import { BaseResource } from "../core/base-resource";
-import { serializeBody } from "../core/utils";
+import { serializeBody } from "../core/body";
 
 /** Options shared by the plugin route dispatch methods. */
 export interface PluginDispatchOptions {

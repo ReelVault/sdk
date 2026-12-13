@@ -1,6 +1,7 @@
+import { serializeBody } from "./body";
 import { HttpClient, type HttpRequestSpec } from "./http-client";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
-import { buildUrl, serializeBody } from "./utils";
+import { buildUrl } from "./url";
 import { assertValidPath } from "./validation";
 
 /** Options of a request that may carry a body. */
