@@ -19,8 +19,8 @@ import type { PreMajorChecklist } from "@sdk/common/admin-client-contracts";
 import type { MaintenanceConfirmBody, MaintenancePreviewResponse, MaintenanceStatus } from "@sdk/common/admin-maintenance";
 import type { AdminCreateAnnouncement, AdminUpdateAnnouncement, Announcement } from "@sdk/common/announcement";
 import type { AdminFfmpegCapabilities } from "@sdk/common/ffmpeg-capabilities";
+import type { MetadataProviderConfiguration } from "@sdk/common/metadata-providers";
 import type { AdminProcessesResponse } from "@sdk/common/processes";
-import type { MetadataProviderConfiguration } from "@sdk/common/providers";
 import type { RemoteAccessDiagnostics } from "@sdk/common/remote-access";
 import type {
 	ImportSystemSettings,

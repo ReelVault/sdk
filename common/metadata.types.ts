@@ -12,7 +12,7 @@ import { KeywordSchema } from "./keyword.types";
 import { MediaFileWithRelationSchema } from "./media-file.types";
 import { MetadataStateSchema } from "./metadata-state";
 import { PersonSchema } from "./people.types";
-import { ProviderSchema } from "./provider.types";
+import { ProviderSchema } from "./provider-entity.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 import { SeasonSchema } from "./season.types";

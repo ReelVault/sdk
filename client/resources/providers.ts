@@ -3,7 +3,7 @@ import type {
 	MetadataProviderConfiguration,
 	MetadataProviderSearchResponse,
 	MetadataProviderStatus,
-} from "@sdk/common/providers";
+} from "@sdk/common/metadata-providers";
 
 import { BaseResource } from "../core/base-resource";
 

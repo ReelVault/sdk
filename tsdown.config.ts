@@ -10,6 +10,8 @@ export default defineConfig({
 		"./common/discovery.ts",
 		"./common/images.ts",
 		"./common/playback.ts",
+		"./common/provider.types.ts",
+		"./common/providers.ts",
 		"./common/stream.ts",
 		"./plugin/index.ts",
 		"./plugin/types.ts",

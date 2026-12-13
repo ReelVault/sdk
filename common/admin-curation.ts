@@ -1,6 +1,6 @@
 import { MediaFileAuditReasonSchema } from "./media-file.types";
 import { PaginationQuerySchema } from "./pagination";
-import { MetadataProviderSearchResponseSchema } from "./providers";
+import { MetadataProviderSearchResponseSchema } from "./metadata-providers";
 import { t } from "./schema-t";
 
 /**

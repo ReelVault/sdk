@@ -1,7 +1,7 @@
 import type { PluginMediaFile as CommonPluginMediaFile } from "../common/media";
 import type { MetadataItem } from "../common/metadata";
+import type { MetadataProviderStatus } from "../common/metadata-providers";
 import type { EffectiveProfilePolicy } from "../common/profile-policy.types";
-import type { MetadataProviderStatus } from "../common/providers";
 import type { PluginAccessPolicy } from "../plugin/access";
 import type { PluginEventHandler, PluginEventName } from "../plugin/events";
 import type { PluginHttpRoute } from "../plugin/http";

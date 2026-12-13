@@ -100,6 +100,7 @@ import type { ApiKey, ApiKeyCreated, CreateApiKeyRequest, UpdateApiKeyRequest } 
 import type { AdminDownloadsResponse, AutoDeletePreview } from "@sdk/common/downloads";
 import type { AdminFfmpegCapabilities } from "@sdk/common/ffmpeg-capabilities";
 import type { SelectFields } from "@sdk/common/fields";
+import type { MetadataProviderConfiguration } from "@sdk/common/metadata-providers";
 import type {
 	CancelAllResponse,
 	CancelWorkerResponse,
@@ -148,7 +149,6 @@ import type {
 	UpdateProfilePolicy,
 } from "@sdk/common/profile-policy.types";
 import type { ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
-import type { MetadataProviderConfiguration } from "@sdk/common/providers";
 import type { RemoteAccessDiagnostics } from "@sdk/common/remote-access";
 import type {
 	ImportSystemSettings,
