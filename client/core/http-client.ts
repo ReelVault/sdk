@@ -202,6 +202,15 @@ export class HttpClient {
 	 * object or array result, so mutating one caller's result does not
 	 * change another's; text, `Blob` and other non-object results pass
 	 * through shared.
+	 *
+	 * The dedupe key is computed from the resolved request before request
+	 * interceptors run, and only the first caller (the leader) runs its
+	 * interceptor chain: a joiner receives the leader's transformed result
+	 * and never runs its own. Request interceptors must therefore produce
+	 * the same wire request for the same logical request — one that depends
+	 * on the current time, a nonce or a per-call counter can make two
+	 * identical GETs go out differently under one key, and the joiner
+	 * silently inherits the leader's variant.
 	 */
 	request<T>(options: HttpRequestSpec): Promise<T> {
 		let spec: ResolvedSpec;
