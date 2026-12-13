@@ -82,7 +82,6 @@ export type MetadataNewContentFields = typeof MetadataNewContentFieldsSchema.sta
 export const MetadataWithRelationSchema = t.Composite(
 	[
 		MetadataSchema,
-		MetadataNewContentFieldsSchema,
 		t.Object({
 			collections: t.Array(CollectionSchema),
 			companies: t.Array(CompanySchema),
@@ -121,6 +120,11 @@ export const MetadataWithRelationSchema = t.Composite(
 );
 
 export type MetadataWithRelation = typeof MetadataWithRelationSchema.static;
+
+/** A similar title: the relation row plus the new-content call-outs the card badges read. */
+export const MetadataSimilarItemSchema = t.Composite([MetadataWithRelationSchema, MetadataNewContentFieldsSchema], {
+	$id: "MetadataSimilarItem",
+});
 
 /** The `include` values `GET /metadata/:id` accepts; every relation is off by default. */
 export const METADATA_INCLUDES = [
@@ -173,7 +177,7 @@ export const MetadataByIdResponseSchema = t.Composite(
 			rating: t.Optional(MetadataWithRelationSchema.properties.rating),
 			seasons: t.Optional(MetadataPageFragmentSchema(SeasonSchema)),
 			mediaFiles: t.Optional(MetadataPageFragmentSchema(MediaFileWithRelationSchema)),
-			similar: t.Optional(MetadataPageFragmentSchema(MetadataWithRelationSchema)),
+			similar: t.Optional(MetadataPageFragmentSchema(MetadataSimilarItemSchema)),
 			externalIds: t.Optional(t.Array(ProviderSchema)),
 		}),
 	],

@@ -30,7 +30,7 @@
 - **A title refresh is one queued action** - `POST /metadata/:id/refresh` takes `scope: all | images` and answers the queued operation, replacing the image-only and admin refresh routes.
 - **Media-file stream counts are declared by id** - `MediaFileByIdResponse` carries `audioStreamCount` and `subtitleCount` when the projection asks for them.
 - **Library list rows declare the projected relations** - `LibraryListItem` carries `mediaFiles`, the counters, `providerPriorities` and `scanTimeoutMinutes` when `fields` names them.
-- **Title cards declare their new-content call-outs** - `MetadataWithRelation` and the by-id response carry `newContent` and `latestMediaCreatedAt`.
+- **Title cards declare their new-content call-outs** - `MetadataSimilarItem` and the by-id response carry `newContent` and `latestMediaCreatedAt`.
 - **The discover include schema names rating** - `DiscoverListQuery` accepts `rating`, as the derived `DiscoverListInclude` type already did.
 - **My playback sessions take an include** - `listMine({ include: ["display"] })` asks for the title display fields.
 - **Top-10 accepts ratings too** - the `Top10Query` include adds `rating`.
