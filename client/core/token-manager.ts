@@ -8,7 +8,10 @@
 export class TokenManager {
 	private refreshPromise: Promise<string | undefined> | null = null;
 
-	refresh(refresher: () => Promise<string> | string): Promise<string | undefined> {
+	refresh(refresher: (signal?: AbortSignal) => Promise<string> | string, signal?: AbortSignal): Promise<string | undefined> {
+		// The first caller's signal governs the shared refresh: later callers
+		// join the same promise, so aborting a waiter does not cancel the
+		// refresh for the others.
 		if (this.refreshPromise !== null) return this.refreshPromise;
 
 		const promise = (async () => {
@@ -16,7 +19,7 @@ export class TokenManager {
 			// `refreshPromise` is stored and the `finally` below can clear it.
 			await Promise.resolve();
 			try {
-				const token = await refresher();
+				const token = await refresher(signal);
 
 				return typeof token === "string" && token.length > 0 ? token : undefined;
 			} finally {

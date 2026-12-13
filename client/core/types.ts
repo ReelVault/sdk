@@ -26,9 +26,11 @@ export interface ClientConfig {
 	 */
 	accessToken?: string | undefined;
 	/**
-	 * Called after a 401 response to obtain a replacement access token.
+	 * Called after a 401 response to obtain a replacement access token. Receives
+	 * the failing request's abort signal when it had one, so a refresh can stop
+	 * with its caller; refreshers that take no argument are unaffected.
 	 */
-	onTokenExpired?: (() => Promise<string> | string) | undefined;
+	onTokenExpired?: ((signal?: AbortSignal) => Promise<string> | string) | undefined;
 	/**
 	 * Request interceptors executed before each network request.
 	 */
@@ -68,7 +70,7 @@ export interface ResourceConfig {
 	fetcher: Fetcher;
 	defaultHeaders: Record<string, string>;
 	accessToken?: string | undefined;
-	onTokenExpired?: (() => Promise<string> | string) | undefined;
+	onTokenExpired?: ((signal?: AbortSignal) => Promise<string> | string) | undefined;
 	requestInterceptors: RequestInterceptor[];
 	responseInterceptors: ResponseInterceptor[];
 	enableRetry: boolean;

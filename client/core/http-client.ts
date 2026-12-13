@@ -49,6 +49,76 @@ function assertPending<T>(_value: unknown, _witness?: Partial<T>): asserts _valu
 }
 
 /**
+ * One attempt's combined caller/timeout signal. The timer stays armed while
+ * the response body is read: `consume` races every read against the deadline
+ * (and aborts the fetch signal, which tears down a real body stream), so the
+ * per-request timeout bounds headers and body together. `dispose` ends it.
+ */
+interface RequestDeadline {
+	readonly signal: AbortSignal;
+	readonly timedOut: boolean;
+	dispose(): void;
+	consume<T>(work: () => Promise<T>): Promise<T>;
+}
+
+/** Reads the aborted flag without the narrowing the pre-check above leaves behind. */
+function isAborted(signal: AbortSignal | null | undefined): boolean {
+	return signal?.aborted === true;
+}
+
+function createRequestDeadline(callerSignal: AbortSignal | null | undefined, timeoutMs: number, url: string): RequestDeadline {
+	const controller = new AbortController();
+	// Wrapped in an object: the timer mutates it from a callback, which
+	// control-flow analysis cannot track through a plain local flag.
+	const state = { timedOut: false, disposed: false };
+	const abortFromCaller = () => controller.abort(callerSignal?.reason);
+	callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+	const timeoutId = setTimeout(() => {
+		state.timedOut = true;
+		controller.abort();
+	}, timeoutMs);
+	// Read through a call: control-flow narrowing would otherwise keep believing
+	// the flag the timer set from its callback is still false.
+	const hasTimedOut = (): boolean => state.timedOut;
+
+	return {
+		signal: controller.signal,
+		get timedOut() {
+			return state.timedOut;
+		},
+		dispose() {
+			if (state.disposed) return;
+			state.disposed = true;
+			clearTimeout(timeoutId);
+			callerSignal?.removeEventListener("abort", abortFromCaller);
+		},
+		async consume<T>(work: () => Promise<T>): Promise<T> {
+			if (hasTimedOut()) throw new TimeoutError(url, timeoutMs);
+			if (callerSignal?.aborted) throw getAbortReason(callerSignal);
+
+			let rejectDeadline!: (error: unknown) => void;
+			const deadlinePromise = new Promise<never>((_resolve, reject) => {
+				rejectDeadline = reject;
+			});
+			const onAbort = () => rejectDeadline(new TimeoutError(url, timeoutMs));
+			controller.signal.addEventListener("abort", onAbort, { once: true });
+			try {
+				return await Promise.race([work(), deadlinePromise]);
+			} catch (error) {
+				if (hasTimedOut()) {
+					throw error instanceof TimeoutError ? error : new TimeoutError(url, timeoutMs, error instanceof Error ? error : undefined);
+				}
+				if (callerSignal && isAborted(callerSignal)) throw getAbortReason(callerSignal);
+
+				throw error;
+			} finally {
+				controller.signal.removeEventListener("abort", onAbort);
+			}
+		},
+	};
+}
+
+/**
  * The client's transport layer. Builds URLs, deduplicates concurrent GETs,
  * handles timeout/abort, interceptors, automatic token refresh, retry with
  * Retry-After, and resilient response/error parsing.
@@ -80,7 +150,14 @@ export class HttpClient {
 	 * Concurrent GETs with the same key are deduplicated.
 	 */
 	request<T>(options: HttpRequestSpec): Promise<T> {
-		const spec = this.resolve(options);
+		let spec: ResolvedSpec;
+		try {
+			spec = this.resolve(options);
+		} catch (error) {
+			// Serialization failures reject like every other request failure; the
+			// `Promise` contract must not turn into a synchronous throw.
+			return Promise.reject(error);
+		}
 		const read = isReadMethod(spec.method);
 		// A caller's signal opts out of sharing an in-flight request (one caller's abort would fail the
 		// others).
@@ -102,10 +179,12 @@ export class HttpClient {
 		const tracked: { promise?: Promise<unknown> } = {};
 		const promise = (async () => {
 			try {
-				const response = await this.run(spec, options.path);
-				const data = await this.parseResponse<T>(response, spec.url);
-
-				return data;
+				const { response, deadline } = await this.run(spec, options.path);
+				try {
+					return await this.parseResponse<T>(response, spec.url, deadline);
+				} finally {
+					deadline.dispose();
+				}
 			} finally {
 				// Identity-checked: a newer request tracked under the same key stays.
 				if (useDedup && tracked.promise && this.inflight.get(requestKey) === tracked.promise) this.inflight.delete(requestKey);
@@ -122,12 +201,23 @@ export class HttpClient {
 
 	/**
 	 * Runs a request and returns the raw `Response` (body not parsed) — for
-	 * streaming files or reading headers.
+	 * streaming files or reading headers. The timeout covers the request up to
+	 * the response headers only: the caller streams the body itself after this
+	 * resolves, so no deadline bounds that read.
 	 */
 	requestRaw(options: HttpRequestSpec): Promise<Response> {
-		const spec = this.resolve(options);
+		let spec: ResolvedSpec;
+		try {
+			spec = this.resolve(options);
+		} catch (error) {
+			return Promise.reject(error);
+		}
 
-		return this.run(spec, options.path);
+		return this.run(spec, options.path).then(({ response, deadline }) => {
+			deadline.dispose();
+
+			return response;
+		});
 	}
 
 	private resolve(options: HttpRequestSpec): ResolvedSpec {
@@ -144,7 +234,7 @@ export class HttpClient {
 		};
 	}
 
-	private async run(spec: ResolvedSpec, path: string): Promise<Response> {
+	private async run(spec: ResolvedSpec, path: string): Promise<{ response: Response; deadline: RequestDeadline }> {
 		const maxRetries = spec.skipRetry ? 0 : this.config.maxRetries;
 		const timeoutMs = spec.timeout ?? this.config.timeout;
 		let refreshAttemptsLeft = this.maxTokenRefreshAttempts;
@@ -161,10 +251,12 @@ export class HttpClient {
 		for (let attempt = 0; ; attempt++) {
 			const tokenSent = this.config.accessToken;
 			let response: Response;
+			let deadline: RequestDeadline;
 			let hasOwnAuthorization = false;
 			try {
 				const sent = await this.sendOnce(spec, timeoutMs);
 				response = sent.response;
+				deadline = sent.deadline;
 				hasOwnAuthorization = sent.hasOwnAuthorization;
 			} catch (error) {
 				if (shouldRetry(error, attempt)) {
@@ -175,56 +267,65 @@ export class HttpClient {
 				throw error;
 			}
 
-			if (response.status === 304) {
-				throw new NotModifiedError(response.headers.get("etag") ?? undefined, spec.url, { method: spec.method, attempt });
-			}
-
-			if (response.ok) {
-				return response;
-			}
-
-			const error = await this.parseError(response, spec, attempt);
-
-			// Automatic token refresh — only outside auth paths, behind a mutex for a
-			// single shared refresh with a bounded number of attempts. A request
-			// carrying its own authorization (per-request, as a default, or set by
-			// a request interceptor) is not healed by refreshing the configured
-			// token, so it skips the refresher entirely.
-			if (
-				response.status === 401 &&
-				this.config.accessToken &&
-				this.config.onTokenExpired &&
-				refreshAttemptsLeft > 0 &&
-				!hasOwnAuthorization &&
-				!isAuthEndpoint(path)
-			) {
-				// Another request already refreshed the token this one was sent with: retry with the new one.
-				if (this.config.accessToken !== tokenSent) {
-					refreshAttemptsLeft--;
-					continue;
+			// Ownership of the deadline moves to the caller only on the path that
+			// hands back an unread body; every other path disposes it here.
+			let transferred = false;
+			try {
+				if (response.status === 304) {
+					throw new NotModifiedError(response.headers.get("etag") ?? undefined, spec.url, { method: spec.method, attempt });
 				}
 
-				const refreshed = await this.tryRefreshToken();
-				if (refreshed !== undefined) {
-					this.setAccessToken(refreshed);
-					refreshAttemptsLeft--;
+				if (response.ok) {
+					transferred = true;
+
+					return { response, deadline };
+				}
+
+				let error: ReelVaultError;
+				try {
+					error = await this.parseError(response, spec, attempt, deadline);
+				} catch (bodyError) {
+					// Reading the error body ran past the deadline (or the caller aborted).
+					if (shouldRetry(bodyError, attempt)) {
+						await sleep(getRetryDelay(attempt), spec.signal);
+						continue;
+					}
+
+					throw bodyError;
+				}
+
+				if (response.status === 401) {
+					const retryWithFreshToken = await this.resolveUnauthorized(
+						error,
+						spec,
+						path,
+						tokenSent,
+						hasOwnAuthorization,
+						refreshAttemptsLeft,
+					);
+					if (retryWithFreshToken) {
+						refreshAttemptsLeft--;
+						continue;
+					}
+				}
+
+				if (shouldRetry(error, attempt)) {
+					const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
+					await sleep(getRetryDelay(attempt, retryAfterMs), spec.signal);
 					continue;
 				}
 
 				throw error;
+			} finally {
+				if (!transferred) deadline.dispose();
 			}
-
-			if (shouldRetry(error, attempt)) {
-				const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
-				await sleep(getRetryDelay(attempt, retryAfterMs), spec.signal);
-				continue;
-			}
-
-			throw error;
 		}
 	}
 
-	private async sendOnce(spec: ResolvedSpec, timeoutMs: number): Promise<{ response: Response; hasOwnAuthorization: boolean }> {
+	private async sendOnce(
+		spec: ResolvedSpec,
+		timeoutMs: number,
+	): Promise<{ response: Response; hasOwnAuthorization: boolean; deadline: RequestDeadline }> {
 		const requestHeaders = mergeHeaders(this.config.defaultHeaders, spec.headers);
 
 		// An authorization header the caller set for this request (or as a default)
@@ -254,39 +355,43 @@ export class HttpClient {
 		const configuredAuthorization = this.config.accessToken ? `Bearer ${this.config.accessToken}` : undefined;
 		const hasOwnAuthorization = callerAuthorization || (sentAuthorization !== undefined && sentAuthorization !== configuredAuthorization);
 
-		let response = await this.fetchWithTimeout(url, options, timeoutMs);
-
-		for (const interceptor of this.config.responseInterceptors) {
-			response = await interceptor(response);
+		const sent = await this.fetchWithTimeout(url, options, timeoutMs);
+		let response = sent.response;
+		try {
+			for (const interceptor of this.config.responseInterceptors) {
+				response = await interceptor(response);
+			}
+		} catch (error) {
+			sent.deadline.dispose();
+			throw error;
 		}
 
-		return { response, hasOwnAuthorization };
+		return { response, hasOwnAuthorization, deadline: sent.deadline };
 	}
 
-	private async fetchWithTimeout(url: string, options: RequestInit, timeoutMs: number): Promise<Response> {
-		const controller = new AbortController();
+	private async fetchWithTimeout(
+		url: string,
+		options: RequestInit,
+		timeoutMs: number,
+	): Promise<{ response: Response; deadline: RequestDeadline }> {
 		const callerSignal = options.signal;
-		// Wrapped in an object: the timer mutates it from a callback, which
-		// control-flow analysis cannot track through a plain local flag.
-		const timeoutState = { timedOut: false };
-		const abortFromCaller = () => controller.abort(callerSignal?.reason);
 
 		if (callerSignal?.aborted) throw getAbortReason(callerSignal);
 
-		callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
-		const timeoutId = setTimeout(() => {
-			timeoutState.timedOut = true;
-			controller.abort();
-		}, timeoutMs);
-
+		// The deadline stays armed past the headers: whoever reads the body
+		// disposes it, and `consume` bounds every read by what remains of it.
+		const deadline = createRequestDeadline(callerSignal, timeoutMs, url);
 		try {
-			return await this.config.fetcher(url, {
+			const response = await this.config.fetcher(url, {
 				...options,
-				signal: controller.signal,
+				signal: deadline.signal,
 				credentials: this.config.credentials,
 			});
+
+			return { response, deadline };
 		} catch (error) {
-			if (timeoutState.timedOut) {
+			deadline.dispose();
+			if (deadline.timedOut) {
 				throw new TimeoutError(url, timeoutMs, error instanceof Error ? error : undefined);
 			}
 
@@ -298,13 +403,10 @@ export class HttpClient {
 				error instanceof Error ? error : new Error(typeof error === "string" ? error : "Unknown error"),
 				options.method,
 			);
-		} finally {
-			clearTimeout(timeoutId);
-			callerSignal?.removeEventListener("abort", abortFromCaller);
 		}
 	}
 
-	private async parseResponse<T>(response: Response, url: string): Promise<T> {
+	private async parseResponse<T>(response: Response, url: string, deadline: RequestDeadline): Promise<T> {
 		if (isEmptyResponse(response)) {
 			const empty: unknown = undefined;
 			assertResponse<T>(empty);
@@ -314,7 +416,7 @@ export class HttpClient {
 
 		const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
 		if (isJsonContentType(contentType)) {
-			const content = await response.text();
+			const content = await deadline.consume(() => response.text());
 			if (!content) {
 				const empty: unknown = undefined;
 				assertResponse<T>(empty);
@@ -343,21 +445,21 @@ export class HttpClient {
 		}
 
 		if (isTextContentType(contentType)) {
-			const text = await response.text();
+			const text = await deadline.consume(() => response.text());
 			assertResponse<T>(text);
 
 			return text;
 		}
 
-		const blob = await response.blob();
+		const blob = await deadline.consume(() => response.blob());
 		assertResponse<T>(blob);
 
 		return blob;
 	}
 
-	private async parseError(response: Response, spec: ResolvedSpec, attempt: number): Promise<ReelVaultError> {
+	private async parseError(response: Response, spec: ResolvedSpec, attempt: number, deadline: RequestDeadline): Promise<ReelVaultError> {
 		const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-		const text = await response.text();
+		const text = await deadline.consume(() => response.text());
 		let data: unknown = null;
 
 		if (text) {
@@ -380,14 +482,68 @@ export class HttpClient {
 		});
 	}
 
-	private async tryRefreshToken(): Promise<string | undefined> {
+	/**
+	 * Automatic token refresh after a 401 — only outside auth paths, behind a
+	 * mutex for a single shared refresh with a bounded number of attempts. A
+	 * request carrying its own authorization (per-request, as a default, or set
+	 * by a request interceptor) is not healed by refreshing the configured
+	 * token, so it skips the refresher entirely. Resolves true when the caller
+	 * should resend (the token changed under it, or a refresh succeeded);
+	 * throws the 401, with the refresh failure as its cause, when the refresh
+	 * itself failed.
+	 */
+	private async resolveUnauthorized(
+		error: ReelVaultError,
+		spec: ResolvedSpec,
+		path: string,
+		tokenSent: string | undefined,
+		hasOwnAuthorization: boolean,
+		refreshAttemptsLeft: number,
+	): Promise<boolean> {
+		if (
+			!(this.config.accessToken && this.config.onTokenExpired) ||
+			refreshAttemptsLeft <= 0 ||
+			hasOwnAuthorization ||
+			isAuthEndpoint(path)
+		) {
+			return false;
+		}
+
+		// Another request already refreshed the token this one was sent with: retry with the new one.
+		if (this.config.accessToken !== tokenSent) return true;
+
+		const refreshed = await this.tryRefreshToken(spec.signal);
+		if (refreshed.token !== undefined) {
+			this.setAccessToken(refreshed.token);
+
+			return true;
+		}
+
+		if (refreshed.error !== undefined) {
+			throw new ReelVaultError(
+				error.status,
+				error.statusText,
+				error.data,
+				error.url,
+				error.requestId,
+				{ method: error.method, attempt: error.attempt },
+				refreshed.error instanceof Error
+					? refreshed.error
+					: new Error(typeof refreshed.error === "string" ? refreshed.error : "Token refresh failed"),
+			);
+		}
+
+		return false;
+	}
+
+	private async tryRefreshToken(signal?: AbortSignal): Promise<{ token: string | undefined; error: unknown }> {
 		const refresher = this.config.onTokenExpired;
-		if (!refresher) return undefined;
+		if (!refresher) return { token: undefined, error: undefined };
 
 		try {
-			return await this.tokenManager.refresh(refresher);
-		} catch {
-			return undefined;
+			return { token: await this.tokenManager.refresh(refresher, signal), error: undefined };
+		} catch (error) {
+			return { token: undefined, error };
 		}
 	}
 }

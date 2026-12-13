@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { ReelVaultClient } from "./app-client";
-import { NotModifiedError, ReelVaultError, ReelVaultValidationError } from "./errors";
+import { NotModifiedError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./errors";
 import { HttpClient } from "./http-client";
+import { getRetryDelay, parseRetryAfter } from "./retry";
 import type { ClientConfig, Fetcher, ResourceConfig } from "./types";
 
 /**
@@ -91,6 +92,20 @@ describe("retries", () => {
 		expect(await pending).toBe("rejected");
 		expect(Date.now() - started).toBeLessThan(2_000);
 	});
+
+	test("a Retry-After longer than the old 30s cap is honored in full", () => {
+		const delay = getRetryDelay(0, parseRetryAfter("120"));
+
+		expect(delay).toBeGreaterThanOrEqual(120_000);
+		expect(delay).toBeLessThan(120_250);
+	});
+
+	test("an absurd Retry-After is capped at the server maximum", () => {
+		const delay = getRetryDelay(0, 999_999);
+
+		expect(delay).toBeGreaterThanOrEqual(300_000);
+		expect(delay).toBeLessThan(300_250);
+	});
 });
 
 describe("token refresh", () => {
@@ -132,6 +147,58 @@ describe("token refresh", () => {
 		expect(first).toBe("rejected");
 		expect(second.statuses).toEqual([{ value: "Ended" }]);
 		expect(calls).toBe(2);
+	});
+
+	test("a failed refresh is attached as the cause of the 401", async () => {
+		const refreshError = new Error("identity provider down");
+		const { client } = scriptedClient([unauthorized], {
+			accessToken: "old",
+			onTokenExpired: () => {
+				throw refreshError;
+			},
+		});
+
+		const failure = await client.catalog.getFilterOptions().then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(401);
+		expect(failure.cause).toBe(refreshError);
+	});
+
+	test("the refresher receives the caller's signal, and its abort reason becomes the 401 cause", async () => {
+		const controller = new AbortController();
+		const reason = new Error("caller gave up");
+		let seenSignal: AbortSignal | undefined;
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "old",
+			maxRetries: 0,
+			onTokenExpired: (signal) => {
+				seenSignal = signal;
+
+				return new Promise<string>((_resolve, reject) => {
+					signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+				});
+			},
+			fetcher: () => Promise.resolve(unauthorized()),
+		});
+
+		const pending = http.request({ path: "/me", signal: controller.signal }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		setTimeout(() => controller.abort(reason), 25);
+		const failure = await pending;
+
+		expect(seenSignal).toBe(controller.signal);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(401);
+		expect(failure.cause).toBe(reason);
 	});
 });
 
@@ -424,6 +491,108 @@ describe("responses and URLs", () => {
 		await http.request({ path: "/admin/logs", query: { level: ["error", "warn"], q: undefined, module: null } });
 
 		expect(sent).toEqual([`${ORIGIN}/v1/admin/logs?level=error&level=warn`]);
+	});
+
+	test("a date query value serializes as an ISO string", async () => {
+		const sent: string[] = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: (url) => {
+				sent.push(url);
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		await http.request({ path: "/admin/logs", query: { from: new Date("2026-01-02T03:04:05.000Z"), days: [1, 2] } });
+
+		expect(sent).toEqual([`${ORIGIN}/v1/admin/logs?from=2026-01-02T03%3A04%3A05.000Z&days=1&days=2`]);
+	});
+
+	test("a nested object query value is refused before any request is sent", async () => {
+		const sent: string[] = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: (url) => {
+				sent.push(url);
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		const failure = await http.request({ path: "/admin/logs", query: { filter: { level: "error" } } }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		const arrayFailure = await http.request({ path: "/admin/logs", query: { level: [{ value: "error" }] } }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultValidationError);
+		expect(arrayFailure).toBeInstanceOf(ReelVaultValidationError);
+		expect(sent).toEqual([]);
+	});
+
+	test("several trailing slashes on the base url collapse into one", async () => {
+		const { client, sent } = scriptedClient([ok], { baseUrl: "https://media.example.org/reelvault///" });
+
+		await client.catalog.getFilterOptions();
+
+		expect(sent[0]?.url).toBe("https://media.example.org/reelvault/v1/metadata/filter-options");
+		expect(client.events.getWebSocketUrl()).toBe("wss://media.example.org/reelvault/v1/events/ws?compact=1");
+	});
+});
+
+describe("body deadline", () => {
+	/** A fetcher whose body stream never produces a byte, like a stalled server sends. */
+	function hangingBodyClient(timeout: number): HttpClient {
+		return new HttpClient({
+			...transportConfig(),
+			timeout,
+			maxRetries: 0,
+			fetcher: (_url, options) =>
+				Promise.resolve(
+					new Response(
+						new ReadableStream<Uint8Array>({
+							start(controller) {
+								options.signal?.addEventListener("abort", () => controller.error(options.signal?.reason ?? new Error("aborted")), {
+									once: true,
+								});
+							},
+							pull() {
+								// Never enqueues: the body stalls after the headers.
+							},
+						}),
+						{ headers: { "content-type": "application/json" } },
+					),
+				),
+		});
+	}
+
+	test("a body that never arrives fails at the timeout instead of hanging the request", async () => {
+		const http = hangingBodyClient(50);
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(TimeoutError);
+	});
+
+	test("aborting while the body streams rejects with the caller's reason", async () => {
+		const http = hangingBodyClient(30_000);
+		const controller = new AbortController();
+		const reason = new Error("caller gave up");
+
+		const pending = http.request({ path: "/me", signal: controller.signal }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		setTimeout(() => controller.abort(reason), 25);
+
+		expect(await pending).toBe(reason);
 	});
 });
 

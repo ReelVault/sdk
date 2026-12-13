@@ -51,6 +51,33 @@ test("a failed refresh rejects every waiter and does not poison the next call", 
 	expect(await manager.refresh(() => "recovered")).toBe("recovered");
 });
 
+test("the first caller's signal governs a shared refresh, so a waiter's abort does not cancel it", async () => {
+	const manager = new TokenManager();
+	const first = new AbortController();
+	const second = new AbortController();
+	let seenSignal: AbortSignal | undefined;
+	let release!: (value: string) => void;
+	const gate = new Promise<string>((resolve) => {
+		release = resolve;
+	});
+
+	const leader = manager.refresh((signal) => {
+		seenSignal = signal;
+
+		return gate;
+	}, first.signal);
+	const waiter = manager.refresh(() => "unused", second.signal);
+
+	await Promise.resolve();
+	expect(seenSignal).toBe(first.signal);
+
+	second.abort();
+	release("token");
+
+	expect(await leader).toBe("token");
+	expect(await waiter).toBe("token");
+});
+
 test("an empty or non-string token resolves to undefined", async () => {
 	const manager = new TokenManager();
 

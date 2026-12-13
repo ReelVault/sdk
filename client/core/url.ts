@@ -1,6 +1,7 @@
+import { ReelVaultValidationError } from "./errors";
 import type { QueryParams } from "./types";
 
-const TRAILING_SLASH_REGEX = /\/$/;
+const TRAILING_SLASH_REGEX = /\/+$/;
 
 /**
  * Encodes one value as a single path segment. An id containing "/" must not
@@ -41,14 +42,38 @@ export function buildRequestUrl(baseUrl: string | (() => string), path: string, 
 	return `${url}${url.includes("?") ? "&" : "?"}${search}`;
 }
 
+/**
+ * One query value as wire text: dates serialize as ISO strings and primitives
+ * as themselves. Anything nested (an object, a nested array, a function) is a
+ * caller bug — refuse it as a validation error instead of sending the silent
+ * garbage `String(value)` used to produce ("[object Object]").
+ */
+function serializeQueryValue(key: string, value: unknown): string {
+	if (value instanceof Date) return value.toISOString();
+	if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
+		return String(value);
+	}
+
+	throw new ReelVaultValidationError([
+		{
+			path: key,
+			message: `Query parameter "${key}" must be a primitive value, a date, or an array of them`,
+			value,
+		},
+	]);
+}
+
 function appendParams(params: URLSearchParams, query: QueryParams): void {
 	for (const [key, value] of Object.entries(query)) {
 		if (value === undefined || value === null) continue;
 
 		if (Array.isArray(value)) {
-			for (const item of value) params.append(key, String(item));
+			for (const item of value) {
+				if (item === undefined || item === null) continue;
+				params.append(key, serializeQueryValue(key, item));
+			}
 		} else {
-			params.set(key, String(value));
+			params.set(key, serializeQueryValue(key, value));
 		}
 	}
 }
