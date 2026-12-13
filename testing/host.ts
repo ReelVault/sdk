@@ -104,6 +104,7 @@ import {
 } from "./helpers";
 import { createHistoryCapability } from "./host-history";
 import { createHooksCapability, type Hook } from "./host-hooks";
+import { clearMarkers, listMarkers, setMarkers } from "./host-markers";
 import { createRealtimeCapability, type TestRoomEntry } from "./host-realtime";
 import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./host-storage";
 import { TestServiceRegistry } from "./service-registry";
@@ -549,12 +550,25 @@ export class PluginTestHost implements PluginHost {
 	};
 
 	readonly markers = {
-		list: (mediaFileId: string): Promise<MediaMarker[]> => this.gated("markers", () => this.listMarkers(mediaFileId)),
+		list: (mediaFileId: string): Promise<MediaMarker[]> => this.gated("markers", () => listMarkers(this.storedMarkers, mediaFileId)),
 		set: (mediaFileId: string, markers: readonly CreateMediaMarker[]): Promise<MediaMarker[]> =>
-			this.gated("markers", () => this.setMarkers(mediaFileId, markers)),
+			this.gated("markers", () =>
+				setMarkers(
+					this.storedMarkers,
+					(id, code) => this.assertKnownMediaFile(id, code),
+					(id, markerCount) => detach(this.emit("media.markers.updated", { mediaFileId: id, markerCount })),
+					mediaFileId,
+					markers,
+				),
+			),
 		clear: (mediaFileId: string): Promise<void> =>
 			this.gated("markers", () => {
-				this.clearMarkers(mediaFileId);
+				clearMarkers(
+					this.storedMarkers,
+					(id, code) => this.assertKnownMediaFile(id, code),
+					(id, markerCount) => detach(this.emit("media.markers.updated", { mediaFileId: id, markerCount })),
+					mediaFileId,
+				);
 			}),
 	};
 
@@ -879,50 +893,6 @@ export class PluginTestHost implements PluginHost {
 		const content = this.artifactContents.get(artifactId);
 
 		return content ? new Uint8Array(content) : undefined;
-	}
-
-	private listMarkers(mediaFileId: string): MediaMarker[] {
-		return (this.storedMarkers.get(mediaFileId) ?? [])
-			.filter((marker) => marker.pluginId === TEST_PLUGIN_ID)
-			.toSorted((left, right) => left.startSeconds - right.startSeconds)
-			.map((marker) => structuredClone(marker));
-	}
-
-	private setMarkers(mediaFileId: string, markers: readonly CreateMediaMarker[]): MediaMarker[] {
-		this.assertKnownMediaFile(mediaFileId);
-		const now = new Date().toISOString();
-		const saved: MediaMarker[] = markers
-			.map((marker) => {
-				if (marker.startSeconds < 0 || marker.endSeconds < marker.startSeconds) {
-					fail("validation", "plugin.marker_invalid_range", "A marker needs 0 <= startSeconds <= endSeconds");
-				}
-
-				return {
-					id: crypto.randomUUID(),
-					mediaFileId,
-					type: marker.type,
-					startSeconds: marker.startSeconds,
-					endSeconds: marker.endSeconds,
-					label: marker.label ?? null,
-					source: marker.source ?? "plugin",
-					pluginId: marker.pluginId ?? TEST_PLUGIN_ID,
-					createdAt: now,
-					updatedAt: now,
-				};
-			})
-			.toSorted((left, right) => left.startSeconds - right.startSeconds);
-		const others = (this.storedMarkers.get(mediaFileId) ?? []).filter((marker) => marker.pluginId !== TEST_PLUGIN_ID);
-		this.storedMarkers.set(mediaFileId, [...others, ...saved]);
-		detach(this.emit("media.markers.updated", { mediaFileId, markerCount: saved.length }));
-
-		return structuredClone(saved);
-	}
-
-	private clearMarkers(mediaFileId: string): void {
-		this.assertKnownMediaFile(mediaFileId);
-		const others = (this.storedMarkers.get(mediaFileId) ?? []).filter((marker) => marker.pluginId !== TEST_PLUGIN_ID);
-		this.storedMarkers.set(mediaFileId, others);
-		detach(this.emit("media.markers.updated", { mediaFileId, markerCount: 0 }));
 	}
 
 	private assertKnownMediaFile(mediaFileId: string, code = "media_file.not_found"): void {
