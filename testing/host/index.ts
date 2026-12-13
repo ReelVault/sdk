@@ -86,7 +86,7 @@ import type {
 } from "../../plugin/types";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
-import { asPromise, detach, noop, timeoutFromConfig, unsupportedMediaWrite, unsupportedMetadataWrite } from "../helpers";
+import { asPromise, detach, noop, timeoutFromConfig } from "../helpers";
 import { TestServiceRegistry } from "../service-registry";
 import type {
 	EnqueuedPluginJob,
@@ -104,7 +104,6 @@ import { deleteArtifactsByKind, writeArtifact } from "./artifacts";
 import { callRoute as callRouteDriver, runJob as runJobDriver, runTask as runTaskDriver } from "./driver";
 import { type ErasedEventHandler, emitPluginEvent } from "./events";
 import { toFfmpegAnalyseResult } from "./ffmpeg";
-import { createHistoryCapability } from "./history";
 import { createHooksCapability, type Hook, runPluginHook } from "./hooks";
 import { enqueueJob, enqueueManyJobs, registerJob } from "./jobs";
 import { clearMarkers, listMarkers, setMarkers } from "./markers";
@@ -134,6 +133,7 @@ import {
 	registerSubtitleProvider,
 } from "./registries";
 import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./storage";
+import { wireCapabilities } from "./wiring";
 
 export class PluginTestHost implements PluginHost {
 	readonly logger: Logger = createTestLogger();
@@ -498,40 +498,7 @@ export class PluginTestHost implements PluginHost {
 		this.accessPolicyTimeoutMs = timeoutFromConfig(config.accessPolicyTimeoutMs, ACCESS_POLICY_TIMEOUT_MS);
 		this.eventHandlerTimeoutMs = timeoutFromConfig(config.eventHandlerTimeoutMs, EVENT_HANDLER_TIMEOUT_MS);
 		this.declaredCapabilities = config.declaredCapabilities === undefined ? null : new Set(config.declaredCapabilities);
-		if (this.hasCapability("mediaWrite")) this.mediaWrite = unsupportedMediaWrite();
-		if (this.hasCapability("metadataWrite")) this.metadataWrite = unsupportedMetadataWrite();
-		if (this.hasCapability("historyRead")) {
-			this.history = createHistoryCapability({
-				gated: <T>(capability: PluginCapabilityName, work: () => T): Promise<T> => this.gated(capability, work),
-				entries: this.historyEntries,
-			});
-		}
-		if (this.hasCapability("authProvider")) {
-			this.authProviders = {
-				register: (provider: PluginAuthProvider): Promise<void> => {
-					this.useCapability("authProvider");
-					this.registeredAuthProviders.push(provider);
-
-					return Promise.resolve();
-				},
-			};
-		}
-		if (this.hasCapability("playbackAuthorize")) {
-			this.playback = {
-				authorize: (context) =>
-					this.gated("playbackAuthorize", () => {
-						this.playbackAuthorizations.push({ sessionId: context.sessionId, allowed: true });
-
-						return { allowed: true };
-					}),
-				terminate: (sessionId, reason) =>
-					this.gated("playbackAuthorize", () => {
-						this.playbackTerminations.push({ sessionId, reason });
-
-						return false;
-					}),
-			};
-		}
+		wireCapabilities(this, { gated: (capability, work) => this.gated(capability, work), historyEntries: this.historyEntries });
 	}
 
 	/** Test driver: resolves one registered route, validates the request and runs its handler. */
