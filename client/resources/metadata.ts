@@ -7,6 +7,8 @@ import type { UpNextResponse } from "@sdk/common/episode-navigation";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type {
 	CreateMetadata,
+	MetadataByIdQuery,
+	MetadataByIdResponse,
 	MetadataFilters,
 	MetadataGrouping,
 	MetadataImageTypesQuery,
@@ -45,10 +47,8 @@ export class MetadataClient extends BaseResource {
 		return this._get("/metadata/facets", { query });
 	}
 
-	getById<F extends string>(
-		metadataId: string,
-		query?: FieldsQuery<F> & IncludeQuery,
-	): Promise<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }> {
+	/** The core row always; each `include` value adds only its own fragment. */
+	getById<F extends string>(metadataId: string, query?: MetadataByIdQuery<F>): Promise<SelectFields<MetadataByIdResponse, F>> {
 		return this._get(`/metadata/${metadataId}`, { query });
 	}
 

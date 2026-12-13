@@ -1,15 +1,20 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia";
-import { CollectionSchema } from "./collection.types";
+import { type TSchema, t } from "elysia";
+import { CollectionSchema, CollectionWithRelationsSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
+import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema, MetadataResolutionFilterSchema } from "./contract/filters";
+import type { FieldsQuery } from "./fields";
 import { GenreSchema } from "./genre.types";
 import { ImageSchema } from "./image.types";
 import { KeywordSchema } from "./keyword.types";
+import { MediaFileWithRelationSchema } from "./media-file.types";
+import { MetadataStateSchema } from "./metadata-state";
 import { PersonSchema } from "./people.types";
 import { ProviderSchema } from "./provider.types";
 import { CatalogMediaTypeSchema } from "./providers";
 import { EntitySchema } from "./schema-utils";
+import { SeasonSchema } from "./season.types";
 
 export const MetadataSchema = EntitySchema(
 	t.Object({
@@ -98,6 +103,59 @@ export const MetadataWithRelationSchema = t.Composite(
 );
 
 export type MetadataWithRelation = typeof MetadataWithRelationSchema.static;
+
+/** The `include` values `GET /metadata/:id` accepts; every relation is off by default. */
+export const METADATA_INCLUDES = [
+	"state",
+	"actions",
+	"images",
+	"genres",
+	"companies",
+	"keywords",
+	"cast",
+	"collection",
+	"seasons",
+	"mediaFiles",
+	"similar",
+	"externalIds",
+] as const;
+
+export type MetadataInclude = (typeof METADATA_INCLUDES)[number];
+
+/** Query of `GET /metadata/:id`: `fields` projects the core row, `include` adds the named relations. */
+export type MetadataByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: MetadataInclude[] | undefined };
+
+/** A relation include that has its own route, limited to one page fragment of the first 20 items. */
+export const MetadataPageFragmentSchema = <Item extends TSchema>(item: Item) => t.Object({ data: t.Array(item), hasMore: t.Boolean() });
+
+/**
+ * `GET /metadata/:id` response: the frozen core row always, and each `include`
+ * fragment only when its value was requested. Attribute groups reuse the
+ * `MetadataWithRelation` relation shapes; `collection`, `seasons`, `mediaFiles`
+ * and `similar` reuse their owning route's item schema.
+ */
+export const MetadataByIdResponseSchema = t.Composite(
+	[
+		MetadataSchema,
+		t.Object({
+			state: t.Optional(MetadataStateSchema),
+			actions: t.Optional(ResourceActionsSchema),
+			images: t.Optional(MetadataWithRelationSchema.properties.images),
+			genres: t.Optional(MetadataWithRelationSchema.properties.genres),
+			companies: t.Optional(MetadataWithRelationSchema.properties.companies),
+			keywords: t.Optional(MetadataWithRelationSchema.properties.keywords),
+			cast: t.Optional(MetadataWithRelationSchema.properties.cast),
+			collection: t.Optional(t.Nullable(CollectionWithRelationsSchema)),
+			seasons: t.Optional(MetadataPageFragmentSchema(SeasonSchema)),
+			mediaFiles: t.Optional(MetadataPageFragmentSchema(MediaFileWithRelationSchema)),
+			similar: t.Optional(MetadataPageFragmentSchema(MetadataWithRelationSchema)),
+			externalIds: t.Optional(t.Array(ProviderSchema)),
+		}),
+	],
+	{ $id: "MetadataByIdResponse" },
+);
+
+export type MetadataByIdResponse = typeof MetadataByIdResponseSchema.static;
 
 export const CreateMetadataSchema = t.Object(
 	{
