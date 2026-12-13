@@ -1,4 +1,5 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
+import type { FieldsQuery } from "./fields";
 import { ImageSchema } from "./image.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
@@ -32,6 +33,28 @@ export const PersonWithRelationsSchema = t.Composite(
 );
 
 export type PersonWithRelations = typeof PersonWithRelationsSchema.static;
+
+/** The `include` values `GET /people/:id` accepts; every fragment is off by default. */
+export type PersonInclude = "image";
+
+/** Query of `GET /people/:id`: `fields` projects the core row, `include` adds the named fragments. */
+export type PersonByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: PersonInclude[] | undefined };
+
+/**
+ * `GET /people/:id` response: the frozen core row always, and the image
+ * only when `include=image` was requested.
+ */
+export const PersonByIdResponseSchema = t.Composite(
+	[
+		PersonSchema,
+		t.Object({
+			image: t.Optional(PersonWithRelationsSchema.properties.image),
+		}),
+	],
+	{ $id: "PersonByIdResponse" },
+);
+
+export type PersonByIdResponse = typeof PersonByIdResponseSchema.static;
 
 export const CreatePersonSchema = t.Object(
 	{
