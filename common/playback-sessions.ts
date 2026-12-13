@@ -159,9 +159,28 @@ export const PlaybackSessionSummarySchema = t.Object(
 
 export type PlaybackSessionSummary = typeof PlaybackSessionSummarySchema.static;
 
+/** The `include` values `GET /me/playback-sessions` accepts; every fragment is off by default. */
+export type MyPlaybackSessionsInclude = "display";
+
+/** `GET /me/playback-sessions` row: the summary, plus the title's display fields only when `include=display` asks. */
+export const MyPlaybackSessionsListItemSchema = t.Composite(
+	[
+		PlaybackSessionSummarySchema,
+		t.Object({
+			metadataId: t.Optional(t.Nullable(t.String())),
+			releaseDate: t.Optional(t.Nullable(t.String())),
+			bitRate: t.Optional(t.Nullable(t.Integer())),
+			episodeTitle: t.Optional(t.Nullable(t.String())),
+			episodeNumber: t.Optional(t.Nullable(t.Integer())),
+			seasonNumber: t.Optional(t.Nullable(t.Integer())),
+		}),
+	],
+	{ $id: "MyPlaybackSessionsListItem" },
+);
+
 export const MyPlaybackSessionsResponseSchema = t.Object(
 	{
-		data: t.Array(PlaybackSessionSummarySchema),
+		data: t.Array(MyPlaybackSessionsListItemSchema),
 	},
 	{ $id: "MyPlaybackSessionsResponse" },
 );
