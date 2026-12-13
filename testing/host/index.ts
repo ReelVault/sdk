@@ -136,6 +136,9 @@ import {
 import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./storage";
 import { wireCapabilities } from "./wiring";
 
+/** Default `runJob` budget, mirroring the production worker-pool default. */
+const JOB_TIMEOUT_MS = 5 * 60_000;
+
 export class PluginTestHost implements PluginHost {
 	readonly logger: Logger = createTestLogger();
 	readonly config: Readonly<Record<string, unknown>> = {};
@@ -220,6 +223,7 @@ export class PluginTestHost implements PluginHost {
 	private readonly declaredCapabilities: ReadonlySet<PluginCapabilityName> | null;
 	private readonly now: () => number;
 	private readonly notificationsPerDay: number;
+	private readonly jobTimeoutMs: number;
 	private notificationQuotaDay = "";
 	private notificationCountToday = 0;
 	private jobRunCount = 0;
@@ -329,13 +333,13 @@ export class PluginTestHost implements PluginHost {
 		register: <TData = unknown, TResult = unknown>(definition: PluginJobDefinition<TData, TResult>): Promise<void> =>
 			registerJob(this.registeredJobs, (capability) => this.useCapability(capability), definition),
 		enqueue: (name: string, data: unknown, options?: PluginEnqueueOptions): Promise<PluginJobHandle> =>
-			enqueueJob(this.enqueuedJobs, (capability) => this.useCapability(capability), name, data, options),
+			enqueueJob(this.enqueuedJobs, this.registeredJobs, (capability) => this.useCapability(capability), name, data, options),
 		enqueueMany: (
 			name: string,
 			items: Array<{ data: unknown; options?: PluginEnqueueOptions }>,
 			commonOptions?: { operationId?: string; reference?: { type: string; id: string } },
 		): Promise<PluginJobHandle[]> =>
-			enqueueManyJobs(this.enqueuedJobs, (capability) => this.useCapability(capability), name, items, commonOptions),
+			enqueueManyJobs(this.enqueuedJobs, this.registeredJobs, (capability) => this.useCapability(capability), name, items, commonOptions),
 	};
 
 	readonly tasks = {
@@ -527,6 +531,7 @@ export class PluginTestHost implements PluginHost {
 			typeof notificationsPerDay === "number" && Number.isFinite(notificationsPerDay) && notificationsPerDay >= 0
 				? Math.floor(notificationsPerDay)
 				: 100;
+		this.jobTimeoutMs = timeoutFromConfig(config.jobTimeoutMs, JOB_TIMEOUT_MS);
 		wireCapabilities(this, { gated: (capability, work) => this.gated(capability, work), historyEntries: this.historyEntries });
 	}
 
@@ -545,6 +550,7 @@ export class PluginTestHost implements PluginHost {
 			name,
 			data,
 			options,
+			this.jobTimeoutMs,
 		);
 	}
 

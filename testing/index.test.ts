@@ -627,6 +627,105 @@ describe("testing host matches the production contract", () => {
 		await expect(host.runJob("broken", null)).rejects.toMatchObject({ code: "job.broken" });
 	});
 
+	test("enqueue refuses a job that was never registered, singly or in a batch", async () => {
+		const host = createPluginTestHost();
+
+		await expect(host.jobs.enqueue("ghost", {})).rejects.toMatchObject({
+			category: "not_found",
+			code: "plugin.job_not_found",
+			params: { job: "ghost" },
+		});
+		await expect(host.jobs.enqueueMany("ghost", [{ data: {} }])).rejects.toMatchObject({ code: "plugin.job_not_found" });
+		expect(host.enqueuedJobs).toEqual([]);
+	});
+
+	test("enqueue stores the JSON copy of the data, immune to later mutation by the caller", async () => {
+		const host = createPluginTestHost();
+		await host.jobs.register({ name: "sync", handler: async () => undefined });
+		const data = { ids: [1] };
+
+		await host.jobs.enqueue("sync", data);
+		data.ids.push(2);
+
+		expect(host.enqueuedJobs).toHaveLength(1);
+		expect(host.enqueuedJobs[0]?.data).toEqual({ ids: [1] });
+	});
+
+	test("enqueue refuses data JSON cannot carry", async () => {
+		const host = createPluginTestHost();
+		await host.jobs.register({ name: "sync", handler: async () => undefined });
+		const cyclic: Record<string, unknown> = {};
+		cyclic.self = cyclic;
+
+		await expect(host.jobs.enqueue("sync", cyclic)).rejects.toMatchObject({ code: "plugin.job_data_invalid" });
+		await expect(host.jobs.enqueue("sync", { run: () => 1 })).rejects.toMatchObject({ code: "plugin.job_data_invalid" });
+		expect(host.enqueuedJobs).toEqual([]);
+	});
+
+	test("runJob hands the handler the serialized copy, not the caller's object", async () => {
+		const host = createPluginTestHost();
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await host.jobs.register({
+			name: "sync",
+			handler: async (context) => {
+				await gate;
+
+				return context.data;
+			},
+		});
+		const data = { ids: [1] };
+
+		const pending = host.runJob("sync", data);
+		data.ids.push(2);
+		release();
+
+		await expect(pending).resolves.toEqual({ ids: [1] });
+	});
+
+	test("a hanging job is aborted at the configured timeout", async () => {
+		const host = createPluginTestHost({ jobTimeoutMs: 25 });
+		let seenSignal: AbortSignal | undefined;
+		await host.jobs.register({
+			name: "hang",
+			handler: ({ signal }) => {
+				seenSignal = signal;
+
+				return new Promise<never>(() => {
+					// Intentionally never settles: the job hangs until its timeout.
+				});
+			},
+		});
+
+		await expect(host.runJob("hang", null)).rejects.toMatchObject({
+			category: "internal",
+			code: "plugin.job_timeout",
+			params: { job: "hang" },
+		});
+		expect(seenSignal?.aborted).toBe(true);
+	});
+
+	test("updateProgress refuses a percent outside 0-100", async () => {
+		const host = createPluginTestHost();
+		for (const [name, percent] of [
+			["negative", -1],
+			["over", 101],
+			["nan", Number.NaN],
+		] as const) {
+			await host.jobs.register({
+				name,
+				handler: async ({ updateProgress }) => {
+					await updateProgress?.(percent);
+				},
+			});
+
+			await expect(host.runJob(name, null)).rejects.toMatchObject({ code: "plugin.job_progress_invalid" });
+		}
+		expect(host.jobProgress).toEqual([]);
+	});
+
 	test("runTask runs a registered scheduled task", async () => {
 		const host = createPluginTestHost();
 		await host.tasks.register({ id: "nightly", name: "Nightly", description: "Nightly refresh", run: async () => "refreshed" });
@@ -1113,6 +1212,43 @@ describe("extension points added in 1.6", () => {
 		await host.notifications.create({ userId: "user-1", type: "info", title: "Kept" });
 
 		expect(host.createdNotifications.map((notification) => notification.title)).toEqual(["Kept"]);
+	});
+
+	test("a notification hook that returns the candidate unchanged adds no data key to the capture", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeNotificationCreate(({ candidate: value }) => value);
+
+		await host.notifications.create({ userId: "user-1", type: "info", title: "Plain" });
+		await host.notifications.createForAdmins({ type: "info", title: "Broadcast" });
+
+		expect(host.createdNotifications).toEqual([{ userId: "user-1", type: "info", title: "Plain" }]);
+		expect(host.createdAdminNotifications).toEqual([{ type: "info", title: "Broadcast" }]);
+		const [captured] = host.createdNotifications;
+		const [broadcast] = host.createdAdminNotifications;
+		expect(captured && "data" in captured).toBe(false);
+		expect(broadcast && "data" in broadcast).toBe(false);
+	});
+
+	test("a notification hook that changes only the title adds no data key to the capture", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeNotificationCreate(({ candidate: value }) => ({ ...value, title: "Changed" }));
+
+		await host.notifications.create({ userId: "user-1", type: "info", title: "Original" });
+
+		expect(host.createdNotifications).toEqual([{ userId: "user-1", type: "info", title: "Changed" }]);
+		const [captured] = host.createdNotifications;
+		expect(captured && "data" in captured).toBe(false);
+	});
+
+	test("a notification hook that returns nothing adds no data key to the capture", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeNotificationCreate(() => undefined);
+
+		await host.notifications.create({ userId: "user-1", type: "info", title: "Plain" });
+
+		expect(host.createdNotifications).toEqual([{ userId: "user-1", type: "info", title: "Plain" }]);
+		const [captured] = host.createdNotifications;
+		expect(captured && "data" in captured).toBe(false);
 	});
 
 	test("notifications beyond the daily quota refuse with the production code", async () => {

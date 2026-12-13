@@ -2,9 +2,10 @@ import { Value } from "@sinclair/typebox/value";
 import type { Logger } from "../../common/logger";
 import type { PluginHttpMethod, PluginHttpRoute } from "../../plugin/http";
 import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefinition } from "../../plugin/jobs";
-import { fail } from "../errors";
+import { fail, PluginTestHostError } from "../errors";
 import { isPluginHttpResponse, toError } from "../helpers";
 import type { PluginTestHostJobOptions, PluginTestHostRouteRequest, PluginTestHostRouteResponse } from "../types";
+import { serializeJobData } from "./jobs";
 
 export function resolveRoute(
 	routes: readonly PluginHttpRoute[],
@@ -125,6 +126,7 @@ export async function runJob(
 	name: string,
 	data: unknown,
 	options?: PluginTestHostJobOptions,
+	jobTimeoutMs?: number,
 ): Promise<unknown> {
 	const job = jobs.find((candidate) => candidate.name === name);
 	if (!job) fail("not_found", "plugin.job_not_found", `Plugin job "${name}" is not registered`, { job: name });
@@ -133,18 +135,51 @@ export async function runJob(
 	const context: PluginJobContext = {
 		taskId,
 		name,
-		data,
+		data: serializeJobData(data, name),
 		attempt: 1,
 		signal: controller.signal,
 		logger,
 		updateProgress: (percent: number): Promise<void> => {
+			if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+				fail("validation", "plugin.job_progress_invalid", `Plugin job "${name}" reported an invalid progress percent`, {
+					job: name,
+					percent,
+				});
+			}
 			onProgress({ name, taskId, percent });
 			return Promise.resolve();
 		},
 		...(options?.operationId === undefined ? {} : { operationId: options.operationId }),
 	};
 
-	return await job.handler(context);
+	// The definition's own timeout wins, like production; otherwise the host
+	// budget applies. On expiry the job's signal aborts and the run rejects
+	// even if the handler never settles.
+	const definitionTimeout = job.options?.timeoutMs;
+	const timeoutMs =
+		typeof definitionTimeout === "number" && Number.isFinite(definitionTimeout) && definitionTimeout > 0
+			? Math.floor(definitionTimeout)
+			: jobTimeoutMs;
+	const running = (async (): Promise<unknown> => await job.handler(context))();
+	if (timeoutMs === undefined) return await running;
+
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		const deadline = new Promise<never>((_resolve, reject) => {
+			timer = setTimeout(() => {
+				controller.abort();
+				reject(
+					new PluginTestHostError("internal", "plugin.job_timeout", `Plugin job "${name}" timed out after ${timeoutMs}ms`, undefined, {
+						job: name,
+					}),
+				);
+			}, timeoutMs);
+		});
+
+		return await Promise.race([running, deadline]);
+	} finally {
+		if (timer !== undefined) clearTimeout(timer);
+	}
 }
 
 /** Runs a registered scheduled task's handler. */

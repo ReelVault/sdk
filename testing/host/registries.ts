@@ -246,6 +246,46 @@ function assertNotificationCandidate(candidate: NotificationCreationCandidate, o
 	}
 }
 
+function isRecordValue(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Deep equality for notification `data` against the pre-hook snapshot. Hooks
+ * run on a clone, so an unchanged candidate never shares identity with the
+ * original and an identity check would always read as a change.
+ */
+function notificationDataEquals(left: unknown, right: unknown, seen = new WeakMap<object, WeakSet<object>>()): boolean {
+	if (Object.is(left, right)) return true;
+	if (left instanceof Date || right instanceof Date) {
+		return left instanceof Date && right instanceof Date && left.getTime() === right.getTime();
+	}
+	if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) return false;
+
+	const seenForLeft = seen.get(left);
+	if (seenForLeft?.has(right)) return true;
+	const paired = seenForLeft ?? new WeakSet<object>();
+	paired.add(right);
+	seen.set(left, paired);
+
+	if (Array.isArray(left) || Array.isArray(right)) {
+		return (
+			Array.isArray(left) &&
+			Array.isArray(right) &&
+			left.length === right.length &&
+			left.every((value, index) => notificationDataEquals(value, right[index], seen))
+		);
+	}
+
+	if (!(isRecordValue(left) && isRecordValue(right))) return false;
+	const leftKeys = Object.keys(left);
+
+	return (
+		leftKeys.length === Object.keys(right).length &&
+		leftKeys.every((key) => Object.hasOwn(right, key) && notificationDataEquals(left[key], right[key], seen))
+	);
+}
+
 /**
  * Applies the hook's candidate to the captured notification. Title always
  * follows the candidate; message/data follow only where the hook changed
@@ -255,13 +295,14 @@ function applyNotificationCandidate<T extends PluginAdminNotification>(
 	notification: T,
 	original: NotificationCreationCandidate,
 	candidate: NotificationCreationCandidate,
+	originalData: Record<string, unknown> | null,
 ): T {
 	const stored = structuredClone(notification);
 	stored.title = candidate.title;
 	if (candidate.message !== original.message) {
 		stored.message = candidate.message ?? undefined;
 	}
-	if (candidate.data !== original.data) {
+	if (!notificationDataEquals(candidate.data, originalData)) {
 		stored.data = candidate.data === null ? undefined : structuredClone(candidate.data);
 	}
 
@@ -291,11 +332,12 @@ export async function createPluginNotification(
 		message: notification.message ?? null,
 		data: notification.data ?? {},
 	};
+	const originalData = structuredClone(original.data);
 	const candidate = await context.runBeforeNotificationCreate(original);
 	assertNotificationCandidate(candidate, original);
 	if (candidate.skip === true) return;
 	context.consumeNotificationSlot();
-	created.push(applyNotificationCandidate(notification, original, candidate));
+	created.push(applyNotificationCandidate(notification, original, candidate, originalData));
 }
 
 export async function createAdminNotification(
@@ -314,13 +356,14 @@ export async function createAdminNotification(
 		message: notification.message ?? null,
 		data: notification.data ?? {},
 	};
+	const originalData = structuredClone(original.data);
 	const candidate = await context.runBeforeNotificationCreate(original);
 	assertNotificationCandidate(candidate, original);
 	if (candidate.skip === true) return;
 	// Production counts one slot per administrator recipient; the test host
 	// seeds no administrators, so one broadcast counts once.
 	context.consumeNotificationSlot();
-	created.push(applyNotificationCandidate(notification, original, candidate));
+	created.push(applyNotificationCandidate(notification, original, candidate, originalData));
 }
 
 export function registerEventHandler<TEvent extends PluginEventName>(
