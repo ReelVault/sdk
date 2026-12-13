@@ -2337,4 +2337,46 @@ describe("extension points added in 1.6", () => {
 
 		expect(seen).toEqual(["download:download", "subtitle:read"]);
 	});
+
+	test("services refuse an invalid version with the production id and version params", () => {
+		const host = createPluginTestHost();
+
+		expect(() => host.services.provide({ id: "org.example.probe", version: "1.2" }, { answer: 42 })).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.service_invalid_version",
+				params: { id: "org.example.probe", version: "1.2" },
+			}),
+		);
+	});
+
+	test("services answer missing, not incompatible, once every version is withdrawn", () => {
+		const host = createPluginTestHost();
+		const withdraw = host.services.provide({ id: "org.example.probe", version: "1.0.0" }, { answer: 42 });
+
+		expect(host.services.require("org.example.probe")).toEqual({ answer: 42 });
+
+		withdraw();
+
+		expect(() => host.services.require("org.example.probe")).toThrow(
+			expect.objectContaining({
+				category: "not_found",
+				code: "plugin.service_missing",
+				params: { id: "org.example.probe" },
+			}),
+		);
+	});
+
+	test("services incompatible refusal carries the requested range", () => {
+		const host = createPluginTestHost();
+		host.services.provide({ id: "org.example.probe", version: "1.0.0" }, { answer: 42 });
+
+		expect(() => host.services.require("org.example.probe", "^2.0.0")).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.service_incompatible",
+				params: { id: "org.example.probe", range: "^2.0.0" },
+			}),
+		);
+	});
 });

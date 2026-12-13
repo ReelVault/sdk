@@ -6,6 +6,7 @@ import {
 	isValidServiceVersion,
 	matchesServiceRange,
 	PluginServiceError,
+	parseServiceVersion,
 	SERVICE_ID_PATTERN,
 } from "./services";
 
@@ -32,6 +33,12 @@ describe("semantic version matching", () => {
 		expect(isValidServiceVersion("1.2")).toBe(false);
 		expect(isValidServiceVersion("latest")).toBe(false);
 		expect(isValidServiceVersion("1.2.3-01")).toBe(false);
+		expect(isValidServiceVersion("01.2.3")).toBe(false);
+		expect(isValidServiceVersion("1.02.3")).toBe(false);
+		expect(isValidServiceVersion("1.2.03")).toBe(false);
+		expect(isValidServiceVersion("v01.2.3")).toBe(false);
+		expect(parseServiceVersion("01.2.3")).toBeUndefined();
+		expect(isValidServiceVersion("0.2.3")).toBe(true);
 
 		expect(isValidServiceRange(undefined)).toBe(true);
 		expect(isValidServiceRange("1.2.3")).toBe(true);

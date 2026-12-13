@@ -29,7 +29,7 @@ export class TestServiceRegistry implements PluginServices {
 		this.gate();
 		if (!isValidServiceId(contract.id)) fail("validation", "plugin.service_invalid_id", "Invalid service id", { id: contract.id });
 		if (!isValidServiceVersion(contract.version))
-			fail("validation", "plugin.service_invalid_version", "Invalid service version", { version: contract.version });
+			fail("validation", "plugin.service_invalid_version", "Invalid service version", { id: contract.id, version: contract.version });
 
 		let versions = this.registrations.get(contract.id);
 		if (!versions) {
@@ -46,8 +46,10 @@ export class TestServiceRegistry implements PluginServices {
 		versions.set(contract.version, registration);
 
 		return () => {
-			if (this.registrations.get(contract.id)?.get(contract.version) === registration)
-				this.registrations.get(contract.id)?.delete(contract.version);
+			if (versions.get(contract.version) !== registration) return;
+
+			versions.delete(contract.version);
+			if (versions.size === 0) this.registrations.delete(contract.id);
 		};
 	}
 
@@ -70,11 +72,12 @@ export class TestServiceRegistry implements PluginServices {
 		const implementation = this.get(id, range);
 		if (implementation === undefined) {
 			const versions = this.registrations.get(id);
+			const incompatible = versions !== undefined && versions.size > 0;
 			fail(
-				versions ? "validation" : "not_found",
-				versions ? "plugin.service_incompatible" : "plugin.service_missing",
-				versions ? `No compatible service: ${id}` : `Missing service: ${id}`,
-				{ id },
+				incompatible ? "validation" : "not_found",
+				incompatible ? "plugin.service_incompatible" : "plugin.service_missing",
+				incompatible ? `No compatible service: ${id}` : `Missing service: ${id}`,
+				incompatible ? { id, range: range ?? "" } : { id },
 			);
 		}
 

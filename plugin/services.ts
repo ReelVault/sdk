@@ -94,7 +94,8 @@ export interface ParsedVersion {
 }
 
 /** `1.2.3`, `1.2.3-beta.1`, `1.2.3+build`; an optional `v` prefix is tolerated. */
-const VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+const VERSION_PATTERN =
+	/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const LEADING_ZERO_PATTERN = /^0\d+$/;
 const NUMERIC_PATTERN = /^\d+$/;
 
