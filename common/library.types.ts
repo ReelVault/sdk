@@ -19,6 +19,14 @@ export const SidecarFlavorSchema = t.Union([t.Literal("reelvault"), t.Literal("k
 
 export type SidecarFlavor = typeof SidecarFlavorSchema.static;
 
+/** A local sidecar asset inside a library root that the scanner ignores, with the reason it was left out. */
+export const IgnoredSidecarAssetSchema = t.Object(
+	{ path: t.String(), fileName: t.String(), reason: t.String() },
+	{ $id: "IgnoredSidecarAsset" },
+);
+
+export type IgnoredSidecarAsset = typeof IgnoredSidecarAssetSchema.static;
+
 /** Where trickplay previews are stored; null or omitted inherits the server-wide setting. */
 export const TrickplayStorageModeSchema = t.Union([t.Literal("global"), t.Literal("sidecar"), t.Null()], { $id: "TrickplayStorageMode" });
 

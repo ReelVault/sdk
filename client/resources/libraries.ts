@@ -1,6 +1,8 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
+import type { PaginatedResponse } from "@sdk/common/contract/pagination";
 import type {
 	CreateLibrary,
+	IgnoredSidecarAsset,
 	LibraryByIdQuery,
 	LibraryByIdResponse,
 	LibraryImageResponse,
@@ -11,7 +13,6 @@ import type {
 } from "@sdk/common/library.types";
 import type { LibraryScanAllResponse, LibraryScanCancelResponse } from "@sdk/common/library-scan";
 import type { LibraryIconResponse } from "@sdk/common/operation-results";
-import type { PaginatedResponse } from "@sdk/common/contract/pagination";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 
@@ -91,7 +92,7 @@ export class LibrariesClient extends BaseResource {
 		return this._post(`/libraries/${this.segment(libraryId)}/paths/${this.segment(pathId)}/scan`, { body: undefined });
 	}
 
-	getIgnoredAssets(libraryId: string): Promise<Array<{ path: string; fileName: string; reason: string }>> {
+	getIgnoredAssets(libraryId: string): Promise<IgnoredSidecarAsset[]> {
 		return this._get(`/libraries/${this.segment(libraryId)}/sidecar-assets`);
 	}
 }

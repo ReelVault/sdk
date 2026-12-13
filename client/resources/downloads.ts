@@ -1,4 +1,5 @@
 import type { SuccessResponse } from "@sdk/common/api";
+import type { SelectFields } from "@sdk/common/contract/fields";
 import type {
 	AutoDeletePreview,
 	BulkDownloadsResponse,
@@ -15,7 +16,6 @@ import type {
 	SmartDownloadPlan,
 	SmartDownloadQueueResponse,
 } from "@sdk/common/downloads";
-import type { SelectFields } from "@sdk/common/contract/fields";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultError } from "../core/errors";
 
@@ -57,7 +57,7 @@ export class DownloadsClient extends BaseResource {
 	}
 
 	cancel(jobId: string): Promise<SuccessResponse> {
-		return this._post<{ success: boolean }>(`/me/downloads/${this.segment(jobId)}/cancel`, { body: undefined });
+		return this._post<SuccessResponse>(`/me/downloads/${this.segment(jobId)}/cancel`, { body: undefined });
 	}
 
 	retry(jobId: string): Promise<DownloadJob> {

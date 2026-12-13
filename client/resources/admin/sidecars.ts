@@ -39,6 +39,7 @@ import type {
 	MetadataSplitPreview,
 	MetadataSplitResult,
 } from "@sdk/common/admin-merge-split";
+import type { PaginatedResponse } from "@sdk/common/contract/pagination";
 import type {
 	DeletedOrphanSidecarsResponse,
 	EnqueuedCountResponse,
@@ -46,7 +47,6 @@ import type {
 	MovedOrphanSidecarsResponse,
 	PluginArtifactStats,
 } from "@sdk/common/operation-results";
-import type { PaginatedResponse } from "@sdk/common/contract/pagination";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../../core/base-resource";
 
@@ -96,8 +96,8 @@ export class AdminSidecarsClient extends BaseResource {
 		return this._post("/admin/trickplay/bulk-generate", { body: undefined });
 	}
 
-	/** The server queues the sweep (202); older servers still answer with a partial count (200). */
-	deleteOrphanMetadata(): Promise<OperationQueuedResponse | { count: number }> {
+	/** The server queues the sweep and answers with the queued operation (202). */
+	deleteOrphanMetadata(): Promise<OperationQueuedResponse> {
 		return this._delete("/admin/metadata/orphans");
 	}
 

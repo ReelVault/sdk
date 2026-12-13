@@ -676,8 +676,8 @@ export class AdminClient extends BaseResource {
 		return this.sidecars.generateAllTrickplay();
 	}
 
-	/** The server queues the sweep (202); older servers still answer with a partial count (200). */
-	deleteOrphanMetadata(): Promise<OperationQueuedResponse | { count: number }> {
+	/** The server queues the sweep and answers with the queued operation (202). */
+	deleteOrphanMetadata(): Promise<OperationQueuedResponse> {
 		return this.sidecars.deleteOrphanMetadata();
 	}
 
