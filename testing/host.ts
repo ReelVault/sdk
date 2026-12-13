@@ -12,15 +12,8 @@ import {
 	PLUGIN_HOOK_TIMEOUT_MS as HOOK_TIMEOUT_MS,
 	PLUGIN_MAX_ARTIFACT_BYTES as MAX_ARTIFACT_BYTES,
 	PLUGIN_MAX_ARTIFACT_TOTAL_BYTES as MAX_ARTIFACT_TOTAL_BYTES,
-	PLUGIN_MAX_BLOB_BYTES as MAX_BLOB_BYTES,
-	PLUGIN_MAX_BLOB_RETENTION_MS as MAX_BLOB_RETENTION_MS,
-	PLUGIN_MAX_BLOB_TOTAL_BYTES as MAX_BLOB_TOTAL_BYTES,
-	PLUGIN_MAX_CONTENT_TYPE_LENGTH as MAX_CONTENT_TYPE_LENGTH,
-	PLUGIN_MAX_STORAGE_KEY_LENGTH as MAX_STORAGE_KEY_LENGTH,
 	PLUGIN_MAX_STORAGE_KEYS as MAX_STORAGE_KEYS,
-	PLUGIN_MAX_STORAGE_VALUE_BYTES as MAX_STORAGE_VALUE_BYTES,
 	PLUGIN_ALLOWED_ARTIFACT_CONTENT_TYPES,
-	PLUGIN_STORAGE_KEY_PATTERN as STORAGE_KEY_PATTERN,
 } from "../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../common/profile-policy.types";
 import type { PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "../plugin/access";
@@ -107,10 +100,12 @@ import {
 	noop,
 	TEST_PLUGIN_ID,
 	timeoutFromConfig,
+	toError,
 	unsupportedMediaWrite,
 	unsupportedMetadataWrite,
 	withTimeout,
 } from "./helpers";
+import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./host-storage";
 import { TestServiceRegistry } from "./service-registry";
 import type {
 	EnqueuedPluginJob,
@@ -219,7 +214,7 @@ export class PluginTestHost implements PluginHost {
 	private readonly historyEntries: PluginHistoryEntry[] = [];
 	private readonly storedValues = new Map<string, string>();
 	private readonly storageLocks = new Map<string, Promise<unknown>>();
-	private readonly storedBlobs = new Map<string, { metadata: PluginBlobMetadata; content: Uint8Array }>();
+	private readonly storedBlobs = new Map<string, StoredBlob>();
 	private readonly storedArtifacts = new Map<string, PlaybackArtifact[]>();
 	private readonly artifactContents = new Map<string, Uint8Array>();
 	private readonly storedMarkers = new Map<string, MediaMarker[]>();
@@ -635,18 +630,18 @@ export class PluginTestHost implements PluginHost {
 			this.gated("storage", () => {
 				assertStorageKey(key);
 
-				return this.readStoredValue(key);
+				return readStoredValue(this.storedValues, key);
 			}),
 		set: (key: string, value: unknown): Promise<void> =>
 			this.gated("storage", () => {
-				this.setStoredValue(key, value);
+				setStoredValue(this.storedValues, key, value);
 			}),
 		update: (key: string, updater: (current: unknown) => unknown): Promise<unknown> =>
 			this.gated("storage", () =>
 				this.runExclusive(key, async () => {
 					assertStorageKey(key);
-					const next = await updater(this.readStoredValue(key));
-					this.setStoredValue(key, next);
+					const next = await updater(readStoredValue(this.storedValues, key));
+					setStoredValue(this.storedValues, key, next);
 
 					return next;
 				}),
@@ -665,39 +660,14 @@ export class PluginTestHost implements PluginHost {
 			),
 		putBlob: async (key: string, content: Blob | Uint8Array, options: PluginBlobWriteOptions): Promise<PluginBlobMetadata> => {
 			this.useCapability("storage");
-			assertStorageKey(key);
-			const bytes = content instanceof Blob ? new Uint8Array(await content.arrayBuffer()) : new Uint8Array(content);
-			if (bytes.byteLength > MAX_BLOB_BYTES)
-				fail("validation", "plugin.blob.too_large", `Plugin blob must not exceed ${MAX_BLOB_BYTES} bytes`);
-			if (!options.contentType.trim() || options.contentType.length > MAX_CONTENT_TYPE_LENGTH) {
-				fail("validation", "plugin.blob.invalid_content_type", "Plugin blob needs a non-blank content type");
-			}
-			if (!Number.isInteger(options.expiresInMs) || options.expiresInMs <= 0 || options.expiresInMs > MAX_BLOB_RETENTION_MS) {
-				fail("validation", "plugin.blob.invalid_retention", `Plugin blob retention must be between 1 and ${MAX_BLOB_RETENTION_MS} ms`);
-			}
-			this.purgeExpiredBlobs();
-			const replaced = this.storedBlobs.get(key)?.content.byteLength ?? 0;
-			const used = [...this.storedBlobs.values()].reduce((total, blob) => total + blob.content.byteLength, 0) - replaced;
-			if (used + bytes.byteLength > MAX_BLOB_TOTAL_BYTES) {
-				fail("validation", "plugin.blobs_quota_exceeded", "Plugin blob storage quota exceeded");
-			}
-			const createdAt = new Date();
-			const metadata: PluginBlobMetadata = {
-				key,
-				contentType: options.contentType,
-				size: bytes.byteLength,
-				createdAt: createdAt.toISOString(),
-				expiresAt: new Date(createdAt.getTime() + options.expiresInMs).toISOString(),
-			};
-			this.storedBlobs.set(key, { metadata, content: bytes });
 
-			return metadata;
+			return await putBlob(this.storedBlobs, key, content, options);
 		},
 		getBlob: (key: string): Promise<PluginBlob | undefined> =>
 			this.gated("storage", () => {
 				assertStorageKey(key);
 
-				return this.readLiveBlob(key);
+				return readLiveBlob(this.storedBlobs, key);
 			}),
 		deleteBlob: (key: string): Promise<void> =>
 			this.gated("storage", () => {
@@ -1168,34 +1138,6 @@ export class PluginTestHost implements PluginHost {
 		}
 	}
 
-	private readStoredValue(key: string): unknown {
-		const serialized = this.storedValues.get(key);
-		if (serialized === undefined) return undefined;
-
-		try {
-			const parsed: unknown = JSON.parse(serialized);
-			return parsed;
-		} catch (cause) {
-			throw new PluginTestHostError("internal", "plugin.storage_corrupt", `Stored value for "${key}" is corrupt`, toError(cause));
-		}
-	}
-
-	private setStoredValue(key: string, value: unknown): void {
-		assertStorageKey(key);
-		let serialized: string | undefined;
-		try {
-			serialized = JSON.stringify(value) as string | undefined;
-		} catch (cause) {
-			fail("validation", "plugin.storage.invalid_value", "Plugin storage value must be JSON-serializable", toError(cause));
-		}
-		if (serialized === undefined) fail("validation", "plugin.storage.invalid_value", "Plugin storage value must be JSON-serializable");
-		if (new TextEncoder().encode(serialized).byteLength > MAX_STORAGE_VALUE_BYTES) {
-			fail("validation", "plugin.storage.value_too_large", `Plugin storage value must not exceed ${MAX_STORAGE_VALUE_BYTES} bytes`);
-		}
-		this.storedValues.set(key, serialized);
-	}
-
-	/** Serializes read-modify-write per key so concurrent updates cannot lose a write. */
 	private async runExclusive<T>(key: string, task: () => Promise<T>): Promise<T> {
 		const previous = this.storageLocks.get(key) ?? Promise.resolve();
 		let release!: () => void;
@@ -1210,27 +1152,6 @@ export class PluginTestHost implements PluginHost {
 			release();
 			if (this.storageLocks.get(key) === current) this.storageLocks.delete(key);
 		}
-	}
-
-	private purgeExpiredBlobs(): void {
-		const now = new Date();
-		for (const [key, stored] of this.storedBlobs) {
-			if (new Date(stored.metadata.expiresAt) <= now) this.storedBlobs.delete(key);
-		}
-	}
-
-	private readLiveBlob(key: string): PluginBlob | undefined {
-		const stored = this.storedBlobs.get(key);
-		if (!stored || new Date(stored.metadata.expiresAt) <= new Date()) {
-			this.storedBlobs.delete(key);
-
-			return undefined;
-		}
-
-		const content = new Uint8Array(stored.content.byteLength);
-		content.set(stored.content);
-
-		return { ...stored.metadata, content: new Blob([content], { type: stored.metadata.contentType }) };
 	}
 
 	private async runHook<TCandidate>(name: string, hooks: ReadonlySet<Hook<TCandidate>>, candidate: TCandidate): Promise<TCandidate> {
@@ -1322,16 +1243,6 @@ export class PluginTestHost implements PluginHost {
 
 		return undefined;
 	}
-}
-
-function assertStorageKey(key: string): void {
-	if (!STORAGE_KEY_PATTERN.test(key) || key.length > MAX_STORAGE_KEY_LENGTH) {
-		fail("validation", "plugin.storage.invalid_key", "Storage keys may contain letters, digits, dot, underscore and dash (max 128)");
-	}
-}
-
-function toError(value: unknown): Error {
-	return value instanceof Error ? value : new Error(String(value));
 }
 
 export function createPluginTestHost(config: PluginTestHostConfig = {}): PluginTestHost {
