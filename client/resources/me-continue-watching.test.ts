@@ -93,15 +93,17 @@ describe("continue-watching query contract", () => {
 		expect(sent).toEqual([{ method: "GET", url: `${CW_URL}?sortBy=title` }]);
 	});
 
-	test("keeps the legacy numeric limit and no-argument calls", async () => {
-		const numeric = recordingClient();
+	test("sends no limit when the caller supplies none, so the server default applies", async () => {
 		const noArguments = recordingClient();
+		const withoutLimit = recordingClient();
 
-		await numeric.client.me.getContinueWatching(8);
 		await noArguments.client.me.getContinueWatching();
+		await withoutLimit.client.me.getContinueWatching({ sortBy: "title" });
 
-		expect(numeric.sent).toEqual([{ method: "GET", url: `${CW_URL}?limit=8` }]);
-		expect(noArguments.sent).toEqual([{ method: "GET", url: `${CW_URL}?limit=12` }]);
+		expect(noArguments.sent).toEqual([{ method: "GET", url: CW_URL }]);
+		expect(withoutLimit.sent).toEqual([{ method: "GET", url: `${CW_URL}?sortBy=title` }]);
+		expect(new URL(noArguments.sent[0]?.url ?? "").searchParams.has("limit")).toBe(false);
+		expect(new URL(withoutLimit.sent[0]?.url ?? "").searchParams.has("limit")).toBe(false);
 	});
 });
 

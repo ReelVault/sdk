@@ -167,12 +167,10 @@ export class MeClient extends BaseResource {
 	}
 
 	// Playback & Progress
-	/** Sorting and paused-title visibility are resolved by the server; a number is the legacy limit argument. */
-	getContinueWatching(query?: ContinueWatchingQuery | number, requestOptions?: RequestOptions): Promise<ContinueWatchingResponse> {
-		const resolved: ContinueWatchingQuery = typeof query === "number" ? { limit: query } : (query ?? { limit: 12 });
-
+	/** Sorting and paused-title visibility are resolved by the server; an omitted `limit` asks for the server's default page size. */
+	getContinueWatching(query?: ContinueWatchingQuery, requestOptions?: RequestOptions): Promise<ContinueWatchingResponse> {
 		return this._get("/me/continue-watching", {
-			query: resolved,
+			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
