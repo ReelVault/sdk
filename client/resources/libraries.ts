@@ -3,14 +3,13 @@ import type {
 	CreateLibrary,
 	LibraryByIdQuery,
 	LibraryByIdResponse,
-	LibraryHealthResponse,
 	LibraryImageResponse,
 	LibraryListItem,
 	LibraryListQuery,
 	LibraryWithRelations,
 	UpdateLibrary,
 } from "@sdk/common/library.types";
-import type { LibraryScanAllResponse, LibraryScanCancelResponse, LibraryScanProgressResponse } from "@sdk/common/library-scan";
+import type { LibraryScanAllResponse, LibraryScanCancelResponse } from "@sdk/common/library-scan";
 import type { LibraryIconResponse } from "@sdk/common/operation-results";
 import type { PaginatedResponse } from "@sdk/common/pagination";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
@@ -92,17 +91,7 @@ export class LibrariesClient extends BaseResource {
 		return this._post(`/libraries/${libraryId}/paths/${pathId}/scan`, { body: undefined });
 	}
 
-	/** Every library's paths as they are now: whether each exists and whether the watcher covers it. */
-	getHealth(): Promise<LibraryHealthResponse> {
-		return this._get("/libraries/health");
-	}
-
 	getIgnoredAssets(libraryId: string): Promise<Array<{ path: string; fileName: string; reason: string }>> {
 		return this._get(`/libraries/${libraryId}/sidecar-assets`);
-	}
-
-	/** Libraries whose scan is queued or running, with its progress; empty when no scan is active. */
-	getScanProgress(): Promise<LibraryScanProgressResponse> {
-		return this._get("/libraries/scan-progress");
 	}
 }

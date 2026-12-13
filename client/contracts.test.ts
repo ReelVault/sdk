@@ -156,12 +156,14 @@ describe("profile requests", () => {
 });
 
 describe("library requests", () => {
-	test("scan progress reads the libraries endpoint", async () => {
-		const { client, sent } = recordingClient();
+	test("the library list sends its scan and health includes", async () => {
+		const { client, sent } = recordingClient({ data: [] });
 
-		await client.libraries.getScanProgress();
+		await client.libraries.getAll({ include: ["scan", "health"] });
 
-		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/libraries/scan-progress`, body: undefined }]);
+		const url = new URL(sent[0]?.url ?? "");
+		expect(url.pathname).toBe("/v1/libraries");
+		expect(url.searchParams.getAll("include")).toEqual(["scan", "health"]);
 	});
 });
 
