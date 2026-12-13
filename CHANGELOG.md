@@ -137,14 +137,19 @@
 - **The client entry point is trimmed** — the sub-client classes, `canRetry`, `RetryDecision`, `ResourceConfig`, the deprecated `PluginAuthProvider` login alias and the unused common-type re-exports are no longer exported from `@reelvault/sdk/client` (import the canonical shapes from `@reelvault/sdk/common` instead), and `BaseResource.setAccessToken()` is removed in favour of `ReelVaultClient.setAccessToken()`.
 - **The root, plugin and testing entry points are trimmed** — `ReelVaultClient` and `ReelVaultValidationError` are exported from `@reelvault/sdk/client` only, `isValidServiceId` and `parseServiceVersion` are no longer exported from `@reelvault/sdk/plugin`, and `createTestLogger` is no longer exported from `@reelvault/sdk/testing`.
 - **Include values are typed** - the client types for ratings, playlist items and the discover lists name exactly the `include` values their routes accept.
+- **Catalog and admin writes call the current routes** — profile policies, provider configurations, collection updates, the all-markers list and import/export, provider linking, and metadata merge and split call the resource routes instead of the removed `/admin/...` paths. Method names and results are unchanged; servers before 1.7 no longer answer these calls.
+- **Test-host rooms enforce the production limits** — the in-memory host now bounds rooms per plugin, members per room, message size and send rate, expires rooms idle for twelve hours, and answers the production error codes. Tests can inject a clock through the host's `now` option.
+- **Test-host routes need an explicit user** — `callRoute` no longer invents a signed-in user for non-public routes, refuses a route registration that conflicts with an existing one, and strips the caller's `Authorization`, `Cookie` and `X-Api-Key` headers before the handler runs.
 
 ### Fixes
 
 - **Ids with reserved characters reach the right route** - every path parameter is encoded as one segment, so a title, library, session or plugin id containing `/`, `?` or `#` no longer points at a different endpoint.
 - **Missing playback and download ids** — an empty id in a `playbackSessions` or `downloads` call now rejects with `ReelVaultValidationError` instead of a plain `Error`, like every other client path.
 - **Marker ranges belong to the server** — `media.setMarkers` sends the markers as given; a marker whose end is not after its start is answered by the server instead of rejected by the client.
-- **A request's own authorization wins** — an `Authorization` header set for one request beats the configured access token regardless of letter case, and header spellings that differ only in case are merged into one.
+- **A request's own authorization wins** — an `Authorization` header set for one request beats the configured access token regardless of letter case, header spellings that differ only in case are merged into one, and a request carrying its own authorization — per-request, as a default or from a request interceptor — is not token-refreshed after a 401.
 - **Quick connect links refuse bad codes as validation errors** — `buildQuickConnectUrl` throws `ReelVaultValidationError` instead of `RangeError` when the code is not complete.
+- **Trickplay previews are removed and queued from the media file** — `admin.deleteTrickplay` and `admin.generateTrickplay` call the media-file trickplay routes, so deleting or generating one file's previews works instead of answering 404.
+- **Webhook verification refuses a zero-sized replay cache** — `createWebhookVerifier` rejects `maxCachedNonces: 0` instead of accepting deliveries with no replay memory, retries a failed signing-key import on the next verify, and answers `key_unavailable` instead of throwing when the key cannot be imported or used.
 
 ### Performance
 
