@@ -5,6 +5,7 @@ import type { ClosedCountResponse } from "@sdk/common/operation-results";
 import type {
 	CastUrlResponse,
 	CreatePlaybackSession,
+	MyPlaybackSessionsInclude,
 	MyPlaybackSessionsResponse,
 	PlaybackSessionByIdQuery,
 	PlaybackSessionByIdResponse,
@@ -23,8 +24,10 @@ export class PlaybackSessionsClient extends BaseResource {
 		});
 	}
 
-	listMine(): Promise<MyPlaybackSessionsResponse> {
-		return this._get<MyPlaybackSessionsResponse>("/me/playback-sessions");
+	listMine(query?: { include?: MyPlaybackSessionsInclude[] }): Promise<MyPlaybackSessionsResponse> {
+		return this._get<MyPlaybackSessionsResponse>("/me/playback-sessions", {
+			query: query?.include?.length ? { include: query.include.join(",") } : undefined,
+		});
 	}
 
 	create(body: CreatePlaybackSession, options?: { idempotencyKey?: string }): Promise<SessionQueueResponse> {

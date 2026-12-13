@@ -128,12 +128,14 @@ export const DiscoverListQuerySchema = t.Object(
 		/** Restricts the list to movies or shows; omitted keeps both. */
 		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
 		/**
-		 * `images`/`genres` add that fragment, `state` adds the active profile's
+		 * `images`/`genres`/`rating` add that fragment, `state` adds the active profile's
 		 * `MetadataState` to each row, and `reasons` (recommendations only) adds
 		 * one recommendation reason per title at page level.
 		 */
 		include: t.Optional(
-			t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres"), t.Literal("reasons")]), { maxItems: 4 }),
+			t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres"), t.Literal("rating"), t.Literal("reasons")]), {
+				maxItems: 5,
+			}),
 		),
 	},
 	{ $id: "DiscoverListQuery" },
