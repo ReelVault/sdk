@@ -133,12 +133,10 @@ export type {
 } from "./services";
 export {
 	compareServiceVersions,
-	isValidServiceId,
 	isValidServiceRange,
 	isValidServiceVersion,
 	matchesServiceRange,
 	PluginServiceError,
-	parseServiceVersion,
 	SERVICE_ID_PATTERN,
 } from "./services";
 

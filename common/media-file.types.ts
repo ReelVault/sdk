@@ -4,7 +4,7 @@ import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema } from "./contract/filters";
 import { LibraryTypeSchema } from "./library-type";
 import { EntitySchema } from "./schema-utils";
-import { SubtitleEntitySchema } from "./subtitle.types";
+import { SubtitleEntitySchema, SubtitleTrackFlagProperties } from "./subtitle.types";
 
 export const EmbeddedSubtitleSchema = t.Object(
 	{
@@ -12,15 +12,7 @@ export const EmbeddedSubtitleSchema = t.Object(
 		label: t.Nullable(t.String()),
 		format: t.String(),
 		streamIndex: t.Integer({ minimum: 0 }),
-		isDefault: t.Boolean(),
-		isForced: t.Boolean(),
-		isHearingImpaired: t.Boolean(),
-		/** Machine-translated track; older servers omit it. */
-		machineTranslated: t.Optional(t.Boolean()),
-		/** Only the foreign-language parts carry subtitles; older servers omit it. */
-		foreignPartsOnly: t.Optional(t.Boolean()),
-		/** Frame rate of an image-based track, null when unknown; older servers omit it. */
-		fps: t.Optional(t.Nullable(t.Number())),
+		...SubtitleTrackFlagProperties,
 	},
 	{ $id: "EmbeddedSubtitle" },
 );

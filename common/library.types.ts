@@ -66,6 +66,23 @@ export const ScanTimeoutMinutesSchema = t.Union([t.Integer({ minimum: 0, maximum
 
 export type ScanTimeoutMinutes = typeof ScanTimeoutMinutesSchema.static;
 
+const LibraryPolicyProperties = {
+	/** Per-library trickplay storage override; null = server-wide setting. */
+	trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
+	/** Per-library auto-generation override; null = server-wide setting. */
+	trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
+	/** Per-library subtitle cache override; null = server-wide setting. */
+	subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
+	downloadsPolicy: t.Optional(DownloadsPolicySchema),
+	metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
+	recognitionStrategy: t.Optional(RecognitionStrategySchema),
+	artworkPolicy: t.Optional(ArtworkPolicySchema),
+	scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
+	scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
+	nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
+	nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
+};
+
 export const LibrarySchema = EntitySchema(
 	t.Object({
 		id: t.String(),
@@ -80,20 +97,7 @@ export const LibrarySchema = EntitySchema(
 		icon: t.Nullable(t.String()),
 		metadataStorageMode: MetadataStorageModeSchema,
 		sidecarFlavor: SidecarFlavorSchema,
-		/** Per-library trickplay storage override; null = server-wide setting. */
-		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
-		/** Per-library auto-generation override; null = server-wide setting. */
-		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
-		/** Per-library subtitle cache override; null = server-wide setting. */
-		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
-		downloadsPolicy: t.Optional(DownloadsPolicySchema),
-		metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
-		recognitionStrategy: t.Optional(RecognitionStrategySchema),
-		artworkPolicy: t.Optional(ArtworkPolicySchema),
-		scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
-		scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
-		nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
-		nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
+		...LibraryPolicyProperties,
 		/** Per-library metadata language override (ISO code); null = provider default. */
 		metadataLanguage: t.Union([t.String(), t.Null()]),
 		/** Server-owned policy; inherited by `LibraryWithRelationsSchema` through the composite. */
@@ -113,17 +117,7 @@ export const LibraryPathSchema = EntitySchema(
 		path: t.String(),
 		isActive: t.Boolean(),
 		metadataStorageMode: t.Union([t.Literal("database"), t.Literal("sidecar"), t.Literal("database_and_sidecar"), t.Null()]),
-		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
-		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
-		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
-		downloadsPolicy: t.Optional(DownloadsPolicySchema),
-		metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
-		recognitionStrategy: t.Optional(RecognitionStrategySchema),
-		artworkPolicy: t.Optional(ArtworkPolicySchema),
-		scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
-		scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
-		nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
-		nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
+		...LibraryPolicyProperties,
 	}),
 );
 
@@ -230,17 +224,7 @@ export const CreateLibraryPathSchema = t.Object(
 		path: t.String({ minLength: 1 }),
 		// null clears a per-path override back to the library default.
 		metadataStorageMode: t.Optional(t.Union([MetadataStorageModeSchema, t.Null()])),
-		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
-		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
-		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
-		downloadsPolicy: t.Optional(DownloadsPolicySchema),
-		metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
-		recognitionStrategy: t.Optional(RecognitionStrategySchema),
-		artworkPolicy: t.Optional(ArtworkPolicySchema),
-		scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
-		scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
-		nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
-		nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
+		...LibraryPolicyProperties,
 	},
 	{ $id: "CreateLibraryPath" },
 );
@@ -253,17 +237,7 @@ export const CreateLibrarySchema = t.Object(
 		type: LibraryTypeSchema,
 		metadataStorageMode: t.Optional(MetadataStorageModeSchema),
 		sidecarFlavor: t.Optional(SidecarFlavorSchema),
-		trickplayStorageMode: t.Optional(TrickplayStorageModeSchema),
-		trickplayAutoOnRefresh: t.Optional(TrickplayAutoOnRefreshSchema),
-		subtitleStorageMode: t.Optional(TrickplayStorageModeSchema),
-		downloadsPolicy: t.Optional(DownloadsPolicySchema),
-		metadataRefreshPolicy: t.Optional(MetadataRefreshPolicySchema),
-		recognitionStrategy: t.Optional(RecognitionStrategySchema),
-		artworkPolicy: t.Optional(ArtworkPolicySchema),
-		scanIgnorePatterns: t.Optional(t.Union([t.String(), t.Null()])),
-		scanMaxDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 64 }), t.Null()])),
-		nfoLookupDepth: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 10 }), t.Null()])),
-		nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
+		...LibraryPolicyProperties,
 		metadataLanguage: t.Optional(t.Union([t.String(), t.Null()])),
 		providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
 		paths: t.Array(CreateLibraryPathSchema),

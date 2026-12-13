@@ -34,7 +34,6 @@ export class DownloadsClient extends BaseResource {
 
 	/** The job, or `null` when it is missing or belongs to another profile (the server answers `404`). */
 	async getStatus(jobId: string): Promise<DownloadJob | null> {
-		if (!jobId) throw new Error("jobId is required");
 		try {
 			return await this._get<DownloadJob>(`/me/downloads/${jobId}`);
 		} catch (error) {
@@ -49,26 +48,18 @@ export class DownloadsClient extends BaseResource {
 
 	/** Downloads the finished MP4 of a completed job; the raw response keeps the attachment headers. */
 	getFile(jobId: string): Promise<Response> {
-		if (!jobId) return Promise.reject(new Error("jobId is required"));
-
 		return this._requestRaw(`/me/downloads/${encodeURIComponent(jobId)}/file`);
 	}
 
 	cancel(jobId: string): Promise<SuccessResponse> {
-		if (!jobId) return Promise.reject(new Error("jobId is required"));
-
 		return this._post<{ success: boolean }>(`/me/downloads/${jobId}/cancel`, { body: undefined });
 	}
 
 	retry(jobId: string): Promise<DownloadJob> {
-		if (!jobId) return Promise.reject(new Error("jobId is required"));
-
 		return this._post<DownloadJob>(`/me/downloads/${jobId}/retry`, { body: undefined });
 	}
 
 	remove(jobId: string): Promise<void> {
-		if (!jobId) return Promise.reject(new Error("jobId is required"));
-
 		return this._delete<void>(`/me/downloads/${jobId}`);
 	}
 

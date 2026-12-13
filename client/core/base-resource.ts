@@ -21,10 +21,6 @@ export abstract class BaseResource {
 		this.http = http ?? new HttpClient(config);
 	}
 
-	public setAccessToken(token: string | undefined): void {
-		this.http.setAccessToken(token);
-	}
-
 	/** Absolute URL of an API path, for links the caller opens itself (players, downloads, sockets). */
 	protected apiUrl(path: string): URL {
 		return buildUrl(this.config.baseUrl, path);
@@ -54,24 +50,17 @@ export abstract class BaseResource {
 		options: RequestInit & {
 			query?: QueryParams | undefined;
 			skipRetry?: boolean | undefined;
-			skipDeduplication?: boolean | undefined;
 		} = {},
 	): Promise<T> {
-		const { query, skipRetry, skipDeduplication, ...fetchOptions } = options;
-		const method = fetchOptions.method ?? "GET";
-		const error = this.rejectOnInvalid(path, method);
-		if (error !== undefined) return Promise.reject(error);
+		const { query, skipRetry, ...fetchOptions } = options;
 
-		return this.http.request<T>({
-			method,
-			path,
+		return this.sendValidated<T>(fetchOptions.method ?? "GET", path, () => ({
 			query,
 			headers: fetchOptions.headers,
 			body: fetchOptions.body ?? undefined,
 			signal: fetchOptions.signal ?? undefined,
 			skipRetry,
-			skipDeduplication,
-		});
+		}));
 	}
 
 	protected _get<T>(
@@ -83,18 +72,12 @@ export abstract class BaseResource {
 			skipRetry?: boolean | undefined;
 		},
 	): Promise<T> {
-		const method = "GET";
-		const error = this.rejectOnInvalid(path, method);
-		if (error !== undefined) return Promise.reject(error);
-
-		return this.http.request<T>({
-			method,
-			path,
+		return this.sendValidated<T>("GET", path, () => ({
 			query: options?.query,
 			headers: options?.headers,
 			signal: options?.signal,
 			skipRetry: options?.skipRetry,
-		});
+		}));
 	}
 
 	protected _post<T>(path: string, options: WriteOptions = {}): Promise<T> {
@@ -113,20 +96,26 @@ export abstract class BaseResource {
 		return this.send<T>("DELETE", path, options);
 	}
 
-	/** The one write path: validate the path, serialize the body, send. */
+	/** The one write path: serialize the body, then send. */
 	private send<T>(method: string, path: string, options: WriteOptions): Promise<T> {
-		const error = this.rejectOnInvalid(path, method);
-		if (error !== undefined) return Promise.reject(error);
-
-		return this.http.request<T>({
-			method,
-			path,
+		return this.sendValidated<T>(method, path, () => ({
 			body: options.body !== undefined ? serializeBody(options.body) : undefined,
 			query: options.query,
 			headers: options.headers,
 			signal: options.signal,
 			skipRetry: options.skipRetry,
-		});
+		}));
+	}
+
+	/**
+	 * The one validated path: check the path, then send. The spec is built
+	 * only after validation, so serializing a write body cannot mask a path error.
+	 */
+	private sendValidated<T>(method: string, path: string, spec: () => Omit<HttpRequestSpec, "method" | "path">): Promise<T> {
+		const error = this.rejectOnInvalid(path, method);
+		if (error !== undefined) return Promise.reject(error);
+
+		return this.http.request<T>({ method, path, ...spec() });
 	}
 
 	/**

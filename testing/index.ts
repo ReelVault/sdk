@@ -1641,7 +1641,7 @@ export function createPluginTestHost(config: PluginTestHostConfig = {}): PluginT
 	return new PluginTestHost(config);
 }
 
-export function createTestLogger(): Logger {
+function createTestLogger(): Logger {
 	const logger: Logger = {
 		trace: noop,
 		debug: noop,

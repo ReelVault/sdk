@@ -82,7 +82,6 @@ export function PageResponseSchema<T extends TSchema, F extends TSchema = typeof
 	const schema = t.Object({
 		data: t.Array(item, { default: [] }),
 		...PaginationMetaSchema.properties,
-		hasMore: t.Boolean(),
 		nextCursor: t.Optional(t.String()),
 		facets: t.Optional(facets ?? FacetResultsSchema),
 		groups: t.Optional(t.Array(CatalogGroupSchema)),

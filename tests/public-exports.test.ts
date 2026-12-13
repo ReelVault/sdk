@@ -3,7 +3,6 @@ import { Value } from "@sinclair/typebox/value";
 import { t } from "elysia";
 import {
 	BaseResource,
-	canRetry,
 	type HeadersInput,
 	HttpClient,
 	type HttpRequestSpec,
@@ -12,7 +11,6 @@ import {
 	type QueryParams,
 	type RequestInterceptor,
 	type ResponseInterceptor,
-	type RetryDecision,
 	type ValidationFieldError,
 } from "../client";
 import { ClampedInteger, EntitySchema } from "../common";
@@ -28,11 +26,10 @@ const _entryProbes: [
 	IsAssignable<QueryParams, object>,
 	IsAssignable<(url: string, options: RequestInit) => { url: string; options: RequestInit }, RequestInterceptor>,
 	IsAssignable<(response: Response) => Response, ResponseInterceptor>,
-	IsAssignable<RetryDecision["headers"], HeadersInput | undefined>,
 	IsAssignable<ValidationFieldError, { path: string; message: string; value: unknown }>,
 	IsAssignable<HttpRequestSpec, object>,
 	IsAssignable<typeof codeBuilder, (value: PluginLocalizedText) => unknown>,
-] = [true, true, true, true, true, true, true, true, true, true];
+] = [true, true, true, true, true, true, true, true, true];
 
 test("the client entry exposes its extension points and retry helpers", () => {
 	expect(typeof BaseResource).toBe("function");
@@ -40,7 +37,6 @@ test("the client entry exposes its extension points and retry helpers", () => {
 	expect(isRetryableStatus(503)).toBe(true);
 	expect(isRetryableStatus(404)).toBe(false);
 	expect(isRetryableError(new Error("boom"))).toBe(false);
-	expect(canRetry(new Error("boom"), { enableRetry: true, retriesLeft: 1, method: "GET" })).toBe(false);
 });
 
 test("the common entry exposes the schema helpers", () => {

@@ -45,8 +45,6 @@ export interface LiveSwitchResult {
 export class PlaybackSessionsClient extends BaseResource {
 	/** The file, its title and the effective preferences; `query.include` adds the named sections. */
 	getView(mediaFileId: string, query?: PlaybackViewQuery): Promise<PlaybackViewResponse> {
-		if (!mediaFileId) return Promise.reject(new Error("mediaFileId is required"));
-
 		return this._get<PlaybackViewResponse>(`/playback-sessions/view/${mediaFileId}`, {
 			query: query?.include?.length ? { include: query.include.join(",") } : undefined,
 		});

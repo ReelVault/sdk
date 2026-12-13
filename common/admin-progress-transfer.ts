@@ -38,13 +38,17 @@ export const ProgressTransferCollisionRuleSchema = t.Literal("newest_watched_at_
 
 export type ProgressTransferCollisionRule = typeof ProgressTransferCollisionRuleSchema.static;
 
+const SeriesProgressTransferProperties = {
+	sourceProfileId: t.String(),
+	targetProfileId: t.String(),
+	metadataId: t.String(),
+	mode: SeriesProgressTransferModeSchema,
+	collisionRule: ProgressTransferCollisionRuleSchema,
+};
+
 export const SeriesProgressTransferPreviewSchema = t.Object(
 	{
-		sourceProfileId: t.String(),
-		targetProfileId: t.String(),
-		metadataId: t.String(),
-		mode: SeriesProgressTransferModeSchema,
-		collisionRule: ProgressTransferCollisionRuleSchema,
+		...SeriesProgressTransferProperties,
 		dryRun: t.Literal(true),
 		counts: ProgressTransferCountsSchema,
 	},
@@ -55,11 +59,7 @@ export type SeriesProgressTransferPreview = typeof SeriesProgressTransferPreview
 
 export const SeriesProgressTransferResultSchema = t.Object(
 	{
-		sourceProfileId: t.String(),
-		targetProfileId: t.String(),
-		metadataId: t.String(),
-		mode: SeriesProgressTransferModeSchema,
-		collisionRule: ProgressTransferCollisionRuleSchema,
+		...SeriesProgressTransferProperties,
 		applied: t.Literal(true),
 		counts: ProgressTransferCountsSchema,
 	},

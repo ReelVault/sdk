@@ -139,16 +139,7 @@ export const AdminCreateUserProfileSchema = t.Object(
 
 export type AdminCreateUserProfile = typeof AdminCreateUserProfileSchema.static;
 
-export const AdminUpdateUserProfileSchema = t.Object(
-	{
-		name: t.Optional(t.String({ minLength: 1, maxLength: 100 })),
-		avatarUrl: t.Optional(t.Nullable(t.String({ maxLength: 2048 }))),
-		pin: t.Optional(t.Nullable(ProfilePinSchema)),
-		/** The profile policy that restricts this profile; `null` means unrestricted. */
-		policyId: t.Optional(t.Nullable(t.String())),
-	},
-	{ $id: "AdminUpdateUserProfile" },
-);
+export const AdminUpdateUserProfileSchema = t.Partial(AdminCreateUserProfileSchema, { $id: "AdminUpdateUserProfile" });
 
 export type AdminUpdateUserProfile = typeof AdminUpdateUserProfileSchema.static;
 

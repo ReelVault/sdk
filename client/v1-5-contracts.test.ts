@@ -21,7 +21,7 @@ describe("1.5.0 cast request contracts", () => {
 	test("a cast URL without a session is refused before any request is sent", async () => {
 		const { client, sent } = recordingClient();
 
-		await expect(client.playbackSessions.createCastUrl("")).rejects.toThrow("sessionId is required");
+		await expect(client.playbackSessions.createCastUrl("")).rejects.toThrow(ReelVaultValidationError);
 		expect(sent).toEqual([]);
 	});
 });

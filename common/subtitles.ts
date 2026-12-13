@@ -1,6 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
 import { BulkRefreshItemSchema } from "./bulk-refresh";
+import { SubtitleTrackFlagProperties } from "./subtitle.types";
 
 /** `POST /subtitles/bulk-delete` — at most 200 subtitle ids per request. */
 export const BulkSubtitleDeleteSchema = t.Object(
@@ -38,15 +39,7 @@ export const SubtitleSchema = t.Object(
 		contentUrl: t.Optional(t.String()),
 		/** `false` for image-based embedded tracks (PGS, VobSub): they cannot be served as text. */
 		extractable: t.Optional(t.Boolean()),
-		isDefault: t.Boolean(),
-		isForced: t.Boolean(),
-		isHearingImpaired: t.Boolean(),
-		/** Machine-translated track; older servers omit it. */
-		machineTranslated: t.Optional(t.Boolean()),
-		/** Only the foreign-language parts carry subtitles; older servers omit it. */
-		foreignPartsOnly: t.Optional(t.Boolean()),
-		/** Frame rate of an image-based track, null when unknown; older servers omit it. */
-		fps: t.Optional(t.Nullable(t.Number())),
+		...SubtitleTrackFlagProperties,
 		createdAt: t.String({ format: "date-time" }),
 		updatedAt: t.String({ format: "date-time" }),
 	},

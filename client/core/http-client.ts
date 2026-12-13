@@ -1,4 +1,3 @@
-import { InFlightDeduper } from "./cache";
 import { NetworkError, ReelVaultError, TimeoutError } from "./errors";
 import { canRetry } from "./retry";
 import { TokenManager } from "./token-manager";
@@ -67,13 +66,14 @@ function assertPending<T>(_value: unknown, _witness?: Partial<T>): asserts _valu
  */
 export class HttpClient {
 	private readonly config: ResourceConfig;
-	private readonly inflight: InFlightDeduper;
+	// In-flight GETs shared across every resource of the client; an entry is
+	// removed when its promise settles and the bodies are never retained.
+	private readonly inflight = new Map<string, Promise<unknown>>();
 	private readonly tokenManager: TokenManager;
 	private readonly maxTokenRefreshAttempts: number;
 
 	constructor(config: ResourceConfig) {
 		this.config = config;
-		this.inflight = new InFlightDeduper();
 		this.tokenManager = new TokenManager();
 		this.maxTokenRefreshAttempts = config.maxTokenRefreshAttempts ?? 1;
 	}
@@ -96,7 +96,7 @@ export class HttpClient {
 		// A caller's signal opts out of sharing an in-flight request (one caller's abort would fail the
 		// others).
 		const useDedup = read && !options.signal && !options.skipDeduplication;
-		// Writes and caller-aborted reads never touch the deduper, so
+		// Writes and caller-aborted reads never touch the in-flight map, so
 		// building (and sorting) the key would be pure per-request overhead.
 		const requestKey = useDedup ? createRequestKey(spec.method, spec.url, spec.headers, this.config.accessToken) : "";
 
@@ -118,13 +118,14 @@ export class HttpClient {
 
 				return data;
 			} finally {
-				if (useDedup && tracked.promise) this.inflight.untrack(requestKey, tracked.promise);
+				// Identity-checked: a newer request tracked under the same key stays.
+				if (useDedup && tracked.promise && this.inflight.get(requestKey) === tracked.promise) this.inflight.delete(requestKey);
 			}
 		})();
 
 		tracked.promise = promise;
 		if (useDedup) {
-			this.inflight.track(requestKey, promise);
+			this.inflight.set(requestKey, promise);
 		}
 
 		return promise;
@@ -158,6 +159,15 @@ export class HttpClient {
 		const maxRetries = spec.skipRetry ? 0 : this.config.maxRetries;
 		const timeoutMs = spec.timeout ?? this.config.timeout;
 		let refreshAttemptsLeft = this.maxTokenRefreshAttempts;
+		const shouldRetry = (error: unknown, attempt: number): boolean =>
+			attempt < maxRetries &&
+			canRetry(error, {
+				enableRetry: this.config.enableRetry,
+				retriesLeft: maxRetries - attempt,
+				method: spec.method,
+				headers: spec.headers,
+				signal: spec.signal,
+			});
 
 		for (let attempt = 0; ; attempt++) {
 			const tokenSent = this.config.accessToken;
@@ -165,16 +175,7 @@ export class HttpClient {
 			try {
 				response = await this.sendOnce(spec, timeoutMs);
 			} catch (error) {
-				if (
-					attempt < maxRetries &&
-					canRetry(error, {
-						enableRetry: this.config.enableRetry,
-						retriesLeft: maxRetries - attempt,
-						method: spec.method,
-						headers: spec.headers,
-						signal: spec.signal,
-					})
-				) {
+				if (shouldRetry(error, attempt)) {
 					await sleep(getRetryDelay(attempt), spec.signal);
 					continue;
 				}
@@ -213,16 +214,7 @@ export class HttpClient {
 				throw error;
 			}
 
-			if (
-				attempt < maxRetries &&
-				canRetry(error, {
-					enableRetry: this.config.enableRetry,
-					retriesLeft: maxRetries - attempt,
-					method: spec.method,
-					headers: spec.headers,
-					signal: spec.signal,
-				})
-			) {
+			if (shouldRetry(error, attempt)) {
 				const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
 				await sleep(getRetryDelay(attempt, retryAfterMs), spec.signal);
 				continue;
@@ -327,7 +319,7 @@ export class HttpClient {
 				return parsed;
 			} catch (cause) {
 				// Keep the status, URL and request id a caller logs for any other failed response.
-				const requestId = response.headers.get("x-request-id") ?? response.headers.get("request-id") ?? undefined;
+				const requestId = getRequestId(response);
 				throw new ReelVaultError(
 					response.status,
 					"Invalid JSON response",
@@ -370,7 +362,7 @@ export class HttpClient {
 			}
 		}
 
-		const requestId = response.headers.get("x-request-id") ?? response.headers.get("request-id") ?? undefined;
+		const requestId = getRequestId(response);
 
 		return new ReelVaultError(response.status, response.statusText, data, spec.url, requestId, {
 			method: spec.method,
@@ -394,4 +386,8 @@ const AUTH_PATH_REGEX = /^\/auth(\/|$)/;
 
 function isAuthEndpoint(path: string): boolean {
 	return AUTH_PATH_REGEX.test(path);
+}
+
+function getRequestId(response: Response): string | undefined {
+	return response.headers.get("x-request-id") ?? response.headers.get("request-id") ?? undefined;
 }

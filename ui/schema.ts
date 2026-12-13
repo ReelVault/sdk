@@ -27,21 +27,23 @@ export function defineSchema(surface: PluginUiSchemaSurface): PluginUiSchemaSurf
 
 type FieldSpec = Omit<PluginSchemaField, "input">;
 
-export const textField = (field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input: "text", ...field });
+const fieldNode = (input: PluginSchemaField["input"], field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input, ...field });
 
-export const textareaField = (field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input: "textarea", ...field });
+export const textField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("text", field);
 
-export const numberField = (field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input: "number", ...field });
+export const textareaField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("textarea", field);
 
-export const selectField = (field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input: "select", ...field });
+export const numberField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("number", field);
 
-export const switchField = (field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input: "switch", ...field });
+export const selectField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("select", field);
 
-export const checkboxField = (field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input: "checkbox", ...field });
+export const switchField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("switch", field);
 
-export const secretField = (field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input: "secret", ...field });
+export const checkboxField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("checkbox", field);
 
-export const dateField = (field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input: "date", ...field });
+export const secretField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("secret", field);
+
+export const dateField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("date", field);
 
 export const stack = (children: PluginSchemaNode[], options: { gap?: number } = {}): PluginSchemaNode => ({
 	type: "stack",
@@ -60,23 +62,25 @@ export const grid = (children: PluginSchemaNode[], options: { columns?: 1 | 2 | 
 	...options,
 });
 
-export const card = (
+const titledContainer = (
+	type: "card" | "section",
 	children: PluginSchemaNode[],
 	options: { title?: PluginLocalizedText; description?: PluginLocalizedText } = {},
 ): PluginSchemaNode => ({
-	type: "card",
+	type,
 	children,
 	...options,
 });
 
+export const card = (
+	children: PluginSchemaNode[],
+	options: { title?: PluginLocalizedText; description?: PluginLocalizedText } = {},
+): PluginSchemaNode => titledContainer("card", children, options);
+
 export const section = (
 	children: PluginSchemaNode[],
 	options: { title?: PluginLocalizedText; description?: PluginLocalizedText } = {},
-): PluginSchemaNode => ({
-	type: "section",
-	children,
-	...options,
-});
+): PluginSchemaNode => titledContainer("section", children, options);
 
 export const separator = (): Extract<PluginSchemaNode, { type: "separator" }> => ({ type: "separator" });
 
@@ -97,10 +101,26 @@ export const badge = (
 	options: Omit<Extract<PluginSchemaNode, { type: "badge" }>, "type" | "text"> = {},
 ): PluginSchemaNode => ({ type: "badge", text: value, ...options });
 
-export const alert = (options: Omit<Extract<PluginSchemaNode, { type: "alert" }>, "type"> = {}): PluginSchemaNode => ({
-	type: "alert",
-	...options,
-});
+/** `type` plus its options is the variant `K`; TS cannot prove that spread over a generic `K`. */
+function assertTypedNode<K extends PluginSchemaNode["type"]>(
+	_value: unknown,
+	_witness?: Extract<PluginSchemaNode, { type: K }>,
+): asserts _value is Extract<PluginSchemaNode, { type: K }> {
+	// Type-level narrowing of the runtime-built node.
+}
+
+const typedNode = <K extends PluginSchemaNode["type"]>(
+	type: K,
+	options: Omit<Extract<PluginSchemaNode, { type: K }>, "type">,
+): Extract<PluginSchemaNode, { type: K }> => {
+	const node: unknown = { type, ...options };
+	assertTypedNode<K>(node);
+
+	return node;
+};
+
+export const alert = (options: Omit<Extract<PluginSchemaNode, { type: "alert" }>, "type"> = {}): PluginSchemaNode =>
+	typedNode("alert", options);
 
 export const empty = (options: { title?: PluginLocalizedText; description?: PluginLocalizedText } = {}): PluginSchemaNode => ({
 	type: "empty",
@@ -109,15 +129,9 @@ export const empty = (options: { title?: PluginLocalizedText; description?: Plug
 
 export const stats = (items: Extract<PluginSchemaNode, { type: "stats" }>["items"]): PluginSchemaNode => ({ type: "stats", items });
 
-export const table = (options: Omit<Extract<PluginSchemaNode, { type: "table" }>, "type">): PluginSchemaNode => ({
-	type: "table",
-	...options,
-});
+export const table = (options: Omit<Extract<PluginSchemaNode, { type: "table" }>, "type">): PluginSchemaNode => typedNode("table", options);
 
-export const list = (options: Omit<Extract<PluginSchemaNode, { type: "list" }>, "type">): PluginSchemaNode => ({
-	type: "list",
-	...options,
-});
+export const list = (options: Omit<Extract<PluginSchemaNode, { type: "list" }>, "type">): PluginSchemaNode => typedNode("list", options);
 
 export const foreach = (source: string, item: PluginSchemaNode[]): PluginSchemaNode => ({ type: "foreach", source, item });
 

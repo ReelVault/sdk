@@ -206,6 +206,26 @@ describe("deduplication", () => {
 		expect(first).toEqual({ calls: 1 });
 		expect(second).toEqual({ calls: 1 });
 	});
+
+	test("a settled request is untracked, so the next identical GET is sent again", async () => {
+		let calls = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: async () => {
+				calls += 1;
+				await Promise.resolve();
+
+				return Response.json({ calls });
+			},
+		});
+
+		const first = await http.request({ path: "/me" });
+		const second = await http.request({ path: "/me" });
+
+		expect(calls).toBe(2);
+		expect(first).toEqual({ calls: 1 });
+		expect(second).toEqual({ calls: 2 });
+	});
 });
 
 describe("problem details", () => {
