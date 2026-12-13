@@ -1,4 +1,4 @@
-type ErrorCategory = "validation" | "not_found" | "forbidden" | "conflict" | "internal";
+type ErrorCategory = "validation" | "not_found" | "forbidden" | "conflict" | "too_many_requests" | "internal";
 
 /** A production-shaped error: code and category are what a plugin can branch on. */
 export class PluginTestHostError extends Error {

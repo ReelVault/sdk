@@ -217,6 +217,7 @@ export class PluginTestHost implements PluginHost {
 	private readonly accessPolicyTimeoutMs: number;
 	private readonly eventHandlerTimeoutMs: number;
 	private readonly declaredCapabilities: ReadonlySet<PluginCapabilityName> | null;
+	private readonly now: () => number;
 	private jobRunCount = 0;
 
 	readonly providers = {
@@ -384,6 +385,7 @@ export class PluginTestHost implements PluginHost {
 		roomClosures: this.realtimeRoomClosures,
 		rooms: this.testRooms,
 		onlineUsers: this.onlineRoomUsers,
+		now: () => this.now(),
 	});
 
 	readonly storage = {
@@ -498,6 +500,7 @@ export class PluginTestHost implements PluginHost {
 		this.accessPolicyTimeoutMs = timeoutFromConfig(config.accessPolicyTimeoutMs, ACCESS_POLICY_TIMEOUT_MS);
 		this.eventHandlerTimeoutMs = timeoutFromConfig(config.eventHandlerTimeoutMs, EVENT_HANDLER_TIMEOUT_MS);
 		this.declaredCapabilities = config.declaredCapabilities === undefined ? null : new Set(config.declaredCapabilities);
+		this.now = typeof config.now === "function" ? config.now : Date.now;
 		wireCapabilities(this, { gated: (capability, work) => this.gated(capability, work), historyEntries: this.historyEntries });
 	}
 

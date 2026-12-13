@@ -162,8 +162,32 @@ export function registerScheduledTask(
 	return Promise.resolve();
 }
 
+/**
+ * Two routes conflict when one request could match both: same method and
+ * segment count, and every position is a parameter on either side or the same
+ * literal — parameter names do not differ. Mirrors the production registry.
+ */
+function routesConflict(left: PluginHttpRoute, right: PluginHttpRoute): boolean {
+	if (left.method !== right.method) return false;
+	const leftSegments = left.path.split("/").filter(Boolean);
+	const rightSegments = right.path.split("/").filter(Boolean);
+	if (leftSegments.length !== rightSegments.length) return false;
+
+	return leftSegments.every((segment, index) => {
+		const other = rightSegments[index];
+
+		return other !== undefined && (segment.startsWith(":") || other.startsWith(":") || segment === other);
+	});
+}
+
 export function registerRoute(registered: PluginHttpRoute[], useCapability: UseCapability, route: PluginHttpRoute): Promise<void> {
 	useCapability(route.access === "public" ? "httpPublicRoute" : "httpRoute");
+	if (registered.some((existing) => routesConflict(existing, route))) {
+		fail("validation", "plugin.route_conflict", `Plugin HTTP route conflicts with an existing route: ${route.method} ${route.path}`, {
+			method: route.method,
+			path: route.path,
+		});
+	}
 	registered.push(route);
 
 	return Promise.resolve();

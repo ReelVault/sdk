@@ -36,6 +36,15 @@ export function resolveRoute(
 	return undefined;
 }
 
+/** Credentials that authenticate the caller; like production, a handler never sees them. */
+const CALLER_CREDENTIAL_HEADERS: ReadonlySet<string> = new Set(["authorization", "cookie", "x-api-key"]);
+
+function withoutCallerCredentials(headers: Readonly<Record<string, string>> | undefined): Readonly<Record<string, string>> | undefined {
+	if (!headers) return headers;
+
+	return Object.fromEntries(Object.entries(headers).filter(([name]) => !CALLER_CREDENTIAL_HEADERS.has(name.toLowerCase())));
+}
+
 function assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value: unknown): void {
 	const schema = part === "params" ? route.params : route.query;
 	if (schema && !Value.Check(schema, value)) {
@@ -58,7 +67,9 @@ export async function callRoute(
 	const access = route.access ?? "user";
 	const isPublic = access === "public";
 	// Public routes do not see a caller identity even when a session is present.
-	const user = isPublic ? { id: "", role: "public" } : (request.user ?? { id: "test-user", role: "user" });
+	// A missing user stays anonymous, so a non-public route refuses the call
+	// exactly like production instead of inventing a signed-in caller.
+	const user = isPublic ? { id: "", role: "public" } : (request.user ?? { id: "", role: "user" });
 	if (!isPublic && (!user.id || (access === "admin" && user.role !== "admin"))) {
 		fail("forbidden", "plugin.route_forbidden", `Plugin route ${method} ${path} requires ${access} access`, {
 			access,
@@ -84,7 +95,7 @@ export async function callRoute(
 		params,
 		query,
 		body,
-		headers: request.headers,
+		headers: withoutCallerCredentials(request.headers),
 		rawBody: request.rawBody,
 		isPublic,
 		user,

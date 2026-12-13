@@ -23,6 +23,13 @@ export const PLUGIN_ALLOWED_ARTIFACT_CONTENT_TYPES: readonly string[] = [
 export const PLUGIN_MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
 export const PLUGIN_MAX_ARTIFACT_TOTAL_BYTES = 512 * 1024 * 1024;
 
+/** Bounds of one plugin's realtime rooms; the server host and the test host enforce the same numbers. */
+export const PLUGIN_ROOM_MAX_PER_PLUGIN = 64;
+export const PLUGIN_ROOM_MAX_MEMBERS = 64;
+export const PLUGIN_ROOM_MAX_MESSAGE_BYTES = 32 * 1024;
+export const PLUGIN_ROOM_MESSAGES_PER_MINUTE = 120;
+export const PLUGIN_ROOM_TTL_MS = 12 * 60 * 60 * 1000;
+
 export const PLUGIN_HOOK_TIMEOUT_MS = 5_000;
 export const PLUGIN_ACCESS_POLICY_TIMEOUT_MS = 1_000;
 export const PLUGIN_EVENT_HANDLER_TIMEOUT_MS = 5_000;

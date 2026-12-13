@@ -417,12 +417,16 @@ describe("testing host matches the production contract", () => {
 			}),
 		).toEqual({ status: 200, headers: {}, body: { id: "42", count: 3 } });
 
-		await expect(host.callRoute("POST", "/items/42", { query: { flag: "no" }, body: { count: 2 } })).rejects.toMatchObject({
+		await expect(
+			host.callRoute("POST", "/items/42", { query: { flag: "no" }, body: { count: 2 }, user: { id: "u-1", role: "user" } }),
+		).rejects.toMatchObject({
 			category: "validation",
 			code: "plugin.route_request_invalid",
 			params: { part: "query" },
 		});
-		await expect(host.callRoute("POST", "/items/42", { query: { flag: "yes" }, body: { count: "two" } })).rejects.toMatchObject({
+		await expect(
+			host.callRoute("POST", "/items/42", { query: { flag: "yes" }, body: { count: "two" }, user: { id: "u-1", role: "user" } }),
+		).rejects.toMatchObject({
 			code: "plugin.route_request_invalid",
 			params: { part: "body" },
 		});
@@ -444,7 +448,7 @@ describe("testing host matches the production contract", () => {
 				handler: () => ok({ id: 7 }),
 			}),
 		);
-		await expect(host.callRoute("GET", "/broken")).rejects.toMatchObject({
+		await expect(host.callRoute("GET", "/broken", { user: { id: "u-1", role: "user" } })).rejects.toMatchObject({
 			category: "validation",
 			code: "plugin.route_response_schema",
 		});
@@ -510,8 +514,20 @@ describe("testing host matches the production contract", () => {
 				handler: ({ headers }) => ok(headers ?? {}),
 			}),
 		);
-		expect(await host.callRoute("GET", "/me")).toEqual({ status: 200, headers: {}, body: {} });
-		expect(await host.callRoute("GET", "/me", { headers: { "x-test": "1" } })).toEqual({
+		// No user is invented: a default-access route refuses an anonymous call.
+		await expect(host.callRoute("GET", "/me")).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.route_forbidden",
+			params: { access: "user", method: "GET", path: "/me" },
+		});
+		expect(await host.callRoute("GET", "/me", { user: { id: "u-1", role: "user" } })).toEqual({ status: 200, headers: {}, body: {} });
+		// Caller credentials never reach the handler; other headers pass through.
+		expect(
+			await host.callRoute("GET", "/me", {
+				user: { id: "u-1", role: "user" },
+				headers: { "x-test": "1", Authorization: "Bearer caller-token", Cookie: "session=abc", "X-Api-Key": "key-1" },
+			}),
+		).toEqual({
 			status: 200,
 			headers: {},
 			body: { "x-test": "1" },
@@ -520,6 +536,32 @@ describe("testing host matches the production contract", () => {
 			category: "forbidden",
 			code: "plugin.route_forbidden",
 		});
+	});
+
+	test("registering a conflicting route is refused, whatever the parameter names", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(route({ method: "GET", path: "/items/:id", handler: () => ok(null) }));
+
+		// Same shape under a different parameter name is the same route.
+		expect(() => host.routes.register(route({ method: "GET", path: "/items/:name", handler: () => ok(null) }))).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.route_conflict",
+				params: { method: "GET", path: "/items/:name" },
+			}),
+		);
+		// A literal under a parameter position would also match the same requests.
+		expect(() => host.routes.register(route({ method: "GET", path: "/items/new", handler: () => ok(null) }))).toThrow(
+			expect.objectContaining({ code: "plugin.route_conflict" }),
+		);
+		// Another method or another depth can still be registered.
+		await host.routes.register(route({ method: "POST", path: "/items/:id", handler: () => ok(null) }));
+		await host.routes.register(route({ method: "GET", path: "/items/:id/extra", handler: () => ok(null) }));
+		expect(host.registeredRoutes.map((registered) => `${registered.method} ${registered.path}`)).toEqual([
+			"GET /items/:id",
+			"POST /items/:id",
+			"GET /items/:id/extra",
+		]);
 	});
 
 	test("public routes need the public capability and receive anonymous identity with raw bytes", async () => {
@@ -635,7 +677,7 @@ describe("testing host matches the production contract", () => {
 		const first = host.realtime.rooms.open("watch-1", { maxMembers: 4 });
 		expect(host.realtime.rooms.open("watch-1", { maxMembers: 4 })).toBe(first);
 		expect(() => host.realtime.rooms.open("watch-1", { maxMembers: 8 })).toThrow(
-			expect.objectContaining({ category: "conflict", code: "plugin.room_options_conflict" }),
+			expect.objectContaining({ category: "conflict", code: "plugin.room.options_conflict" }),
 		);
 		expect(host.realtime.rooms.list().map((room) => room.id)).toEqual(["watch-1"]);
 
@@ -644,6 +686,110 @@ describe("testing host matches the production contract", () => {
 		expect(host.realtime.rooms.get("watch-1")).toBeUndefined();
 		expect(host.realtime.rooms.list()).toEqual([]);
 		expect(host.realtimeRoomClosures).toEqual([{ roomId: "watch-1", reason: "finished" }]);
+	});
+
+	test("room opens refuse invalid member bounds, cyclic options and a full registry", () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["realtimeRooms"] });
+
+		for (const maxMembers of [0, 65, 1.5]) {
+			expect(() => host.realtime.rooms.open(`room-${maxMembers}`, { maxMembers })).toThrow(
+				expect.objectContaining({ category: "validation", code: "plugin.room.max_members_invalid", params: { maxMembers } }),
+			);
+		}
+
+		const cyclic: Record<string, unknown> = {};
+		cyclic.self = cyclic;
+		expect(() => host.realtime.rooms.open("cyclic", { metadata: cyclic })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.room.invalid_options" }),
+		);
+
+		for (let index = 0; index < 64; index++) host.realtime.rooms.open(`room-${index}`);
+		expect(() => host.realtime.rooms.open("one-too-many")).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.room.limit_reached",
+				params: { pluginId: "test-plugin", limit: 64 },
+			}),
+		);
+	});
+
+	test("a full room refuses new members but not members it already has", () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["realtimeRooms"] });
+		const room = host.realtime.rooms.open("watch-1", { maxMembers: 2 });
+		room.addMember({ userId: "u-1" });
+		room.addMember({ userId: "u-2" });
+
+		room.addMember({ userId: "u-1" });
+		expect(() => room.addMember({ userId: "u-3" })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.room.member_limit", params: { roomId: "watch-1", limit: 2 } }),
+		);
+		expect(room.members().map((member) => member.userId)).toEqual(["u-1", "u-2"]);
+	});
+
+	test("a closed room answers with the production room_closed code", () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["realtimeRooms"] });
+		const room = host.realtime.rooms.open("watch-1");
+		room.close("finished");
+
+		expect(() => room.send("play", { position: 1 })).toThrow(
+			expect.objectContaining({
+				category: "not_found",
+				code: "plugin.room_closed",
+				params: { pluginId: "test-plugin", roomId: "watch-1" },
+			}),
+		);
+		expect(() => room.addMember({ userId: "u-1" })).toThrow(expect.objectContaining({ code: "plugin.room_closed" }));
+	});
+
+	test("room sends are serialized once: bad, oversized and too-frequent messages are refused", () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["realtimeRooms"], now: () => 1_000_000 });
+		const room = host.realtime.rooms.open("watch-1");
+		room.addMember({ userId: "u-1" });
+
+		const cyclic: Record<string, unknown> = {};
+		cyclic.self = cyclic;
+		expect(() => room.send("play", cyclic)).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.room.invalid_message" }),
+		);
+		expect(() => room.send("play", undefined)).toThrow(expect.objectContaining({ code: "plugin.room.invalid_message" }));
+		expect(() => room.send("play", { text: "x".repeat(33 * 1024) })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.room.message_too_large", params: { limit: 32 * 1024 } }),
+		);
+
+		for (let index = 0; index < 120; index++) room.send("play", { index });
+		expect(() => room.send("play", { index: 120 })).toThrow(
+			expect.objectContaining({ category: "too_many_requests", code: "plugin.room.rate_limited", params: { limit: 120 } }),
+		);
+		expect(host.realtimeRoomSends).toHaveLength(120);
+	});
+
+	test("a captured room payload is a copy, immune to later mutation of the sent object", () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["realtimeRooms"] });
+		const room = host.realtime.rooms.open("watch-1");
+		const data = { position: 1, nested: { playing: true } };
+
+		room.send("play", data);
+		data.position = 99;
+		data.nested.playing = false;
+
+		expect(host.realtimeRoomSends[0]?.payload.data).toEqual({ position: 1, nested: { playing: true } });
+	});
+
+	test("rooms expire after twelve idle hours; activity slides the expiry", () => {
+		const hour = 60 * 60 * 1000;
+		let current = 1_000_000;
+		const host = createPluginTestHost({ declaredCapabilities: ["realtimeRooms"], now: () => current });
+		const room = host.realtime.rooms.open("watch-1");
+		room.addMember({ userId: "u-1" });
+
+		current += 11 * hour;
+		room.send("play", { position: 1 });
+		current += 11 * hour;
+		expect(host.realtime.rooms.get("watch-1")).toBe(room);
+		current += hour;
+		expect(host.realtime.rooms.get("watch-1")).toBeUndefined();
+		expect(host.realtime.rooms.list()).toEqual([]);
+		expect(() => room.send("play", { position: 2 })).toThrow(expect.objectContaining({ code: "plugin.room_closed" }));
 	});
 
 	test("room methods require the realtimeRooms capability", () => {
@@ -805,7 +951,7 @@ describe("testing host matches the production contract", () => {
 			}),
 		);
 
-		const result = await host.callRoute("GET", "/events");
+		const result = await host.callRoute("GET", "/events", { user: { id: "u-1", role: "user" } });
 		expect(result.status).toBe(200);
 		expect(result.headers["content-type"]).toBe("text/event-stream");
 		expect(await readRouteStream(result)).toBe('data: {"sequence":1}\n\ndata: {"sequence":2}\n\n');
@@ -829,7 +975,7 @@ describe("testing host matches the production contract", () => {
 			}),
 		);
 
-		const result = await host.callRoute("GET", "/both");
+		const result = await host.callRoute("GET", "/both", { user: { id: "u-1", role: "user" } });
 		expect(result.status).toBe(201);
 		expect(result.body).toEqual({ buffered: true });
 		expect(await readRouteStream(result)).toBe("one two");

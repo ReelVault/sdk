@@ -20,6 +20,8 @@ export interface PluginOperationRegistration {
 /** Capabilities the plugin declares in `plugin.json`; an omitted set keeps the old permissive host. */
 export type PluginTestHostConfig = Readonly<Record<string, unknown>> & {
 	declaredCapabilities?: readonly PluginCapabilityName[] | undefined;
+	/** Clock for room expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
+	now?: (() => number) | undefined;
 };
 
 /** Inputs a test supplies to `callRoute`; only method and path are required. */
