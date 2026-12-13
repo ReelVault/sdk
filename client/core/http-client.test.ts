@@ -790,6 +790,32 @@ describe("deduplication", () => {
 		expect(second).toEqual({ calls: 1 });
 	});
 
+	test("concurrent identical GETs give each caller its own copy of the result", async () => {
+		let calls = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: async () => {
+				calls += 1;
+				await Promise.resolve();
+
+				return Response.json({ calls, nested: { id: "a" }, items: ["a"] });
+			},
+		});
+
+		const [first, second] = await Promise.all([
+			http.request<{ calls: number; nested: { id: string }; items: string[] }>({ path: "/me" }),
+			http.request<{ calls: number; nested: { id: string }; items: string[] }>({ path: "/me" }),
+		]);
+
+		expect(calls).toBe(1);
+		expect(first).not.toBe(second);
+		first.nested.id = "mutated-by-first";
+		first.items.push("extra");
+		expect(second).toEqual({ calls: 1, nested: { id: "a" }, items: ["a"] });
+		second.nested.id = "mutated-by-second";
+		expect(first.nested).toEqual({ id: "mutated-by-first" });
+	});
+
 	test("a settled request is untracked, so the next identical GET is sent again", async () => {
 		let calls = 0;
 		const http = new HttpClient({
