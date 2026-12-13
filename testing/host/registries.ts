@@ -404,8 +404,67 @@ function routesConflict(left: PluginHttpRoute, right: PluginHttpRoute): boolean 
 	});
 }
 
+const PLUGIN_ROUTE_METHODS: ReadonlySet<string> = new Set(["DELETE", "GET", "PATCH", "POST", "PUT"]);
+const PLUGIN_ROUTE_ACCESS_LEVELS: ReadonlySet<string> = new Set(["admin", "public", "user"]);
+const routeParameterNamePattern = /^[A-Za-z][A-Za-z0-9_]*$/;
+const routePathSegmentPattern = /^[A-Za-z0-9._-]+$/;
+
+/** The production `parseRoutePath` check: a leading `/`, no trailing slash, well-formed segments and parameter names. */
+function parseRoutePath(path: string): void {
+	if (!path.startsWith("/")) {
+		fail("validation", "plugin.route_path_invalid", "Plugin HTTP route path must start with '/'");
+	}
+
+	if (path === "/") return;
+
+	if (path.endsWith("/")) {
+		fail("validation", "plugin.route_path_invalid", "Plugin HTTP route path must not end with '/'");
+	}
+
+	const parameterNames = new Set<string>();
+
+	for (const segment of path.slice(1).split("/")) {
+		if (segment.startsWith(":")) {
+			const name = segment.slice(1);
+			if (!routeParameterNamePattern.test(name) || parameterNames.has(name)) {
+				fail("validation", "plugin.route_path_invalid", `Plugin HTTP route has an invalid parameter: ${segment}`);
+			}
+
+			parameterNames.add(name);
+			continue;
+		}
+
+		if (!routePathSegmentPattern.test(segment)) {
+			fail("validation", "plugin.route_path_invalid", `Plugin HTTP route has an invalid path segment: ${segment}`);
+		}
+	}
+}
+
+/**
+ * The production registration gates, in production order (method, access,
+ * handler, path): a JavaScript plugin's malformed route refuses here with
+ * the production code instead of registering and misbehaving at call time.
+ */
+function assertRouteRegistrable(route: PluginHttpRoute): void {
+	if (!PLUGIN_ROUTE_METHODS.has(route.method)) {
+		fail("validation", "plugin.route_method_unsupported", "Unsupported plugin HTTP method");
+	}
+	if (route.access !== undefined && !PLUGIN_ROUTE_ACCESS_LEVELS.has(route.access)) {
+		fail("validation", "plugin.route_access_invalid", "Plugin HTTP route access must be 'admin', 'public' or 'user'");
+	}
+	if (typeof route.handler !== "function") {
+		fail("validation", "plugin.route_handler_missing", "Plugin HTTP route handler is required");
+	}
+
+	parseRoutePath(route.path);
+}
+
 export function registerRoute(registered: PluginHttpRoute[], useCapability: UseCapability, route: PluginHttpRoute): Promise<void> {
 	useCapability(route.access === "public" ? "httpPublicRoute" : "httpRoute");
+	// Validation runs before the conflict and limit checks, as in the
+	// production registry, where a malformed route refuses before it can
+	// conflict with an existing one.
+	assertRouteRegistrable(route);
 	if (registered.some((existing) => routesConflict(existing, route))) {
 		fail("validation", "plugin.route_conflict", `Plugin HTTP route conflicts with an existing route: ${route.method} ${route.path}`, {
 			method: route.method,

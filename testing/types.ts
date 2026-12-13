@@ -46,6 +46,12 @@ export type PluginTestHostConfig = Readonly<Record<string, unknown>> & {
 	 * wins when it sets one.
 	 */
 	jobTimeoutMs?: number | undefined;
+	/**
+	 * Budget for one test-driver `callRoute` handler run, in milliseconds: a
+	 * handler that never settles rejects with `plugin.timeout` instead of
+	 * hanging the test. Defaults to 30000, the production route timeout.
+	 */
+	routeTimeoutMs?: number | undefined;
 };
 
 /** Inputs a test supplies to `callRoute`; only method and path are required. */

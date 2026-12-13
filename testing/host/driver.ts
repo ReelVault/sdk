@@ -1,9 +1,10 @@
 import { Value } from "@sinclair/typebox/value";
 import type { Logger } from "../../common/logger";
+import { PLUGIN_ROUTE_TIMEOUT_MS } from "../../common/plugin-runtime-limits";
 import type { PluginHttpMethod, PluginHttpRoute } from "../../plugin/http";
 import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefinition } from "../../plugin/jobs";
 import { fail, PluginTestHostError } from "../errors";
-import { isPluginHttpResponse, toError } from "../helpers";
+import { isPluginHttpResponse, toError, withTimeout } from "../helpers";
 import type { PluginTestHostJobOptions, PluginTestHostRouteRequest, PluginTestHostRouteResponse } from "../types";
 import { serializeJobData } from "./jobs";
 
@@ -53,12 +54,13 @@ function assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value
 	}
 }
 
-/** Resolves one registered route, validates the request and runs its handler. */
+/** Resolves one registered route, validates the request and runs its handler under the route timeout budget. */
 export async function callRoute(
 	routes: readonly PluginHttpRoute[],
 	method: PluginHttpMethod,
 	path: string,
 	request: PluginTestHostRouteRequest = {},
+	routeTimeoutMs: number = PLUGIN_ROUTE_TIMEOUT_MS,
 ): Promise<PluginTestHostRouteResponse> {
 	const resolved = resolveRoute(routes, method, path);
 	if (!resolved) {
@@ -92,15 +94,19 @@ export async function callRoute(
 			});
 		}
 	}
-	const response = await route.handler({
-		params,
-		query,
-		body,
-		headers: withoutCallerCredentials(request.headers),
-		rawBody: request.rawBody,
-		isPublic,
-		user,
-	});
+	const response = await withTimeout(
+		() =>
+			route.handler({
+				params,
+				query,
+				body,
+				headers: withoutCallerCredentials(request.headers),
+				rawBody: request.rawBody,
+				isPublic,
+				user,
+			}),
+		routeTimeoutMs,
+	);
 	if (!isPluginHttpResponse(response)) {
 		fail("validation", "plugin.route_response_invalid", "Plugin HTTP route must return a response object");
 	}

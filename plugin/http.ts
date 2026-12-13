@@ -55,8 +55,10 @@ export interface PluginHttpResponse {
 /**
  * An inbound route registered by a plugin.
  *
- * `body`/`query`/`params` are TypeBox schemas — when present, the host validates
- * the request and hands the handler the parsed, statically-typed values.
+ * `body`/`query`/`params` are TypeBox schemas — when present, the host checks
+ * the request against them before the handler runs: `body` is parsed (and
+ * handed over as the parsed, statically-typed value), while `params` and
+ * `query` are only checked and reach the handler as the raw values.
  * `response` is optional; when omitted any serialisable body is returned as-is.
  */
 export interface PluginHttpRoute<TBody = unknown, TQuery = Readonly<Record<string, string>>, TParams = Readonly<Record<string, string>>> {

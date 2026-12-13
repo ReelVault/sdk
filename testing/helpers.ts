@@ -82,10 +82,18 @@ export function isPluginHttpResponse(value: unknown): value is PluginHttpRespons
 		return false;
 	}
 	const headers = value.headers;
-	if (headers === undefined) return true;
-	if (!isRecord(headers)) return false;
+	if (headers !== undefined) {
+		if (!isRecord(headers)) return false;
+		if (!Object.values(headers).every((entry) => typeof entry === "string")) return false;
+	}
 
-	return Object.values(headers).every((entry) => typeof entry === "string");
+	return value.stream === undefined || isPluginHttpStream(value.stream);
+}
+
+function isPluginHttpStream(value: unknown): boolean {
+	if (value instanceof ReadableStream) return true;
+
+	return typeof value === "object" && value !== null && Symbol.asyncIterator in value && typeof value[Symbol.asyncIterator] === "function";
 }
 
 /** Bounded, fail-isolated fan-out — the real bus never lets one handler break the others. */
