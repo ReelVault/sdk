@@ -2,8 +2,6 @@
 
 ### Features
 
-- **A 304 is a typed answer** - a conditional GET that is not modified rejects with `NotModifiedError` carrying the ETag instead of a parse error, and the SDK keeps no response cache.
-- **A person is core by default** - `GET /people/:id` returns the person row and adds the image only when `include` asks for it.
 - **A profile is core by default** - `GET /me/profiles/:id` returns the profile row and adds each related part only when `include` asks for it.
 - **A user is core by default** - `GET /admin/users/:id` returns the user row and adds its profiles only when `include` asks for them.
 - **A plugin is core by default** - `GET /plugins/:id` returns the plugin row and adds each related part only when `include` asks for it.
@@ -14,6 +12,7 @@
 - **A season is core by default** - `GET /seasons/:id` returns the season row and adds each related part only when `include` asks for it.
 - **A title is core by default** - `GET /metadata/:id` returns the core row and each relation only when its `include` value asks for it, from watch state and actions to images, genres, companies, keywords, cast, collection, seasons, media files, similar titles and external ids.
 - **An episode is core by default** - `GET /episodes/:id` returns the episode row and adds its media files, watch state or actions only when `include` asks for them.
+- **A person is core by default** - `GET /people/:id` returns the person row and adds the image only when `include` asks for it.
 - **Metadata images include logos** - `MetadataImageType` covers poster, backdrop and logo for image options, selection and `metadata.uploadImage`.
 - **Playback sessions can ask for SDR and switch in-session** - `CreatePlaybackSession` carries `forceSdr`, and `SwitchPlaybackSessionBody`/`SwitchPlaybackSessionResponse` describe the live switch, including the string `hdrStatus`, queue, segment modes and playlist URL.
 - **Library scans and worker operations report phases and counters** - scan progress and worker operations carry the scan phase plus total, analyzed, changed, skipped and failed file counts, and failed worker jobs carry `failure`.
@@ -32,6 +31,7 @@
 - **The playback view is sectioned** - only the file, its title and the effective preferences are returned by default, and each other part (markers, subtitles, chapters, segments, progress, next episode, actions) is requested with `include`.
 - **Filter options can be read by group** - `GET /metadata/filter-options` accepts `groups` and returns only the requested blocks.
 - **The client no longer caches GET responses** — `enableCache`, `cacheTtlMs`, `skipCache` and `clearCache()` are removed; concurrent identical GETs are still deduplicated.
+- **A 304 is a typed answer** - a conditional GET that is not modified rejects with `NotModifiedError` carrying the ETag instead of a parse error, and the SDK keeps no response cache.
 - **Discover and similar lists carry the caller's state** - the discover lists and `metadata.getSimilar` accept `include=state`, Top10 accepts `fields`, and each row can carry the profile's watchlist flag, watch status and progress percent.
 - **The details-view call is gone from the client** — `metadata.getDetailsView` is removed; a screen requests the resources it needs instead.
 - **Curation findings use the shared paging bounds** — `page` and `limit` of the findings query are validated like every other list (`page` up to 100,000, `limit` 1–500) instead of accepting any integer.
