@@ -1,5 +1,6 @@
 import { t } from "elysia";
 import type { MaintenanceAction } from "./admin-maintenance";
+import type { DownloadStatus } from "./downloads";
 
 export const PlaybackCommandTypeSchema = t.Union(
 	[t.Literal("play"), t.Literal("pause"), t.Literal("seek"), t.Literal("stop"), t.Literal("setVolume")],
@@ -98,6 +99,19 @@ export interface RealtimeEventMap {
 		operationId?: string | undefined;
 		workerId: string;
 		percent: number;
+		[key: string]: unknown;
+	};
+	/** Whole-percent progress of a download, sent to the owning profile only. */
+	"download:progress": {
+		jobId: string;
+		percent: number;
+		state: DownloadStatus;
+		[key: string]: unknown;
+	};
+	/** Terminal download state change, sent to the owning profile only. */
+	"download:updated": {
+		jobId: string;
+		state: DownloadStatus;
 		[key: string]: unknown;
 	};
 	/** Admin-only stage updates. `action` is the shared `MaintenanceAction`, so every maintenance action reaches this event. */
