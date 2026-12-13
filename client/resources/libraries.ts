@@ -15,57 +15,125 @@ import type { LibraryScanAllResponse, LibraryScanCancelResponse } from "@sdk/com
 import type { LibraryIconResponse } from "@sdk/common/operation-results";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
+import type { RequestOptions } from "../core/types";
 
 export class LibrariesClient extends BaseResource {
-	getAll<F extends string>(query?: LibraryListQuery<F>): Promise<PaginatedResponse<SelectFields<LibraryListItem, F>>> {
-		return this._get("/libraries", { query });
+	getAll<F extends string>(
+		query?: LibraryListQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<PaginatedResponse<SelectFields<LibraryListItem, F>>> {
+		return this._get("/libraries", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	create<F extends string>(body: CreateLibrary, query?: FieldsQuery<F>): Promise<SelectFields<LibraryWithRelations, F>> {
-		return this._post("/libraries", { body, query });
+	create<F extends string>(
+		body: CreateLibrary,
+		query?: FieldsQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<SelectFields<LibraryWithRelations, F>> {
+		return this._post("/libraries", {
+			body,
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getById<F extends string>(libraryId: string, query?: LibraryByIdQuery<F>): Promise<SelectFields<LibraryByIdResponse, F>> {
-		return this._get(`/libraries/${this.segment(libraryId)}`, { query });
+	getById<F extends string>(
+		libraryId: string,
+		query?: LibraryByIdQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<SelectFields<LibraryByIdResponse, F>> {
+		return this._get(`/libraries/${this.segment(libraryId)}`, {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	update<F extends string>(libraryId: string, body: UpdateLibrary, query?: FieldsQuery<F>): Promise<SelectFields<LibraryWithRelations, F>> {
-		return this._patch(`/libraries/${this.segment(libraryId)}`, { body, query });
+	update<F extends string>(
+		libraryId: string,
+		body: UpdateLibrary,
+		query?: FieldsQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<SelectFields<LibraryWithRelations, F>> {
+		return this._patch(`/libraries/${this.segment(libraryId)}`, {
+			body,
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/** Sets the order libraries are listed in: each id's position becomes its sort order. Name every library exactly once. */
-	reorder(libraryIds: string[]): Promise<void> {
-		return this._put<void>("/libraries/order", { body: { libraryIds } });
+	reorder(libraryIds: string[], requestOptions?: RequestOptions): Promise<void> {
+		return this._put<void>("/libraries/order", {
+			body: { libraryIds },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	delete(libraryId: string): Promise<void> {
-		return this._delete<void>(`/libraries/${this.segment(libraryId)}`);
+	delete(libraryId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._delete<void>(`/libraries/${this.segment(libraryId)}`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/** Uploads and optimizes an image for the library, replacing its previous image. */
-	uploadImage(libraryId: string, file: Blob): Promise<LibraryImageResponse> {
+	uploadImage(libraryId: string, file: Blob, requestOptions?: RequestOptions): Promise<LibraryImageResponse> {
 		const body = new FormData();
 		body.set("file", file, "library.upload");
 
-		return this._put(`/libraries/${this.segment(libraryId)}/image`, { body, skipRetry: true });
+		return this._put(`/libraries/${this.segment(libraryId)}/image`, {
+			body,
+			skipRetry: true,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/** Removes the library image; clients fall back to the library name's initials. */
-	removeImage(libraryId: string): Promise<void> {
-		return this._delete<void>(`/libraries/${this.segment(libraryId)}/image`);
+	removeImage(libraryId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._delete<void>(`/libraries/${this.segment(libraryId)}/image`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/** Uploads the library icon image, replacing the previous uploaded icon. The reply carries the stored `icon` value. */
-	uploadLibraryIcon(libraryId: string, file: Blob): Promise<LibraryIconResponse> {
+	uploadLibraryIcon(libraryId: string, file: Blob, requestOptions?: RequestOptions): Promise<LibraryIconResponse> {
 		const body = new FormData();
 		body.set("file", file, "library-icon.upload");
 
-		return this._put(`/libraries/${this.segment(libraryId)}/icon`, { body, skipRetry: true });
+		return this._put(`/libraries/${this.segment(libraryId)}/icon`, {
+			body,
+			skipRetry: true,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/** Removes the uploaded icon; the library falls back to the default icon of its type. */
-	deleteLibraryIcon(libraryId: string): Promise<void> {
-		return this._delete<void>(`/libraries/${this.segment(libraryId)}/icon`);
+	deleteLibraryIcon(libraryId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._delete<void>(`/libraries/${this.segment(libraryId)}/icon`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/**
@@ -80,23 +148,46 @@ export class LibrariesClient extends BaseResource {
 		return url.toString();
 	}
 
-	scan(libraryId: string): Promise<OperationQueuedResponse> {
-		return this._post(`/libraries/${this.segment(libraryId)}/scan`, { body: undefined });
+	scan(libraryId: string, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+		return this._post(`/libraries/${this.segment(libraryId)}/scan`, {
+			body: undefined,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	scanAll(): Promise<LibraryScanAllResponse> {
-		return this._post("/libraries/bulk-scan", { body: undefined });
+	scanAll(requestOptions?: RequestOptions): Promise<LibraryScanAllResponse> {
+		return this._post("/libraries/bulk-scan", {
+			body: undefined,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	cancelScans(libraryId: string): Promise<LibraryScanCancelResponse> {
-		return this._delete(`/libraries/${this.segment(libraryId)}/scan`);
+	cancelScans(libraryId: string, requestOptions?: RequestOptions): Promise<LibraryScanCancelResponse> {
+		return this._delete(`/libraries/${this.segment(libraryId)}/scan`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	scanPath(libraryId: string, pathId: string): Promise<OperationQueuedResponse> {
-		return this._post(`/libraries/${this.segment(libraryId)}/paths/${this.segment(pathId)}/scan`, { body: undefined });
+	scanPath(libraryId: string, pathId: string, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+		return this._post(`/libraries/${this.segment(libraryId)}/paths/${this.segment(pathId)}/scan`, {
+			body: undefined,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getIgnoredAssets(libraryId: string): Promise<IgnoredSidecarAsset[]> {
-		return this._get(`/libraries/${this.segment(libraryId)}/sidecar-assets`);
+	getIgnoredAssets(libraryId: string, requestOptions?: RequestOptions): Promise<IgnoredSidecarAsset[]> {
+		return this._get(`/libraries/${this.segment(libraryId)}/sidecar-assets`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 }

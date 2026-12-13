@@ -9,6 +9,7 @@ import {
 	isRetryableStatus,
 	type QueryParams,
 	type RequestInterceptor,
+	type RequestOptions,
 	type ResponseInterceptor,
 	type ValidationFieldError,
 } from "../client";
@@ -28,8 +29,9 @@ const _entryProbes: [
 	IsAssignable<(response: Response) => Response, ResponseInterceptor>,
 	IsAssignable<ValidationFieldError, { path: string; message: string; value: unknown }>,
 	IsAssignable<HttpRequestSpec, object>,
+	IsAssignable<RequestOptions, { signal?: AbortSignal | undefined; timeoutMs?: number | undefined }>,
 	IsAssignable<typeof codeBuilder, (value: PluginLocalizedText) => unknown>,
-] = [true, true, true, true, true, true, true, true, true];
+] = [true, true, true, true, true, true, true, true, true, true];
 
 test("the client entry exposes its extension points and retry helpers", () => {
 	expect(typeof BaseResource).toBe("function");

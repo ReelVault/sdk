@@ -1,5 +1,6 @@
 import type { AdminDownloadJobsQuery, AdminWorkerJobsQuery } from "@sdk/common/admin-queries";
 import type { SuccessResponse } from "@sdk/common/api";
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { AdminDownloadsResponse, AutoDeletePreview } from "@sdk/common/downloads";
 import type {
 	CancelAllResponse,
@@ -7,7 +8,6 @@ import type {
 	ResumeWorkerOperationResponse,
 	RunWorkerResponse,
 } from "@sdk/common/operation-results";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	PurgeWorkerHistoryOptions,
 	PurgeWorkerHistoryResponse,
@@ -25,96 +25,200 @@ import type {
 	WorkerWatchdogState,
 } from "@sdk/common/workers";
 import { BaseResource } from "../../core/base-resource";
+import type { RequestOptions } from "../../core/types";
 
 export class AdminWorkersClient extends BaseResource {
 	// ─── Workers & Schedules ──────────────────────────────────────────────────
-	getWorkers(): Promise<WorkerSummary[]> {
-		return this._get("/admin/workers");
+	getWorkers(requestOptions?: RequestOptions): Promise<WorkerSummary[]> {
+		return this._get("/admin/workers", {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	runWorker(workerId: string, data?: unknown): Promise<RunWorkerResponse> {
-		return this._post(`/admin/workers/${this.segment(workerId)}/run`, { body: data });
+	runWorker(workerId: string, data?: unknown, requestOptions?: RequestOptions): Promise<RunWorkerResponse> {
+		return this._post(`/admin/workers/${this.segment(workerId)}/run`, {
+			body: data,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	runWorkerCategory(category: WorkerCategory): Promise<WorkerCategoryRunResponse> {
-		return this._post("/admin/workers/bulk-run", { body: { category } });
+	runWorkerCategory(category: WorkerCategory, requestOptions?: RequestOptions): Promise<WorkerCategoryRunResponse> {
+		return this._post("/admin/workers/bulk-run", {
+			body: { category },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	cancelWorker(workerId: string): Promise<CancelWorkerResponse> {
-		return this._post(`/admin/workers/${this.segment(workerId)}/cancel`, { body: undefined });
+	cancelWorker(workerId: string, requestOptions?: RequestOptions): Promise<CancelWorkerResponse> {
+		return this._post(`/admin/workers/${this.segment(workerId)}/cancel`, {
+			body: undefined,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	cancelAllWorkers(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
-		return this._post("/admin/workers/bulk-cancel", { body: options });
+	cancelAllWorkers(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<CancelAllResponse> {
+		return this._post("/admin/workers/bulk-cancel", {
+			body: options,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	resumeWorkerOperation(operationId: string): Promise<ResumeWorkerOperationResponse> {
-		return this._post(`/admin/operations/${this.segment(operationId)}/resume`, { body: undefined });
+	resumeWorkerOperation(operationId: string, requestOptions?: RequestOptions): Promise<ResumeWorkerOperationResponse> {
+		return this._post(`/admin/operations/${this.segment(operationId)}/resume`, {
+			body: undefined,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/** Pauses or resumes a worker's scheduled runs and/or replaces its triggers; returns the resulting schedule state. */
-	updateWorker(workerId: string, body: UpdateWorkerBody): Promise<UpdateWorkerResult> {
-		return this._patch(`/admin/workers/${this.segment(workerId)}`, { body });
+	updateWorker(workerId: string, body: UpdateWorkerBody, requestOptions?: RequestOptions): Promise<UpdateWorkerResult> {
+		return this._patch(`/admin/workers/${this.segment(workerId)}`, {
+			body,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	purgeWorkerHistory(options?: PurgeWorkerHistoryOptions): Promise<PurgeWorkerHistoryResponse> {
-		return this._post("/admin/jobs/bulk-delete", { body: options ?? {} });
+	purgeWorkerHistory(options?: PurgeWorkerHistoryOptions, requestOptions?: RequestOptions): Promise<PurgeWorkerHistoryResponse> {
+		return this._post("/admin/jobs/bulk-delete", {
+			body: options ?? {},
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	// ─── Worker Jobs ──────────────────────────────────────────────────────────
-	getWorkerJobs(query?: AdminWorkerJobsQuery): Promise<PaginatedResponse<WorkerJob>> {
-		return this._get("/admin/jobs", { query });
+	getWorkerJobs(query?: AdminWorkerJobsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<WorkerJob>> {
+		return this._get("/admin/jobs", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	cancelWorkerJob(jobId: string): Promise<SuccessResponse> {
-		return this._post(`/admin/jobs/${this.segment(jobId)}/cancel`, { body: undefined });
+	cancelWorkerJob(jobId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this._post(`/admin/jobs/${this.segment(jobId)}/cancel`, {
+			body: undefined,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	retryWorkerJob(jobId: string): Promise<WorkerRetryResponse> {
-		return this._post(`/admin/jobs/${this.segment(jobId)}/retry`, { body: undefined });
+	retryWorkerJob(jobId: string, requestOptions?: RequestOptions): Promise<WorkerRetryResponse> {
+		return this._post(`/admin/jobs/${this.segment(jobId)}/retry`, {
+			body: undefined,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getWorkerWatchdog(): Promise<WorkerWatchdogState> {
-		return this._get("/admin/workers/watchdog");
+	getWorkerWatchdog(requestOptions?: RequestOptions): Promise<WorkerWatchdogState> {
+		return this._get("/admin/workers/watchdog", {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	// ─── Worker Operations (Batches) ──────────────────────────────────────────
-	getWorkerOperations(query?: PaginationQuery & { status?: WorkerStatusFilter | undefined }): Promise<PaginatedResponse<WorkerOperation>> {
-		return this._get("/admin/operations", { query });
+	getWorkerOperations(
+		query?: PaginationQuery & { status?: WorkerStatusFilter | undefined },
+		requestOptions?: RequestOptions,
+	): Promise<PaginatedResponse<WorkerOperation>> {
+		return this._get("/admin/operations", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getWorkerOperation(operationId: string): Promise<WorkerOperation> {
-		return this._get(`/admin/operations/${this.segment(operationId)}`);
+	getWorkerOperation(operationId: string, requestOptions?: RequestOptions): Promise<WorkerOperation> {
+		return this._get(`/admin/operations/${this.segment(operationId)}`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	getWorkerOperationJobs(
 		operationId: string,
 		query?: PaginationQuery & { status?: WorkerJobState | undefined; q?: string | undefined },
+		requestOptions?: RequestOptions,
 	): Promise<WorkerOperationJobsResponse> {
-		return this._get(`/admin/operations/${this.segment(operationId)}/jobs`, { query });
+		return this._get(`/admin/operations/${this.segment(operationId)}/jobs`, {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	cancelWorkerOperation(operationId: string): Promise<SuccessResponse> {
-		return this._post(`/admin/operations/${this.segment(operationId)}/cancel`, { body: undefined });
+	cancelWorkerOperation(operationId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this._post(`/admin/operations/${this.segment(operationId)}/cancel`, {
+			body: undefined,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
-		return this._post("/admin/operations/bulk-cancel", { body: options });
+	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<CancelAllResponse> {
+		return this._post("/admin/operations/bulk-cancel", {
+			body: options,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getDownloadJobs(query?: AdminDownloadJobsQuery): Promise<AdminDownloadsResponse> {
-		return this._get("/admin/downloads", { query });
+	getDownloadJobs(query?: AdminDownloadJobsQuery, requestOptions?: RequestOptions): Promise<AdminDownloadsResponse> {
+		return this._get("/admin/downloads", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	deleteDownloadJob(jobId: string): Promise<void> {
-		return this._delete<void>(`/admin/downloads/${this.segment(jobId)}`);
+	deleteDownloadJob(jobId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._delete<void>(`/admin/downloads/${this.segment(jobId)}`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getDownloadsAutoDeletePreview(): Promise<AutoDeletePreview> {
-		return this._get("/admin/downloads/auto-delete");
+	getDownloadsAutoDeletePreview(requestOptions?: RequestOptions): Promise<AutoDeletePreview> {
+		return this._get("/admin/downloads/auto-delete", {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getWorkerJob(jobId: string): Promise<WorkerJob> {
-		return this._get(`/admin/jobs/${this.segment(jobId)}`);
+	getWorkerJob(jobId: string, requestOptions?: RequestOptions): Promise<WorkerJob> {
+		return this._get(`/admin/jobs/${this.segment(jobId)}`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 }

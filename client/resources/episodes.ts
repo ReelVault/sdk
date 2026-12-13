@@ -11,33 +11,67 @@ import type {
 } from "@sdk/common/episode.types";
 import type { EpisodeNeighborsResponse } from "@sdk/common/episode-navigation";
 import { BaseResource } from "../core/base-resource";
+import type { RequestOptions } from "../core/types";
 
 export class EpisodesClient extends BaseResource {
 	getAll<F extends string>(
 		query?: CursorPaginationQuery & FieldsQuery<F> & EpisodeFilters & EpisodeSorting,
+		requestOptions?: RequestOptions,
 	): Promise<PaginatedResponse<SelectFields<EpisodeWithRelations, F>>> {
-		return this._get("/episodes", { query });
+		return this._get("/episodes", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getById<F extends string>(episodeId: string, query?: EpisodeByIdQuery<F>): Promise<SelectFields<EpisodeByIdResponse, F>> {
-		return this._get(`/episodes/${this.segment(episodeId)}`, { query });
+	getById<F extends string>(
+		episodeId: string,
+		query?: EpisodeByIdQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<SelectFields<EpisodeByIdResponse, F>> {
+		return this._get(`/episodes/${this.segment(episodeId)}`, {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/** Previous and next episode in the active profile's effective order, across season boundaries and excluding specials per policy. */
-	getNeighbors(episodeId: string): Promise<EpisodeNeighborsResponse> {
-		return this._get(`/episodes/${this.segment(episodeId)}/neighbors`);
+	getNeighbors(episodeId: string, requestOptions?: RequestOptions): Promise<EpisodeNeighborsResponse> {
+		return this._get(`/episodes/${this.segment(episodeId)}/neighbors`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	refresh<F extends string>(episodeId: string, scope: RefreshScope = "all"): Promise<SelectFields<EpisodeWithRelations, F>> {
-		return this._post(`/episodes/${this.segment(episodeId)}/refresh`, { body: { scope } });
+	refresh<F extends string>(
+		episodeId: string,
+		scope: RefreshScope = "all",
+		requestOptions?: RequestOptions,
+	): Promise<SelectFields<EpisodeWithRelations, F>> {
+		return this._post(`/episodes/${this.segment(episodeId)}/refresh`, {
+			body: { scope },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	refreshImage<F extends string>(episodeId: string): Promise<SelectFields<EpisodeWithRelations, F>> {
-		return this.refresh(episodeId, "images");
+	refreshImage<F extends string>(episodeId: string, requestOptions?: RequestOptions): Promise<SelectFields<EpisodeWithRelations, F>> {
+		return this.refresh(episodeId, "images", requestOptions);
 	}
 
 	/** Refreshes several episodes in turn; the outcome of each id comes back in `results`. */
-	bulkRefresh(episodeIds: string[]): Promise<BulkRefreshResult> {
-		return this._post("/episodes/bulk-refresh", { body: { ids: episodeIds } });
+	bulkRefresh(episodeIds: string[], requestOptions?: RequestOptions): Promise<BulkRefreshResult> {
+		return this._post("/episodes/bulk-refresh", {
+			body: { ids: episodeIds },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 }

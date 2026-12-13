@@ -2,9 +2,10 @@ import type { AdminAuditOptions, AdminAuditPage, AdminAuditSummary, AdminLogFile
 import type { AdminAuditExportQuery } from "@sdk/common/admin-client-contracts";
 import type { AdminAuditQuery, AdminLogsQuery } from "@sdk/common/admin-queries";
 import type { SuccessResponse } from "@sdk/common/api";
-import type { LogCleanupResult } from "@sdk/common/operation-results";
 import type { PaginationQuery } from "@sdk/common/contract/pagination";
+import type { LogCleanupResult } from "@sdk/common/operation-results";
 import { BaseResource } from "../../core/base-resource";
+import type { RequestOptions } from "../../core/types";
 
 /** Audit keeps its legacy `page`/`limit`, `ipAddress` and `requestId` parameters alongside the shared query. */
 export type AdminAuditQueryParams = AdminAuditQuery &
@@ -14,72 +15,140 @@ export type AdminAuditQueryParams = AdminAuditQuery &
 	};
 
 export class AdminLogsClient extends BaseResource {
-	getLogFiles(): Promise<AdminLogFileInfo[]> {
-		return this._get("/admin/log-files");
+	getLogFiles(requestOptions?: RequestOptions): Promise<AdminLogFileInfo[]> {
+		return this._get("/admin/log-files", {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getLogs(query?: AdminLogsQuery): Promise<AdminLogsPage> {
-		return this._get("/admin/logs", { query });
+	getLogs(query?: AdminLogsQuery, requestOptions?: RequestOptions): Promise<AdminLogsPage> {
+		return this._get("/admin/logs", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getAuditSummary(query?: {
-		action?: "create" | "update" | "delete" | undefined;
-		resourceType?: string | undefined;
-		actorUserId?: string | undefined;
-		ipAddress?: string | undefined;
-		requestId?: string | undefined;
-		q?: string | undefined;
-		from?: string | undefined;
-		to?: string | undefined;
-		limit?: number | undefined;
-	}): Promise<AdminAuditSummary> {
-		return this._get("/admin/audit/summary", { query });
+	getAuditSummary(
+		query?: {
+			action?: "create" | "update" | "delete" | undefined;
+			resourceType?: string | undefined;
+			actorUserId?: string | undefined;
+			ipAddress?: string | undefined;
+			requestId?: string | undefined;
+			q?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+			limit?: number | undefined;
+		},
+		requestOptions?: RequestOptions,
+	): Promise<AdminAuditSummary> {
+		return this._get("/admin/audit/summary", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getAudit(query?: AdminAuditQueryParams): Promise<AdminAuditPage> {
-		return this._get("/admin/audit", { query });
+	getAudit(query?: AdminAuditQueryParams, requestOptions?: RequestOptions): Promise<AdminAuditPage> {
+		return this._get("/admin/audit", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getAuditOptions(): Promise<AdminAuditOptions> {
-		return this._get("/admin/audit/facets");
+	getAuditOptions(requestOptions?: RequestOptions): Promise<AdminAuditOptions> {
+		return this._get("/admin/audit/facets", {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	deleteLogFile(fileId: string): Promise<SuccessResponse> {
-		return this._delete(`/admin/log-files/${this.segment(fileId)}`);
+	deleteLogFile(fileId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this._delete(`/admin/log-files/${this.segment(fileId)}`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/** With `dryRun` the call only counts the log files that would be removed. */
-	cleanupLogs(retentionDays?: number, options: { dryRun?: boolean | undefined } = {}): Promise<LogCleanupResult> {
+	cleanupLogs(
+		retentionDays?: number,
+		options: { dryRun?: boolean | undefined } = {},
+		requestOptions?: RequestOptions,
+	): Promise<LogCleanupResult> {
 		const body = { ...(retentionDays ? { olderThanDays: retentionDays } : {}), ...(options.dryRun ? { dryRun: true } : {}) };
 
-		return this._post("/admin/log-files/bulk-delete", { body });
+		return this._post("/admin/log-files/bulk-delete", {
+			body,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	// ─── Audit, dashboard and reports ────────────────────────────────────────
 	/** Downloads the matching audit entries as CSV or JSON Lines; the raw response keeps the attachment headers. */
-	exportAudit(query?: AdminAuditExportQuery): Promise<Response> {
-		return this._requestRaw("/admin/audit/export", { query });
+	exportAudit(query?: AdminAuditExportQuery, requestOptions?: RequestOptions): Promise<Response> {
+		return this._requestRaw("/admin/audit/export", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getDiagnostics(): Promise<Response> {
-		return this._requestRaw("/admin/system/diagnostics");
+	getDiagnostics(requestOptions?: RequestOptions): Promise<Response> {
+		return this._requestRaw("/admin/system/diagnostics", {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	exportResources(query?: { hours?: number | undefined; format?: "csv" | "json" | undefined }): Promise<Response> {
-		return this._requestRaw("/admin/system/resources/export", { query });
+	exportResources(
+		query?: { hours?: number | undefined; format?: "csv" | "json" | undefined },
+		requestOptions?: RequestOptions,
+	): Promise<Response> {
+		return this._requestRaw("/admin/system/resources/export", {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	// ─── Logs and live sessions ───────────────────────────────────────────────
 	/** Downloads the FFmpeg log archive of a live or recently ended session. */
-	getLiveSessionLog(sessionId: string): Promise<Response> {
-		return this._requestRaw(`/admin/live-activity/${this.segment(sessionId)}/log`);
+	getLiveSessionLog(sessionId: string, requestOptions?: RequestOptions): Promise<Response> {
+		return this._requestRaw(`/admin/live-activity/${this.segment(sessionId)}/log`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	getLogsBundle(): Promise<Response> {
-		return this._requestRaw("/admin/log-files/bundle");
+	getLogsBundle(requestOptions?: RequestOptions): Promise<Response> {
+		return this._requestRaw("/admin/log-files/bundle", {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
-	downloadLog(fileId: string): Promise<Response> {
-		return this._requestRaw(`/admin/log-files/${this.segment(fileId)}`);
+	downloadLog(fileId: string, requestOptions?: RequestOptions): Promise<Response> {
+		return this._requestRaw(`/admin/log-files/${this.segment(fileId)}`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 }

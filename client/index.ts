@@ -51,6 +51,7 @@ export type {
 	HeadersInput,
 	QueryParams,
 	RequestInterceptor,
+	RequestOptions,
 	ResponseInterceptor,
 } from "./core/types";
 export type { DownloadBulkAction } from "./resources/downloads";

@@ -1,5 +1,6 @@
 import { serializeBody } from "./body";
 import type { ReelVaultError } from "./errors";
+import { mergeHeaders, normalizeHeaders } from "./headers";
 import { HttpClient, type HttpRequestSpec } from "./http-client";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
 import { buildUrl, encodePathSegment } from "./url";
@@ -11,6 +12,7 @@ interface WriteOptions {
 	query?: QueryParams | undefined;
 	headers?: HeadersInput | undefined;
 	signal?: AbortSignal | undefined;
+	timeout?: number | undefined;
 	skipRetry?: boolean | undefined;
 }
 
@@ -60,6 +62,20 @@ export abstract class BaseResource {
 	}
 
 	/**
+	 * Merges a call's own headers with the per-request `RequestOptions`
+	 * headers, the per-request ones winning case-insensitively. Both absent
+	 * stays `undefined` so the transport still sees no explicit headers.
+	 */
+	protected mergeCallHeaders(
+		headers: HeadersInput | undefined,
+		requestHeaders: HeadersInput | undefined,
+	): Record<string, string> | undefined {
+		if (headers === undefined && requestHeaders === undefined) return undefined;
+
+		return mergeHeaders(normalizeHeaders(headers), normalizeHeaders(requestHeaders));
+	}
+
+	/**
 	 * Validates the path. Errors are returned as a rejected promise, never
 	 * synchronously, so the `Promise` contract holds for callers.
 	 * Payload validation lives on the server — the client is a thin transport.
@@ -83,15 +99,17 @@ export abstract class BaseResource {
 		options: RequestInit & {
 			query?: QueryParams | undefined;
 			skipRetry?: boolean | undefined;
+			timeout?: number | undefined;
 		} = {},
 	): Promise<T> {
-		const { query, skipRetry, ...fetchOptions } = options;
+		const { query, skipRetry, timeout, ...fetchOptions } = options;
 
 		return this.sendValidated<T>(fetchOptions.method ?? "GET", path, () => ({
 			query,
 			headers: fetchOptions.headers,
 			body: fetchOptions.body ?? undefined,
 			signal: fetchOptions.signal ?? undefined,
+			timeout,
 			skipRetry,
 		}));
 	}
@@ -102,6 +120,7 @@ export abstract class BaseResource {
 			query?: QueryParams | undefined;
 			headers?: HeadersInput | undefined;
 			signal?: AbortSignal | undefined;
+			timeout?: number | undefined;
 			skipRetry?: boolean | undefined;
 		},
 	): Promise<T> {
@@ -109,6 +128,7 @@ export abstract class BaseResource {
 			query: options?.query,
 			headers: options?.headers,
 			signal: options?.signal,
+			timeout: options?.timeout,
 			skipRetry: options?.skipRetry,
 		}));
 	}
@@ -136,6 +156,7 @@ export abstract class BaseResource {
 			query: options.query,
 			headers: options.headers,
 			signal: options.signal,
+			timeout: options.timeout,
 			skipRetry: options.skipRetry,
 		}));
 	}

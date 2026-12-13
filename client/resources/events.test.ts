@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ReelVaultClient } from "../index";
+import { ReelVaultClient, ReelVaultValidationError } from "../index";
 
 // The WebSocket URL is the handshake that carries the resync cursor. A wrong
 // scheme, path or query key silently disables replay for every reconnecting client.
@@ -17,6 +17,19 @@ describe("events WebSocket URL", () => {
 		expect(client.events.getWebSocketUrl({ profileId: "profile-7", since: 42, scope: "profile:profile-7" })).toBe(
 			"wss://reelvault.test/v1/events/ws?profileId=profile-7&since=42&scope=profile%3Aprofile-7&compact=1",
 		);
+	});
+
+	test("refuses a non-finite sequence instead of sending since=NaN", () => {
+		for (const since of [Number.NaN, Number.POSITIVE_INFINITY]) {
+			let failure: unknown;
+			try {
+				client.events.getWebSocketUrl({ since });
+			} catch (error) {
+				failure = error;
+			}
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) expect(failure.errors).toMatchObject([{ path: "since" }]);
+		}
 	});
 
 	test("omits an absent sequence but keeps the scope for a fresh connection", () => {

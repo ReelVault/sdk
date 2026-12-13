@@ -177,7 +177,7 @@ import type {
 } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 import { HttpClient } from "../core/http-client";
-import type { ResourceConfig } from "../core/types";
+import type { RequestOptions, ResourceConfig } from "../core/types";
 import { AdminApiKeysClient } from "./admin/api-keys";
 import { AdminDatabaseClient } from "./admin/database";
 import type { AdminAuditQueryParams } from "./admin/logs";
@@ -215,315 +215,367 @@ export class AdminClient extends BaseResource {
 		this.pluginUpload = new AdminPluginUploadClient(config, this.httpClient);
 	}
 
-	getRemoteAccessDiagnostics(): Promise<RemoteAccessDiagnostics> {
-		return this.settings.getRemoteAccessDiagnostics();
+	getRemoteAccessDiagnostics(requestOptions?: RequestOptions): Promise<RemoteAccessDiagnostics> {
+		return this.settings.getRemoteAccessDiagnostics(requestOptions);
 	}
 
-	getSystemSettings(): Promise<SystemSettingsGrouped> {
-		return this.settings.getSystemSettings();
+	getSystemSettings(requestOptions?: RequestOptions): Promise<SystemSettingsGrouped> {
+		return this.settings.getSystemSettings(requestOptions);
 	}
 
-	updateSystemSettings(body: UpdateSystemSettings): Promise<SystemSettingsGrouped> {
-		return this.settings.updateSystemSettings(body);
+	updateSystemSettings(body: UpdateSystemSettings, requestOptions?: RequestOptions): Promise<SystemSettingsGrouped> {
+		return this.settings.updateSystemSettings(body, requestOptions);
 	}
 
-	exportSystemSettings(): Promise<SystemSettingsExport> {
-		return this.settings.exportSystemSettings();
+	exportSystemSettings(requestOptions?: RequestOptions): Promise<SystemSettingsExport> {
+		return this.settings.exportSystemSettings(requestOptions);
 	}
 
-	previewSettingsImport(body: ImportSystemSettings): Promise<MaintenancePreviewResponse> {
-		return this.settings.previewSettingsImport(body);
+	previewSettingsImport(body: ImportSystemSettings, requestOptions?: RequestOptions): Promise<MaintenancePreviewResponse> {
+		return this.settings.previewSettingsImport(body, requestOptions);
 	}
 
-	importSystemSettings(body: ImportSystemSettings & MaintenanceConfirmBody): Promise<SystemSettingsGrouped> {
-		return this.settings.importSystemSettings(body);
+	importSystemSettings(
+		body: ImportSystemSettings & MaintenanceConfirmBody,
+		requestOptions?: RequestOptions,
+	): Promise<SystemSettingsGrouped> {
+		return this.settings.importSystemSettings(body, requestOptions);
 	}
 
-	previewSettingsReset(body?: ResetSystemSettings): Promise<MaintenancePreviewResponse> {
-		return this.settings.previewSettingsReset(body);
+	previewSettingsReset(body?: ResetSystemSettings, requestOptions?: RequestOptions): Promise<MaintenancePreviewResponse> {
+		return this.settings.previewSettingsReset(body, requestOptions);
 	}
 
-	resetSystemSettings(body?: ResetSystemSettings & Partial<MaintenanceConfirmBody>): Promise<SystemSettingsGrouped> {
-		return this.settings.resetSystemSettings(body);
+	resetSystemSettings(
+		body?: ResetSystemSettings & Partial<MaintenanceConfirmBody>,
+		requestOptions?: RequestOptions,
+	): Promise<SystemSettingsGrouped> {
+		return this.settings.resetSystemSettings(body, requestOptions);
 	}
 
-	getMaintenanceStatus(operationId: string): Promise<MaintenanceStatus> {
-		return this.settings.getMaintenanceStatus(operationId);
+	getMaintenanceStatus(operationId: string, requestOptions?: RequestOptions): Promise<MaintenanceStatus> {
+		return this.settings.getMaintenanceStatus(operationId, requestOptions);
 	}
 
 	// ─── System Updates ───────────────────────────────────────────────────────
-	getUpdateStatus(): Promise<AdminUpdateStatus> {
-		return this.settings.getUpdateStatus();
+	getUpdateStatus(requestOptions?: RequestOptions): Promise<AdminUpdateStatus> {
+		return this.settings.getUpdateStatus(requestOptions);
 	}
 
-	checkForUpdates(): Promise<AdminUpdateStatus> {
-		return this.settings.checkForUpdates();
+	checkForUpdates(requestOptions?: RequestOptions): Promise<AdminUpdateStatus> {
+		return this.settings.checkForUpdates(requestOptions);
 	}
 
-	previewUpdateInstall(target: AdminUpdateTarget, options: { force?: boolean | undefined } = {}): Promise<MaintenancePreviewResponse> {
-		return this.settings.previewUpdateInstall(target, options);
+	previewUpdateInstall(
+		target: AdminUpdateTarget,
+		options: { force?: boolean | undefined } = {},
+		requestOptions?: RequestOptions,
+	): Promise<MaintenancePreviewResponse> {
+		return this.settings.previewUpdateInstall(target, options, requestOptions);
 	}
 
 	/** A server install waits while streams play (`update.blocked_active_streams`); `force` restarts anyway, ending them. */
 	installUpdate(
 		target: AdminUpdateTarget,
 		options: { force?: boolean | undefined; confirmToken?: string | undefined } = {},
+		requestOptions?: RequestOptions,
 	): Promise<AdminUpdateInstallResponse> {
-		return this.settings.installUpdate(target, options);
+		return this.settings.installUpdate(target, options, requestOptions);
 	}
 
-	previewUpdateRollback(target: AdminUpdateTarget, options: { force?: boolean | undefined } = {}): Promise<MaintenancePreviewResponse> {
-		return this.settings.previewUpdateRollback(target, options);
+	previewUpdateRollback(
+		target: AdminUpdateTarget,
+		options: { force?: boolean | undefined } = {},
+		requestOptions?: RequestOptions,
+	): Promise<MaintenancePreviewResponse> {
+		return this.settings.previewUpdateRollback(target, options, requestOptions);
 	}
 
 	/** Same stream guard as `installUpdate` for a server rollback. */
 	rollbackUpdate(
 		target: AdminUpdateTarget,
 		options: { force?: boolean | undefined; confirmToken?: string | undefined } = {},
+		requestOptions?: RequestOptions,
 	): Promise<AdminUpdateInstallResponse> {
-		return this.settings.rollbackUpdate(target, options);
+		return this.settings.rollbackUpdate(target, options, requestOptions);
 	}
 
 	/** Stops an install that is still downloading, verifying or extracting; refused once files are being replaced. */
-	cancelUpdate(target: AdminUpdateTarget): Promise<AdminUpdateCancelResponse> {
-		return this.settings.cancelUpdate(target);
+	cancelUpdate(target: AdminUpdateTarget, requestOptions?: RequestOptions): Promise<AdminUpdateCancelResponse> {
+		return this.settings.cancelUpdate(target, requestOptions);
 	}
 
-	getUpdateHistory(query?: { page?: number | undefined; limit?: number | undefined }): Promise<AdminUpdateHistoryPage> {
-		return this.settings.getUpdateHistory(query);
+	getUpdateHistory(
+		query?: { page?: number | undefined; limit?: number | undefined },
+		requestOptions?: RequestOptions,
+	): Promise<AdminUpdateHistoryPage> {
+		return this.settings.getUpdateHistory(query, requestOptions);
 	}
 
 	/** Plans the server and the web UI as one install. The returned token confirms both components. */
-	previewInstallAll(options: { force?: boolean | undefined } = {}): Promise<AdminUpdateInstallAllPreviewResponse> {
-		return this.settings.previewInstallAll(options);
+	previewInstallAll(
+		options: { force?: boolean | undefined } = {},
+		requestOptions?: RequestOptions,
+	): Promise<AdminUpdateInstallAllPreviewResponse> {
+		return this.settings.previewInstallAll(options, requestOptions);
 	}
 
 	/** Installs both components under one confirmation. `force` restarts the server while streams play, as in `installUpdate`. */
-	installAll(options: { force?: boolean | undefined; confirmToken?: string | undefined } = {}): Promise<AdminUpdateInstallAllResponse> {
-		return this.settings.installAll(options);
+	installAll(
+		options: { force?: boolean | undefined; confirmToken?: string | undefined } = {},
+		requestOptions?: RequestOptions,
+	): Promise<AdminUpdateInstallAllResponse> {
+		return this.settings.installAll(options, requestOptions);
 	}
 
 	// ─── Workers & Schedules ──────────────────────────────────────────────────
-	getWorkers(): Promise<WorkerSummary[]> {
-		return this.workers.getWorkers();
+	getWorkers(requestOptions?: RequestOptions): Promise<WorkerSummary[]> {
+		return this.workers.getWorkers(requestOptions);
 	}
 
-	runWorker(workerId: string, data?: unknown): Promise<RunWorkerResponse> {
-		return this.workers.runWorker(workerId, data);
+	runWorker(workerId: string, data?: unknown, requestOptions?: RequestOptions): Promise<RunWorkerResponse> {
+		return this.workers.runWorker(workerId, data, requestOptions);
 	}
 
-	runWorkerCategory(category: WorkerCategory): Promise<WorkerCategoryRunResponse> {
-		return this.workers.runWorkerCategory(category);
+	runWorkerCategory(category: WorkerCategory, requestOptions?: RequestOptions): Promise<WorkerCategoryRunResponse> {
+		return this.workers.runWorkerCategory(category, requestOptions);
 	}
 
-	cancelWorker(workerId: string): Promise<CancelWorkerResponse> {
-		return this.workers.cancelWorker(workerId);
+	cancelWorker(workerId: string, requestOptions?: RequestOptions): Promise<CancelWorkerResponse> {
+		return this.workers.cancelWorker(workerId, requestOptions);
 	}
 
-	cancelAllWorkers(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
-		return this.workers.cancelAllWorkers(options);
+	cancelAllWorkers(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<CancelAllResponse> {
+		return this.workers.cancelAllWorkers(options, requestOptions);
 	}
 
-	resumeWorkerOperation(operationId: string): Promise<ResumeWorkerOperationResponse> {
-		return this.workers.resumeWorkerOperation(operationId);
+	resumeWorkerOperation(operationId: string, requestOptions?: RequestOptions): Promise<ResumeWorkerOperationResponse> {
+		return this.workers.resumeWorkerOperation(operationId, requestOptions);
 	}
 
 	/** Pauses or resumes a worker's scheduled runs and/or replaces its triggers; returns the resulting schedule state. */
-	updateWorker(workerId: string, body: UpdateWorkerBody): Promise<UpdateWorkerResult> {
-		return this.workers.updateWorker(workerId, body);
+	updateWorker(workerId: string, body: UpdateWorkerBody, requestOptions?: RequestOptions): Promise<UpdateWorkerResult> {
+		return this.workers.updateWorker(workerId, body, requestOptions);
 	}
 
-	purgeWorkerHistory(options?: PurgeWorkerHistoryOptions): Promise<PurgeWorkerHistoryResponse> {
-		return this.workers.purgeWorkerHistory(options);
+	purgeWorkerHistory(options?: PurgeWorkerHistoryOptions, requestOptions?: RequestOptions): Promise<PurgeWorkerHistoryResponse> {
+		return this.workers.purgeWorkerHistory(options, requestOptions);
 	}
 
 	// ─── Worker Jobs ──────────────────────────────────────────────────────────
-	getWorkerJobs(query?: AdminWorkerJobsQuery): Promise<PaginatedResponse<WorkerJob>> {
-		return this.workers.getWorkerJobs(query);
+	getWorkerJobs(query?: AdminWorkerJobsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<WorkerJob>> {
+		return this.workers.getWorkerJobs(query, requestOptions);
 	}
 
-	cancelWorkerJob(jobId: string): Promise<SuccessResponse> {
-		return this.workers.cancelWorkerJob(jobId);
+	cancelWorkerJob(jobId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this.workers.cancelWorkerJob(jobId, requestOptions);
 	}
 
-	retryWorkerJob(jobId: string): Promise<WorkerRetryResponse> {
-		return this.workers.retryWorkerJob(jobId);
+	retryWorkerJob(jobId: string, requestOptions?: RequestOptions): Promise<WorkerRetryResponse> {
+		return this.workers.retryWorkerJob(jobId, requestOptions);
 	}
 
-	getWorkerWatchdog(): Promise<WorkerWatchdogState> {
-		return this.workers.getWorkerWatchdog();
+	getWorkerWatchdog(requestOptions?: RequestOptions): Promise<WorkerWatchdogState> {
+		return this.workers.getWorkerWatchdog(requestOptions);
 	}
 
 	// ─── Worker Operations (Batches) ──────────────────────────────────────────
-	getWorkerOperations(query?: PaginationQuery & { status?: WorkerStatusFilter | undefined }): Promise<PaginatedResponse<WorkerOperation>> {
-		return this.workers.getWorkerOperations(query);
+	getWorkerOperations(
+		query?: PaginationQuery & { status?: WorkerStatusFilter | undefined },
+		requestOptions?: RequestOptions,
+	): Promise<PaginatedResponse<WorkerOperation>> {
+		return this.workers.getWorkerOperations(query, requestOptions);
 	}
 
-	getWorkerOperation(operationId: string): Promise<WorkerOperation> {
-		return this.workers.getWorkerOperation(operationId);
+	getWorkerOperation(operationId: string, requestOptions?: RequestOptions): Promise<WorkerOperation> {
+		return this.workers.getWorkerOperation(operationId, requestOptions);
 	}
 
 	getWorkerOperationJobs(
 		operationId: string,
 		query?: PaginationQuery & { status?: WorkerJobState | undefined; q?: string | undefined },
+		requestOptions?: RequestOptions,
 	): Promise<WorkerOperationJobsResponse> {
-		return this.workers.getWorkerOperationJobs(operationId, query);
+		return this.workers.getWorkerOperationJobs(operationId, query, requestOptions);
 	}
 
-	cancelWorkerOperation(operationId: string): Promise<SuccessResponse> {
-		return this.workers.cancelWorkerOperation(operationId);
+	cancelWorkerOperation(operationId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this.workers.cancelWorkerOperation(operationId, requestOptions);
 	}
 
-	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}): Promise<CancelAllResponse> {
-		return this.workers.cancelAllWorkerOperations(options);
+	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<CancelAllResponse> {
+		return this.workers.cancelAllWorkerOperations(options, requestOptions);
 	}
 
 	// ─── Background Processes ─────────────────────────────────────────────────
-	getProcesses(): Promise<AdminProcessesResponse> {
-		return this.settings.getProcesses();
+	getProcesses(requestOptions?: RequestOptions): Promise<AdminProcessesResponse> {
+		return this.settings.getProcesses(requestOptions);
 	}
 
-	getUsers(query?: AdminUsersQuery): Promise<AdminUsersPage> {
-		return this.users.getUsers(query);
+	getUsers(query?: AdminUsersQuery, requestOptions?: RequestOptions): Promise<AdminUsersPage> {
+		return this.users.getUsers(query, requestOptions);
 	}
 
 	/** A user's sessions that have not expired, newest first; tokens are never included. */
-	getUserSessions(userId: string, query?: { page?: number; limit?: number }): Promise<AdminUserSessionsPage> {
-		return this.users.getUserSessions(userId, query);
+	getUserSessions(
+		userId: string,
+		query?: { page?: number; limit?: number },
+		requestOptions?: RequestOptions,
+	): Promise<AdminUserSessionsPage> {
+		return this.users.getUserSessions(userId, query, requestOptions);
 	}
 
-	revokeUserSession(sessionId: string): Promise<void> {
-		return this.users.revokeUserSession(sessionId);
+	revokeUserSession(sessionId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this.users.revokeUserSession(sessionId, requestOptions);
 	}
 
 	/** Issues a single-use registration invite; the token is only in this reply. */
-	createRegistrationInvite(): Promise<RegistrationInvite> {
-		return this.users.createRegistrationInvite();
+	createRegistrationInvite(requestOptions?: RequestOptions): Promise<RegistrationInvite> {
+		return this.users.createRegistrationInvite(requestOptions);
 	}
 
 	/** The invites that can still be used, without their tokens. */
-	listRegistrationInvites(): Promise<RegistrationInvitesPage> {
-		return this.users.listRegistrationInvites();
+	listRegistrationInvites(requestOptions?: RequestOptions): Promise<RegistrationInvitesPage> {
+		return this.users.listRegistrationInvites(requestOptions);
 	}
 
-	revokeRegistrationInvite(inviteId: string): Promise<void> {
-		return this.users.revokeRegistrationInvite(inviteId);
+	revokeRegistrationInvite(inviteId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this.users.revokeRegistrationInvite(inviteId, requestOptions);
 	}
 
-	revokeUsersSessions(body: RevokeUsersSessions): Promise<RevokeUsersSessionsResult> {
-		return this.users.revokeUsersSessions(body);
+	revokeUsersSessions(body: RevokeUsersSessions, requestOptions?: RequestOptions): Promise<RevokeUsersSessionsResult> {
+		return this.users.revokeUsersSessions(body, requestOptions);
 	}
 
-	getUser<F extends string>(userId: string, query?: UserByIdQuery<F>): Promise<SelectFields<UserByIdResponse, F>> {
-		return this.users.getUser(userId, query);
+	getUser<F extends string>(
+		userId: string,
+		query?: UserByIdQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<SelectFields<UserByIdResponse, F>> {
+		return this.users.getUser(userId, query, requestOptions);
 	}
 
-	createUser(body: AdminCreateUser): Promise<AdminUser> {
-		return this.users.createUser(body);
+	createUser(body: AdminCreateUser, requestOptions?: RequestOptions): Promise<AdminUser> {
+		return this.users.createUser(body, requestOptions);
 	}
 
-	updateUser(userId: string, body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null }): Promise<AdminUser> {
-		return this.users.updateUser(userId, body);
+	updateUser(
+		userId: string,
+		body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null },
+		requestOptions?: RequestOptions,
+	): Promise<AdminUser> {
+		return this.users.updateUser(userId, body, requestOptions);
 	}
 
-	setUserPassword(userId: string, body: AdminSetUserPassword): Promise<void> {
-		return this.users.setUserPassword(userId, body);
+	setUserPassword(userId: string, body: AdminSetUserPassword, requestOptions?: RequestOptions): Promise<void> {
+		return this.users.setUserPassword(userId, body, requestOptions);
 	}
 
-	deleteUser(userId: string): Promise<SuccessResponse> {
-		return this.users.deleteUser(userId);
+	deleteUser(userId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this.users.deleteUser(userId, requestOptions);
 	}
 
-	getUserProfiles(userId: string): Promise<AdminUserProfile[]> {
-		return this.users.getUserProfiles(userId);
+	getUserProfiles(userId: string, requestOptions?: RequestOptions): Promise<AdminUserProfile[]> {
+		return this.users.getUserProfiles(userId, requestOptions);
 	}
 
 	// ─── Profile policies ────────────────────────────────────────────────────
-	listProfilePolicies(): Promise<ProfilePolicy[]> {
-		return this.users.listProfilePolicies();
+	listProfilePolicies(requestOptions?: RequestOptions): Promise<ProfilePolicy[]> {
+		return this.users.listProfilePolicies(requestOptions);
 	}
 
-	createProfilePolicy(body: CreateProfilePolicy): Promise<ProfilePolicy> {
-		return this.users.createProfilePolicy(body);
+	createProfilePolicy(body: CreateProfilePolicy, requestOptions?: RequestOptions): Promise<ProfilePolicy> {
+		return this.users.createProfilePolicy(body, requestOptions);
 	}
 
-	updateProfilePolicy(id: string, body: UpdateProfilePolicy): Promise<ProfilePolicy> {
-		return this.users.updateProfilePolicy(id, body);
+	updateProfilePolicy(id: string, body: UpdateProfilePolicy, requestOptions?: RequestOptions): Promise<ProfilePolicy> {
+		return this.users.updateProfilePolicy(id, body, requestOptions);
 	}
 
 	/** Profiles that used the policy become unrestricted. */
-	deleteProfilePolicy(id: string): Promise<DeleteProfilePolicyResponse> {
-		return this.users.deleteProfilePolicy(id);
+	deleteProfilePolicy(id: string, requestOptions?: RequestOptions): Promise<DeleteProfilePolicyResponse> {
+		return this.users.deleteProfilePolicy(id, requestOptions);
 	}
 
 	/** Every rule a policy can set, from core and enabled plugins; render the policy editor from these. */
-	getProfilePolicyRules(): Promise<ProfilePolicyRuleDefinition[]> {
-		return this.users.getProfilePolicyRules();
+	getProfilePolicyRules(requestOptions?: RequestOptions): Promise<ProfilePolicyRuleDefinition[]> {
+		return this.users.getProfilePolicyRules(requestOptions);
 	}
 
-	getProfilePolicyTemplates(): Promise<ProfilePolicyTemplate[]> {
-		return this.users.getProfilePolicyTemplates();
+	getProfilePolicyTemplates(requestOptions?: RequestOptions): Promise<ProfilePolicyTemplate[]> {
+		return this.users.getProfilePolicyTemplates(requestOptions);
 	}
 
-	getContentRatings(): Promise<ContentRatingCatalog> {
-		return this.users.getContentRatings();
+	getContentRatings(requestOptions?: RequestOptions): Promise<ContentRatingCatalog> {
+		return this.users.getContentRatings(requestOptions);
 	}
 
-	createUserProfile(userId: string, body: AdminCreateUserProfile): Promise<AdminUserProfile> {
-		return this.users.createUserProfile(userId, body);
+	createUserProfile(userId: string, body: AdminCreateUserProfile, requestOptions?: RequestOptions): Promise<AdminUserProfile> {
+		return this.users.createUserProfile(userId, body, requestOptions);
 	}
 
-	updateUserProfile(userId: string, profileId: string, body: AdminUpdateUserProfile): Promise<AdminUserProfile> {
-		return this.users.updateUserProfile(userId, profileId, body);
+	updateUserProfile(
+		userId: string,
+		profileId: string,
+		body: AdminUpdateUserProfile,
+		requestOptions?: RequestOptions,
+	): Promise<AdminUserProfile> {
+		return this.users.updateUserProfile(userId, profileId, body, requestOptions);
 	}
 
-	deleteUserProfile(userId: string, profileId: string): Promise<SuccessResponse> {
-		return this.users.deleteUserProfile(userId, profileId);
+	deleteUserProfile(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this.users.deleteUserProfile(userId, profileId, requestOptions);
 	}
 
-	getUserProfilePreferences(userId: string, profileId: string): Promise<ProfilePreferences> {
-		return this.users.getUserProfilePreferences(userId, profileId);
+	getUserProfilePreferences(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
+		return this.users.getUserProfilePreferences(userId, profileId, requestOptions);
 	}
 
-	updateUserProfilePreferences(userId: string, profileId: string, body: UpdateProfilePreferences): Promise<ProfilePreferences> {
-		return this.users.updateUserProfilePreferences(userId, profileId, body);
+	updateUserProfilePreferences(
+		userId: string,
+		profileId: string,
+		body: UpdateProfilePreferences,
+		requestOptions?: RequestOptions,
+	): Promise<ProfilePreferences> {
+		return this.users.updateUserProfilePreferences(userId, profileId, body, requestOptions);
 	}
 
-	resetUserProfilePreferences(userId: string, profileId: string): Promise<ProfilePreferences> {
-		return this.users.resetUserProfilePreferences(userId, profileId);
+	resetUserProfilePreferences(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
+		return this.users.resetUserProfilePreferences(userId, profileId, requestOptions);
 	}
 
-	getMetadataProviderConfigurations(): Promise<MetadataProviderConfiguration[]> {
-		return this.settings.getMetadataProviderConfigurations();
+	getMetadataProviderConfigurations(requestOptions?: RequestOptions): Promise<MetadataProviderConfiguration[]> {
+		return this.settings.getMetadataProviderConfigurations(requestOptions);
 	}
 
 	updateMetadataProviderConfiguration(
 		providerId: string,
 		body: { priority?: number; enabled?: boolean },
+		requestOptions?: RequestOptions,
 	): Promise<MetadataProviderConfiguration> {
-		return this.settings.updateMetadataProviderConfiguration(providerId, body);
+		return this.settings.updateMetadataProviderConfiguration(providerId, body, requestOptions);
 	}
 
 	/** Persists provider priority order (first = highest priority). */
-	reorderMetadataProviderConfigurations(providerIds: string[]): Promise<MetadataProviderConfiguration[]> {
-		return this.settings.reorderMetadataProviderConfigurations(providerIds);
+	reorderMetadataProviderConfigurations(providerIds: string[], requestOptions?: RequestOptions): Promise<MetadataProviderConfiguration[]> {
+		return this.settings.reorderMetadataProviderConfigurations(providerIds, requestOptions);
 	}
 
-	getStats(): Promise<AdminStats> {
-		return this.settings.getStats();
+	getStats(requestOptions?: RequestOptions): Promise<AdminStats> {
+		return this.settings.getStats(requestOptions);
 	}
 
-	getCacheStats(): Promise<AdminCacheStats> {
-		return this.settings.getCacheStats();
+	getCacheStats(requestOptions?: RequestOptions): Promise<AdminCacheStats> {
+		return this.settings.getCacheStats(requestOptions);
 	}
 
 	/** Previews or deletes the optimized image copies; the originals stay. Dry run is the default. */
-	purgeImageCache(options: { dryRun?: boolean } = {}): Promise<ImageCachePurgeResult> {
-		return this.settings.purgeImageCache(options);
+	purgeImageCache(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<ImageCachePurgeResult> {
+		return this.settings.purgeImageCache(options, requestOptions);
 	}
 
-	getAnalytics(days?: number): Promise<AdminAnalytics> {
-		return this.settings.getAnalytics(days);
+	getAnalytics(days?: number, requestOptions?: RequestOptions): Promise<AdminAnalytics> {
+		return this.settings.getAnalytics(days, requestOptions);
 	}
 
 	/**
@@ -536,201 +588,215 @@ export class AdminClient extends BaseResource {
 	}
 
 	/** The most recently ended playback sessions, newest first; `limit` caps how many come back. */
-	getEndedLiveSessions(options: { limit?: number } = {}): Promise<AdminEndedLiveSessionsResponse> {
-		return this.users.getEndedLiveSessions(options);
+	getEndedLiveSessions(options: { limit?: number } = {}, requestOptions?: RequestOptions): Promise<AdminEndedLiveSessionsResponse> {
+		return this.users.getEndedLiveSessions(options, requestOptions);
 	}
 
-	getLiveActivity(): Promise<AdminLiveActivityResponse> {
-		return this.users.getLiveActivity();
+	getLiveActivity(requestOptions?: RequestOptions): Promise<AdminLiveActivityResponse> {
+		return this.users.getLiveActivity(requestOptions);
 	}
 
-	terminateLiveStreams(body: BulkTerminateSessions): Promise<BulkTerminateSessionsResult> {
-		return this.users.terminateLiveStreams(body);
+	terminateLiveStreams(body: BulkTerminateSessions, requestOptions?: RequestOptions): Promise<BulkTerminateSessionsResult> {
+		return this.users.terminateLiveStreams(body, requestOptions);
 	}
 
-	terminateLiveStream(sessionId: string, reason?: string): Promise<void> {
-		return this.users.terminateLiveStream(sessionId, reason);
+	terminateLiveStream(sessionId: string, reason?: string, requestOptions?: RequestOptions): Promise<void> {
+		return this.users.terminateLiveStream(sessionId, reason, requestOptions);
 	}
 
-	getResources(query?: { hours?: number | undefined }): Promise<AdminResourcesResponse> {
-		return this.settings.getResources(query);
+	getResources(query?: { hours?: number | undefined }, requestOptions?: RequestOptions): Promise<AdminResourcesResponse> {
+		return this.settings.getResources(query, requestOptions);
 	}
 
-	getFfmpegCapabilities(): Promise<AdminFfmpegCapabilities> {
-		return this.settings.getFfmpegCapabilities();
+	getFfmpegCapabilities(requestOptions?: RequestOptions): Promise<AdminFfmpegCapabilities> {
+		return this.settings.getFfmpegCapabilities(requestOptions);
 	}
 
-	refreshFfmpegCapabilities(): Promise<AdminFfmpegCapabilities> {
-		return this.settings.refreshFfmpegCapabilities();
+	refreshFfmpegCapabilities(requestOptions?: RequestOptions): Promise<AdminFfmpegCapabilities> {
+		return this.settings.refreshFfmpegCapabilities(requestOptions);
 	}
 
-	getPluginConfig(pluginId: string): Promise<PluginConfigDetails> {
-		return this.plugins.getPluginConfig(pluginId);
+	getPluginConfig(pluginId: string, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
+		return this.plugins.getPluginConfig(pluginId, requestOptions);
 	}
 
-	updatePluginConfig(pluginId: string, body: Record<string, unknown>): Promise<PluginConfigDetails> {
-		return this.plugins.updatePluginConfig(pluginId, body);
+	updatePluginConfig(pluginId: string, body: Record<string, unknown>, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
+		return this.plugins.updatePluginConfig(pluginId, body, requestOptions);
 	}
 
-	setPluginsEnabled(body: PluginBulkStateBody): Promise<PluginBulkStateResult> {
-		return this.plugins.setPluginsEnabled(body);
+	setPluginsEnabled(body: PluginBulkStateBody, requestOptions?: RequestOptions): Promise<PluginBulkStateResult> {
+		return this.plugins.setPluginsEnabled(body, requestOptions);
 	}
 
-	setPluginPinned(pluginId: string, pinned: boolean): Promise<PluginAdminStatus> {
-		return this.plugins.setPluginPinned(pluginId, pinned);
+	setPluginPinned(pluginId: string, pinned: boolean, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+		return this.plugins.setPluginPinned(pluginId, pinned, requestOptions);
 	}
 
-	setPluginCsp(pluginId: string, enabled: boolean): Promise<PluginAdminStatus> {
-		return this.plugins.setPluginCsp(pluginId, enabled);
+	setPluginCsp(pluginId: string, enabled: boolean, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+		return this.plugins.setPluginCsp(pluginId, enabled, requestOptions);
 	}
 
-	resetPluginConfig(pluginId: string, body: ResetPluginConfigBody = {}): Promise<PluginConfigDetails> {
-		return this.plugins.resetPluginConfig(pluginId, body);
+	resetPluginConfig(pluginId: string, body: ResetPluginConfigBody = {}, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
+		return this.plugins.resetPluginConfig(pluginId, body, requestOptions);
 	}
 
-	exportPluginConfig(pluginId: string): Promise<PluginConfigExport> {
-		return this.plugins.exportPluginConfig(pluginId);
+	exportPluginConfig(pluginId: string, requestOptions?: RequestOptions): Promise<PluginConfigExport> {
+		return this.plugins.exportPluginConfig(pluginId, requestOptions);
 	}
 
-	importPluginConfig(pluginId: string, body: PluginConfigExport): Promise<PluginConfigDetails> {
-		return this.plugins.importPluginConfig(pluginId, body);
+	importPluginConfig(pluginId: string, body: PluginConfigExport, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
+		return this.plugins.importPluginConfig(pluginId, body, requestOptions);
 	}
 
-	getLogFiles(): Promise<AdminLogFileInfo[]> {
-		return this.logs.getLogFiles();
+	getLogFiles(requestOptions?: RequestOptions): Promise<AdminLogFileInfo[]> {
+		return this.logs.getLogFiles(requestOptions);
 	}
 
-	getLogs(query?: AdminLogsQuery): Promise<AdminLogsPage> {
-		return this.logs.getLogs(query);
+	getLogs(query?: AdminLogsQuery, requestOptions?: RequestOptions): Promise<AdminLogsPage> {
+		return this.logs.getLogs(query, requestOptions);
 	}
 
-	getAuditSummary(query?: {
-		action?: "create" | "update" | "delete" | undefined;
-		resourceType?: string | undefined;
-		actorUserId?: string | undefined;
-		ipAddress?: string | undefined;
-		requestId?: string | undefined;
-		q?: string | undefined;
-		from?: string | undefined;
-		to?: string | undefined;
-		limit?: number | undefined;
-	}): Promise<AdminAuditSummary> {
-		return this.logs.getAuditSummary(query);
+	getAuditSummary(
+		query?: {
+			action?: "create" | "update" | "delete" | undefined;
+			resourceType?: string | undefined;
+			actorUserId?: string | undefined;
+			ipAddress?: string | undefined;
+			requestId?: string | undefined;
+			q?: string | undefined;
+			from?: string | undefined;
+			to?: string | undefined;
+			limit?: number | undefined;
+		},
+		requestOptions?: RequestOptions,
+	): Promise<AdminAuditSummary> {
+		return this.logs.getAuditSummary(query, requestOptions);
 	}
 
-	getAudit(query?: AdminAuditQueryParams): Promise<AdminAuditPage> {
-		return this.logs.getAudit(query);
+	getAudit(query?: AdminAuditQueryParams, requestOptions?: RequestOptions): Promise<AdminAuditPage> {
+		return this.logs.getAudit(query, requestOptions);
 	}
 
-	getAuditOptions(): Promise<AdminAuditOptions> {
-		return this.logs.getAuditOptions();
+	getAuditOptions(requestOptions?: RequestOptions): Promise<AdminAuditOptions> {
+		return this.logs.getAuditOptions(requestOptions);
 	}
 
-	deleteLogFile(fileId: string): Promise<SuccessResponse> {
-		return this.logs.deleteLogFile(fileId);
+	deleteLogFile(fileId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this.logs.deleteLogFile(fileId, requestOptions);
 	}
 
 	/** With `dryRun` the call only counts the log files that would be removed. */
-	cleanupLogs(retentionDays?: number, options: { dryRun?: boolean | undefined } = {}): Promise<LogCleanupResult> {
-		return this.logs.cleanupLogs(retentionDays, options);
+	cleanupLogs(
+		retentionDays?: number,
+		options: { dryRun?: boolean | undefined } = {},
+		requestOptions?: RequestOptions,
+	): Promise<LogCleanupResult> {
+		return this.logs.cleanupLogs(retentionDays, options, requestOptions);
 	}
 
 	// ─── Trickplay ────────────────────────────────────────────────────────────
 	/** Removes the core trickplay previews of one media file. */
-	deleteTrickplay(mediaFileId: string): Promise<TrickplayDeleteResult> {
-		return this.sidecars.deleteTrickplay(mediaFileId);
+	deleteTrickplay(mediaFileId: string, requestOptions?: RequestOptions): Promise<TrickplayDeleteResult> {
+		return this.sidecars.deleteTrickplay(mediaFileId, requestOptions);
 	}
 
 	/** Removes the core trickplay previews of up to 500 media files at once. */
-	deleteTrickplayMany(mediaFileIds: string[], options: { dryRun?: boolean | undefined } = {}): Promise<TrickplayDeleteResult> {
-		return this.sidecars.deleteTrickplayMany(mediaFileIds, options);
+	deleteTrickplayMany(
+		mediaFileIds: string[],
+		options: { dryRun?: boolean | undefined } = {},
+		requestOptions?: RequestOptions,
+	): Promise<TrickplayDeleteResult> {
+		return this.sidecars.deleteTrickplayMany(mediaFileIds, options, requestOptions);
 	}
 
 	/** Artifact rows per owner (core or plugin) and kind. */
-	getArtifactStats(): Promise<PluginArtifactStats> {
-		return this.sidecars.getArtifactStats();
+	getArtifactStats(requestOptions?: RequestOptions): Promise<PluginArtifactStats> {
+		return this.sidecars.getArtifactStats(requestOptions);
 	}
 
-	getTrickplayStats(): Promise<TrickplayStats> {
-		return this.sidecars.getTrickplayStats();
+	getTrickplayStats(requestOptions?: RequestOptions): Promise<TrickplayStats> {
+		return this.sidecars.getTrickplayStats(requestOptions);
 	}
 
 	/** Where generated derivatives live and which old directories are unreachable. */
-	getDerivativesSummary(): Promise<DerivativesSummary> {
-		return this.sidecars.getDerivativesSummary();
+	getDerivativesSummary(requestOptions?: RequestOptions): Promise<DerivativesSummary> {
+		return this.sidecars.getDerivativesSummary(requestOptions);
 	}
 
-	migrateTrickplayStorage(body: TrickplayStorageMigrationRequest): Promise<TrickplayStorageMigrationResult> {
-		return this.sidecars.migrateTrickplayStorage(body);
+	migrateTrickplayStorage(
+		body: TrickplayStorageMigrationRequest,
+		requestOptions?: RequestOptions,
+	): Promise<TrickplayStorageMigrationResult> {
+		return this.sidecars.migrateTrickplayStorage(body, requestOptions);
 	}
 
-	deleteOrphanTrickplayStorage(body: TrickplayOrphanDeleteRequest): Promise<TrickplayOrphanDeleteResult> {
-		return this.sidecars.deleteOrphanTrickplayStorage(body);
+	deleteOrphanTrickplayStorage(body: TrickplayOrphanDeleteRequest, requestOptions?: RequestOptions): Promise<TrickplayOrphanDeleteResult> {
+		return this.sidecars.deleteOrphanTrickplayStorage(body, requestOptions);
 	}
 
-	regenerateTrickplay(body: TrickplayRegenerateRequest): Promise<TrickplayRegenerationQueued> {
-		return this.sidecars.regenerateTrickplay(body);
+	regenerateTrickplay(body: TrickplayRegenerateRequest, requestOptions?: RequestOptions): Promise<TrickplayRegenerationQueued> {
+		return this.sidecars.regenerateTrickplay(body, requestOptions);
 	}
 
-	getTrickplayRegenerationReport(operationId: string): Promise<TrickplayRegenerationReport> {
-		return this.sidecars.getTrickplayRegenerationReport(operationId);
+	getTrickplayRegenerationReport(operationId: string, requestOptions?: RequestOptions): Promise<TrickplayRegenerationReport> {
+		return this.sidecars.getTrickplayRegenerationReport(operationId, requestOptions);
 	}
 
-	generateAllTrickplay(): Promise<EnqueuedCountResponse> {
-		return this.sidecars.generateAllTrickplay();
+	generateAllTrickplay(requestOptions?: RequestOptions): Promise<EnqueuedCountResponse> {
+		return this.sidecars.generateAllTrickplay(requestOptions);
 	}
 
 	/** The server queues the sweep and answers with the queued operation (202). */
-	deleteOrphanMetadata(): Promise<OperationQueuedResponse> {
-		return this.sidecars.deleteOrphanMetadata();
+	deleteOrphanMetadata(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+		return this.sidecars.deleteOrphanMetadata(requestOptions);
 	}
 
-	refreshMetadata(metadataId?: string, metadataIds?: string[]): Promise<OperationQueuedResponse> {
-		return this.sidecars.refreshMetadata(metadataId, metadataIds);
+	refreshMetadata(metadataId?: string, metadataIds?: string[], requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+		return this.sidecars.refreshMetadata(metadataId, metadataIds, requestOptions);
 	}
 
-	browseFilesystem(path?: string): Promise<AdminFilesystemBrowse> {
-		return this.settings.browseFilesystem(path);
+	browseFilesystem(path?: string, requestOptions?: RequestOptions): Promise<AdminFilesystemBrowse> {
+		return this.settings.browseFilesystem(path, requestOptions);
 	}
 
-	getDatabaseBackups(): Promise<AdminDatabaseBackupWithManifest[]> {
-		return this.database.getDatabaseBackups();
+	getDatabaseBackups(requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest[]> {
+		return this.database.getDatabaseBackups(requestOptions);
 	}
 
-	createDatabaseBackup(): Promise<AdminDatabaseBackupWithManifest> {
-		return this.database.createDatabaseBackup();
+	createDatabaseBackup(requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest> {
+		return this.database.createDatabaseBackup(requestOptions);
 	}
 
 	/** Stores an uploaded SQLite backup; the server refuses it unless backup upload is turned on in system settings. */
-	uploadDatabaseBackup(file: Blob): Promise<AdminDatabaseBackupWithManifest> {
-		return this.database.uploadDatabaseBackup(file);
+	uploadDatabaseBackup(file: Blob, requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest> {
+		return this.database.uploadDatabaseBackup(file, requestOptions);
 	}
 
-	getNotificationWebhook(): Promise<NotificationWebhook> {
-		return this.settings.getNotificationWebhook();
+	getNotificationWebhook(requestOptions?: RequestOptions): Promise<NotificationWebhook> {
+		return this.settings.getNotificationWebhook(requestOptions);
 	}
 
-	updateNotificationWebhook(body: UpdateNotificationWebhookBody): Promise<NotificationWebhook> {
-		return this.settings.updateNotificationWebhook(body);
+	updateNotificationWebhook(body: UpdateNotificationWebhookBody, requestOptions?: RequestOptions): Promise<NotificationWebhook> {
+		return this.settings.updateNotificationWebhook(body, requestOptions);
 	}
 
 	/** Runs SQLite's quick consistency check on the live database. */
-	getDatabaseIntegrity(): Promise<DatabaseIntegrity> {
-		return this.database.getDatabaseIntegrity();
+	getDatabaseIntegrity(requestOptions?: RequestOptions): Promise<DatabaseIntegrity> {
+		return this.database.getDatabaseIntegrity(requestOptions);
 	}
 
 	/** Lists the migrations this server ships and how many the database has applied. */
-	getDatabaseMigrations(): Promise<DatabaseMigrationStatus> {
-		return this.database.getDatabaseMigrations();
+	getDatabaseMigrations(requestOptions?: RequestOptions): Promise<DatabaseMigrationStatus> {
+		return this.database.getDatabaseMigrations(requestOptions);
 	}
 
 	/** Refreshes SQLite's planner statistics (`PRAGMA optimize`). */
-	optimizeDatabase(): Promise<SuccessResponse> {
-		return this.database.optimizeDatabase();
+	optimizeDatabase(requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this.database.optimizeDatabase(requestOptions);
 	}
 
-	deleteDatabaseBackup(fileName: string): Promise<SuccessResponse> {
-		return this.database.deleteDatabaseBackup(fileName);
+	deleteDatabaseBackup(fileName: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+		return this.database.deleteDatabaseBackup(fileName, requestOptions);
 	}
 
 	restoreDatabase(
@@ -740,127 +806,136 @@ export class AdminClient extends BaseResource {
 			pathRemap?: Array<{ from: string; to: string }> | undefined;
 			confirmToken?: string | undefined;
 		} = {},
+		requestOptions?: RequestOptions,
 	): Promise<AdminDatabaseRestoreWithManifest> {
-		return this.database.restoreDatabase(fileName, options);
+		return this.database.restoreDatabase(fileName, options, requestOptions);
 	}
 
-	getApiKeys(): Promise<ApiKey[]> {
-		return this.apiKeys.getApiKeys();
+	getApiKeys(requestOptions?: RequestOptions): Promise<ApiKey[]> {
+		return this.apiKeys.getApiKeys(requestOptions);
 	}
 
-	createApiKey(body: CreateApiKeyRequest): Promise<ApiKeyCreated> {
-		return this.apiKeys.createApiKey(body);
+	createApiKey(body: CreateApiKeyRequest, requestOptions?: RequestOptions): Promise<ApiKeyCreated> {
+		return this.apiKeys.createApiKey(body, requestOptions);
 	}
 
-	updateApiKey(id: string, body: UpdateApiKeyRequest): Promise<ApiKey> {
-		return this.apiKeys.updateApiKey(id, body);
+	updateApiKey(id: string, body: UpdateApiKeyRequest, requestOptions?: RequestOptions): Promise<ApiKey> {
+		return this.apiKeys.updateApiKey(id, body, requestOptions);
 	}
 
-	rotateApiKey(id: string): Promise<ApiKeyCreated> {
-		return this.apiKeys.rotateApiKey(id);
+	rotateApiKey(id: string, requestOptions?: RequestOptions): Promise<ApiKeyCreated> {
+		return this.apiKeys.rotateApiKey(id, requestOptions);
 	}
 
-	revokeApiKey(id: string): Promise<void> {
-		return this.apiKeys.revokeApiKey(id);
+	revokeApiKey(id: string, requestOptions?: RequestOptions): Promise<void> {
+		return this.apiKeys.revokeApiKey(id, requestOptions);
 	}
 
 	/** Declared vs runtime contributions and live quota use for one plugin. */
-	getPluginContributions(pluginId: string): Promise<PluginContributionsView> {
-		return this.plugins.getPluginContributions(pluginId);
+	getPluginContributions(pluginId: string, requestOptions?: RequestOptions): Promise<PluginContributionsView> {
+		return this.plugins.getPluginContributions(pluginId, requestOptions);
 	}
 
-	getPlugins(): Promise<PluginAdminStatus[]> {
-		return this.plugins.getPlugins();
+	getPlugins(requestOptions?: RequestOptions): Promise<PluginAdminStatus[]> {
+		return this.plugins.getPlugins(requestOptions);
 	}
 
-	reloadPlugins(): Promise<PluginAdminStatus[]> {
-		return this.plugins.reloadPlugins();
+	reloadPlugins(requestOptions?: RequestOptions): Promise<PluginAdminStatus[]> {
+		return this.plugins.reloadPlugins(requestOptions);
 	}
 
-	enablePlugin(pluginId: string): Promise<PluginAdminStatus> {
-		return this.plugins.enablePlugin(pluginId);
+	enablePlugin(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+		return this.plugins.enablePlugin(pluginId, requestOptions);
 	}
 
-	disablePlugin(pluginId: string): Promise<PluginAdminStatus> {
-		return this.plugins.disablePlugin(pluginId);
+	disablePlugin(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+		return this.plugins.disablePlugin(pluginId, requestOptions);
 	}
 
 	/** The manifest declarations, stored consent and the server's approve/revoke decisions. */
-	getPluginGrant(pluginId: string): Promise<PluginGrantView> {
-		return this.plugins.getPluginGrant(pluginId);
+	getPluginGrant(pluginId: string, requestOptions?: RequestOptions): Promise<PluginGrantView> {
+		return this.plugins.getPluginGrant(pluginId, requestOptions);
 	}
 
 	/** Omitting `capabilities` grants every declared capability. */
-	approvePluginGrant(pluginId: string, body: ApprovePluginGrantBody = {}): Promise<PluginGrantView> {
-		return this.plugins.approvePluginGrant(pluginId, body);
+	approvePluginGrant(pluginId: string, body: ApprovePluginGrantBody = {}, requestOptions?: RequestOptions): Promise<PluginGrantView> {
+		return this.plugins.approvePluginGrant(pluginId, body, requestOptions);
 	}
 
-	revokePluginGrant(pluginId: string): Promise<PluginGrantView> {
-		return this.plugins.revokePluginGrant(pluginId);
+	revokePluginGrant(pluginId: string, requestOptions?: RequestOptions): Promise<PluginGrantView> {
+		return this.plugins.revokePluginGrant(pluginId, requestOptions);
 	}
 
 	/**
 	 * In-memory failure-isolation counters since boot (never persisted). A
 	 * `pluginId` narrows the snapshot to one plugin.
 	 */
-	getPluginOperationStats(pluginId?: string): Promise<PluginOperationStatsView> {
-		return this.plugins.getPluginOperationStats(pluginId);
+	getPluginOperationStats(pluginId?: string, requestOptions?: RequestOptions): Promise<PluginOperationStatsView> {
+		return this.plugins.getPluginOperationStats(pluginId, requestOptions);
 	}
 
 	/** Clears one operation's circuit, or every circuit of the plugin when `operation` is omitted. */
-	resetPluginOperationCircuits(pluginId: string, body: ResetPluginOperationBody = {}): Promise<PluginOperationStatsView> {
-		return this.plugins.resetPluginOperationCircuits(pluginId, body);
+	resetPluginOperationCircuits(
+		pluginId: string,
+		body: ResetPluginOperationBody = {},
+		requestOptions?: RequestOptions,
+	): Promise<PluginOperationStatsView> {
+		return this.plugins.resetPluginOperationCircuits(pluginId, body, requestOptions);
 	}
 
-	getPluginUiSettings(pluginId: string): Promise<PluginUiSettings> {
-		return this.plugins.getPluginUiSettings(pluginId);
+	getPluginUiSettings(pluginId: string, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
+		return this.plugins.getPluginUiSettings(pluginId, requestOptions);
 	}
 
-	updatePluginUiSettings(pluginId: string, body: UpdatePluginUiSettingsBody): Promise<PluginUiSettings> {
-		return this.plugins.updatePluginUiSettings(pluginId, body);
+	updatePluginUiSettings(pluginId: string, body: UpdatePluginUiSettingsBody, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
+		return this.plugins.updatePluginUiSettings(pluginId, body, requestOptions);
 	}
 
 	/** Clears every switch so the plugin's whole UI is visible again. */
-	resetPluginUiSettings(pluginId: string): Promise<PluginUiSettings> {
-		return this.plugins.resetPluginUiSettings(pluginId);
+	resetPluginUiSettings(pluginId: string, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
+		return this.plugins.resetPluginUiSettings(pluginId, requestOptions);
 	}
 
-	reloadPlugin(pluginId: string): Promise<PluginAdminStatus> {
-		return this.plugins.reloadPlugin(pluginId);
+	reloadPlugin(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+		return this.plugins.reloadPlugin(pluginId, requestOptions);
 	}
 
 	// ─── Plugin catalog ───────────────────────────────────────────────────────
-	getPluginRepositories(): Promise<PluginRepository[]> {
-		return this.plugins.getPluginRepositories();
+	getPluginRepositories(requestOptions?: RequestOptions): Promise<PluginRepository[]> {
+		return this.plugins.getPluginRepositories(requestOptions);
 	}
 
-	createPluginRepository(body: { name: string; url: string; token?: string }): Promise<PluginRepository> {
-		return this.plugins.createPluginRepository(body);
+	createPluginRepository(body: { name: string; url: string; token?: string }, requestOptions?: RequestOptions): Promise<PluginRepository> {
+		return this.plugins.createPluginRepository(body, requestOptions);
 	}
 
-	updatePluginRepository(repositoryId: string, body: UpdatePluginRepositoryBody): Promise<PluginRepository> {
-		return this.plugins.updatePluginRepository(repositoryId, body);
+	updatePluginRepository(
+		repositoryId: string,
+		body: UpdatePluginRepositoryBody,
+		requestOptions?: RequestOptions,
+	): Promise<PluginRepository> {
+		return this.plugins.updatePluginRepository(repositoryId, body, requestOptions);
 	}
 
-	deletePluginRepository(repositoryId: string): Promise<void> {
-		return this.plugins.deletePluginRepository(repositoryId);
+	deletePluginRepository(repositoryId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this.plugins.deletePluginRepository(repositoryId, requestOptions);
 	}
 
-	refreshPluginRepository(repositoryId: string): Promise<PluginRepository> {
-		return this.plugins.refreshPluginRepository(repositoryId);
+	refreshPluginRepository(repositoryId: string, requestOptions?: RequestOptions): Promise<PluginRepository> {
+		return this.plugins.refreshPluginRepository(repositoryId, requestOptions);
 	}
 
-	getPluginCatalog(): Promise<PluginCatalogResult> {
-		return this.plugins.getPluginCatalog();
+	getPluginCatalog(requestOptions?: RequestOptions): Promise<PluginCatalogResult> {
+		return this.plugins.getPluginCatalog(requestOptions);
 	}
 
-	installCatalogPlugin(body: InstallCatalogPluginBody): Promise<InstallCatalogPluginResponse> {
-		return this.plugins.installCatalogPlugin(body);
+	installCatalogPlugin(body: InstallCatalogPluginBody, requestOptions?: RequestOptions): Promise<InstallCatalogPluginResponse> {
+		return this.plugins.installCatalogPlugin(body, requestOptions);
 	}
 
 	/** Dry run of an archive install: reports what would change, installs nothing. */
-	validatePluginArchive(file: File): Promise<PluginValidationResult> {
-		return this.plugins.validatePluginArchive(file);
+	validatePluginArchive(file: File, requestOptions?: RequestOptions): Promise<PluginValidationResult> {
+		return this.plugins.validatePluginArchive(file, requestOptions);
 	}
 
 	/**
@@ -881,208 +956,239 @@ export class AdminClient extends BaseResource {
 		return this.pluginUpload.installPluginArchive(file, onProgress, options);
 	}
 
-	uninstallPlugin(pluginId: string, options: { dryRun?: boolean; confirm?: string } = {}): Promise<UninstallPluginResult> {
-		return this.plugins.uninstallPlugin(pluginId, options);
+	uninstallPlugin(
+		pluginId: string,
+		options: { dryRun?: boolean; confirm?: string } = {},
+		requestOptions?: RequestOptions,
+	): Promise<UninstallPluginResult> {
+		return this.plugins.uninstallPlugin(pluginId, options, requestOptions);
 	}
 
-	getDownloadJobs(query?: AdminDownloadJobsQuery): Promise<AdminDownloadsResponse> {
-		return this.workers.getDownloadJobs(query);
+	getDownloadJobs(query?: AdminDownloadJobsQuery, requestOptions?: RequestOptions): Promise<AdminDownloadsResponse> {
+		return this.workers.getDownloadJobs(query, requestOptions);
 	}
 
-	deleteDownloadJob(jobId: string): Promise<void> {
-		return this.workers.deleteDownloadJob(jobId);
+	deleteDownloadJob(jobId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this.workers.deleteDownloadJob(jobId, requestOptions);
 	}
 
 	// ─── Announcement ─────────────────────────────────────────────────────────
-	getAnnouncement(): Promise<Announcement | null> {
-		return this.settings.getAnnouncement();
+	getAnnouncement(requestOptions?: RequestOptions): Promise<Announcement | null> {
+		return this.settings.getAnnouncement(requestOptions);
 	}
 
 	/** Creates the banner when none exists and patches only the supplied fields otherwise; `link: null` clears the call to action. */
-	updateAnnouncement(body: AdminUpdateAnnouncement): Promise<Announcement> {
-		return this.settings.updateAnnouncement(body);
+	updateAnnouncement(body: AdminUpdateAnnouncement, requestOptions?: RequestOptions): Promise<Announcement> {
+		return this.settings.updateAnnouncement(body, requestOptions);
 	}
 
-	deleteAnnouncement(): Promise<void> {
-		return this.settings.deleteAnnouncement();
+	deleteAnnouncement(requestOptions?: RequestOptions): Promise<void> {
+		return this.settings.deleteAnnouncement(requestOptions);
 	}
 
 	// ─── Audit, dashboard and reports ────────────────────────────────────────
 	/** Downloads the matching audit entries as CSV or JSON Lines; the raw response keeps the attachment headers. */
-	exportAudit(query?: AdminAuditExportQuery): Promise<Response> {
-		return this.logs.exportAudit(query);
+	exportAudit(query?: AdminAuditExportQuery, requestOptions?: RequestOptions): Promise<Response> {
+		return this.logs.exportAudit(query, requestOptions);
 	}
 
-	getDiagnostics(): Promise<Response> {
-		return this.logs.getDiagnostics();
+	getDiagnostics(requestOptions?: RequestOptions): Promise<Response> {
+		return this.logs.getDiagnostics(requestOptions);
 	}
 
-	getPreMajorChecklist(): Promise<PreMajorChecklist> {
-		return this.settings.getPreMajorChecklist();
+	getPreMajorChecklist(requestOptions?: RequestOptions): Promise<PreMajorChecklist> {
+		return this.settings.getPreMajorChecklist(requestOptions);
 	}
 
-	exportResources(query?: { hours?: number | undefined; format?: "csv" | "json" | undefined }): Promise<Response> {
-		return this.logs.exportResources(query);
+	exportResources(
+		query?: { hours?: number | undefined; format?: "csv" | "json" | undefined },
+		requestOptions?: RequestOptions,
+	): Promise<Response> {
+		return this.logs.exportResources(query, requestOptions);
 	}
 
 	// ─── Offsite backups ──────────────────────────────────────────────────────
 	/** Targets are configured via the `system.database.backupTargets` system setting; this lists them with their last run status. */
-	getBackupTargets(): Promise<BackupTargetView[]> {
-		return this.database.getBackupTargets();
+	getBackupTargets(requestOptions?: RequestOptions): Promise<BackupTargetView[]> {
+		return this.database.getBackupTargets(requestOptions);
 	}
 
-	testBackupTarget(id: string): Promise<BackupTargetResult> {
-		return this.database.testBackupTarget(id);
+	testBackupTarget(id: string, requestOptions?: RequestOptions): Promise<BackupTargetResult> {
+		return this.database.testBackupTarget(id, requestOptions);
 	}
 
-	runBackupTarget(id: string): Promise<BackupTargetResult> {
-		return this.database.runBackupTarget(id);
+	runBackupTarget(id: string, requestOptions?: RequestOptions): Promise<BackupTargetResult> {
+		return this.database.runBackupTarget(id, requestOptions);
 	}
 
 	/** Downloads a stored SQLite backup; `X-Backup-Manifest-Status` reports its manifest state. */
-	downloadDatabaseBackup(fileName: string): Promise<Response> {
-		return this.database.downloadDatabaseBackup(fileName);
+	downloadDatabaseBackup(fileName: string, requestOptions?: RequestOptions): Promise<Response> {
+		return this.database.downloadDatabaseBackup(fileName, requestOptions);
 	}
 
 	/** Read-only validation of a restore: row counts, migrations, streams, disk space and the path remap plan. */
-	previewDatabaseRestore(body: {
-		fileName: string;
-		force?: boolean | undefined;
-		pathRemap?: Array<{ from: string; to: string }> | undefined;
-	}): Promise<AdminDatabaseRestorePreview & MaintenancePreviewResponse> {
-		return this.database.previewDatabaseRestore(body);
+	previewDatabaseRestore(
+		body: {
+			fileName: string;
+			force?: boolean | undefined;
+			pathRemap?: Array<{ from: string; to: string }> | undefined;
+		},
+		requestOptions?: RequestOptions,
+	): Promise<AdminDatabaseRestorePreview & MaintenancePreviewResponse> {
+		return this.database.previewDatabaseRestore(body, requestOptions);
 	}
 
-	getDownloadsAutoDeletePreview(): Promise<AutoDeletePreview> {
-		return this.workers.getDownloadsAutoDeletePreview();
+	getDownloadsAutoDeletePreview(requestOptions?: RequestOptions): Promise<AutoDeletePreview> {
+		return this.workers.getDownloadsAutoDeletePreview(requestOptions);
 	}
 
 	// ─── Logs and live sessions ───────────────────────────────────────────────
 	/** Downloads the FFmpeg log archive of a live or recently ended session. */
-	getLiveSessionLog(sessionId: string): Promise<Response> {
-		return this.logs.getLiveSessionLog(sessionId);
+	getLiveSessionLog(sessionId: string, requestOptions?: RequestOptions): Promise<Response> {
+		return this.logs.getLiveSessionLog(sessionId, requestOptions);
 	}
 
-	getLogsBundle(): Promise<Response> {
-		return this.logs.getLogsBundle();
+	getLogsBundle(requestOptions?: RequestOptions): Promise<Response> {
+		return this.logs.getLogsBundle(requestOptions);
 	}
 
-	downloadLog(fileId: string): Promise<Response> {
-		return this.logs.downloadLog(fileId);
+	downloadLog(fileId: string, requestOptions?: RequestOptions): Promise<Response> {
+		return this.logs.downloadLog(fileId, requestOptions);
 	}
 
 	// ─── Plugins ──────────────────────────────────────────────────────────────
 	/** Uploads a plugin archive using fetch; use `installPluginArchive` for upload-progress events. */
-	installPluginUpload(file: Blob): Promise<InstallCatalogPluginResponse> {
-		return this.plugins.installPluginUpload(file);
+	installPluginUpload(file: Blob, requestOptions?: RequestOptions): Promise<InstallCatalogPluginResponse> {
+		return this.plugins.installPluginUpload(file, requestOptions);
 	}
 
-	getPlugin<F extends string>(pluginId: string, query?: PluginByIdQuery<F>): Promise<SelectFields<PluginByIdResponse, F>> {
-		return this.plugins.getPlugin(pluginId, query);
+	getPlugin<F extends string>(
+		pluginId: string,
+		query?: PluginByIdQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<SelectFields<PluginByIdResponse, F>> {
+		return this.plugins.getPlugin(pluginId, query, requestOptions);
 	}
 
 	// ─── Sidecars ─────────────────────────────────────────────────────────────
-	getOrphanSidecars(query?: OrphanSidecarsQuery): Promise<PaginatedResponse<OrphanSidecar>> {
-		return this.sidecars.getOrphanSidecars(query);
+	getOrphanSidecars(query?: OrphanSidecarsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<OrphanSidecar>> {
+		return this.sidecars.getOrphanSidecars(query, requestOptions);
 	}
 
-	deleteOrphanSidecars(body: {
-		libraryId: string;
-		paths: string[];
-		confirm?: boolean | undefined;
-	}): Promise<DeletedOrphanSidecarsResponse> {
-		return this.sidecars.deleteOrphanSidecars(body);
+	deleteOrphanSidecars(
+		body: {
+			libraryId: string;
+			paths: string[];
+			confirm?: boolean | undefined;
+		},
+		requestOptions?: RequestOptions,
+	): Promise<DeletedOrphanSidecarsResponse> {
+		return this.sidecars.deleteOrphanSidecars(body, requestOptions);
 	}
 
-	moveOrphanSidecars(body: { libraryId: string; paths: string[]; targetFolder: string }): Promise<MovedOrphanSidecarsResponse> {
-		return this.sidecars.moveOrphanSidecars(body);
+	moveOrphanSidecars(
+		body: { libraryId: string; paths: string[]; targetFolder: string },
+		requestOptions?: RequestOptions,
+	): Promise<MovedOrphanSidecarsResponse> {
+		return this.sidecars.moveOrphanSidecars(body, requestOptions);
 	}
 
-	exportOrphanSidecars(query?: OrphanSidecarsQuery & { format?: string | undefined }): Promise<Response> {
-		return this.sidecars.exportOrphanSidecars(query);
+	exportOrphanSidecars(query?: OrphanSidecarsQuery & { format?: string | undefined }, requestOptions?: RequestOptions): Promise<Response> {
+		return this.sidecars.exportOrphanSidecars(query, requestOptions);
 	}
 
-	rebuildSidecars(body: SidecarRebuildBody): Promise<SidecarRebuildResult> {
-		return this.sidecars.rebuildSidecars(body);
+	rebuildSidecars(body: SidecarRebuildBody, requestOptions?: RequestOptions): Promise<SidecarRebuildResult> {
+		return this.sidecars.rebuildSidecars(body, requestOptions);
 	}
 
-	previewSidecarRebuild(body: SidecarRebuildBody): Promise<SidecarRebuildPreview> {
-		return this.sidecars.previewSidecarRebuild(body);
+	previewSidecarRebuild(body: SidecarRebuildBody, requestOptions?: RequestOptions): Promise<SidecarRebuildPreview> {
+		return this.sidecars.previewSidecarRebuild(body, requestOptions);
 	}
 
-	saveSidecars(body: { metadataId: string; noOverwrite?: boolean | undefined }): Promise<SidecarRebuildResult> {
-		return this.sidecars.saveSidecars(body);
+	saveSidecars(
+		body: { metadataId: string; noOverwrite?: boolean | undefined },
+		requestOptions?: RequestOptions,
+	): Promise<SidecarRebuildResult> {
+		return this.sidecars.saveSidecars(body, requestOptions);
 	}
 
 	// ─── Trickplay, transfers, curation and worker jobs ──────────────────────
-	generateTrickplay(mediaFileId: string): Promise<GenerateTrickplayResponse> {
-		return this.sidecars.generateTrickplay(mediaFileId);
+	generateTrickplay(mediaFileId: string, requestOptions?: RequestOptions): Promise<GenerateTrickplayResponse> {
+		return this.sidecars.generateTrickplay(mediaFileId, requestOptions);
 	}
 
-	previewProgressTransfer(userId: string, body: SeriesProgressTransferBody): Promise<SeriesProgressTransferPreview> {
-		return this.users.previewProgressTransfer(userId, body);
+	previewProgressTransfer(
+		userId: string,
+		body: SeriesProgressTransferBody,
+		requestOptions?: RequestOptions,
+	): Promise<SeriesProgressTransferPreview> {
+		return this.users.previewProgressTransfer(userId, body, requestOptions);
 	}
 
-	transferProgress(userId: string, body: SeriesProgressTransferBody): Promise<SeriesProgressTransferResult> {
-		return this.users.transferProgress(userId, body);
+	transferProgress(
+		userId: string,
+		body: SeriesProgressTransferBody,
+		requestOptions?: RequestOptions,
+	): Promise<SeriesProgressTransferResult> {
+		return this.users.transferProgress(userId, body, requestOptions);
 	}
 
-	getCurationFindings(query?: CurationFindingsQuery): Promise<PaginatedResponse<CurationFinding>> {
-		return this.sidecars.getCurationFindings(query);
+	getCurationFindings(query?: CurationFindingsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<CurationFinding>> {
+		return this.sidecars.getCurationFindings(query, requestOptions);
 	}
 
-	matchCurationFindings(body: CurationMatchBody): Promise<CurationMatchResult> {
-		return this.sidecars.matchCurationFindings(body);
+	matchCurationFindings(body: CurationMatchBody, requestOptions?: RequestOptions): Promise<CurationMatchResult> {
+		return this.sidecars.matchCurationFindings(body, requestOptions);
 	}
 
-	blockCurationPaths(body: CurationBlockBody): Promise<CurationBlockResult> {
-		return this.sidecars.blockCurationPaths(body);
+	blockCurationPaths(body: CurationBlockBody, requestOptions?: RequestOptions): Promise<CurationBlockResult> {
+		return this.sidecars.blockCurationPaths(body, requestOptions);
 	}
 
-	importCurationFinding(body: CurationImportBody): Promise<CurationImportResult> {
-		return this.sidecars.importCurationFinding(body);
+	importCurationFinding(body: CurationImportBody, requestOptions?: RequestOptions): Promise<CurationImportResult> {
+		return this.sidecars.importCurationFinding(body, requestOptions);
 	}
 
 	/** Ignores findings of one source until they are restored (`ignored: false`). */
-	ignoreCurationFindings(body: CurationIgnoreBody): Promise<CurationIgnoreResult> {
-		return this.sidecars.ignoreCurationFindings(body);
+	ignoreCurationFindings(body: CurationIgnoreBody, requestOptions?: RequestOptions): Promise<CurationIgnoreResult> {
+		return this.sidecars.ignoreCurationFindings(body, requestOptions);
 	}
 
 	/** Searches the providers for the title parsed from a scan finding's file name; runs only when called. */
-	getCurationCandidates(query: CurationCandidatesQuery): Promise<CurationCandidatesResponse> {
-		return this.sidecars.getCurationCandidates(query);
+	getCurationCandidates(query: CurationCandidatesQuery, requestOptions?: RequestOptions): Promise<CurationCandidatesResponse> {
+		return this.sidecars.getCurationCandidates(query, requestOptions);
 	}
 
 	/** Queues the metadata match audit over the whole catalog; suspect files become `audit` findings. */
-	runCurationAudit(): Promise<OperationQueuedResponse> {
-		return this.sidecars.runCurationAudit();
+	runCurationAudit(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+		return this.sidecars.runCurationAudit(requestOptions);
 	}
 
 	/** Queues an FFmpeg decode check over the libraries; files with errors become `decode` findings. */
-	runCurationDecodeCheck(body: CurationDecodeCheckBody): Promise<OperationQueuedResponse> {
-		return this.sidecars.runCurationDecodeCheck(body);
+	runCurationDecodeCheck(body: CurationDecodeCheckBody, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+		return this.sidecars.runCurationDecodeCheck(body, requestOptions);
 	}
 
-	getWorkerJob(jobId: string): Promise<WorkerJob> {
-		return this.workers.getWorkerJob(jobId);
+	getWorkerJob(jobId: string, requestOptions?: RequestOptions): Promise<WorkerJob> {
+		return this.workers.getWorkerJob(jobId, requestOptions);
 	}
 
 	// ─── Metadata merge and split ────────────────────────────────────────────
-	previewMetadataMerge(metadataId: string, body: { sourceIds: string[] }): Promise<MetadataMergePreview> {
-		return this.sidecars.previewMetadataMerge(metadataId, body);
+	previewMetadataMerge(metadataId: string, body: { sourceIds: string[] }, requestOptions?: RequestOptions): Promise<MetadataMergePreview> {
+		return this.sidecars.previewMetadataMerge(metadataId, body, requestOptions);
 	}
 
 	/** Merges up to 20 duplicate titles into the target in one transaction. */
-	mergeMetadata(metadataId: string, body: { sourceIds: string[] }): Promise<MetadataMergeResult> {
-		return this.sidecars.mergeMetadata(metadataId, body);
+	mergeMetadata(metadataId: string, body: { sourceIds: string[] }, requestOptions?: RequestOptions): Promise<MetadataMergeResult> {
+		return this.sidecars.mergeMetadata(metadataId, body, requestOptions);
 	}
 
-	previewMetadataSplit(metadataId: string, body: MetadataSplitBody): Promise<MetadataSplitPreview> {
-		return this.sidecars.previewMetadataSplit(metadataId, body);
+	previewMetadataSplit(metadataId: string, body: MetadataSplitBody, requestOptions?: RequestOptions): Promise<MetadataSplitPreview> {
+		return this.sidecars.previewMetadataSplit(metadataId, body, requestOptions);
 	}
 
 	/** Splits one title into per-library or per-folder titles; the largest group keeps the original. */
-	splitMetadata(metadataId: string, body: MetadataSplitBody): Promise<MetadataSplitResult> {
-		return this.sidecars.splitMetadata(metadataId, body);
+	splitMetadata(metadataId: string, body: MetadataSplitBody, requestOptions?: RequestOptions): Promise<MetadataSplitResult> {
+		return this.sidecars.splitMetadata(metadataId, body, requestOptions);
 	}
 }

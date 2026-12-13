@@ -1,6 +1,7 @@
 import type { HealthLive, HealthStatus } from "@sdk/common/health";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultError } from "../core/errors";
+import type { RequestOptions } from "../core/types";
 
 export class HealthClient extends BaseResource {
 	/**
@@ -9,8 +10,8 @@ export class HealthClient extends BaseResource {
 	 * not a failure. A 503 whose body is not a `HealthStatus` rejects like
 	 * any other failed request.
 	 */
-	check(): Promise<HealthStatus> {
-		return this.probe("/health");
+	check(requestOptions?: RequestOptions): Promise<HealthStatus> {
+		return this.probe("/health", requestOptions);
 	}
 
 	/**
@@ -18,8 +19,13 @@ export class HealthClient extends BaseResource {
 	 * container/orchestrator health checks), so a dead process answers at once
 	 * instead of after the retry backoff.
 	 */
-	live(): Promise<HealthLive> {
-		return this._get("/health/live", { skipRetry: true });
+	live(requestOptions?: RequestOptions): Promise<HealthLive> {
+		return this._get("/health/live", {
+			skipRetry: true,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/**
@@ -27,13 +33,18 @@ export class HealthClient extends BaseResource {
 	 * `check()`, a 503 carrying a `HealthStatus` body resolves with that body
 	 * (no retries); only an unreachable or malformed answer rejects.
 	 */
-	ready(): Promise<HealthStatus> {
-		return this.probe("/health/ready");
+	ready(requestOptions?: RequestOptions): Promise<HealthStatus> {
+		return this.probe("/health/ready", requestOptions);
 	}
 
-	private async probe(path: string): Promise<HealthStatus> {
+	private async probe(path: string, requestOptions?: RequestOptions): Promise<HealthStatus> {
 		try {
-			return await this._get<HealthStatus>(path, { skipRetry: true });
+			return await this._get<HealthStatus>(path, {
+				skipRetry: true,
+				signal: requestOptions?.signal,
+				timeout: requestOptions?.timeoutMs,
+				headers: requestOptions?.headers,
+			});
 		} catch (error) {
 			if (error instanceof ReelVaultError && error.status === 503 && isHealthStatus(error.data)) return error.data;
 
