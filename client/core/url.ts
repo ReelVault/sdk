@@ -63,7 +63,20 @@ function serializeQueryValue(key: string, value: unknown): string {
 
 		return value.toISOString();
 	}
-	if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
+	if (typeof value === "number") {
+		if (!Number.isFinite(value)) {
+			throw new ReelVaultValidationError([
+				{
+					path: key,
+					message: `Query parameter "${key}" must be a finite number`,
+					value,
+				},
+			]);
+		}
+
+		return String(value);
+	}
+	if (typeof value === "string" || typeof value === "boolean" || typeof value === "bigint") {
 		return String(value);
 	}
 

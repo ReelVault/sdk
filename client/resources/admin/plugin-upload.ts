@@ -2,6 +2,7 @@ import type { InstallCatalogPluginResponse } from "@sdk/common/plugin-catalog";
 import { BaseResource } from "../../core/base-resource";
 import { NetworkError, ReelVaultError, TimeoutError } from "../../core/errors";
 import { hasHeader, mergeHeaders, normalizeHeaders } from "../../core/headers";
+import { normalizeCount, normalizeTimeoutMs } from "../../core/http-client";
 import { getAbortReason } from "../../core/retry";
 import type { HeadersInput } from "../../core/types";
 import { buildUrl } from "../../core/url";
@@ -64,12 +65,13 @@ export class AdminPluginUploadClient extends BaseResource {
 		onProgress?: (uploadedBytes: number, totalBytes: number) => void,
 		options?: InstallPluginArchiveOptions,
 	): Promise<InstallCatalogPluginResponse> {
-		const timeoutMs = options?.timeoutMs ?? Math.max(this.config.timeout, MIN_UPLOAD_TIMEOUT_MS);
+		const defaultTimeoutMs = Math.max(normalizeTimeoutMs(this.config.timeout, 30_000), MIN_UPLOAD_TIMEOUT_MS);
+		const timeoutMs = options?.timeoutMs === undefined ? defaultTimeoutMs : normalizeTimeoutMs(options.timeoutMs, defaultTimeoutMs);
 		// The one counter: decremented per resend, exactly as `run()` counts
 		// down `refreshAttemptsLeft` for fetch requests. The delegate under
 		// `resendAfterUnauthorized` only forwards the same configured budget
 		// as resolveUnauthorized's gate; it does not count.
-		let refreshAttemptsLeft = this.config.maxTokenRefreshAttempts ?? 1;
+		let refreshAttemptsLeft = normalizeCount(this.config.maxTokenRefreshAttempts, 1);
 
 		for (;;) {
 			const outcome = await this.sendArchiveOnce(file, onProgress, options, timeoutMs);

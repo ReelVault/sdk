@@ -11,6 +11,24 @@ export type RequestInterceptor = (
 
 export type ResponseInterceptor = (response: Response) => Promise<Response> | Response;
 
+/**
+ * Per-request transport options, accepted as the trailing argument of the
+ * resource methods (merged into the methods that already take an options
+ * object). Every field is optional; omitting the object changes nothing.
+ */
+export interface RequestOptions {
+	/** Aborts this request (and its retries) when the signal fires. */
+	signal?: AbortSignal | undefined;
+	/**
+	 * Timeout for this request in milliseconds, replacing the configured
+	 * `timeout`. A finite value stands as given — `0` and negatives expire
+	 * immediately; `NaN`/`Infinity` fall back to the configured timeout.
+	 */
+	timeoutMs?: number | undefined;
+	/** Headers for this request; they win over the client's default headers. */
+	headers?: HeadersInput | undefined;
+}
+
 export interface ClientConfig {
 	baseUrl: string | (() => string);
 	/**
@@ -54,11 +72,16 @@ export interface ClientConfig {
 	 */
 	enableRetry?: boolean | undefined;
 	/**
-	 * Maximum retry count. Defaults to 3.
+	 * Maximum retry count. Defaults to 3. A finite value stands as given
+	 * (fractions included — the count reaches zero on its own), a negative
+	 * reads as 0, and `NaN`/`Infinity`/non-numbers fall back to 3 instead of
+	 * retrying forever.
 	 */
 	maxRetries?: number | undefined;
 	/**
-	 * Per-request timeout in milliseconds. Defaults to 30000.
+	 * Per-request timeout in milliseconds. Defaults to 30000. A finite value
+	 * stands as given — `0` and negatives expire immediately; `NaN` and
+	 * `Infinity` fall back to 30000.
 	 */
 	timeout?: number | undefined;
 	/**

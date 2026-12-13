@@ -389,6 +389,107 @@ describe("maxTokenRefreshAttempts normalization", () => {
 	});
 });
 
+/**
+ * A fetcher that answers 503 until its own fuse blows (then a non-retryable 400),
+ * so a regression to unbounded retries fails on the send count instead of
+ * looping forever.
+ */
+function fusedUnavailableClient() {
+	let sends = 0;
+	const fetcher: Fetcher = () => {
+		sends += 1;
+
+		return Promise.resolve(sends > 8 ? new Response("bad request", { status: 400 }) : unavailable());
+	};
+
+	return { fetcher, sends: () => sends };
+}
+
+describe("numeric config normalization", () => {
+	test("maxRetries Infinity falls back to 3 through ReelVaultClient: exactly 1 + 3 sends", async () => {
+		const fused = fusedUnavailableClient();
+		const client = new ReelVaultClient({ baseUrl: ORIGIN, fetcher: fused.fetcher, maxRetries: Number.POSITIVE_INFINITY });
+
+		await expect(client.catalog.getFilterOptions()).rejects.toMatchObject({ status: 503 });
+		expect(fused.sends()).toBe(4);
+	});
+
+	test("maxRetries Infinity falls back to 3 through a direct HttpClient: exactly 1 + 3 sends", async () => {
+		const fused = fusedUnavailableClient();
+		const http = new HttpClient({ ...transportConfig(), maxRetries: Number.POSITIVE_INFINITY, fetcher: fused.fetcher });
+
+		await expect(http.request({ path: "/metadata/filter-options" })).rejects.toMatchObject({ status: 503 });
+		expect(fused.sends()).toBe(4);
+	});
+
+	test("maxRetries NaN falls back to the default 3, a negative reads as zero retries", async () => {
+		for (const [maxRetries, expectedSends] of [
+			[Number.NaN, 4],
+			[-2, 1],
+		] as const) {
+			const fused = fusedUnavailableClient();
+			const client = new ReelVaultClient({ baseUrl: ORIGIN, fetcher: fused.fetcher, maxRetries });
+
+			await expect(client.catalog.getFilterOptions()).rejects.toMatchObject({ status: 503 });
+			expect(fused.sends()).toBe(expectedSends);
+		}
+	});
+
+	test("NaN maxTokenRefreshAttempts through a direct HttpClient falls back to one refresh", async () => {
+		let refreshes = 0;
+		let sends = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "old",
+			maxTokenRefreshAttempts: Number.NaN,
+			onTokenExpired: () => {
+				refreshes += 1;
+
+				return "new";
+			},
+			fetcher: () => {
+				sends += 1;
+
+				return Promise.resolve(unauthorized());
+			},
+		});
+
+		await expect(http.request({ path: "/me" })).rejects.toMatchObject({ status: 401 });
+		expect(refreshes).toBe(1);
+		expect(sends).toBe(2);
+	});
+
+	test("timeout NaN and Infinity fall back to the default instead of expiring at once", async () => {
+		for (const timeout of [Number.NaN, Number.POSITIVE_INFINITY]) {
+			const http = new HttpClient({
+				...transportConfig(),
+				timeout,
+				fetcher: () =>
+					new Promise<Response>((resolve) => {
+						setTimeout(() => resolve(ok()), 25);
+					}),
+			});
+
+			await expect(http.request({ path: "/metadata/filter-options" })).resolves.toMatchObject({ statuses: [{ value: "Ended" }] });
+		}
+	});
+
+	test("a per-request timeoutMs bounds one resource call through the fake fetcher", async () => {
+		const client = new ReelVaultClient({
+			baseUrl: ORIGIN,
+			fetcher: () =>
+				new Promise<Response>((resolve) => {
+					setTimeout(() => resolve(ok()), 60);
+				}),
+		});
+
+		await expect(client.catalog.getFilterOptions(undefined, { timeoutMs: 5 })).rejects.toBeInstanceOf(TimeoutError);
+		await expect(client.catalog.getFilterOptions(undefined, { timeoutMs: 5_000 })).resolves.toMatchObject({
+			statuses: [{ value: "Ended" }],
+		});
+	});
+});
+
 describe("authorization header", () => {
 	/** The raw header entries of every sent request, as a plain record sees them. */
 	function recordingTransport(config: Partial<ResourceConfig>) {
@@ -746,6 +847,29 @@ describe("responses and URLs", () => {
 		expect(sent).toEqual([]);
 	});
 
+	test("a non-finite number query value is a validation error and no request is sent", async () => {
+		const sent: string[] = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: (url) => {
+				sent.push(url);
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		for (const limit of [Number.NaN, Number.POSITIVE_INFINITY]) {
+			const failure = await http.request({ path: "/admin/logs", query: { limit } }).then(
+				() => null,
+				(error: unknown) => error,
+			);
+
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) expect(failure.errors).toMatchObject([{ path: "limit" }]);
+		}
+		expect(sent).toEqual([]);
+	});
+
 	test("several trailing slashes on the base url collapse into one", async () => {
 		const { client, sent } = scriptedClient([ok], { baseUrl: "https://media.example.org/reelvault///" });
 
@@ -912,6 +1036,51 @@ describe("problem details", () => {
 		expect(failure.params).toEqual({ field: "title" });
 		expect(failure.data).toEqual(body);
 		expect(failure.toJSON().data).toEqual(body);
+	});
+
+	test("the error envelope errors are exposed typed, defensively parsed from data", async () => {
+		const body = {
+			statusCode: 422,
+			code: "validation.failed",
+			errors: [
+				{ pointer: "/title", parameter: "title", code: "too_long", detail: "Must be at most 200 characters", unexpected: "stripped" },
+				{ pointer: 42, code: "wrong_type", detail: "Not a string pointer" },
+				"not a record",
+				null,
+				{ detail: "Only a detail" },
+			],
+		};
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: errorResponse(body, "application/json", 422),
+		});
+
+		const failure = await http.request({ path: "/metadata", method: "POST", skipRetry: true }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		const expected = [
+			{ pointer: "/title", parameter: "title", code: "too_long", detail: "Must be at most 200 characters" },
+			{ detail: "Only a detail" },
+		];
+		expect(failure.errors).toEqual(expected);
+		expect(failure.toJSON().errors).toEqual(expected);
+		expect(failure.data).toEqual(body);
+
+		const withoutErrors = new HttpClient({
+			...transportConfig(),
+			fetcher: errorResponse({ statusCode: 422, code: "validation.failed" }, "application/json", 422),
+		});
+		const absent = await withoutErrors.request({ path: "/metadata", method: "POST", skipRetry: true }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(absent).toBeInstanceOf(ReelVaultError);
+		if (absent instanceof ReelVaultError) expect(absent.errors).toBeUndefined();
 	});
 
 	test("a legacy body without problem fields still parses", async () => {

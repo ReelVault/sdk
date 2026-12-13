@@ -20,6 +20,30 @@ export interface HttpRequestSpec {
 	timeout?: number | undefined;
 }
 
+/**
+ * The one normalization of a retry/refresh counter, shared by the fetch
+ * transport, the XHR upload loop and the client constructor: a finite number
+ * stands as given (fractions included — the countdown reaches zero on its
+ * own), a negative reads as `0`, and `NaN`/`Infinity`/non-numbers — whose
+ * countdown would never reach zero — fall back to `fallback`.
+ */
+export function normalizeCount(value: unknown, fallback: number): number {
+	if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+
+	return Math.max(0, value);
+}
+
+/**
+ * The one normalization of a timeout budget: a finite number stands as given
+ * (`0` and negatives expire immediately, as a zero `setTimeout` does), and
+ * `NaN`/`Infinity`/non-numbers fall back to `fallback`.
+ */
+export function normalizeTimeoutMs(value: unknown, fallback: number): number {
+	if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+
+	return value;
+}
+
 interface ResolvedSpec {
 	method: string;
 	url: string;
@@ -150,11 +174,17 @@ export class HttpClient {
 	private readonly inflight = new Map<string, Promise<unknown>>();
 	private readonly tokenManager: TokenManager;
 	private readonly maxTokenRefreshAttempts: number;
+	private readonly maxRetries: number;
+	private readonly timeout: number;
 
 	constructor(config: ResourceConfig) {
 		this.config = config;
 		this.tokenManager = new TokenManager();
-		this.maxTokenRefreshAttempts = config.maxTokenRefreshAttempts ?? 1;
+		// Normalized here as well as in `ReelVaultClient`, so a transport built
+		// directly with a raw config counts down the same bounded budgets.
+		this.maxTokenRefreshAttempts = normalizeCount(config.maxTokenRefreshAttempts, 1);
+		this.maxRetries = normalizeCount(config.maxRetries, 3);
+		this.timeout = normalizeTimeoutMs(config.timeout, 30_000);
 	}
 
 	getAccessToken(): string | undefined {
@@ -291,13 +321,13 @@ export class HttpClient {
 			body: options.body,
 			signal: options.signal,
 			skipRetry: options.skipRetry,
-			timeout: options.timeout,
+			timeout: options.timeout === undefined ? this.timeout : normalizeTimeoutMs(options.timeout, this.timeout),
 		};
 	}
 
 	private async run(spec: ResolvedSpec, path: string): Promise<{ response: Response; deadline: RequestDeadline }> {
-		const maxRetries = spec.skipRetry ? 0 : this.config.maxRetries;
-		const timeoutMs = spec.timeout ?? this.config.timeout;
+		const maxRetries = spec.skipRetry ? 0 : this.maxRetries;
+		const timeoutMs = spec.timeout ?? this.timeout;
 		let refreshAttemptsLeft = this.maxTokenRefreshAttempts;
 		const shouldRetry = (error: unknown, attempt: number): boolean =>
 			attempt < maxRetries &&
