@@ -6,11 +6,6 @@ import { fail, PluginTestHostError } from "./errors";
 /** The mock acts as one plugin; production stamps that id on everything it writes. */
 export const TEST_PLUGIN_ID = "test-plugin";
 
-/** Discards all output; the test host logger must never emit logs. */
-export function noop(): void {
-	// Intentionally silent.
-}
-
 /** A declared write capability is visible but cannot be faked safely in memory. */
 export function unsupported(capability: PluginCapabilityName): never {
 	return fail("internal", "plugin.test_host_unsupported", `The in-memory test host does not implement ${capability}`, { capability });
