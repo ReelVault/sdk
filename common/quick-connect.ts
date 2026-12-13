@@ -11,7 +11,7 @@ const QUICK_CONNECT_ALPHABET = new Set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789");
 /** Everything but letters and digits. The server drops these from a code, so a typed or pasted code may carry them. */
 const NON_ALPHANUMERIC_PATTERN = /[^0-9A-Za-z]/g;
 
-const TRAILING_SLASH_PATTERN = /\/$/;
+const TRAILING_SLASH_PATTERN = /\/+$/;
 
 /** A bare code contains none of these characters. Text that contains one is read as an address. */
 const LINK_MARKER_PATTERN = /[/?#]/;

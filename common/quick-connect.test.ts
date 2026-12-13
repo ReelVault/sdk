@@ -72,6 +72,15 @@ describe("building a quick connect link", () => {
 		expect(link).toBe("https://reelvault.example/quick-connect#redeem=KMNP-QRST&server=https%3A%2F%2Fhome.example%3A3030");
 	});
 
+	test("every trailing slash on the origin collapses into the one before the path", () => {
+		expect(buildQuickConnectUrl("https://reelvault.example//", { kind: "pair", code: "KMNPQRST" })).toBe(
+			"https://reelvault.example/quick-connect#code=KMNP-QRST",
+		);
+		expect(buildQuickConnectUrl("https://reelvault.example///", { kind: "redeem", code: "KMNPQRST" })).toBe(
+			"https://reelvault.example/quick-connect#redeem=KMNP-QRST",
+		);
+	});
+
 	test("a link is refused for a code that is not complete, as a validation error carrying the code", () => {
 		let failure: unknown;
 		try {
