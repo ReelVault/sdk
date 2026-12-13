@@ -1,3 +1,4 @@
+import type { SuccessResponse } from "@sdk/common/api";
 import type {
 	LoginRequest,
 	LoginResponse,
@@ -10,8 +11,7 @@ import type {
 	RegisterResponse,
 	TwoFactorSignInResponse,
 	TwoFactorVerifyRequest,
-} from "@sdk/common";
-import type { SuccessResponse } from "@sdk/common/api";
+} from "@sdk/common/auth";
 
 import { BaseResource } from "../core/base-resource";
 

@@ -1,4 +1,5 @@
-import type { ServerCapabilities, ServerInfo } from "@sdk/common";
+import type { ServerCapabilities } from "@sdk/common/capabilities";
+import type { ServerInfo } from "@sdk/common/contract/actions";
 import { BaseResource } from "../core/base-resource";
 
 /** Values `GET /server` can add to its frozen core. */

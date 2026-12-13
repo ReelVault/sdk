@@ -1,3 +1,4 @@
+import type { SuccessResponse } from "@sdk/common/api";
 import type {
 	AutoDeletePreview,
 	BulkDownloadsResponse,
@@ -11,8 +12,7 @@ import type {
 	SmartDownloadBody,
 	SmartDownloadPlan,
 	SmartDownloadQueueResponse,
-} from "@sdk/common";
-import type { SuccessResponse } from "@sdk/common/api";
+} from "@sdk/common/downloads";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultError } from "../core/errors";
 

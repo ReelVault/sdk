@@ -27,3 +27,52 @@ export const PLUGIN_HOOK_TIMEOUT_MS = 5_000;
 export const PLUGIN_ACCESS_POLICY_TIMEOUT_MS = 1_000;
 export const PLUGIN_EVENT_HANDLER_TIMEOUT_MS = 5_000;
 export const PLUGIN_EVENT_CONCURRENCY = 8;
+
+/**
+ * Single source of truth for the plugin capability vocabulary.
+ *
+ * Capabilities are the only access gate a plugin declares. Every host method a
+ * plugin touches asserts the matching capability at runtime (fail-fast), so the
+ * server never needs a separate permission list and the vocabulary can never
+ * drift between the SDK, the manifest validator and the registry.
+ */
+export const PLUGIN_CAPABILITIES = [
+	"metadataProvider",
+	"providerAccess",
+	"subtitleProvider",
+	"mediaAnalyzer",
+	"mediaRead",
+	"mediaWrite",
+	"metadataRead",
+	"metadataWrite",
+	// Read the acting profile's watch history for recommendation plugins.
+	"historyRead",
+	"artifactsRead",
+	"artifactsWrite",
+	"ffmpegRun",
+	"markers",
+	"jobs",
+	"eventHandler",
+	// Room primitive for watch-together plugins, separate from arbitrary event sends.
+	"realtimeRooms",
+	"storage",
+	"httpRoute",
+	// Unauthenticated inbound routes. Kept separate so granting `httpRoute`
+	// never silently exposes a plugin to anonymous callers.
+	"httpPublicRoute",
+	"accessPolicy",
+	"notification",
+	"notificationChannel",
+	"httpFetch",
+	"playbackAuthorize",
+	"authProvider",
+	"searchHooks",
+	// Before/around/after hooks on discovery ranking operations.
+	"discoveryHooks",
+	// In-process plugin-to-plugin services; trusted code, never a sandbox.
+	"pluginService",
+	// Define profile policy rules and read a profile's effective policy.
+	"profilePolicy",
+] as const;
+
+export type PluginCapabilityName = (typeof PLUGIN_CAPABILITIES)[number];

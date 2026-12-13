@@ -2,11 +2,8 @@
  * Compatibility aliases for names that used to be declared in client resources.
  * New code should import the canonical shapes from `@sdk/common`.
  */
+export type { BackupTarget, BackupTargetView } from "@sdk/common/admin-backup-targets";
 export type {
-	ApprovePluginGrantBody,
-	BackupTarget,
-	BackupTargetView,
-	BulkRefreshItem as DownloadItemResult,
 	CurationBlockBody,
 	CurationFinding,
 	CurationIgnoreBody,
@@ -14,27 +11,32 @@ export type {
 	CurationItemResult,
 	CurationMatchBody,
 	CurationSuspect,
+} from "@sdk/common/admin-curation";
+export type { MetadataSplitBody } from "@sdk/common/admin-merge-split";
+export type { ProgressTransferCounts, SeriesProgressTransferBody as ProgressTransferBody } from "@sdk/common/admin-progress-transfer";
+export type { BulkRefreshItem as DownloadItemResult } from "@sdk/common/bulk-refresh";
+export type { DiscoverCard, RandomPick, RandomPickQuery, Top10Window, UpcomingQuery } from "@sdk/common/discover.types";
+export type {
 	DownloadsListItem,
 	DownloadsListQuery,
+	SmartDownloadBody,
+	SmartDownloadPlan,
+} from "@sdk/common/downloads";
+export type {
 	EpisodeNeighborsResponse as EpisodeNeighbors,
 	EpisodeSummary as EpisodeReference,
-	HistoryExportQuery,
-	MediaChapter as MediaFileChapter,
-	MediaFilePreferences,
-	MetadataSplitBody,
-	PluginGrantView,
+	SeriesProgressResponse as SeriesProgress,
+} from "@sdk/common/episode-navigation";
+export type { HistoryExportQuery } from "@sdk/common/history-export";
+export type { MediaChapter as MediaFileChapter, MediaFilePreferences } from "@sdk/common/media-chapters";
+export type { ApprovePluginGrantBody, PluginGrantView } from "@sdk/common/plugin-grants";
+export type {
 	PluginOperationCircuitState,
 	PluginOperationStatsEntry,
 	PluginOperationStatsView,
-	ProgressTransferCounts,
 	ResetPluginOperationBody,
-	SeriesPreferences,
-	SeriesProgressResponse as SeriesProgress,
-	SeriesProgressTransferBody as ProgressTransferBody,
-	SmartDownloadBody,
-	SmartDownloadPlan,
-} from "@sdk/common";
-export type { DiscoverCard, RandomPick, RandomPickQuery, Top10Window, UpcomingQuery } from "@sdk/common/discover.types";
+} from "@sdk/common/plugin-operations";
+export type { SeriesPreferences } from "@sdk/common/series-preferences";
 export { ReelVaultClient } from "./core/app-client";
 export { BaseResource } from "./core/base-resource";
 export type { ValidationFieldError } from "./core/errors";

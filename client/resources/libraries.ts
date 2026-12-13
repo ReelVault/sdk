@@ -1,15 +1,17 @@
+import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type {
+	CreateLibrary,
+	LibraryFilters,
 	LibraryHealthResponse,
 	LibraryImageResponse,
-	LibraryScanAllResponse,
-	LibraryScanCancelResponse,
-	LibraryScanProgressResponse,
-	OperationQueuedResponse,
-} from "@sdk/common";
-import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
-import type { CreateLibrary, LibraryFilters, LibrarySorting, LibraryWithRelations, UpdateLibrary } from "@sdk/common/library.types";
+	LibrarySorting,
+	LibraryWithRelations,
+	UpdateLibrary,
+} from "@sdk/common/library.types";
+import type { LibraryScanAllResponse, LibraryScanCancelResponse, LibraryScanProgressResponse } from "@sdk/common/library-scan";
 import type { LibraryIconResponse } from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 
 export class LibrariesClient extends BaseResource {

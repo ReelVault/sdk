@@ -1,15 +1,7 @@
-import type {
-	CreateMediaMarker,
-	MarkerImportResult,
-	MediaChapter,
-	MediaMarker,
-	MediaMarkerFilters,
-	OperationQueuedResponse,
-	PlaybackArtifact,
-} from "@sdk/common";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { MediaChapter } from "@sdk/common/media-chapters";
 import type {
 	MediaFileFilters,
 	MediaFileSorting,
@@ -17,8 +9,11 @@ import type {
 	ReassignMediaFile,
 	UpdateMediaFile,
 } from "@sdk/common/media-file.types";
+import type { CreateMediaMarker, MarkerImportResult, MediaMarker, MediaMarkerFilters } from "@sdk/common/media-markers";
 import type { MediaFileScanResult } from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { PlaybackArtifact } from "@sdk/common/playback";
+import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultValidationError } from "../core/errors";
 

@@ -1,8 +1,8 @@
 import { t } from "elysia";
+import type { PlaybackArtifactKind } from "./playback.constants";
 
-export const playbackArtifactKinds = ["trickplay", "chapters", "preview", "waveform"] as const;
-
-export type PlaybackArtifactKind = (typeof playbackArtifactKinds)[number];
+export type { PlaybackArtifactKind } from "./playback.constants";
+export { playbackArtifactKinds } from "./playback.constants";
 
 export const PlaybackArtifactSchema = t.Object(
 	{

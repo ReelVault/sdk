@@ -1,13 +1,10 @@
 import { Value } from "@sinclair/typebox/value";
-import type {
-	CreateMediaMarker,
-	MediaMarker,
-	MetadataCandidate,
-	MetadataItem,
-	PlaybackArtifact,
-	PlaybackArtifactWrite,
-	PluginMediaFile,
-} from "../common";
+import type { Logger } from "../common/logger";
+import type { PluginMediaFile } from "../common/media";
+import type { CreateMediaMarker, MediaMarker } from "../common/media-markers";
+import type { MetadataCandidate, MetadataItem } from "../common/metadata";
+import type { PlaybackArtifact, PlaybackArtifactWrite } from "../common/playback";
+import { playbackArtifactKinds } from "../common/playback.constants";
 import {
 	PLUGIN_ACCESS_POLICY_TIMEOUT_MS as ACCESS_POLICY_TIMEOUT_MS,
 	PLUGIN_EVENT_CONCURRENCY as EVENT_CONCURRENCY,
@@ -23,10 +20,8 @@ import {
 	PLUGIN_MAX_STORAGE_KEYS as MAX_STORAGE_KEYS,
 	PLUGIN_MAX_STORAGE_VALUE_BYTES as MAX_STORAGE_VALUE_BYTES,
 	PLUGIN_ALLOWED_ARTIFACT_CONTENT_TYPES,
-	playbackArtifactKinds,
 	PLUGIN_STORAGE_KEY_PATTERN as STORAGE_KEY_PATTERN,
-} from "../common";
-import type { Logger } from "../common/logger";
+} from "../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../common/profile-policy.types";
 import type { PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "../plugin/access";
 import { createPluginEventPayload, type PluginEventHandler, type PluginEventInput, type PluginEventName } from "../plugin/events";

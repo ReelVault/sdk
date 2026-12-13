@@ -1,40 +1,24 @@
+import type { InsightsRange, ProfileInsights, WrappedInsights } from "@sdk/common/activity";
 import type {
 	ActiveSessionsResponse,
-	BatchSmartPlayResponse,
 	ChangePasswordRequest,
 	ChangePasswordResponse,
-	ContinueWatchingQuery,
-	ContinueWatchingResponse,
-	HistoryExportQuery,
-	HydratedWatchlistItem,
-	InsightsRange,
-	MediaFilePreferences,
-	MeNavigation,
-	MePermissions,
-	MetadataPlaybackProgress,
-	MetadataWithRelation,
-	NextUpMaxAgeBody,
-	NextUpMaxAgeResult,
-	NextUpRules,
-	ProfileInsights,
-	SeriesPreferences,
-	SeriesProgressResponse,
 	SessionResponse,
-	SmartPlayResponse,
 	TwoFactorBackupCodes,
 	TwoFactorConfirmRequest,
 	TwoFactorDisableResponse,
 	TwoFactorEnrollment,
 	TwoFactorSignInResponse,
 	TwoFactorStatus,
-	UpdateMediaFilePreferencesBody,
-	UpdateSeriesPreferencesBody,
-	UpNextQuery,
-	UpNextResponse,
-	WrappedInsights,
-} from "@sdk/common";
+} from "@sdk/common/auth";
+import type { MeNavigation, MePermissions } from "@sdk/common/contract/actions";
 import type { IncludeQuery } from "@sdk/common/contract/filters";
+import type { SeriesProgressResponse, UpNextQuery, UpNextResponse } from "@sdk/common/episode-navigation";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
+import type { HistoryExportQuery } from "@sdk/common/history-export";
+import type { MediaFilePreferences, UpdateMediaFilePreferencesBody } from "@sdk/common/media-chapters";
+import type { MetadataWithRelation } from "@sdk/common/metadata.types";
+import type { NextUpMaxAgeBody, NextUpMaxAgeResult, NextUpRules } from "@sdk/common/next-up";
 import type { WatchlistMembership } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
@@ -44,6 +28,14 @@ import type {
 	WatchStateBulkResult,
 	WatchStateScope,
 } from "@sdk/common/playback-progress.types";
+import type { SeriesPreferences, UpdateSeriesPreferencesBody } from "@sdk/common/series-preferences";
+import type {
+	BatchSmartPlayResponse,
+	ContinueWatchingQuery,
+	ContinueWatchingResponse,
+	MetadataPlaybackProgress,
+	SmartPlayResponse,
+} from "@sdk/common/stream";
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import type { UpdateUserRatingRequest, UserRating, UserRatingFilters, UserRatingSorting } from "@sdk/common/user-ratings.types";
 import type {
@@ -53,6 +45,7 @@ import type {
 	WatchedHistoryWithRelations,
 } from "@sdk/common/watched-history.types";
 import type {
+	HydratedWatchlistItem,
 	Watchlist,
 	WatchlistBulkResponse,
 	WatchlistClearResponse,

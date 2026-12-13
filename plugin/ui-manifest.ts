@@ -1,7 +1,7 @@
 import type { PluginUiSchemaSurface } from "./ui-schema";
-import type { PluginDialogSize, PluginSlotName, PluginTabHostName } from "./vocabulary";
+import type { PluginDialogSize, PluginLocalizedText, PluginSlotName, PluginTabHostName } from "./vocabulary";
 
-export type { PluginDialogSize, PluginSlotName, PluginTabHostName } from "./vocabulary";
+export type { PluginDialogSize, PluginLocalizedText, PluginSlotName, PluginTabHostName } from "./vocabulary";
 
 /**
  * Plugin UI Manifest (`ui.json`)
@@ -13,12 +13,6 @@ export type { PluginDialogSize, PluginSlotName, PluginTabHostName } from "./voca
  * postMessage — styled in isolation by Shadow DOM while CSS custom properties
  * (theme tokens, fonts) inherit from the host.
  */
-
-/**
- * A label that may be localized. A plain string is used verbatim; a record is
- * resolved against the active locale, falling back to the first entry.
- */
-export type PluginLocalizedText = string | Record<string, string>;
 
 /**
  * A custom-element surface. The host imports the module that defines `tag`

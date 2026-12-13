@@ -1,17 +1,9 @@
-import type {
-	CastUrlResponse,
-	CreatePlaybackSession,
-	MyPlaybackSessionsResponse,
-	PlaybackDiagnostics,
-	PlaybackViewQuery,
-	PlaybackViewResponse,
-	SessionQueueResponse,
-	StreamHeartbeatResponse,
-	StreamSeekResponse,
-	TranscodeProgressResponse,
-} from "@sdk/common";
+import type { PlaybackViewQuery, PlaybackViewResponse } from "@sdk/common/composite-views";
+import type { SessionQueueResponse } from "@sdk/common/episode-navigation";
 import type { ClosedCountResponse } from "@sdk/common/operation-results";
+import type { CastUrlResponse, CreatePlaybackSession, MyPlaybackSessionsResponse } from "@sdk/common/playback-sessions";
 import type { PlaybackCommand, PlaybackCommandResponse } from "@sdk/common/realtime";
+import type { PlaybackDiagnostics, StreamHeartbeatResponse, StreamSeekResponse, TranscodeProgressResponse } from "@sdk/common/stream";
 import { BaseResource } from "../core/base-resource";
 
 export interface LiveSwitchBody {

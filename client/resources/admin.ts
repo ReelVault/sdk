@@ -1,31 +1,18 @@
+import type { AdminAnalytics } from "@sdk/common/activity";
 import type {
-	AdminAnalytics,
-	AdminAuditExportQuery,
 	AdminAuditOptions,
 	AdminAuditPage,
-	AdminAuditQuery,
 	AdminAuditSummary,
 	AdminCacheStats,
-	AdminCreateAnnouncement,
 	AdminCreateUser,
 	AdminCreateUserProfile,
 	AdminDatabaseBackup,
-	AdminDatabaseRestorePreview,
-	AdminDatabaseRestoreWithManifest,
-	AdminDownloadJobsQuery,
-	AdminDownloadsResponse,
-	AdminEndedLiveSessionsResponse,
-	AdminFfmpegCapabilities,
 	AdminFilesystemBrowse,
-	AdminLiveActivityResponse,
 	AdminLogFileInfo,
 	AdminLogsPage,
-	AdminLogsQuery,
-	AdminProcessesResponse,
 	AdminResourcesResponse,
 	AdminSetUserPassword,
 	AdminStats,
-	AdminUpdateAnnouncement,
 	AdminUpdateCancelResponse,
 	AdminUpdateHistoryPage,
 	AdminUpdateInstallAllPreviewResponse,
@@ -38,18 +25,37 @@ import type {
 	AdminUserProfile,
 	AdminUserSessionsPage,
 	AdminUsersPage,
-	AdminUsersQuery,
-	AdminWorkerJobsQuery,
-	Announcement,
-	ApiKey,
-	ApiKeyCreated,
-	ApprovePluginGrantBody,
-	AutoDeletePreview,
-	BackupTargetResult,
-	BackupTargetView,
-	BulkTerminateSessions,
-	BulkTerminateSessionsResult,
-	CreateApiKeyRequest,
+	DatabaseIntegrity,
+	DatabaseMigrationStatus,
+	DerivativesSummary,
+	ImageCachePurgeResult,
+	NotificationWebhook,
+	RegistrationInvite,
+	RegistrationInvitesPage,
+	RevokeUsersSessions,
+	RevokeUsersSessionsResult,
+	TrickplayDeleteResult,
+	TrickplayOrphanDeleteRequest,
+	TrickplayOrphanDeleteResult,
+	TrickplayRegenerateRequest,
+	TrickplayRegenerationQueued,
+	TrickplayRegenerationReport,
+	TrickplayStats,
+	TrickplayStorageMigrationRequest,
+	TrickplayStorageMigrationResult,
+	UpdateNotificationWebhookBody,
+} from "@sdk/common/admin";
+import type { BackupTargetResult, BackupTargetView } from "@sdk/common/admin-backup-targets";
+import type {
+	AdminAuditExportQuery,
+	OrphanSidecar,
+	OrphanSidecarsQuery,
+	PreMajorChecklist,
+	SidecarRebuildBody,
+	SidecarRebuildPreview,
+	SidecarRebuildResult,
+} from "@sdk/common/admin-client-contracts";
+import type {
 	CurationBlockBody,
 	CurationBlockResult,
 	CurationCandidatesQuery,
@@ -63,82 +69,39 @@ import type {
 	CurationImportResult,
 	CurationMatchBody,
 	CurationMatchResult,
-	DatabaseIntegrity,
-	DatabaseMigrationStatus,
-	DerivativesSummary,
-	ImageCachePurgeResult,
-	ImportSystemSettings,
-	InstallCatalogPluginBody,
-	InstallCatalogPluginResponse,
-	MaintenanceConfirmBody,
-	MaintenancePreviewResponse,
-	MaintenanceStatus,
+} from "@sdk/common/admin-curation";
+import type { AdminDatabaseRestorePreview, AdminDatabaseRestoreWithManifest } from "@sdk/common/admin-database";
+import type {
+	AdminEndedLiveSessionsResponse,
+	AdminLiveActivityResponse,
+	BulkTerminateSessions,
+	BulkTerminateSessionsResult,
+} from "@sdk/common/admin-live-activity";
+import type { MaintenanceConfirmBody, MaintenancePreviewResponse, MaintenanceStatus } from "@sdk/common/admin-maintenance";
+import type {
 	MetadataMergePreview,
 	MetadataMergeResult,
-	MetadataProviderConfiguration,
 	MetadataSplitBody,
 	MetadataSplitPreview,
 	MetadataSplitResult,
-	NotificationWebhook,
-	OperationQueuedResponse,
-	OrphanSidecar,
-	OrphanSidecarsQuery,
-	PluginAdminStatus,
-	PluginBulkStateBody,
-	PluginBulkStateResult,
-	PluginCatalogResult,
-	PluginConfigDetails,
-	PluginConfigExport,
-	PluginContributionsView,
-	PluginGrantView,
-	PluginOperationStatsView,
-	PluginRepository,
-	PluginUiSettings,
-	PluginValidationResult,
-	PreMajorChecklist,
+} from "@sdk/common/admin-merge-split";
+import type {
 	SeriesProgressTransferBody as ProgressTransferBody,
 	SeriesProgressTransferPreview as ProgressTransferPreview,
 	SeriesProgressTransferResult as ProgressTransferResult,
-	PurgeWorkerHistoryOptions,
-	PurgeWorkerHistoryResponse,
-	RegistrationInvite,
-	RegistrationInvitesPage,
-	ResetPluginConfigBody,
-	ResetPluginOperationBody,
-	ResetSystemSettings,
-	RevokeUsersSessions,
-	RevokeUsersSessionsResult,
-	SidecarRebuildBody,
-	SidecarRebuildPreview,
-	SidecarRebuildResult,
-	SystemSettingsExport,
-	SystemSettingsGrouped,
-	TrickplayDeleteResult,
-	TrickplayOrphanDeleteRequest,
-	TrickplayOrphanDeleteResult,
-	TrickplayRegenerateRequest,
-	TrickplayRegenerationQueued,
-	TrickplayRegenerationReport,
-	TrickplayStats,
-	TrickplayStorageMigrationRequest,
-	TrickplayStorageMigrationResult,
-	UpdateApiKeyRequest,
-	UpdateNotificationWebhookBody,
-	UpdatePluginRepositoryBody,
-	UpdatePluginUiSettingsBody,
-	UpdateSystemSettings,
-	UpdateWorkerBody,
-	UpdateWorkerResult,
-	WorkerCategory,
-	WorkerCategoryRunResponse,
-	WorkerJob,
-	WorkerOperation,
-	WorkerOperationJobsResponse,
-	WorkerRetryResponse,
-	WorkerSummary,
-	WorkerWatchdogState,
-} from "@sdk/common";
+} from "@sdk/common/admin-progress-transfer";
+import type {
+	AdminAuditQuery,
+	AdminDownloadJobsQuery,
+	AdminLogsQuery,
+	AdminUsersQuery,
+	AdminWorkerJobsQuery,
+} from "@sdk/common/admin-queries";
+import type { AdminCreateAnnouncement, AdminUpdateAnnouncement, Announcement } from "@sdk/common/announcement";
 import type { SuccessResponse } from "@sdk/common/api";
+import type { ApiKey, ApiKeyCreated, CreateApiKeyRequest, UpdateApiKeyRequest } from "@sdk/common/api-keys";
+import type { AdminDownloadsResponse, AutoDeletePreview } from "@sdk/common/downloads";
+import type { AdminFfmpegCapabilities } from "@sdk/common/ffmpeg-capabilities";
 import type {
 	AdminUserFull,
 	CancelAllResponse,
@@ -156,6 +119,28 @@ import type {
 } from "@sdk/common/operation-results";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
+	InstallCatalogPluginBody,
+	InstallCatalogPluginResponse,
+	PluginCatalogResult,
+	PluginRepository,
+	PluginValidationResult,
+	UpdatePluginRepositoryBody,
+} from "@sdk/common/plugin-catalog";
+import type { ApprovePluginGrantBody, PluginGrantView } from "@sdk/common/plugin-grants";
+import type { PluginOperationStatsView, ResetPluginOperationBody } from "@sdk/common/plugin-operations";
+import type {
+	PluginAdminStatus,
+	PluginBulkStateBody,
+	PluginBulkStateResult,
+	PluginConfigDetails,
+	PluginConfigExport,
+	PluginContributionsView,
+	PluginUiSettings,
+	ResetPluginConfigBody,
+	UpdatePluginUiSettingsBody,
+} from "@sdk/common/plugins";
+import type { AdminProcessesResponse } from "@sdk/common/processes";
+import type {
 	ContentRatingCatalog,
 	CreateProfilePolicy,
 	ProfilePolicy,
@@ -164,7 +149,30 @@ import type {
 	UpdateProfilePolicy,
 } from "@sdk/common/profile-policy.types";
 import type { ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
+import type { MetadataProviderConfiguration } from "@sdk/common/providers";
 import type { RemoteAccessDiagnostics } from "@sdk/common/remote-access";
+import type {
+	ImportSystemSettings,
+	ResetSystemSettings,
+	SystemSettingsExport,
+	SystemSettingsGrouped,
+	UpdateSystemSettings,
+} from "@sdk/common/settings";
+import type {
+	OperationQueuedResponse,
+	PurgeWorkerHistoryOptions,
+	PurgeWorkerHistoryResponse,
+	UpdateWorkerBody,
+	UpdateWorkerResult,
+	WorkerCategory,
+	WorkerCategoryRunResponse,
+	WorkerJob,
+	WorkerOperation,
+	WorkerOperationJobsResponse,
+	WorkerRetryResponse,
+	WorkerSummary,
+	WorkerWatchdogState,
+} from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 import { NetworkError, ReelVaultError, TimeoutError } from "../core/errors";
 import { buildUrl } from "../core/utils";

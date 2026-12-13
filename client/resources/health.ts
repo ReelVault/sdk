@@ -1,4 +1,4 @@
-import type { HealthLive, HealthStatus } from "@sdk/common";
+import type { HealthLive, HealthStatus } from "@sdk/common/health";
 import { BaseResource } from "../core/base-resource";
 
 export class HealthClient extends BaseResource {

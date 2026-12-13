@@ -1,6 +1,4 @@
 import { t } from "elysia";
-import type { PluginOperationPhase } from "../plugin/manifest";
-import type { PluginOperationId } from "../plugin/operations";
 import { ActionDecisionSchema } from "./contract/actions";
 
 /**
@@ -8,7 +6,8 @@ import { ActionDecisionSchema } from "./contract/actions";
  * since the server booted, never persisted history.
  *
  * Literal unions stay tuples so Elysia can derive a response type from them.
- * The compile-time checks below keep them in sync with the plugin catalog.
+ * The id/phase types are derived from these schemas; the plugin operation
+ * catalog is checked against them on the plugin side.
  */
 
 export const PluginOperationIdSchema = t.Union([t.Literal("search.query"), t.Literal("recommendations.rank"), t.Literal("trending.rank")], {
@@ -18,6 +17,10 @@ export const PluginOperationIdSchema = t.Union([t.Literal("search.query"), t.Lit
 export const PluginOperationPhaseSchema = t.Union([t.Literal("before"), t.Literal("around"), t.Literal("after")], {
 	$id: "PluginOperationPhase",
 });
+
+export type PluginOperationId = typeof PluginOperationIdSchema.static;
+
+export type PluginOperationPhase = typeof PluginOperationPhaseSchema.static;
 
 type Assert<T extends true> = T;
 type CoversOperationIds = Assert<PluginOperationId extends typeof PluginOperationIdSchema.static ? true : false>;

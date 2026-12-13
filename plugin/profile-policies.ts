@@ -1,4 +1,4 @@
-import type { EffectiveProfilePolicy, ProfilePolicyRuleDefinition } from "../common";
+import type { EffectiveProfilePolicy, ProfilePolicyRuleDefinition } from "../common/profile-policy.types";
 
 /**
  * A rule a plugin adds to profile policies. `key` is local to the plugin: the

@@ -1,4 +1,7 @@
-import type { CatalogMediaType, LibraryType, MetadataCandidate, PlaybackArtifactKind } from "../common";
+import type { LibraryType } from "../common/library-type";
+import type { CatalogMediaType } from "../common/media";
+import type { MetadataCandidate } from "../common/metadata";
+import type { PlaybackArtifactKind } from "../common/playback.constants";
 
 export interface MediaRecognitionCandidate {
 	type: CatalogMediaType;

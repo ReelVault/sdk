@@ -1,4 +1,4 @@
-import type { CatalogFilterOptions, CatalogFilterOptionsQuery } from "@sdk/common";
+import type { CatalogFilterOptions, CatalogFilterOptionsQuery } from "@sdk/common/catalog-options";
 import { BaseResource } from "../core/base-resource";
 
 export class CatalogClient extends BaseResource {

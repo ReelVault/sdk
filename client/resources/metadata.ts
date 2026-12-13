@@ -1,7 +1,9 @@
-import type { FacetName, FacetQuery, FacetResults, IncludeQuery, MetadataState, UpNextResponse } from "@sdk/common";
 import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
+import type { FacetName, FacetQuery, IncludeQuery } from "@sdk/common/contract/filters";
+import type { FacetResults } from "@sdk/common/contract/page";
+import type { UpNextResponse } from "@sdk/common/episode-navigation";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type {
 	MetadataFilters,
@@ -12,6 +14,7 @@ import type {
 	UpdateMetadata,
 } from "@sdk/common/metadata.types";
 import type { MetadataImageOption, SelectMetadataImage } from "@sdk/common/metadata-images";
+import type { MetadataState } from "@sdk/common/metadata-state";
 import type { MergeMetadataResponse } from "@sdk/common/operation-results";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import { BaseResource } from "../core/base-resource";

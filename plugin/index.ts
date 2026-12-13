@@ -2,7 +2,7 @@ export type { Static, TSchema } from "@sinclair/typebox";
 
 export { Type as t } from "@sinclair/typebox";
 
-export type { PluginMediaFile } from "../common";
+export type { PluginMediaFile } from "../common/media";
 
 export type { PluginAccess, PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "./access";
 export type {

@@ -1,16 +1,10 @@
-import type {
-	CatalogMediaType,
-	CreateMediaMarker,
-	MediaItem,
-	MediaMarker,
-	MetadataItem,
-	PlaybackArtifact,
-	PlaybackArtifactWrite,
-	PluginMediaFile,
-	TaskTrigger,
-} from "../common";
 import type { Logger } from "../common/logger";
+import type { CatalogMediaType, MediaItem, PluginMediaFile } from "../common/media";
+import type { CreateMediaMarker, MediaMarker } from "../common/media-markers";
+import type { MetadataItem } from "../common/metadata";
+import type { PlaybackArtifact, PlaybackArtifactWrite } from "../common/playback";
 import type { PluginLifecycleState, PluginLoadPhase } from "../common/plugins";
+import type { TaskTrigger } from "../common/scheduled-tasks";
 import type { PluginAccess } from "./access";
 import type { ConfigDefinition, InferConfig, PluginConfig, PluginConfigShape } from "./config";
 import { isConfigDefinition } from "./config";

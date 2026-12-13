@@ -1,3 +1,4 @@
+import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
 import type {
 	BulkSubtitleDeleteResult,
 	CreateSubtitleRequest,
@@ -9,9 +10,7 @@ import type {
 	SubtitleProviderSearchResponse,
 	SubtitleSorting,
 	UpdateSubtitleRequest,
-} from "@sdk/common";
-
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+} from "@sdk/common/subtitles";
 import { BaseResource } from "../core/base-resource";
 
 export class SubtitlesClient extends BaseResource {

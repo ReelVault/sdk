@@ -1,6 +1,6 @@
 import { t } from "elysia";
-import { PLUGIN_CAPABILITIES } from "../plugin/vocabulary";
 import { ActionDecisionSchema } from "./contract/actions";
+import { PLUGIN_CAPABILITIES } from "./plugin-runtime-limits";
 
 /** Storage shape of an administrator's consent decision. A null revoke date means the grant is active. */
 export const PluginGrantStoredSchema = t.Object(

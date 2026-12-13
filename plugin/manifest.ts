@@ -1,8 +1,8 @@
+import type { PluginOperationPhase } from "../common/plugin-operations";
 import type { PluginCapabilityName, PluginCspDirectives } from "./vocabulary";
 
+export type { PluginOperationPhase } from "../common/plugin-operations";
 export type { PluginCapabilityName } from "./vocabulary";
-
-export type PluginOperationPhase = "before" | "around" | "after";
 
 /** A declared operation interception. The runtime registration must match it when `contributes` is present. */
 export interface PluginOperationContribution {

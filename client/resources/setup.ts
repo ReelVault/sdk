@@ -1,4 +1,5 @@
-import type { RegisterResponse, SetupAdminRequest, SetupState } from "@sdk/common";
+import type { RegisterResponse, SetupAdminRequest } from "@sdk/common/auth";
+import type { SetupState } from "@sdk/common/contract/actions";
 
 import { BaseResource } from "../core/base-resource";
 

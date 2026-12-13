@@ -1,5 +1,8 @@
-import type { UniversalSearchResponse } from "../common";
-import type { PluginCapabilityName, PluginOperationPhase } from "./manifest";
+import type { PluginOperationId, PluginOperationPhase } from "../common/plugin-operations";
+import type { UniversalSearchResponse } from "../common/search";
+import type { PluginCapabilityName } from "./manifest";
+
+export type { PluginOperationId, PluginOperationPhase } from "../common/plugin-operations";
 
 /** One search request as it enters the core search pipeline. */
 export interface SearchOperationInput {
@@ -35,8 +38,6 @@ export interface PluginOperationMap {
 	"recommendations.rank": { input: RecommendationsRankInput; output: RecommendationsRankInput };
 	"trending.rank": { input: TrendingRankInput; output: TrendingRankInput };
 }
-
-export type PluginOperationId = keyof PluginOperationMap;
 
 export type PluginOperationInput<TId extends PluginOperationId> = PluginOperationMap[TId]["input"];
 

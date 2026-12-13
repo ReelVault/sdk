@@ -10,8 +10,7 @@
  * `@reelvault/sdk/ui` (`defineSchema`, `textField`, `button`, …) and the plugin
  * build emits JSON.
  */
-import type { PluginLocalizedText } from "./ui-manifest";
-import type { PluginSchemaConditionOp, PluginSchemaFieldInput } from "./vocabulary";
+import type { PluginLocalizedText, PluginSchemaConditionOp, PluginSchemaFieldInput } from "./vocabulary";
 
 /** Scalar value usable in interpolations and comparisons. */
 export type PluginSchemaValue = string | number | boolean | null;
