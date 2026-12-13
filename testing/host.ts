@@ -31,7 +31,6 @@ import {
 	type BeforeSettingsUpdateHook,
 	type BeforeStreamInitHook,
 	type BeforeUserCreateHook,
-	type BeforeUserLoginHook,
 	type BeforeUserRegisterHook,
 	type DownloadQueueCandidate,
 	type LibraryCreationCandidate,
@@ -50,7 +49,6 @@ import type { PluginHttpMethod, PluginHttpRoute } from "../plugin/http";
 import type { OutgoingNotification, PluginAdminNotification, PluginNotification, PluginNotificationChannel } from "../plugin/notifications";
 import { PLUGIN_OPERATION_CAPABILITIES, type PluginOperations } from "../plugin/operations";
 import type { PluginPolicyRuleInput, PluginProfilePolicies } from "../plugin/profile-policies";
-import type { PluginRealtimeRooms, PluginRoom, PluginRoomMember, PluginRoomOptions } from "../plugin/realtime";
 import type { PluginServices } from "../plugin/services";
 import type { PluginBlob, PluginBlobMetadata, PluginBlobWriteOptions } from "../plugin/storage";
 import type {
@@ -105,6 +103,8 @@ import {
 	withTimeout,
 } from "./helpers";
 import { createHistoryCapability } from "./host-history";
+import { createHooksCapability, type Hook } from "./host-hooks";
+import { createRealtimeCapability, type TestRoomEntry } from "./host-realtime";
 import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./host-storage";
 import { TestServiceRegistry } from "./service-registry";
 import type {
@@ -119,32 +119,6 @@ import type {
 	PluginTestHostRouteResponse,
 } from "./types";
 
-/** Production namespaces every plugin realtime event with its plugin id. */
-function pluginRealtimeType(type: string): string {
-	return `plugin:${TEST_PLUGIN_ID}:${type}`;
-}
-
-interface TestRoomMember {
-	readonly userId: string;
-	readonly profileId?: string | undefined;
-	readonly joinedAt: string;
-}
-
-interface TestRoomEntry {
-	readonly id: string;
-	readonly optionsKey: string;
-	readonly members: Map<string, TestRoomMember>;
-	readonly api: PluginRoom;
-	closed: boolean;
-}
-
-/** Stable comparison for idempotent `open`, independent of metadata key order. */
-function roomOptionsKey(options: PluginRoomOptions | undefined): string {
-	const metadata = Object.entries(options?.metadata ?? {}).toSorted(([left], [right]) => left.localeCompare(right));
-
-	return JSON.stringify({ maxMembers: options?.maxMembers ?? null, metadata });
-}
-
 const VALID_ARTIFACT_KINDS: ReadonlySet<string> = new Set(playbackArtifactKinds);
 
 /** One rule for artifact content types, used on both the write and the hook result. */
@@ -153,8 +127,6 @@ function assertArtifactContentType(contentType: string): void {
 		fail("validation", "artifact.invalid_content_type", `Content type "${contentType}" is not allowed`);
 	}
 }
-
-type Hook<TCandidate> = (context: { readonly candidate: Readonly<TCandidate> }) => TCandidate | undefined | Promise<TCandidate | undefined>;
 
 type ErasedEventHandler = (payload: never) => void | Promise<void>;
 
@@ -507,123 +479,23 @@ export class PluginTestHost implements PluginHost {
 		for (const channel of this.registeredChannels) await channel.deliver(notification);
 	}
 
-	readonly realtime = {
-		broadcast: (type: string, payload: unknown): void => {
-			this.useCapability("eventHandler");
-			this.realtimeBroadcasts.push({ type: pluginRealtimeType(type), rawType: type, payload });
-		},
-		sendToUser: (userId: string, type: string, payload: unknown): void => {
-			this.useCapability("eventHandler");
-			this.realtimeToUsers.push({ target: userId, type: pluginRealtimeType(type), rawType: type, payload });
-		},
-		sendToProfile: (profileId: string, type: string, payload: unknown): void => {
-			this.useCapability("eventHandler");
-			this.realtimeToProfiles.push({ target: profileId, type: pluginRealtimeType(type), rawType: type, payload });
-		},
-		sendToSession: (sessionId: string, type: string, payload: unknown): void => {
-			this.useCapability("eventHandler");
-			this.realtimeToSessions.push({ target: sessionId, type: pluginRealtimeType(type), rawType: type, payload });
-		},
-		rooms: this.createRoomCapability(),
-	};
-
-	/** In-memory room registry with the same wire shape as the production host. */
-	private createRoomCapability(): PluginRealtimeRooms {
-		const liveRoom = (id: string): TestRoomEntry => {
-			const room = this.testRooms.get(id);
-			if (!room || room.closed) fail("not_found", "plugin.room_not_found", `Room "${id}" is not open`, { roomId: id });
-
-			return room;
-		};
-		return {
-			open: (id, options) => {
-				this.useCapability("realtimeRooms");
-				if (!id.trim()) fail("validation", "plugin.room_id_required", "A room needs a non-empty id");
-				const optionsKey = roomOptionsKey(options);
-				const existing = this.testRooms.get(id);
-				if (existing && !existing.closed) {
-					if (existing.optionsKey !== optionsKey) {
-						fail("conflict", "plugin.room_options_conflict", `Room "${id}" is open with different options`, { roomId: id });
-					}
-
-					return existing.api;
-				}
-
-				const entry: TestRoomEntry = {
-					id,
-					optionsKey,
-					members: new Map(),
-					closed: false,
-					api: {
-						id,
-						addMember: (member) => {
-							this.useCapability("realtimeRooms");
-							const room = liveRoom(id);
-							if (!member.userId.trim()) fail("validation", "plugin.room_user_required", "A room member needs a user id");
-							if (room.members.has(member.userId)) return;
-							room.members.set(member.userId, {
-								userId: member.userId,
-								...(member.profileId === undefined ? {} : { profileId: member.profileId }),
-								joinedAt: new Date().toISOString(),
-							});
-						},
-						removeMember: (userId) => {
-							this.useCapability("realtimeRooms");
-							liveRoom(id).members.delete(userId);
-						},
-						members: () => {
-							this.useCapability("realtimeRooms");
-
-							return [...liveRoom(id).members.values()].map(
-								(member): PluginRoomMember => ({
-									userId: member.userId,
-									...(member.profileId === undefined ? {} : { profileId: member.profileId }),
-									joinedAt: member.joinedAt,
-									online: this.onlineRoomUsers.has(member.userId),
-								}),
-							);
-						},
-						send: (type, payload) => {
-							this.useCapability("realtimeRooms");
-							const room = liveRoom(id);
-							this.realtimeRoomSends.push({
-								type: pluginRealtimeType("room"),
-								payload: { roomId: id, type, data: payload },
-								targets: [...room.members.keys()],
-							});
-						},
-						close: (reason) => {
-							this.useCapability("realtimeRooms");
-							const room = liveRoom(id);
-							room.closed = true;
-							this.testRooms.delete(id);
-							this.realtimeRoomClosures.push({ roomId: id, ...(reason === undefined ? {} : { reason }) });
-						},
-					},
-				};
-				this.testRooms.set(id, entry);
-
-				return entry.api;
-			},
-			get: (id) => {
-				this.useCapability("realtimeRooms");
-				const room = this.testRooms.get(id);
-
-				return room && !room.closed ? room.api : undefined;
-			},
-			list: () => {
-				this.useCapability("realtimeRooms");
-
-				return [...this.testRooms.values()].filter((room) => !room.closed).map((room) => room.api);
-			},
-		};
-	}
-
 	/** Test driver: seeds the `online` flag reported by `room.members()`. */
 	setRoomMemberOnline(userId: string, online: boolean): void {
 		if (online) this.onlineRoomUsers.add(userId);
 		else this.onlineRoomUsers.delete(userId);
 	}
+
+	readonly realtime = createRealtimeCapability({
+		useCapability: (capability) => this.useCapability(capability),
+		broadcasts: this.realtimeBroadcasts,
+		toUsers: this.realtimeToUsers,
+		toProfiles: this.realtimeToProfiles,
+		toSessions: this.realtimeToSessions,
+		roomSends: this.realtimeRoomSends,
+		roomClosures: this.realtimeRoomClosures,
+		rooms: this.testRooms,
+		onlineUsers: this.onlineRoomUsers,
+	});
 
 	readonly storage = {
 		get: (key: string): Promise<unknown> =>
@@ -710,65 +582,22 @@ export class PluginTestHost implements PluginHost {
 		},
 	};
 
-	readonly hooks = {
-		beforeArtifactCreate: (handler: BeforeArtifactCreateHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeArtifactCreateHooks.add(handler);
-		},
-		beforeMediaRecognition: (handler: BeforeMediaRecognitionHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeMediaRecognitionHooks.add(handler);
-		},
-		beforeMetadataSave: (handler: BeforeMetadataSaveHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeMetadataSaveHooks.add(handler);
-		},
-		beforeUserRegister: (handler: BeforeUserRegisterHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeUserRegisterHooks.add(handler);
-		},
-		beforeUserLogin: (handler: BeforeUserLoginHook): void => {
-			this.useCapability("eventHandler");
-			// A read-only hook returns nothing; the adapter hands the same candidate back, so it is unchanged.
-			this.beforeUserLoginHooks.add(async ({ candidate }) => {
-				await handler({ candidate });
-
-				return candidate;
-			});
-		},
-		beforeUserCreate: (handler: BeforeUserCreateHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeUserCreateHooks.add(handler);
-		},
-		beforeProfileCreate: (handler: BeforeProfileCreateHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeProfileCreateHooks.add(handler);
-		},
-		beforeStreamInit: (handler: BeforeStreamInitHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeStreamInitHooks.add(handler);
-		},
-		beforeSeek: (handler: BeforeSeekHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeSeekHooks.add(handler);
-		},
-		beforeDownloadQueue: (handler: BeforeDownloadQueueHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeDownloadQueueHooks.add(handler);
-		},
-		beforeNotificationCreate: (handler: BeforeNotificationCreateHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeNotificationCreateHooks.add(handler);
-		},
-		beforeLibraryCreate: (handler: BeforeLibraryCreateHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeLibraryCreateHooks.add(handler);
-		},
-		beforeSettingsUpdate: (handler: BeforeSettingsUpdateHook): void => {
-			this.useCapability("eventHandler");
-			this.beforeSettingsUpdateHooks.add(handler);
-		},
-	};
+	readonly hooks = createHooksCapability({
+		useCapability: (capability) => this.useCapability(capability),
+		beforeArtifactCreateHooks: this.beforeArtifactCreateHooks,
+		beforeMediaRecognitionHooks: this.beforeMediaRecognitionHooks,
+		beforeMetadataSaveHooks: this.beforeMetadataSaveHooks,
+		beforeUserRegisterHooks: this.beforeUserRegisterHooks,
+		beforeUserLoginHooks: this.beforeUserLoginHooks,
+		beforeUserCreateHooks: this.beforeUserCreateHooks,
+		beforeProfileCreateHooks: this.beforeProfileCreateHooks,
+		beforeStreamInitHooks: this.beforeStreamInitHooks,
+		beforeSeekHooks: this.beforeSeekHooks,
+		beforeDownloadQueueHooks: this.beforeDownloadQueueHooks,
+		beforeNotificationCreateHooks: this.beforeNotificationCreateHooks,
+		beforeLibraryCreateHooks: this.beforeLibraryCreateHooks,
+		beforeSettingsUpdateHooks: this.beforeSettingsUpdateHooks,
+	});
 
 	constructor(config: PluginTestHostConfig = {}) {
 		this.config = config;
