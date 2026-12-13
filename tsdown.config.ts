@@ -9,7 +9,6 @@ export default defineConfig({
 		"./common/admin.ts",
 		"./common/images.ts",
 		"./common/stream.ts",
-		"./common/stream-session.types.ts",
 		"./plugin/index.ts",
 		"./plugin/types.ts",
 		"./ui/index.ts",

@@ -10,7 +10,7 @@
 - **The library list is core by default** - `GET /libraries` returns each library row and adds its actions, scan, health or paths only when `include` asks for them.
 - **The admin and stream deep entries expose their whole group** - `@reelvault/sdk/common/admin` and `@reelvault/sdk/common/stream` re-export every schema of the modules they aggregate, matching the main `common` entry.
 - **Worker status and marker types are named** - `WorkerJobState`, `WorkerStatusFilter` and `MediaMarkerSource` are exported instead of repeating their literal unions in client signatures.
-- **The streaming session type is server-only** - `StreamingSession` comes from `@reelvault/sdk/common/stream-session.types`, so the `common` entry no longer depends on Bun's subprocess type.
+- **The streaming session type leaves the SDK** - `StreamingSession` describes the server's in-memory FFmpeg session, so the SDK no longer exports it and its types no longer depend on Bun's subprocess type.
 - **The library scan and health reads are includes** - the global scan-progress and health routes are gone; `GET /libraries?include=scan,health` and `GET /libraries/:id?include=health` answer the same data, and the old paths stay served for 1.6 clients.
 - **A playback session is core by default** - `GET /playback-sessions/:id` returns the session row and adds its transcode progress or diagnostics only when `include` asks for them.
 - **Playback commands are a session action** - `POST /playback-sessions/:id/commands` replaces `/events/playback-sessions/:id/command`, and the old path stays served for 1.6 clients.
