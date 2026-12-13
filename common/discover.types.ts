@@ -1,11 +1,13 @@
 import { PaginatedResponseSchema } from "./api";
-import { FieldsQuerySchema } from "./contract/filters";
 import type { SelectFields } from "./contract/fields";
+import { FieldsQuerySchema } from "./contract/filters";
 import {
+	type MetadataListInclude,
+	type MetadataListItem,
+	MetadataListItemSchema,
 	type MetadataNewContentFields,
 	MetadataNewContentFieldsSchema,
 	MetadataSchema,
-	type MetadataWithRelation,
 	MetadataWithRelationSchema,
 } from "./metadata.types";
 import { t } from "./schema-t";
@@ -92,9 +94,9 @@ export interface DiscoverQuery<S extends DiscoverSection = DiscoverSection> {
 	fields?: string | undefined;
 }
 
-/** A discover title list whose rows hold only the requested fields; full rows without `fields`. */
+/** A discover title list whose rows are the metadata list item (title core plus new-content fields); `fields` projects them. */
 export interface DiscoverTitlesResponse<F extends string = string> {
-	data: Array<SelectFields<MetadataWithRelation, F>>;
+	data: Array<SelectFields<MetadataListItem, F>>;
 	reasons?: RecommendationReason[] | undefined;
 }
 
@@ -115,6 +117,9 @@ export const MetadataWithNewContentSchema = t.Composite([MetadataSchema, Metadat
 
 export type MetadataWithNewContent = typeof MetadataWithNewContentSchema.static;
 
+/** The `include` fragments every discover list accepts; each is off by default: the list-item fragments of `GET /metadata` without `actions`. */
+export type DiscoverListInclude = Exclude<MetadataListInclude, "actions">;
+
 /** Query of `GET /discover/recommendations`, `/trending` and `/recently-added`. */
 export const DiscoverListQuerySchema = t.Object(
 	{
@@ -122,23 +127,26 @@ export const DiscoverListQuerySchema = t.Object(
 		/** Restricts the list to movies or shows; omitted keeps both. */
 		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
 		/**
-		 * `reasons` (recommendations only) adds one recommendation reason per title;
-		 * `state` adds the active profile's `MetadataState` to each row.
+		 * `images`/`genres` add that fragment, `state` adds the active profile's
+		 * `MetadataState` to each row, and `reasons` (recommendations only) adds
+		 * one recommendation reason per title at page level.
 		 */
-		include: t.Optional(t.Array(t.Union([t.Literal("state"), t.Literal("reasons")]), { maxItems: 2 })),
+		include: t.Optional(
+			t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres"), t.Literal("reasons")]), { maxItems: 4 }),
+		),
 	},
 	{ $id: "DiscoverListQuery" },
 );
 
 export type DiscoverListQuery = typeof DiscoverListQuerySchema.static;
 
-/** Query of the state-only discover lists (`/trending`, `/recently-added`): `DiscoverListQuery` without `reasons`, which only `/discover/recommendations` accepts. */
-export type DiscoverStateQuery = Omit<DiscoverListQuery, "include"> & { include?: Array<"state"> | undefined };
+/** Query of the discover lists without `reasons` (`/trending`, `/recently-added`, `/discover/popular`): `DiscoverListQuery` without `reasons`, which only `/discover/recommendations` accepts. */
+export type DiscoverStateQuery = Omit<DiscoverListQuery, "include"> & { include?: DiscoverListInclude[] | undefined };
 
 /** The rows of a discover list, plus the recommendation reasons when asked for. */
 export const DiscoverTitlesSchema = t.Object(
 	{
-		data: t.Array(DiscoverMetadataSchema),
+		data: t.Array(MetadataListItemSchema),
 		reasons: t.Optional(t.Array(RecommendationReasonSchema)),
 	},
 	{ $id: "DiscoverTitles" },
@@ -150,14 +158,14 @@ export const Top10WindowSchema = t.Union([t.Literal("week"), t.Literal("month")]
 
 export type Top10Window = typeof Top10WindowSchema.static;
 
-/** `GET /discover/popular` — a missing window defaults to `week`, the limit to 10; `state` adds the active profile's `MetadataState` to each row. */
+/** `GET /discover/popular` — a missing window defaults to `week`, the limit to 10; `images`/`genres` add that fragment and `state` adds the active profile's `MetadataState` to each card. */
 export const Top10QuerySchema = t.Composite(
 	[
 		t.Object({
 			window: t.Optional(Top10WindowSchema),
 			type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
 			limit: t.Optional(ClampedInteger(1, 50, 10)),
-			include: t.Optional(t.Array(t.Literal("state"), { maxItems: 1 })),
+			include: t.Optional(t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres")]), { maxItems: 3 })),
 		}),
 		FieldsQuerySchema,
 	],
@@ -171,7 +179,7 @@ export const Top10ItemSchema = t.Object(
 	{
 		rank: t.Integer({ minimum: 1 }),
 		plays: t.Integer({ minimum: 1 }),
-		metadata: DiscoverMetadataSchema,
+		metadata: MetadataListItemSchema,
 	},
 	{ $id: "Top10Item" },
 );

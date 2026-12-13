@@ -2,6 +2,7 @@
 
 ### Features
 
+- **The discover lists are core by default** - their rows carry the title core and add images, genres or state only when `include` asks for them.
 - **The watched history is core by default** - `GET /me/watched-history` returns the history row and adds its metadata, episode, season or backdrop only when `include` asks for them.
 - **The title progress is core by default** - `GET /me/playback-progress` returns the status and counts and adds the per-file or per-episode progress only when `include` asks for them.
 - **A profile is core by default** - `GET /me/profiles/:id` returns the profile row and adds each related part only when `include` asks for it.

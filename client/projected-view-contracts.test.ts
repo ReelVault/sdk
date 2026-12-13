@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
-import type { MetadataWithRelation, RecommendationReason } from "@sdk/common";
+import type { MetadataListItem, RecommendationReason } from "@sdk/common";
 import type { Fetcher } from "./core/types";
 import { ReelVaultClient } from "./index";
 
@@ -45,11 +45,11 @@ describe("discover list projection", () => {
 		expectTypeOf(trending.reasons).toEqualTypeOf<RecommendationReason[] | undefined>();
 	});
 
-	test("returns full metadata rows when no projection is requested", async () => {
+	test("returns core list rows when no projection is requested", async () => {
 		const { client } = recordingClient();
 
 		const recent = await client.discover.listRecentlyAdded();
 
-		expectTypeOf(recent.data).toEqualTypeOf<MetadataWithRelation[]>();
+		expectTypeOf(recent.data).toEqualTypeOf<MetadataListItem[]>();
 	});
 });
