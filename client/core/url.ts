@@ -35,7 +35,7 @@ export function buildRequestUrl(baseUrl: string | (() => string), path: string, 
 	if (query === undefined) return url;
 
 	const params = new URLSearchParams();
-	appendParams(params, query);
+	appendQueryParams(params, query);
 	const search = params.toString();
 	if (search === "") return url;
 
@@ -89,7 +89,13 @@ function serializeQueryValue(key: string, value: unknown): string {
 	]);
 }
 
-function appendParams(params: URLSearchParams, query: QueryParams): void {
+/**
+ * Appends every query entry to `params` through {@link serializeQueryValue}:
+ * absent values are skipped, arrays repeat their key, and a non-finite number
+ * (or any other unserialisable value) refuses with a `ReelVaultValidationError`
+ * naming the parameter instead of reaching the wire as text.
+ */
+export function appendQueryParams(params: URLSearchParams, query: QueryParams): void {
 	for (const [key, value] of Object.entries(query)) {
 		if (value === undefined || value === null) continue;
 
