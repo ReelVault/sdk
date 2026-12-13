@@ -1,7 +1,7 @@
 import { ScanPhaseSchema } from "./library-scan";
-import type { Logger } from "./logger";
+
 import { PaginationMetaSchema } from "./pagination";
-import { TaskLastExecutionSchema, type TaskTrigger, TaskTriggerSchema } from "./scheduled-tasks";
+import { TaskLastExecutionSchema, TaskTriggerSchema } from "./scheduled-tasks";
 import { t } from "./schema-t";
 
 export const WorkerJobStateSchema = t.Union(
@@ -281,66 +281,6 @@ export const WorkerWatchdogStateSchema = t.Object(
 
 export type WorkerWatchdogState = typeof WorkerWatchdogStateSchema.static;
 
-export type WorkerBackoffType = "fixed" | "exponential";
-
-export interface WorkerHandlerContext<TData = unknown> {
-	taskId: string;
-	workerId: string;
-	operationId?: string | undefined;
-	data: TData;
-	attempt: number;
-	signal: AbortSignal;
-	logger: Logger;
-	updateProgress?: ((percent: number) => Promise<void>) | undefined;
-	/**
-	 * Re-arms the execution timeout to fire `additionalMs` from now. Long scans
-	 * call this after discovering their true workload (or per processed batch),
-	 * turning the fixed definition timeout into a stall guard.
-	 */
-	extendTimeout?: ((additionalMs: number) => void) | undefined;
-}
-
-export type WorkerCategory =
-	| "library"
-	| "media"
-	| "stream"
-	| "sync"
-	| "system"
-	| "plugins"
-	| "application"
-	| "database_optimization"
-	| "file_cleanup";
-
-export interface WorkerDefinition<TData = unknown, TResult = unknown> {
-	id: string;
-	name?: string | undefined;
-	description?: string | undefined;
-	category?: WorkerCategory | undefined;
-	concurrency?: number | undefined;
-	timeoutMs?: number | undefined;
-	attempts?: number | undefined;
-	/** Queue priority used when an enqueued item does not set its own (lower runs first). */
-	defaultPriority?: number | undefined;
-	backoff?: { type: WorkerBackoffType; delayMs: number } | undefined;
-	removeOnComplete?: boolean | number | undefined;
-	removeOnFail?: boolean | number | undefined;
-	defaultTriggers?: TaskTrigger[] | undefined;
-	handler(context: WorkerHandlerContext<TData>): Promise<TResult> | TResult;
-	schedule?: { cron: string; data?: TData | undefined; operationId?: string | undefined } | undefined;
-}
-
-export interface AddWorkerItemOptions {
-	operationId?: string | undefined;
-	dependsOnTaskIds?: string[] | undefined;
-	dependsOnJobId?: string | undefined;
-	dedupeKey?: string | undefined;
-	reference?: { type: string; id: string } | undefined;
-	priority?: number | undefined;
-	delayMs?: number | undefined;
-	attempts?: number | undefined;
-	backoff?: { type: WorkerBackoffType; delayMs: number } | undefined;
-}
-
 export const PurgeWorkerHistoryOptionsSchema = t.Object(
 	{
 		status: t.Optional(t.Union([t.Literal("all_terminal"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")])),
@@ -365,3 +305,4 @@ export const PurgeWorkerHistoryResponseSchema = t.Object(
 );
 
 export type PurgeWorkerHistoryResponse = typeof PurgeWorkerHistoryResponseSchema.static;
+export type * from "./worker-definitions";
