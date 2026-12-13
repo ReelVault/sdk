@@ -36,11 +36,11 @@ export const TitleHistoryResponseSchema = t.Composite(
 
 export type TitleHistoryResponse = typeof TitleHistoryResponseSchema.static;
 
-/** `from`/`to` are inclusive ISO date bounds; episodes are folded into the title unless requested. */
+/** `from`/`to` are inclusive ISO date bounds; episodes are folded into the title unless requested. The server clamps `page`/`limit` to its own caps instead of refusing larger values. */
 export const TitleHistoryQuerySchema = t.Object(
 	{
-		page: t.Optional(t.Integer({ minimum: 1, maximum: 100_000 })),
-		limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
+		page: t.Optional(t.Integer({ minimum: 1 })),
+		limit: t.Optional(t.Integer({ minimum: 1 })),
 		from: t.Optional(t.String({ maxLength: 64 })),
 		to: t.Optional(t.String({ maxLength: 64 })),
 		includeEpisodes: t.Optional(t.Boolean()),
