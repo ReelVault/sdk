@@ -359,8 +359,8 @@ export class PluginTestHost implements PluginHost {
 	readonly metadata = {
 		get: (metadataId: string): Promise<MetadataItem | null> =>
 			getMetadataItem(this.metadataItems, (capability, work) => this.gated(capability, work), metadataId),
-		list: (options: { limit?: number; offset?: number }): Promise<MetadataItem[]> =>
-			listMetadataItems(this.metadataItems, (capability, work) => this.gated(capability, work), options),
+		list: (options?: { limit?: number; offset?: number }): Promise<MetadataItem[]> =>
+			listMetadataItems(this.metadataItems, (capability, work) => this.gated(capability, work), options ?? {}),
 		findByExternalId: (providerId: string, externalId: string, type: ProviderMediaType): Promise<MetadataAvailability | null> =>
 			this.gated("metadataRead", () => findMetadataAvailability(this.metadataItems, this.mediaFiles, providerId, externalId, type)),
 		findManyByExternalIds: (providerId: string, externalIds: readonly string[], type: ProviderMediaType): Promise<MetadataAvailability[]> =>
@@ -971,13 +971,15 @@ function createTestLogger(logs: PluginTestHostLogEntry[]): Logger {
 			child: (context) => makeLogger({ ...baseMeta, ...context }),
 			// Mirrors the production logger: the start entry is recorded at
 			// once, and finishing records the finish label with the elapsed
-			// `durationMs` and its `m:ss.mmm` formatting.
+			// `durationMs` and its `m:ss.mmm` formatting. The elapsed time
+			// comes from the monotonic clock, like production, so a
+			// wall-clock step cannot produce a negative duration.
 			time: (label, meta) => {
-				const startedAt = Date.now();
+				const startedAt = performance.now();
 				record("info", label, undefined, meta);
 
 				return (finishLabel, finishMeta) => {
-					const durationMs = Date.now() - startedAt;
+					const durationMs = Math.round(performance.now() - startedAt);
 					record("info", finishLabel, undefined, { ...finishMeta, durationMs, duration: formatDuration(durationMs) });
 				};
 			},

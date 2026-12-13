@@ -61,7 +61,7 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 	readonly metadata: {
 		get(metadataId: string): Promise<MetadataItem | null>;
 		/** Bounded, offset-paged catalog titles. Without paging options the host applies a small default page. */
-		list(options: { limit?: number; offset?: number }): Promise<MetadataItem[]>;
+		list(options?: { limit?: number; offset?: number }): Promise<MetadataItem[]>;
 		/** Library title linked to a provider's external id, with file availability. */
 		findByExternalId(providerId: string, externalId: string, type: ProviderMediaType): Promise<MetadataAvailability | null>;
 		/** Batch form of {@link PluginHost.metadata.findByExternalId} (one lookup per id is a table scan). */
@@ -74,7 +74,7 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 	readonly artifacts: {
 		list(mediaFileId: string): Promise<PlaybackArtifact[]>;
 		write(artifact: PlaybackArtifactWrite): Promise<PlaybackArtifact>;
-		deleteByKind?(mediaFileId: string, kind: string): Promise<number>;
+		deleteByKind(mediaFileId: string, kind: string): Promise<number>;
 	};
 	readonly ffmpeg: {
 		extractFrame(request: FrameExtractionRequest): Promise<ExtractedFrame>;
@@ -164,8 +164,9 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 	/** Typed before/around/after interception. `hooks.*` remains as a compatibility alias. */
 	readonly operations: PluginOperations;
 	/**
-	 * Optional capability `pluginService`. Implementations are opaque in-process
-	 * values from trusted plugin code, not a sandbox; see {@link PluginServices}.
+	 * Always present; the `pluginService` capability is enforced per call by
+	 * the host. Implementations are opaque in-process values from trusted
+	 * plugin code, not a sandbox; see {@link PluginServices}.
 	 */
 	readonly services: PluginServices;
 }

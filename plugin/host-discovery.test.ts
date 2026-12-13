@@ -13,6 +13,7 @@ type Entry = PluginHistoryEntry;
 type Stats = PluginHistoryStats;
 type History = NonNullable<PluginHost["history"]>;
 type ListOptions = Parameters<PluginHost["metadata"]["list"]>[0];
+type Artifacts = PluginHost["artifacts"];
 
 const _discoveryProbes: [
 	IsAssignable<"historyRead", PluginCapabilityName>,
@@ -27,8 +28,10 @@ const _discoveryProbes: [
 	IsAssignable<{ totalWatchTime: "1" }, Stats>,
 	IsAssignable<PluginHost["history"], PluginHistory | undefined>,
 	IsAssignable<{ limit: 10; offset: 0 }, ListOptions>,
+	IsAssignable<undefined, ListOptions>,
 	IsAssignable<MetadataItem[], Awaited<ReturnType<PluginHost["metadata"]["list"]>>>,
-] = [true, false, true, true, false, true, false, true, true, false, true, true, true];
+	IsAssignable<{ list: Artifacts["list"]; write: Artifacts["write"] }, Artifacts>,
+] = [true, false, true, true, false, true, false, true, true, false, true, true, true, true, false];
 
 describe("discovery host contract", () => {
 	test("historyRead and discoveryHooks are declared capabilities", () => {
