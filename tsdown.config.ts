@@ -8,6 +8,7 @@ export default defineConfig({
 		"./common/admin.ts",
 		"./common/images.ts",
 		"./plugin/index.ts",
+		"./plugin/types.ts",
 		"./ui/index.ts",
 		"./ui/schema.ts",
 		"./testing/index.ts",

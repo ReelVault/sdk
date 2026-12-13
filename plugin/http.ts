@@ -1,5 +1,12 @@
 import type { Static, TSchema } from "@sinclair/typebox";
 
+/**
+ * Host-provided outbound HTTP. Signature-compatible with `fetch`, but the host
+ * SSRF-guards every hop (protocol allowlist, private-address rejection,
+ * redirect validation) — do not assume the global `fetch` extensions.
+ */
+export type PluginFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
 export type PluginHttpMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
 
 /**
