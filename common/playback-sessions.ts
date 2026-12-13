@@ -1,5 +1,6 @@
 import { t } from "elysia/type-system";
-import { PlaybackModeSchema, PlaybackReasonsSchema } from "./stream";
+import type { FieldsQuery } from "./fields";
+import { PlaybackDiagnosticsSchema, PlaybackModeSchema, PlaybackReasonsSchema, TranscodeProgressResponseSchema } from "./stream";
 import { SubtitleTypeSchema } from "./subtitles";
 
 // Optional fields accept null as well as undefined — the server normalizes
@@ -57,6 +58,30 @@ export const PlaybackSessionSchema = t.Object(
 );
 
 export type PlaybackSession = typeof PlaybackSessionSchema.static;
+
+/** The `include` values `GET /playback-sessions/:id` accepts; every fragment is off by default. */
+export type PlaybackSessionInclude = "transcode" | "diagnostics";
+
+/** Query of `GET /playback-sessions/:id`: `fields` projects the core row, `include` adds the named fragments. */
+export type PlaybackSessionByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: PlaybackSessionInclude[] | undefined };
+
+/**
+ * `GET /playback-sessions/:id` response: the frozen core session always, and
+ * each `include` fragment — the transcode progress (`transcode`) or the buffer
+ * and segment diagnostics (`diagnostics`) — only when its value was requested.
+ */
+export const PlaybackSessionByIdResponseSchema = t.Composite(
+	[
+		PlaybackSessionSchema,
+		t.Object({
+			transcode: t.Optional(TranscodeProgressResponseSchema),
+			diagnostics: t.Optional(PlaybackDiagnosticsSchema),
+		}),
+	],
+	{ $id: "PlaybackSessionByIdResponse" },
+);
+
+export type PlaybackSessionByIdResponse = typeof PlaybackSessionByIdResponseSchema.static;
 
 /** Active playback session of the calling profile — the remote-control page's row. `durationSeconds` is the media file's duration, or `null` when it is unknown. */
 export const PlaybackSessionSummarySchema = t.Object(

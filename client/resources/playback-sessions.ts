@@ -1,7 +1,14 @@
 import type { PlaybackViewQuery, PlaybackViewResponse } from "@sdk/common/composite-views";
 import type { SessionQueueResponse } from "@sdk/common/episode-navigation";
+import type { SelectFields } from "@sdk/common/fields";
 import type { ClosedCountResponse } from "@sdk/common/operation-results";
-import type { CastUrlResponse, CreatePlaybackSession, MyPlaybackSessionsResponse } from "@sdk/common/playback-sessions";
+import type {
+	CastUrlResponse,
+	CreatePlaybackSession,
+	MyPlaybackSessionsResponse,
+	PlaybackSessionByIdQuery,
+	PlaybackSessionByIdResponse,
+} from "@sdk/common/playback-sessions";
 import type { PlaybackCommand, PlaybackCommandResponse } from "@sdk/common/realtime";
 import type { PlaybackDiagnostics, StreamHeartbeatResponse, StreamSeekResponse, TranscodeProgressResponse } from "@sdk/common/stream";
 import { BaseResource } from "../core/base-resource";
@@ -53,6 +60,11 @@ export class PlaybackSessionsClient extends BaseResource {
 			body,
 			headers: { "Idempotency-Key": options?.idempotencyKey ?? crypto.randomUUID() },
 		});
+	}
+
+	/** The session row; `query.include` adds its transcode progress or diagnostics. */
+	getById<F extends string>(sessionId: string, query?: PlaybackSessionByIdQuery<F>): Promise<SelectFields<PlaybackSessionByIdResponse, F>> {
+		return this._get<SelectFields<PlaybackSessionByIdResponse, F>>(`/playback-sessions/${sessionId}`, { query });
 	}
 
 	getPlaylist(sessionId: string): Promise<Blob> {
