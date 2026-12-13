@@ -13,6 +13,9 @@ export const UserRatingSchema = EntitySchema(
 
 export type UserRating = typeof UserRatingSchema.static;
 
+/** The `include` values `GET /me/ratings` accepts; `metadata` adds each rating's title card. */
+export type UserRatingInclude = "metadata";
+
 /** POST /me/ratings body: the title and the profile's rating (0 = disliked, 1 = liked, 2 = loved). */
 export const CreateUserRatingSchema = t.Object(
 	{

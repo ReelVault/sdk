@@ -59,6 +59,9 @@ export const PlaylistItemsResponseSchema = t.Object(
 	{ $id: "PlaylistItemsResponse" },
 );
 
+/** The `include` values `GET /me/playlists/:id/items` accepts; `metadata` adds each title's card, `state` its watch state. */
+export type PlaylistItemInclude = "metadata" | "state";
+
 /** `GET /me/playlists/:id/items`: a page of items; `include=metadata` adds each title's card (`fields` projects it, `state` adds the profile's watch state). */
 export const PlaylistItemsQuerySchema = t.Composite([PaginationQuerySchema, IncludeQuerySchema, FieldsQuerySchema], {
 	$id: "PlaylistItemsQuery",

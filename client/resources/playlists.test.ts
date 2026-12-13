@@ -13,11 +13,11 @@ test("asks a playlist's items for the title cards with include and fields in the
 	};
 	const client = new ReelVaultClient({ baseUrl: ORIGIN, fetcher });
 
-	await client.playlists.listItems("playlist-1", { include: "metadata,state", fields: "title,images.imageType", limit: 50 });
+	await client.playlists.listItems("playlist-1", { include: ["metadata", "state"], fields: "title,images.imageType", limit: 50 });
 
 	const url = new URL(urls[0] ?? "");
-	expect({ path: url.pathname, query: Object.fromEntries(url.searchParams) }).toEqual({
-		path: "/v1/me/playlists/playlist-1/items",
-		query: { include: "metadata,state", fields: "title,images.imageType", limit: "50" },
-	});
+	expect(url.pathname).toBe("/v1/me/playlists/playlist-1/items");
+	expect(url.searchParams.getAll("include")).toEqual(["metadata", "state"]);
+	expect(url.searchParams.get("fields")).toBe("title,images.imageType");
+	expect(url.searchParams.get("limit")).toBe("50");
 });

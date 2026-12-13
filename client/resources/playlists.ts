@@ -7,6 +7,7 @@ import type {
 	CreatePlaylistRequest,
 	Playlist,
 	PlaylistItem,
+	PlaylistItemInclude,
 	PlaylistItemsQuery,
 	PlaylistItemsResponse,
 	PlaylistPage,
@@ -49,8 +50,11 @@ export class PlaylistsClient extends BaseResource {
 		return this._delete<void>(`/me/playlists/${this.segment(playlistId)}`);
 	}
 
-	/** One page of a playlist's items in playlist order, with the count the profile's policy hides. `include: "metadata"` adds each title's card. */
-	listItems<F extends string>(playlistId: string, query?: PlaylistItemsQuery & FieldsQuery<F>): Promise<PlaylistItemsWithCardsResponse<F>> {
+	/** One page of a playlist's items in playlist order, with the count the profile's policy hides. `include: ["metadata"]` adds each title's card. */
+	listItems<F extends string>(
+		playlistId: string,
+		query?: Omit<PlaylistItemsQuery, "include"> & { include?: PlaylistItemInclude[] | undefined } & FieldsQuery<F>,
+	): Promise<PlaylistItemsWithCardsResponse<F>> {
 		return this._get(`/me/playlists/${this.segment(playlistId)}/items`, { query });
 	}
 

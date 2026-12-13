@@ -136,6 +136,9 @@ export const DiscoverListQuerySchema = t.Object(
 
 export type DiscoverListQuery = typeof DiscoverListQuerySchema.static;
 
+/** Query of the state-only discover lists (`/trending`, `/recently-added`): `DiscoverListQuery` without `reasons`, which only `/discover/recommendations` accepts. */
+export type DiscoverStateQuery = Omit<DiscoverListQuery, "include"> & { include?: Array<"state"> | undefined };
+
 /** The rows of a discover list, plus the recommendation reasons when asked for. */
 export const DiscoverTitlesSchema = t.Object(
 	{

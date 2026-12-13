@@ -12,7 +12,6 @@ import type {
 	TwoFactorStatus,
 } from "@sdk/common/auth";
 import type { MeNavigation, MePermissions } from "@sdk/common/contract/actions";
-import type { IncludeQuery } from "@sdk/common/contract/filters";
 import type { SeriesProgressResponse, UpNextQuery, UpNextResponse } from "@sdk/common/episode-navigation";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { HistoryExportQuery } from "@sdk/common/history-export";
@@ -38,7 +37,13 @@ import type {
 	SmartPlayResponse,
 } from "@sdk/common/stream";
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
-import type { UpdateUserRatingRequest, UserRating, UserRatingFilters, UserRatingSorting } from "@sdk/common/user-ratings.types";
+import type {
+	UpdateUserRatingRequest,
+	UserRating,
+	UserRatingFilters,
+	UserRatingInclude,
+	UserRatingSorting,
+} from "@sdk/common/user-ratings.types";
 import type {
 	CreateWatchedHistory,
 	WatchedHistoryFilters,
@@ -271,7 +276,7 @@ export class MeClient extends BaseResource {
 
 	// User Ratings
 	getRatings<F extends string = string>(
-		query?: PaginationQuery & FieldsQuery<F> & UserRatingFilters & UserRatingSorting & IncludeQuery,
+		query?: PaginationQuery & FieldsQuery<F> & UserRatingFilters & UserRatingSorting & { include?: UserRatingInclude[] | undefined },
 	): Promise<PaginatedResponse<SelectFields<UserRating, F> & { metadata?: SelectFields<MetadataWithRelation, F> }>> {
 		return this._get("/me/ratings", { query });
 	}

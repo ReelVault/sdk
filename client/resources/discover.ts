@@ -1,5 +1,6 @@
 import type {
 	DiscoverListQuery,
+	DiscoverStateQuery,
 	DiscoverTitlesResponse,
 	RandomPick,
 	RandomPickQuery,
@@ -18,16 +19,12 @@ export class DiscoverClient extends BaseResource {
 	}
 
 	/** Titles most reached by viewers on this server right now; `include: ["state"]` adds the profile's `MetadataState` per row. */
-	listTrending<F extends string = string>(
-		query?: Omit<DiscoverListQuery, "include"> & { include?: Array<"state"> | undefined } & FieldsQuery<F>,
-	): Promise<DiscoverTitlesResponse<F>> {
+	listTrending<F extends string = string>(query?: DiscoverStateQuery & FieldsQuery<F>): Promise<DiscoverTitlesResponse<F>> {
 		return this._get("/discover/trending", { query });
 	}
 
 	/** Recently added titles, with the new-content call-outs; `include: ["state"]` adds the profile's `MetadataState` per row. */
-	listRecentlyAdded<F extends string = string>(
-		query?: Omit<DiscoverListQuery, "include"> & { include?: Array<"state"> | undefined } & FieldsQuery<F>,
-	): Promise<DiscoverTitlesResponse<F>> {
+	listRecentlyAdded<F extends string = string>(query?: DiscoverStateQuery & FieldsQuery<F>): Promise<DiscoverTitlesResponse<F>> {
 		return this._get("/discover/recently-added", { query });
 	}
 

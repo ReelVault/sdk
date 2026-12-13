@@ -101,6 +101,7 @@
 - **Discover lists** — `discover.getDiscoverView` is replaced by `discover.listRecommendations`, `listTrending` and `listRecentlyAdded`.
 - **The client entry point is trimmed** — the sub-client classes, `canRetry`, `RetryDecision`, `ResourceConfig`, the deprecated `PluginAuthProvider` login alias and the unused common-type re-exports are no longer exported from `@reelvault/sdk/client` (import the canonical shapes from `@reelvault/sdk/common` instead), and `BaseResource.setAccessToken()` is removed in favour of `ReelVaultClient.setAccessToken()`.
 - **The root, plugin and testing entry points are trimmed** — `ReelVaultClient` and `ReelVaultValidationError` are exported from `@reelvault/sdk/client` only, `isValidServiceId` and `parseServiceVersion` are no longer exported from `@reelvault/sdk/plugin`, and `createTestLogger` is no longer exported from `@reelvault/sdk/testing`.
+- **Include values are typed** - the client types for ratings, playlist items and the discover lists name exactly the `include` values their routes accept.
 
 ### Fixes
 
