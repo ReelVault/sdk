@@ -7,6 +7,8 @@
  * pipe into structured loggers (pino, etc.).
  */
 
+import type { ApiProblemError } from "@sdk/common/api";
+
 interface ReelVaultErrorOptions {
 	method?: string | undefined;
 	attempt?: number | undefined;
@@ -29,6 +31,14 @@ export class ReelVaultError extends Error {
 	public readonly code?: string | undefined;
 	/** Interpolation values for the frontend translation of `code`. */
 	public readonly params?: Record<string, string | number | boolean | null> | undefined;
+	/**
+	 * The RFC 9457 `errors` members of the error envelope (field-level
+	 * validation problems), defensively parsed from `data`: only records whose
+	 * `pointer`/`parameter`/`code`/`detail` fields are strings when present
+	 * survive, carrying just those fields. Absent or unusable → `undefined`,
+	 * like `params`; the raw payload stays available unchanged in `data`.
+	 */
+	public readonly errors?: readonly ApiProblemError[] | undefined;
 	public readonly method?: string | undefined;
 	public readonly attempt?: number | undefined;
 
@@ -52,6 +62,7 @@ export class ReelVaultError extends Error {
 		this.requestId = requestId;
 		this.code = getErrorCode(data);
 		this.params = getErrorParams(data);
+		this.errors = getErrorErrors(data);
 		this.method = options.method;
 		this.attempt = options.attempt;
 	}
@@ -77,6 +88,7 @@ export class ReelVaultError extends Error {
 			statusText: this.statusText,
 			code: this.code,
 			params: this.params,
+			errors: this.errors,
 			requestId: this.requestId,
 			url: this.url,
 			method: this.method,
@@ -233,6 +245,32 @@ function getErrorParams(data: unknown): Record<string, string | number | boolean
 	}
 
 	return Object.keys(params).length > 0 ? params : undefined;
+}
+
+const PROBLEM_ERROR_FIELDS = ["pointer", "parameter", "code", "detail"] as const;
+
+function getErrorErrors(data: unknown): readonly ApiProblemError[] | undefined {
+	if (!(isRecord(data) && Array.isArray(data.errors))) return undefined;
+
+	const errors: ApiProblemError[] = [];
+	for (const item of data.errors) {
+		if (!isRecord(item)) continue;
+
+		const parsed: ApiProblemError = {};
+		let usable = true;
+		for (const field of PROBLEM_ERROR_FIELDS) {
+			const value = item[field];
+			if (value === undefined) continue;
+			if (typeof value !== "string") {
+				usable = false;
+				break;
+			}
+			parsed[field] = value;
+		}
+		if (usable && Object.keys(parsed).length > 0) errors.push(parsed);
+	}
+
+	return errors.length > 0 ? errors : undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
