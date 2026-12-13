@@ -1,5 +1,8 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia";
+import { EpisodeWithRelationsSchema } from "./episode.types";
+import type { FieldsQuery } from "./fields";
+import { ImageSchema } from "./image.types";
 import { EntitySchema } from "./schema-utils";
 
 export const SeasonSchema = EntitySchema(
@@ -17,6 +20,42 @@ export const SeasonSchema = EntitySchema(
 );
 
 export type Season = typeof SeasonSchema.static;
+
+/** The `include` values `GET /seasons/:id` accepts; every fragment is off by default. */
+export type SeasonInclude = "episodes" | "images";
+
+/** Query of `GET /seasons/:id`: `fields` projects the core row, `include` adds the named fragments. */
+export type SeasonByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: SeasonInclude[] | undefined };
+
+/**
+ * `GET /seasons/:id` response: the frozen core row always, and each `include`
+ * fragment — the season's episodes (one page of 20 with `hasMore`, exactly as
+ * the episodes route returns them) or its images — only when requested.
+ */
+export const SeasonByIdResponseSchema = t.Composite(
+	[
+		SeasonSchema,
+		t.Object({
+			episodes: t.Optional(
+				t.Object({
+					data: t.Array(EpisodeWithRelationsSchema),
+					hasMore: t.Boolean(),
+				}),
+			),
+			images: t.Optional(
+				t.Array(
+					t.Object({
+						imageType: t.String(),
+						data: t.Nullable(ImageSchema),
+					}),
+				),
+			),
+		}),
+	],
+	{ $id: "SeasonByIdResponse" },
+);
+
+export type SeasonByIdResponse = typeof SeasonByIdResponseSchema.static;
 
 export const SeasonFiltersSchema = t.Object(
 	{

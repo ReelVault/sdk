@@ -1,6 +1,6 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/pagination";
-import type { Season, SeasonFilters, SeasonSorting } from "@sdk/common/season.types";
+import type { Season, SeasonByIdQuery, SeasonByIdResponse, SeasonFilters, SeasonSorting } from "@sdk/common/season.types";
 import { BaseResource } from "../core/base-resource";
 
 export class SeasonsClient extends BaseResource {
@@ -10,7 +10,7 @@ export class SeasonsClient extends BaseResource {
 		return this._get("/seasons", { query });
 	}
 
-	getById<F extends string>(seasonId: string, query?: FieldsQuery<F>): Promise<SelectFields<Season, F>> {
+	getById<F extends string>(seasonId: string, query?: SeasonByIdQuery<F>): Promise<SelectFields<SeasonByIdResponse, F>> {
 		return this._get(`/seasons/${seasonId}`, { query });
 	}
 }
