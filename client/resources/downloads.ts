@@ -137,8 +137,8 @@ export class DownloadsClient extends BaseResource {
 
 	/** Previews the smart-download queue of a series without enqueuing anything. */
 	getSmartPlan(metadataId: string, query?: { limit?: number | undefined }, requestOptions?: RequestOptions): Promise<SmartDownloadPlan> {
-		return this._post("/me/downloads/bulk-create", {
-			body: { ...query, metadataId, scope: "next-episodes", dryRun: true },
+		return this._get("/me/downloads/plan", {
+			query: { metadataId, count: query?.limit },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

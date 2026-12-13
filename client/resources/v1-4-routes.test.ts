@@ -251,17 +251,17 @@ describe("download routes", () => {
 		expect(result.results[0]?.ok).toBe(true);
 	});
 
-	test("smart plan and pin build bounded paths and bodies", async () => {
+	test("smart plan reads the plan route and pin sends a bounded body", async () => {
 		const { client, sent } = recordingClient({ metadataId: "meta-1", total: 10, downloaded: 2, remaining: 8, progress: "20%", queue: [] });
 
 		await client.downloads.getSmartPlan("meta/1", { limit: 5 });
 		await client.downloads.pin("job/1", true);
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
-			`POST ${BASE_URL}/me/downloads/bulk-create`,
+			`GET ${BASE_URL}/me/downloads/plan?metadataId=meta%2F1&count=5`,
 			`PUT ${BASE_URL}/me/downloads/job%2F1/pin`,
 		]);
-		expect(sent[0]?.body).toEqual({ limit: 5, metadataId: "meta/1", scope: "next-episodes", dryRun: true });
+		expect(sent[0]?.body).toBeUndefined();
 		expect(sent[1]?.body).toEqual({ pinned: true });
 	});
 
