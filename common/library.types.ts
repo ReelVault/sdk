@@ -4,6 +4,7 @@ import type { FieldsQuery } from "./fields";
 import { LibraryScanProgressSchema } from "./library-scan";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaFileSchema } from "./media-file.types";
+import type { PaginationQuery } from "./pagination";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
@@ -195,7 +196,7 @@ export const LibraryHealthResponseSchema = t.Object(
 
 export type LibraryHealthResponse = typeof LibraryHealthResponseSchema.static;
 
-/** The `include` values `GET /libraries/:id` accepts; every fragment is off by default. */
+/** The `include` values `GET /libraries` and `GET /libraries/:id` accept; every fragment is off by default. */
 export type LibraryInclude = "actions" | "scan" | "health" | "paths";
 
 /** Query of `GET /libraries/:id`: `fields` projects the core row, `include` adds the named fragments. */
@@ -221,6 +222,30 @@ export const LibraryByIdResponseSchema = t.Composite(
 );
 
 export type LibraryByIdResponse = typeof LibraryByIdResponseSchema.static;
+
+/**
+ * `GET /libraries` row: the same frozen core row as the by-id read, and each
+ * `include` fragment only when its value was requested.
+ */
+export const LibraryListItemSchema = t.Composite(
+	[
+		LibrarySchema,
+		t.Object({
+			paths: t.Optional(t.Array(LibraryPathWithStatsSchema)),
+			scan: t.Optional(t.Union([LibraryScanProgressSchema, t.Null()])),
+			health: t.Optional(LibraryHealthSchema),
+		}),
+	],
+	{ $id: "LibraryListItem" },
+);
+
+export type LibraryListItem = typeof LibraryListItemSchema.static;
+
+/** Query of `GET /libraries`: paging, filters, sorting, `fields` projection and the opt-in `include` fragments. */
+export type LibraryListQuery<F extends string = string> = PaginationQuery &
+	FieldsQuery<F> &
+	LibraryFilters &
+	LibrarySorting & { include?: LibraryInclude[] | undefined };
 
 /** GET /libraries/:libraryId — `siblings` is attached only when `?siblings=true` is passed. */
 export const LibraryDetailSchema = t.Composite(

@@ -3,23 +3,21 @@ import type {
 	CreateLibrary,
 	LibraryByIdQuery,
 	LibraryByIdResponse,
-	LibraryFilters,
 	LibraryHealthResponse,
 	LibraryImageResponse,
-	LibrarySorting,
+	LibraryListItem,
+	LibraryListQuery,
 	LibraryWithRelations,
 	UpdateLibrary,
 } from "@sdk/common/library.types";
 import type { LibraryScanAllResponse, LibraryScanCancelResponse, LibraryScanProgressResponse } from "@sdk/common/library-scan";
 import type { LibraryIconResponse } from "@sdk/common/operation-results";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/pagination";
+import type { PaginatedResponse } from "@sdk/common/pagination";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 
 export class LibrariesClient extends BaseResource {
-	getAll<F extends string>(
-		query?: PaginationQuery & FieldsQuery<F> & LibrarySorting & LibraryFilters,
-	): Promise<PaginatedResponse<SelectFields<LibraryWithRelations, F>>> {
+	getAll<F extends string>(query?: LibraryListQuery<F>): Promise<PaginatedResponse<SelectFields<LibraryListItem, F>>> {
 		return this._get("/libraries", { query });
 	}
 
