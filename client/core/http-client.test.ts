@@ -407,7 +407,7 @@ describe("responses and URLs", () => {
 		await client.catalog.getFilterOptions();
 
 		expect(sent[0]?.url).toBe("https://media.example.org/reelvault/v1/metadata/filter-options");
-		expect(client.events.getWebSocketUrl()).toBe("wss://media.example.org/reelvault/v1/events/ws");
+		expect(client.events.getWebSocketUrl()).toBe("wss://media.example.org/reelvault/v1/events/ws?compact=1");
 	});
 
 	test("array filters repeat their key and empty ones are left out", async () => {
