@@ -1,6 +1,8 @@
 import { SortQuerySchema } from "@sdk/common/sorting";
-import { t } from "elysia/type-system";
+import { t } from "./schema-t";
 import { ResourceActionsSchema } from "./contract/actions";
+import type { FieldsQuery } from "./fields";
+import { LibraryScanProgressSchema } from "./library-scan";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaFileSchema } from "./media-file.types";
 import { EntitySchema } from "./schema-utils";
@@ -192,6 +194,33 @@ export const LibraryHealthResponseSchema = t.Object(
 );
 
 export type LibraryHealthResponse = typeof LibraryHealthResponseSchema.static;
+
+/** The `include` values `GET /libraries/:id` accepts; every fragment is off by default. */
+export type LibraryInclude = "actions" | "scan" | "health" | "paths";
+
+/** Query of `GET /libraries/:id`: `fields` projects the core row, `include` adds the named fragments. */
+export type LibraryByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: LibraryInclude[] | undefined };
+
+/**
+ * `GET /libraries/:id` response: the frozen core row always (`actions` stays
+ * the core schema's optional server-owned policy, present only when asked
+ * for), and each `include` fragment — its paths, its current scan progress
+ * (`scan`, null when no scan is queued or running) or its path health
+ * (`health`) — only when its value was requested.
+ */
+export const LibraryByIdResponseSchema = t.Composite(
+	[
+		LibrarySchema,
+		t.Object({
+			paths: t.Optional(t.Array(LibraryPathWithStatsSchema)),
+			scan: t.Optional(t.Union([LibraryScanProgressSchema, t.Null()])),
+			health: t.Optional(LibraryHealthSchema),
+		}),
+	],
+	{ $id: "LibraryByIdResponse" },
+);
+
+export type LibraryByIdResponse = typeof LibraryByIdResponseSchema.static;
 
 /** GET /libraries/:libraryId — `siblings` is attached only when `?siblings=true` is passed. */
 export const LibraryDetailSchema = t.Composite(

@@ -1,6 +1,8 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type {
 	CreateLibrary,
+	LibraryByIdQuery,
+	LibraryByIdResponse,
 	LibraryFilters,
 	LibraryHealthResponse,
 	LibraryImageResponse,
@@ -25,7 +27,7 @@ export class LibrariesClient extends BaseResource {
 		return this._post("/libraries", { body, query });
 	}
 
-	getById<F extends string>(libraryId: string, query?: FieldsQuery<F>): Promise<SelectFields<LibraryWithRelations, F>> {
+	getById<F extends string>(libraryId: string, query?: LibraryByIdQuery<F>): Promise<SelectFields<LibraryByIdResponse, F>> {
 		return this._get(`/libraries/${libraryId}`, { query });
 	}
 
