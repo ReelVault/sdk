@@ -30,6 +30,10 @@ export const PLUGIN_ROOM_MAX_MESSAGE_BYTES = 32 * 1024;
 export const PLUGIN_ROOM_MESSAGES_PER_MINUTE = 120;
 export const PLUGIN_ROOM_TTL_MS = 12 * 60 * 60 * 1000;
 
+/** Bounds of one `history.read` page; the server host and the test host enforce the same numbers. */
+export const PLUGIN_HISTORY_DEFAULT_LIMIT = 100;
+export const PLUGIN_HISTORY_MAX_LIMIT = 5000;
+
 export const PLUGIN_HOOK_TIMEOUT_MS = 5_000;
 export const PLUGIN_ACCESS_POLICY_TIMEOUT_MS = 1_000;
 export const PLUGIN_EVENT_HANDLER_TIMEOUT_MS = 5_000;

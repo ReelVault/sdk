@@ -35,7 +35,43 @@ export function readStoredValue(values: Map<string, string>, key: string): unkno
 	}
 }
 
-export function setStoredValue(values: Map<string, string>, key: string, value: unknown): void {
+/** The combined storage budget a write is checked against: the other store's contents plus the host clock. */
+export interface StorageQuotaContext {
+	values: Map<string, string>;
+	blobs: Map<string, StoredBlob>;
+	maxBytes: number | undefined;
+	now: () => number;
+}
+
+function serializedBytes(serialized: string | undefined): number {
+	return serialized === undefined ? 0 : new TextEncoder().encode(serialized).byteLength;
+}
+
+/** Bytes of live blobs only: an expired blob leaves the production total when its expiry passes. */
+function liveBlobBytes(blobs: ReadonlyMap<string, StoredBlob>, now: () => number): number {
+	const at = now();
+	let total = 0;
+	for (const stored of blobs.values()) {
+		if (new Date(stored.metadata.expiresAt).getTime() > at) total += stored.content.byteLength;
+	}
+
+	return total;
+}
+
+function assertWithinStorageQuota(context: StorageQuotaContext | undefined, replacingBytes: number, additionalBytes: number): void {
+	if (context?.maxBytes === undefined) return;
+
+	let storedBytes = 0;
+	for (const serialized of context.values.values()) storedBytes += serializedBytes(serialized);
+	const total = storedBytes - replacingBytes + liveBlobBytes(context.blobs, context.now) + additionalBytes;
+	if (total > context.maxBytes) {
+		fail("validation", "plugin.storage_quota_exceeded", `Plugin storage must not exceed ${context.maxBytes} bytes`, {
+			maxBytes: context.maxBytes,
+		});
+	}
+}
+
+export function setStoredValue(values: Map<string, string>, key: string, value: unknown, quotaContext?: StorageQuotaContext): void {
 	assertStorageKey(key);
 	let serialized: string | undefined;
 	try {
@@ -44,22 +80,24 @@ export function setStoredValue(values: Map<string, string>, key: string, value: 
 		fail("validation", "plugin.storage.invalid_value", "Plugin storage value must be JSON-serializable", toError(cause));
 	}
 	if (serialized === undefined) fail("validation", "plugin.storage.invalid_value", "Plugin storage value must be JSON-serializable");
-	if (new TextEncoder().encode(serialized).byteLength > MAX_STORAGE_VALUE_BYTES) {
+	const newBytes = serializedBytes(serialized);
+	if (newBytes > MAX_STORAGE_VALUE_BYTES) {
 		fail("validation", "plugin.storage.value_too_large", `Plugin storage value must not exceed ${MAX_STORAGE_VALUE_BYTES} bytes`);
 	}
+	assertWithinStorageQuota(quotaContext, serializedBytes(values.get(key)), newBytes);
 	values.set(key, serialized);
 }
 
-export function purgeExpiredBlobs(blobs: Map<string, StoredBlob>): void {
-	const now = new Date();
+export function purgeExpiredBlobs(blobs: Map<string, StoredBlob>, now: () => number): void {
+	const at = new Date(now());
 	for (const [key, stored] of blobs) {
-		if (new Date(stored.metadata.expiresAt) <= now) blobs.delete(key);
+		if (new Date(stored.metadata.expiresAt) <= at) blobs.delete(key);
 	}
 }
 
-export function readLiveBlob(blobs: Map<string, StoredBlob>, key: string): PluginBlob | undefined {
+export function readLiveBlob(blobs: Map<string, StoredBlob>, key: string, now: () => number): PluginBlob | undefined {
 	const stored = blobs.get(key);
-	if (!stored || new Date(stored.metadata.expiresAt) <= new Date()) {
+	if (!stored || new Date(stored.metadata.expiresAt) <= new Date(now())) {
 		blobs.delete(key);
 
 		return undefined;
@@ -76,6 +114,8 @@ export async function putBlob(
 	key: string,
 	content: Blob | Uint8Array,
 	options: PluginBlobWriteOptions,
+	now: () => number,
+	quotaContext?: StorageQuotaContext,
 ): Promise<PluginBlobMetadata> {
 	assertStorageKey(key);
 	const bytes = content instanceof Blob ? new Uint8Array(await content.arrayBuffer()) : new Uint8Array(content);
@@ -86,13 +126,14 @@ export async function putBlob(
 	if (!Number.isInteger(options.expiresInMs) || options.expiresInMs <= 0 || options.expiresInMs > MAX_BLOB_RETENTION_MS) {
 		fail("validation", "plugin.blob.invalid_retention", `Plugin blob retention must be between 1 and ${MAX_BLOB_RETENTION_MS} ms`);
 	}
-	purgeExpiredBlobs(blobs);
+	purgeExpiredBlobs(blobs, now);
 	const replaced = blobs.get(key)?.content.byteLength ?? 0;
 	const used = [...blobs.values()].reduce((total, blob) => total + blob.content.byteLength, 0) - replaced;
 	if (used + bytes.byteLength > MAX_BLOB_TOTAL_BYTES) {
 		fail("validation", "plugin.blobs_quota_exceeded", "Plugin blob storage quota exceeded");
 	}
-	const createdAt = new Date();
+	assertWithinStorageQuota(quotaContext, replaced, bytes.byteLength);
+	const createdAt = new Date(now());
 	const metadata: PluginBlobMetadata = {
 		key,
 		contentType: options.contentType,
@@ -102,5 +143,6 @@ export async function putBlob(
 	};
 	blobs.set(key, { metadata, content: bytes });
 
-	return metadata;
+	// A copy, so a caller mutating the result cannot rewrite the stored blob's metadata.
+	return { ...metadata };
 }

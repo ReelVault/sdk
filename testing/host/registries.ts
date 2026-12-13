@@ -15,7 +15,8 @@ import type { MetadataAvailability, MetadataProvider, ProviderMediaType } from "
 import type { SubtitleProvider } from "../../plugin/subtitle-providers";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
-import { TEST_PLUGIN_ID } from "../helpers";
+import { TEST_PLUGIN_ID, unsupported } from "../helpers";
+import type { PluginTestHostHttpCapture, PluginTestHostHttpResponder } from "../types";
 import type { ErasedEventHandler } from "./events";
 
 export type UseCapability = (capability: PluginCapabilityName) => void;
@@ -378,25 +379,147 @@ export function registerEventHandler<TEvent extends PluginEventName>(
 	eventHandlers.set(event, handlers);
 }
 
+/**
+ * The production registration checks, in production order: the default must
+ * match the rule type (an `enum` also needs options), the key must be new, and
+ * the display text is cut to the editor's lengths. A mismatch is refused here,
+ * not at first use.
+ */
+function assertProfilePolicyRuleDefault(rule: PluginPolicyRuleInput): void {
+	const mismatch = (): never =>
+		fail("validation", "plugin.profile_policy_rule_invalid_default", "Profile policy rule default does not match its type", {
+			key: rule.key,
+		});
+
+	switch (rule.type) {
+		case "boolean":
+			if (typeof rule.default !== "boolean") mismatch();
+			break;
+		case "number":
+			if (typeof rule.default !== "number") mismatch();
+			break;
+		case "string":
+			if (typeof rule.default !== "string") mismatch();
+			break;
+		case "enum":
+			if (typeof rule.default !== "string" || !rule.options?.length) mismatch();
+			break;
+		case "string_array":
+			if (!Array.isArray(rule.default)) mismatch();
+			break;
+		default:
+			mismatch();
+	}
+}
+
 export function defineProfilePolicyRule(
 	defined: PluginPolicyRuleInput[],
 	useCapability: UseCapability,
 	rule: PluginPolicyRuleInput,
 ): string {
 	useCapability("profilePolicy");
-	defined.push(rule);
+	assertProfilePolicyRuleDefault(rule);
+	if (defined.some((existing) => existing.key === rule.key)) {
+		fail("validation", "plugin.profile_policy_rule_duplicate", "Profile policy rule is already defined", { key: rule.key });
+	}
+	const stored: PluginPolicyRuleInput = {
+		...rule,
+		default: Array.isArray(rule.default) ? [...rule.default] : rule.default,
+		...(rule.label ? { label: rule.label.slice(0, 120) } : {}),
+		...(rule.description ? { description: rule.description.slice(0, 500) } : {}),
+	};
+	defined.push(stored);
 
 	return `plugin.${TEST_PLUGIN_ID}.${rule.key}`;
 }
 
 export function readProfilePolicies(
 	rulesByProfile: Map<string, EffectiveProfilePolicy["rules"]>,
+	defined: readonly PluginPolicyRuleInput[],
 	gated: Gated,
 	profileId: string,
 ): Promise<{ id: null; name: null; rules: EffectiveProfilePolicy["rules"] }> {
-	return gated("profilePolicy", () => ({ id: null, name: null, rules: { ...rulesByProfile.get(profileId) } }));
+	return gated("profilePolicy", () => {
+		// Production resolves stored values over the rule defaults; the seeded
+		// per-profile rules play the stored values here.
+		const rules: EffectiveProfilePolicy["rules"] = {};
+		for (const rule of defined) {
+			rules[`plugin.${TEST_PLUGIN_ID}.${rule.key}`] = Array.isArray(rule.default) ? [...rule.default] : rule.default;
+		}
+		for (const [key, value] of Object.entries(rulesByProfile.get(profileId) ?? {})) {
+			rules[key] = Array.isArray(value) ? [...value] : value;
+		}
+
+		return { id: null, name: null, rules };
+	});
 }
 
-export function fetchHttp(gated: Gated): Promise<Response> {
-	return gated("httpFetch", () => new Response(""));
+/** What one `host.http.fetch` call may consult: where calls are recorded and who may answer them. */
+export interface HttpFetchContext {
+	captures: PluginTestHostHttpCapture[];
+	responders: readonly PluginTestHostHttpResponder[];
+}
+
+/** The caller's body as capture text; a stream is left unconsumed (and reads empty) rather than drained here. */
+async function httpCaptureBody(body: BodyInit): Promise<string> {
+	if (typeof body === "string") return body;
+	if (body instanceof URLSearchParams) return body.toString();
+	if (body instanceof ReadableStream) return "";
+
+	return await new Response(body).text();
+}
+
+async function resolveHttpCapture(input: RequestInfo | URL, init: RequestInit | undefined): Promise<PluginTestHostHttpCapture> {
+	const fromRequest = input instanceof Request ? input : undefined;
+	let url: string;
+	if (fromRequest) url = fromRequest.url;
+	else if (input instanceof URL) url = input.href;
+	else if (typeof input === "string") url = input;
+	else url = input.url;
+	const method = (init?.method ?? fromRequest?.method ?? "GET").toUpperCase();
+	const headers = new Headers(fromRequest?.headers);
+	for (const [name, value] of new Headers(init?.headers).entries()) headers.set(name, value);
+
+	let body = "";
+	const initBody = init?.body;
+	if (initBody !== undefined && initBody !== null) {
+		body = await httpCaptureBody(initBody);
+	} else if (fromRequest) {
+		try {
+			body = await fromRequest.clone().text();
+		} catch {
+			body = "";
+		}
+	}
+
+	return { url, method, headers: Object.fromEntries(headers.entries()), body };
+}
+
+/**
+ * Records every outbound call, then answers it from the first matching
+ * programmed responder. An unprogrammed call rejects instead of inventing an
+ * empty success, so a broken url or credential fails the test here — and the
+ * recorded call still shows what was attempted.
+ */
+export async function fetchHttp(gated: Gated, context: HttpFetchContext, input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+	const capture = await gated("httpFetch", () => resolveHttpCapture(input, init));
+	context.captures.push(capture);
+	for (const responder of context.responders) {
+		const answer = await responder(capture);
+		if (answer === undefined) continue;
+		if (answer instanceof Response) {
+			try {
+				return answer.clone();
+			} catch {
+				return answer;
+			}
+		}
+
+		return new Response(answer.body ?? null, {
+			status: answer.status ?? 200,
+			...(answer.headers === undefined ? {} : { headers: answer.headers }),
+		});
+	}
+
+	return unsupported("httpFetch");
 }

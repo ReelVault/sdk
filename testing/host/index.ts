@@ -46,7 +46,7 @@ import type {
 	PluginNotification,
 	PluginNotificationChannel,
 } from "../../plugin/notifications";
-import { PLUGIN_OPERATION_CAPABILITIES, type PluginOperations } from "../../plugin/operations";
+import type { PluginOperationId, PluginOperationInput, PluginOperationOutput, PluginOperations } from "../../plugin/operations";
 import type { PluginPolicyRuleInput, PluginProfilePolicies } from "../../plugin/profile-policies";
 import type { PluginServices } from "../../plugin/services";
 import type { PluginBlob, PluginBlobMetadata, PluginBlobWriteOptions } from "../../plugin/storage";
@@ -95,6 +95,8 @@ import type {
 	PluginRoomCapture,
 	PluginTestHostConfig,
 	PluginTestHostFfmpegAnalyseResult,
+	PluginTestHostHttpCapture,
+	PluginTestHostHttpResponder,
 	PluginTestHostJobOptions,
 	PluginTestHostRouteRequest,
 	PluginTestHostRouteResponse,
@@ -107,6 +109,7 @@ import { toFfmpegAnalyseResult } from "./ffmpeg";
 import { createHooksCapability, type Hook, runPluginHook } from "./hooks";
 import { enqueueJob, enqueueManyJobs, registerJob } from "./jobs";
 import { clearMarkers, listMarkers, setMarkers } from "./markers";
+import { type OperationHandlerTables, registerOperationHandler, runOperation as runOperationDriver } from "./operations";
 import { createRealtimeCapability, type TestRoomEntry } from "./realtime";
 import {
 	createAdminNotification,
@@ -133,7 +136,15 @@ import {
 	registerScheduledTask,
 	registerSubtitleProvider,
 } from "./registries";
-import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./storage";
+import {
+	assertStorageKey,
+	putBlob,
+	readLiveBlob,
+	readStoredValue,
+	type StorageQuotaContext,
+	type StoredBlob,
+	setStoredValue,
+} from "./storage";
 import { wireCapabilities } from "./wiring";
 
 /** Default `runJob` budget, mirroring the production worker-pool default. */
@@ -142,8 +153,16 @@ const JOB_TIMEOUT_MS = 5 * 60_000;
 export class PluginTestHost implements PluginHost {
 	readonly logger: Logger = createTestLogger();
 	readonly config: Readonly<Record<string, unknown>> = {};
+	/** Every `host.http.fetch` call, recorded before a programmed responder answers it. */
+	readonly httpRequests: PluginTestHostHttpCapture[] = [];
 	readonly http = {
-		fetch: (): Promise<Response> => fetchHttp((capability, work) => this.gated(capability, work)),
+		fetch: (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+			fetchHttp(
+				(capability, work) => this.gated(capability, work),
+				{ captures: this.httpRequests, responders: this.httpFetchResponders },
+				input,
+				init,
+			),
 	};
 	readonly registeredProviders: MetadataProvider[] = [];
 	readonly registeredSubtitleProviders: SubtitleProvider[] = [];
@@ -154,18 +173,21 @@ export class PluginTestHost implements PluginHost {
 	readonly registeredAccessPolicies: PluginAccessPolicy[] = [];
 	readonly registeredOperations: PluginOperationRegistration[] = [];
 	readonly operations: PluginOperations = {
-		before: (id) => {
-			this.useCapability(PLUGIN_OPERATION_CAPABILITIES[id]);
-			this.registeredOperations.push({ id, phase: "before" });
-		},
-		around: (id) => {
-			this.useCapability(PLUGIN_OPERATION_CAPABILITIES[id]);
-			this.registeredOperations.push({ id, phase: "around" });
-		},
-		after: (id) => {
-			this.useCapability(PLUGIN_OPERATION_CAPABILITIES[id]);
-			this.registeredOperations.push({ id, phase: "after" });
-		},
+		before: (id, handler) =>
+			registerOperationHandler(this.operationTables, this.registeredOperations, (capability) => this.useCapability(capability), id, {
+				phase: "before",
+				handler,
+			}),
+		around: (id, handler) =>
+			registerOperationHandler(this.operationTables, this.registeredOperations, (capability) => this.useCapability(capability), id, {
+				phase: "around",
+				handler,
+			}),
+		after: (id, handler) =>
+			registerOperationHandler(this.operationTables, this.registeredOperations, (capability) => this.useCapability(capability), id, {
+				phase: "after",
+				handler,
+			}),
 	};
 	readonly services: PluginServices = new TestServiceRegistry(() => this.useCapability("pluginService"));
 	readonly createdNotifications: PluginNotification[] = [];
@@ -203,6 +225,7 @@ export class PluginTestHost implements PluginHost {
 	/** Presence has no sockets in the test host; tests seed it explicitly. */
 	private readonly onlineRoomUsers = new Set<string>();
 
+	private readonly operationTables: OperationHandlerTables = {};
 	private readonly eventHandlers = new Map<PluginEventName, Set<ErasedEventHandler>>();
 	private readonly beforeArtifactCreateHooks = new Set<BeforeArtifactCreateHook>();
 	private readonly beforeMediaRecognitionHooks = new Set<BeforeMediaRecognitionHook>();
@@ -224,6 +247,8 @@ export class PluginTestHost implements PluginHost {
 	private readonly now: () => number;
 	private readonly notificationsPerDay: number;
 	private readonly jobTimeoutMs: number;
+	private readonly httpFetchResponders: readonly PluginTestHostHttpResponder[];
+	private readonly storageQuotaBytes: number | undefined;
 	private notificationQuotaDay = "";
 	private notificationCountToday = 0;
 	private jobRunCount = 0;
@@ -422,14 +447,14 @@ export class PluginTestHost implements PluginHost {
 			}),
 		set: (key: string, value: unknown): Promise<void> =>
 			this.gated("storage", () => {
-				setStoredValue(this.storedValues, key, value);
+				setStoredValue(this.storedValues, key, value, this.storageQuotaContext());
 			}),
 		update: (key: string, updater: (current: unknown) => unknown): Promise<unknown> =>
 			this.gated("storage", () =>
 				this.runExclusive(key, async () => {
 					assertStorageKey(key);
 					const next = await updater(readStoredValue(this.storedValues, key));
-					setStoredValue(this.storedValues, key, next);
+					setStoredValue(this.storedValues, key, next, this.storageQuotaContext());
 
 					return next;
 				}),
@@ -449,13 +474,13 @@ export class PluginTestHost implements PluginHost {
 		putBlob: async (key: string, content: Blob | Uint8Array, options: PluginBlobWriteOptions): Promise<PluginBlobMetadata> => {
 			this.useCapability("storage");
 
-			return await putBlob(this.storedBlobs, key, content, options);
+			return await putBlob(this.storedBlobs, key, content, options, () => this.now(), this.storageQuotaContext());
 		},
 		getBlob: (key: string): Promise<PluginBlob | undefined> =>
 			this.gated("storage", () => {
 				assertStorageKey(key);
 
-				return readLiveBlob(this.storedBlobs, key);
+				return readLiveBlob(this.storedBlobs, key, () => this.now());
 			}),
 		deleteBlob: (key: string): Promise<void> =>
 			this.gated("storage", () => {
@@ -494,7 +519,7 @@ export class PluginTestHost implements PluginHost {
 	readonly profilePolicies: PluginProfilePolicies = {
 		defineRule: (rule) => defineProfilePolicyRule(this.definedPolicyRules, (capability) => this.useCapability(capability), rule),
 		getForProfile: (profileId) =>
-			readProfilePolicies(this.profilePolicyRules, (capability, work) => this.gated(capability, work), profileId),
+			readProfilePolicies(this.profilePolicyRules, this.definedPolicyRules, (capability, work) => this.gated(capability, work), profileId),
 	};
 
 	readonly events = {
@@ -532,6 +557,15 @@ export class PluginTestHost implements PluginHost {
 				? Math.floor(notificationsPerDay)
 				: 100;
 		this.jobTimeoutMs = timeoutFromConfig(config.jobTimeoutMs, JOB_TIMEOUT_MS);
+		const httpFetchResponders: unknown = config.httpFetchResponders;
+		this.httpFetchResponders = Array.isArray(httpFetchResponders)
+			? httpFetchResponders.filter((responder): responder is PluginTestHostHttpResponder => typeof responder === "function")
+			: [];
+		const storageQuotaBytes = config.storageQuotaBytes;
+		this.storageQuotaBytes =
+			typeof storageQuotaBytes === "number" && Number.isFinite(storageQuotaBytes) && storageQuotaBytes >= 0
+				? Math.floor(storageQuotaBytes)
+				: undefined;
 		wireCapabilities(this, { gated: (capability, work) => this.gated(capability, work), historyEntries: this.historyEntries });
 	}
 
@@ -552,6 +586,18 @@ export class PluginTestHost implements PluginHost {
 			options,
 			this.jobTimeoutMs,
 		);
+	}
+
+	/**
+	 * Test driver: runs one operation through its registered `before`/`around`/`after`
+	 * handlers around `execute`, with the production bus's isolation and rejection rules.
+	 */
+	async runOperation<TId extends PluginOperationId>(
+		id: TId,
+		input: PluginOperationInput<TId>,
+		execute: (input: PluginOperationInput<TId>) => Promise<PluginOperationOutput<TId>>,
+	): Promise<PluginOperationOutput<TId>> {
+		return await runOperationDriver(this.operationTables, this.logger, this.hookTimeoutMs, id, input, execute);
 	}
 
 	/** Test driver: runs a registered scheduled task's handler. */
@@ -651,6 +697,11 @@ export class PluginTestHost implements PluginHost {
 		const content = this.artifactContents.get(artifactId);
 
 		return content ? new Uint8Array(content) : undefined;
+	}
+
+	/** The combined byte budget for KV writes and blob writes; both stores share one context, as in production. */
+	private storageQuotaContext(): StorageQuotaContext {
+		return { values: this.storedValues, blobs: this.storedBlobs, maxBytes: this.storageQuotaBytes, now: () => this.now() };
 	}
 
 	private assertKnownMediaFile(mediaFileId: string, code = "media_file.not_found"): void {

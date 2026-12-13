@@ -3,6 +3,7 @@ import { Type as t } from "@sinclair/typebox";
 import type { MediaMarker } from "../common";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
 import { ok, route, sse } from "../plugin/http";
+import { rejectPluginOperation } from "../plugin/operations";
 import { createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 
 const candidate: ArtifactCreationCandidate = { mediaFileId: "mf-1", kind: "chapters", contentType: "application/json", size: 8 };
@@ -275,6 +276,92 @@ describe("testing host matches the production contract", () => {
 			{ id: "search.query", phase: "around" },
 			{ id: "search.query", phase: "after" },
 		]);
+	});
+
+	test("runOperation runs before, around and after handlers around the core call", async () => {
+		const host = createPluginTestHost();
+		host.operations.before("recommendations.rank", (input) => {
+			expect(Object.isFrozen(input)).toBe(true);
+			expect(Object.isFrozen(input.items)).toBe(true);
+
+			return { ...input, items: input.items.map((item) => ({ ...item, score: item.score + 10 })) };
+		});
+		host.operations.around("recommendations.rank", async (_input, next) => {
+			const output = await next();
+
+			return { ...output, items: output.items.map((item) => ({ ...item, score: item.score + 1 })) };
+		});
+		host.operations.after("recommendations.rank", (_input, output) => ({ ...output, items: output.items.toReversed() }));
+
+		let coreInput: unknown;
+		const result = await host.runOperation(
+			"recommendations.rank",
+			{
+				items: [
+					{ metadataId: "a", score: 1 },
+					{ metadataId: "b", score: 2 },
+				],
+			},
+			(input) => {
+				coreInput = input;
+
+				return Promise.resolve(input);
+			},
+		);
+
+		expect(coreInput).toEqual({
+			items: [
+				{ metadataId: "a", score: 11 },
+				{ metadataId: "b", score: 12 },
+			],
+		});
+		expect(result).toEqual({
+			items: [
+				{ metadataId: "b", score: 13 },
+				{ metadataId: "a", score: 12 },
+			],
+		});
+	});
+
+	test("runOperation lets an around handler answer without the core call", async () => {
+		const host = createPluginTestHost();
+		host.operations.around("trending.rank", async () => ({ items: [{ metadataId: "canned", score: 0 }] }));
+
+		let coreRan = false;
+		const result = await host.runOperation("trending.rank", { items: [] }, (input) => {
+			coreRan = true;
+
+			return Promise.resolve(input);
+		});
+
+		expect(coreRan).toBe(false);
+		expect(result).toEqual({ items: [{ metadataId: "canned", score: 0 }] });
+	});
+
+	test("runOperation propagates a handler rejection and isolates a throwing handler", async () => {
+		const rejecting = createPluginTestHost();
+		rejecting.operations.before("recommendations.rank", () => rejectPluginOperation("rankings are paused"));
+
+		let coreRan = false;
+		await expect(
+			rejecting.runOperation("recommendations.rank", { items: [] }, (input) => {
+				coreRan = true;
+
+				return Promise.resolve(input);
+			}),
+		).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.operation_rejected",
+			params: { operation: "recommendations.rank", phase: "before", plugin: "test-plugin" },
+		});
+		expect(coreRan).toBe(false);
+
+		const throwing = createPluginTestHost();
+		throwing.operations.before("recommendations.rank", () => {
+			throw new Error("handler exploded");
+		});
+		const input = { items: [{ metadataId: "a", score: 1 }] };
+		await expect(throwing.runOperation("recommendations.rank", input, async (value) => value)).resolves.toEqual(input);
 	});
 
 	test("declared capabilities permit their host methods and refuse the rest", async () => {
@@ -1105,6 +1192,157 @@ describe("testing host matches the production contract", () => {
 			headers: {},
 			body: { id: "", role: "public", isPublic: true },
 		});
+	});
+
+	test("http.fetch answers from programmed responders and records every call", async () => {
+		const host = createPluginTestHost({
+			httpFetchResponders: [
+				(request) =>
+					request.method === "POST" ? { status: 201, headers: { "content-type": "application/json" }, body: '{"ok":true}' } : undefined,
+				() => new Response("plain"),
+			],
+		});
+
+		const created = await host.http.fetch("https://api.example.test/items", {
+			method: "post",
+			headers: { authorization: "Bearer token" },
+			body: '{"n":1}',
+		});
+		expect(created.status).toBe(201);
+		expect(await created.json()).toEqual({ ok: true });
+
+		// A returned Response is cloned per call, so the same responder answers twice.
+		expect(await (await host.http.fetch(new URL("https://api.example.test/ping"))).text()).toBe("plain");
+		expect(await (await host.http.fetch(new Request("https://api.example.test/ping"))).text()).toBe("plain");
+
+		expect(host.httpRequests).toEqual([
+			{ url: "https://api.example.test/items", method: "POST", headers: { authorization: "Bearer token" }, body: '{"n":1}' },
+			{ url: "https://api.example.test/ping", method: "GET", headers: {}, body: "" },
+			{ url: "https://api.example.test/ping", method: "GET", headers: {}, body: "" },
+		]);
+	});
+
+	test("http.fetch without a programmed responder refuses instead of inventing a success", async () => {
+		const host = createPluginTestHost();
+
+		await expect(host.http.fetch("https://api.example.test/missing")).rejects.toMatchObject({
+			category: "internal",
+			code: "plugin.test_host_unsupported",
+			params: { capability: "httpFetch" },
+		});
+		expect(host.httpRequests).toEqual([expect.objectContaining({ url: "https://api.example.test/missing", method: "GET" })]);
+	});
+
+	test("history reads are newest-first with production paging and a refused bad since", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["historyRead"] });
+		const entry = (metadataId: string, watchedAt: string) => ({
+			mediaFileId: `mf-${metadataId}`,
+			metadataId,
+			profileId: "profile-1",
+			watchedAt,
+			position: 10,
+			duration: 100,
+			completed: false,
+		});
+		host.setHistoryEntries([
+			entry("old", "2026-01-01T00:00:00Z"),
+			entry("new", "2026-01-03T00:00:00Z"),
+			entry("mid", "2026-01-02T00:00:00Z"),
+		]);
+
+		const history = host.history;
+		if (!history) throw new Error("history capability was not created");
+		const ids = (entries: Array<{ metadataId: string }>): string[] => entries.map((item) => item.metadataId);
+
+		expect(ids(await history.read({ profileId: "profile-1" }))).toEqual(["new", "mid", "old"]);
+		expect(ids(await history.read({ profileId: "profile-1", limit: -1 }))).toEqual(["new"]);
+		expect(await history.read({ profileId: "profile-1", limit: Number.NaN })).toHaveLength(3);
+		expect(ids(await history.read({ profileId: "profile-1", offset: -2 }))).toEqual(["new", "mid", "old"]);
+		expect(ids(await history.read({ profileId: "profile-1", since: "2026-01-02T00:00:00Z" }))).toEqual(["new", "mid"]);
+		await expect(history.read({ profileId: "profile-1", since: "not-a-date" })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.history.invalid_since",
+			params: { since: "not-a-date" },
+		});
+	});
+
+	test("profile policy rules validate their default, refuse duplicates and read back defaults", async () => {
+		const host = createPluginTestHost();
+
+		expect(() => host.profilePolicies.defineRule({ key: "cap", type: "number", default: "high" })).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.profile_policy_rule_invalid_default",
+				params: { key: "cap" },
+			}),
+		);
+		expect(() => host.profilePolicies.defineRule({ key: "mode", type: "enum", default: "a" })).toThrow(
+			expect.objectContaining({ code: "plugin.profile_policy_rule_invalid_default" }),
+		);
+
+		expect(
+			host.profilePolicies.defineRule({
+				key: "cap",
+				type: "boolean",
+				default: true,
+				label: "x".repeat(130),
+				description: "y".repeat(600),
+			}),
+		).toBe("plugin.test-plugin.cap");
+		expect(() => host.profilePolicies.defineRule({ key: "cap", type: "boolean", default: false })).toThrow(
+			expect.objectContaining({ code: "plugin.profile_policy_rule_duplicate" }),
+		);
+		expect(host.definedPolicyRules[0]?.label).toHaveLength(120);
+		expect(host.definedPolicyRules[0]?.description).toHaveLength(500);
+
+		host.profilePolicies.defineRule({ key: "mode", type: "enum", default: "auto", options: ["auto", "manual"] });
+		host.profilePolicyRules.set("profile-1", { "plugin.test-plugin.cap": false });
+
+		const policy = await host.profilePolicies.getForProfile("profile-1");
+		expect(policy.rules).toEqual({ "plugin.test-plugin.cap": false, "plugin.test-plugin.mode": "auto" });
+		const other = await host.profilePolicies.getForProfile("profile-2");
+		expect(other.rules["plugin.test-plugin.cap"]).toBe(true);
+	});
+
+	test("blob expiry follows the injected clock and returned metadata is a copy", async () => {
+		let current = Date.parse("2026-01-01T00:00:00.000Z");
+		const host = createPluginTestHost({ now: () => current });
+
+		const metadata = await host.storage.putBlob("blob", new Uint8Array([1, 2, 3]), { contentType: "text/plain", expiresInMs: 1000 });
+		expect(metadata.createdAt).toBe("2026-01-01T00:00:00.000Z");
+		metadata.expiresAt = "2999-01-01T00:00:00.000Z";
+		metadata.size = 999;
+
+		const blob = await host.storage.getBlob("blob");
+		expect(blob?.size).toBe(3);
+		expect(blob?.expiresAt).toBe("2026-01-01T00:00:01.000Z");
+
+		current += 2000;
+		expect(await host.storage.getBlob("blob")).toBeUndefined();
+	});
+
+	test("the storage byte quota counts KV and blobs together without double-counting overwrites", async () => {
+		const host = createPluginTestHost({ storageQuotaBytes: 10 });
+		const blobOptions = { contentType: "text/plain", expiresInMs: 60_000 };
+
+		await host.storage.set("a", "12345");
+
+		// The serialized value is 7 bytes; a 4-byte blob would pass the 10-byte budget.
+		await expect(host.storage.putBlob("b", new Uint8Array(4), blobOptions)).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.storage_quota_exceeded",
+			params: { maxBytes: 10 },
+		});
+
+		await host.storage.set("a", "12345");
+		await host.storage.delete("a");
+		await host.storage.putBlob("b", new Uint8Array(4), blobOptions);
+		await host.storage.putBlob("b", new Uint8Array(4), blobOptions);
+
+		await expect(host.storage.putBlob("c", new Uint8Array(7), blobOptions)).rejects.toMatchObject({
+			code: "plugin.storage_quota_exceeded",
+		});
+		await expect(host.storage.set("d", "12345")).rejects.toMatchObject({ code: "plugin.storage_quota_exceeded" });
 	});
 });
 

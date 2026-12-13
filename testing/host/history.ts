@@ -1,10 +1,41 @@
+import {
+	PLUGIN_HISTORY_DEFAULT_LIMIT as HISTORY_DEFAULT_LIMIT,
+	PLUGIN_HISTORY_MAX_LIMIT as HISTORY_MAX_LIMIT,
+} from "../../common/plugin-runtime-limits";
 import type { PluginHistory, PluginHistoryEntry, PluginHistoryStats } from "../../plugin/media-write";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
+import { fail } from "../errors";
 
 /** What the history capability needs from the host: the gated capability check and the stored entries. */
 export interface HistoryCapabilityContext {
 	gated: <T>(capability: PluginCapabilityName, work: () => T) => Promise<T>;
 	entries: readonly PluginHistoryEntry[];
+}
+
+/** The production page bounds: default 100, clamped to 1–5000; an unusable limit reads as the default. */
+function pageLimit(limit: number | undefined): number {
+	const truncated = Math.trunc(limit ?? HISTORY_DEFAULT_LIMIT);
+
+	return Number.isNaN(truncated) ? HISTORY_DEFAULT_LIMIT : Math.min(Math.max(truncated, 1), HISTORY_MAX_LIMIT);
+}
+
+/** The production page bounds: a negative or unusable offset reads as the start of the list. */
+function pageOffset(offset: number | undefined): number {
+	const truncated = Math.trunc(offset ?? 0);
+
+	return Number.isNaN(truncated) ? 0 : Math.max(0, truncated);
+}
+
+/** An ISO 8601 lower bound; an invalid date is refused instead of silently matching nothing, as in production. */
+function parseSince(since: string | undefined): number | undefined {
+	if (since === undefined) return undefined;
+
+	const time = new Date(since).getTime();
+	if (Number.isNaN(time)) {
+		fail("validation", "plugin.history.invalid_since", "Invalid history since timestamp", { since });
+	}
+
+	return time;
 }
 
 export function createHistoryCapability({ gated, entries }: HistoryCapabilityContext): PluginHistory {
@@ -15,14 +46,15 @@ export function createHistoryCapability({ gated, entries }: HistoryCapabilityCon
 		since?: string | undefined;
 	}): Promise<PluginHistoryEntry[]> =>
 		await gated("historyRead", () => {
-			const offset = options.offset ?? 0;
-			const end = options.limit === undefined ? undefined : offset + options.limit;
-			const since = options.since === undefined ? undefined : new Date(options.since).getTime();
+			const since = parseSince(options.since);
+			const offset = pageOffset(options.offset);
+			const limit = pageLimit(options.limit);
 
 			return entries
 				.filter((entry) => options.profileId === undefined || entry.profileId === options.profileId)
 				.filter((entry) => since === undefined || new Date(entry.watchedAt).getTime() >= since)
-				.slice(offset, end)
+				.toSorted((left, right) => new Date(right.watchedAt).getTime() - new Date(left.watchedAt).getTime())
+				.slice(offset, offset + limit)
 				.map((entry) => structuredClone(entry));
 		});
 	const stats = async (options?: { profileId?: string | undefined }): Promise<PluginHistoryStats> =>

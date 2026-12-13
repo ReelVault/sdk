@@ -20,8 +20,22 @@ export interface PluginOperationRegistration {
 /** Capabilities the plugin declares in `plugin.json`; an omitted set keeps the old permissive host. */
 export type PluginTestHostConfig = Readonly<Record<string, unknown>> & {
 	declaredCapabilities?: readonly PluginCapabilityName[] | undefined;
-	/** Clock for room expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
+	/** Clock for room expiry, blob expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
 	now?: (() => number) | undefined;
+	/**
+	 * Programmed answers for `host.http.fetch`, tried in order: the first
+	 * responder that does not return `undefined` answers the call, matched on
+	 * the recorded request (url, method, headers, body). A call no responder
+	 * answers rejects with `plugin.test_host_unsupported` — the host never
+	 * invents an empty success.
+	 */
+	httpFetchResponders?: readonly PluginTestHostHttpResponder[] | undefined;
+	/**
+	 * Combined key-value and blob budget in bytes, mirroring the manifest's
+	 * `quotas.storageBytes`: a write that would pass it rejects with
+	 * `plugin.storage_quota_exceeded`. Omitted means unbounded, as in production.
+	 */
+	storageQuotaBytes?: number | undefined;
 	/** Stored notifications per day before `plugin.notifications.rate_limited`; defaults to the server's 100. A muted notification spends no slot. */
 	notificationsPerDay?: number | undefined;
 	/**
@@ -78,6 +92,31 @@ export interface PluginRoomCapture {
 export interface PluginTestHostJobOptions {
 	operationId?: string | undefined;
 }
+
+/** One outbound HTTP call recorded by the test host, as `host.http.fetch` received it. */
+export interface PluginTestHostHttpCapture {
+	url: string;
+	method: string;
+	headers: Record<string, string>;
+	/** The request body as text; a stream body is not consumed for the capture and reads as empty. */
+	body: string;
+}
+
+/** A programmed `host.http.fetch` answer given as data; a fresh `Response` is built per call. */
+export interface PluginTestHostHttpResponseSpec {
+	status?: number | undefined;
+	headers?: Record<string, string> | undefined;
+	body?: BodyInit | null | undefined;
+}
+
+/**
+ * One programmed `host.http.fetch` answer. Return `undefined` when the request
+ * is not yours and the next responder gets it; a returned `Response` is cloned
+ * per call, so one instance may answer repeatedly.
+ */
+export type PluginTestHostHttpResponder = (
+	request: PluginTestHostHttpCapture,
+) => PluginTestHostHttpResponseSpec | Response | undefined | Promise<PluginTestHostHttpResponseSpec | Response | undefined>;
 
 /** Seeded result for `ffmpeg.runAnalyse`; unset means the host's success stub. */
 export interface PluginTestHostFfmpegAnalyseResult {
