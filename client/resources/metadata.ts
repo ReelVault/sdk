@@ -1,3 +1,4 @@
+import type { MetadataMergeResult } from "@sdk/common/admin-merge-split";
 import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
@@ -22,7 +23,6 @@ import type {
 } from "@sdk/common/metadata.types";
 import type { MetadataImageOption, MetadataImageType, SelectMetadataImage } from "@sdk/common/metadata-images";
 import type { MetadataState } from "@sdk/common/metadata-state";
-import type { MergeMetadataResponse } from "@sdk/common/operation-results";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 
@@ -121,8 +121,9 @@ export class MetadataClient extends BaseResource {
 		return this._post("/metadata/bulk-refresh-images", { body: { ids: metadataIds } });
 	}
 
-	merge(metadataId: string, sourceMetadataId: string): Promise<MergeMetadataResponse> {
-		return this._post(`/metadata/${this.segment(metadataId)}/merge`, { body: { sourceMetadataId } });
+	/** Merges one duplicate title into the target; `admin.mergeMetadata` merges several at once. */
+	merge(metadataId: string, sourceMetadataId: string): Promise<MetadataMergeResult> {
+		return this._post(`/metadata/${this.segment(metadataId)}/merge`, { body: { sourceIds: [sourceMetadataId] } });
 	}
 
 	delete(metadataId: string): Promise<void> {

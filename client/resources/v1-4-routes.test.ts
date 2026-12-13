@@ -310,6 +310,15 @@ describe("admin routes", () => {
 		expect(sent[3]?.body).toEqual({ mode: "folder", pathPrefix: "/library" });
 	});
 
+	test("metadata.merge sends the single source as sourceIds on the merge route", async () => {
+		const { client, sent } = recordingClient({ applied: true, targetId: "meta-1", sourceIds: ["meta-2"] });
+
+		await client.metadata.merge("meta/1", "meta-2");
+
+		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([`POST ${BASE_URL}/metadata/meta%2F1/merge`]);
+		expect(sent[0]?.body).toEqual({ sourceIds: ["meta-2"] });
+	});
+
 	test("trickplay, profile policies, providers and collections use the 1.7 routes", async () => {
 		const { client, sent } = recordingClient({});
 

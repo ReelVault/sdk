@@ -11,10 +11,6 @@ export const DeletedCountResponseSchema = t.Object({ deleted: t.Integer({ minimu
 
 export type DeletedCountResponse = typeof DeletedCountResponseSchema.static;
 
-export const MergeMetadataResponseSchema = t.Object({ success: t.Literal(true), targetId: t.String() }, { $id: "MergeMetadataResponse" });
-
-export type MergeMetadataResponse = typeof MergeMetadataResponseSchema.static;
-
 export const RunWorkerResponseSchema = t.Object(
 	{ success: t.Boolean(), jobId: t.String(), operationId: t.Optional(t.String()) },
 	{ $id: "RunWorkerResponse" },
