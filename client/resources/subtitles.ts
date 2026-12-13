@@ -26,7 +26,7 @@ export class SubtitlesClient extends BaseResource {
 		if (body.label !== undefined) form.set("label", body.label);
 		form.set("file", body.file, body.fileName);
 
-		return this._post("/subtitles/upload", { body: form });
+		return this._post("/subtitles", { body: form });
 	}
 
 	create(body: CreateSubtitleRequest): Promise<Subtitle> {
@@ -64,8 +64,8 @@ export class SubtitlesClient extends BaseResource {
 		return this._get("/lookup/subtitles", { query });
 	}
 
-	downloadFromProvider(providerId: string, body: SubtitleProviderDownloadRequest): Promise<Subtitle> {
-		return this._post(`/subtitles/providers/${this.segment(providerId)}/download`, { body });
+	downloadFromProvider(body: SubtitleProviderDownloadRequest): Promise<Subtitle> {
+		return this._post("/subtitles", { body });
 	}
 
 	getContent(id: string): Promise<string> {

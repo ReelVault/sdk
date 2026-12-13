@@ -177,7 +177,8 @@ export type SubtitleProviderSearchResponse = typeof SubtitleProviderSearchRespon
 export const SubtitleProviderDownloadRequestSchema = t.Object(
 	{
 		mediaFileId: t.String(),
-		subtitleId: t.String(),
+		providerId: t.String(),
+		resultId: t.String(),
 	},
 	{ $id: "SubtitleProviderDownloadRequest" },
 );
