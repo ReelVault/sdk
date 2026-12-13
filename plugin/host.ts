@@ -4,6 +4,7 @@ import type { CreateMediaMarker, MediaMarker } from "../common/media-markers";
 import type { MetadataItem } from "../common/metadata";
 import type { PlaybackArtifact, PlaybackArtifactWrite } from "../common/playback";
 import type { PluginLifecycleState, PluginLoadPhase } from "../common/plugins";
+import type { MetadataProviderStatus } from "../common/providers";
 import type { PluginAccess } from "./access";
 import type { PluginAuthProviders } from "./auth-providers";
 import type { ConfigDefinition, InferConfig, PluginConfig, PluginConfigShape } from "./config";
@@ -220,12 +221,7 @@ export interface PluginStatus {
 	failurePhase?: PluginLoadPhase;
 }
 
-export interface ProviderStatus {
-	id: string;
-	name: string;
-	version: string;
-	pluginId: string;
-}
+export type ProviderStatus = MetadataProviderStatus;
 
 export function definePlugin<TFields extends PluginConfigShape>(
 	config: ConfigDefinition<TFields>,

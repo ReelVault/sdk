@@ -87,4 +87,4 @@ export type PluginSchemaActionType = (typeof PLUGIN_SCHEMA_ACTION_TYPES)[number]
  * A label that may be localized. A plain string is used verbatim; a record is
  * resolved against the active locale, falling back to the first entry.
  */
-export type PluginLocalizedText = string | Record<string, string>;
+export type { PluginLocalizedText } from "../common/plugins";

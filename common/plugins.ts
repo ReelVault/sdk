@@ -195,6 +195,8 @@ export type PluginContributionsView = typeof PluginContributionsViewSchema.stati
 /** Plain text, or a locale map such as `{ en: "Language", pl: "Język" }`, the same as plugin UI text. */
 export const PluginLocalizedTextSchema = t.Union([t.String(), t.Record(t.String(), t.String())], { $id: "PluginLocalizedText" });
 
+export type PluginLocalizedText = typeof PluginLocalizedTextSchema.static;
+
 export const PluginConfigFieldOptionSchema = t.Object(
 	{
 		label: PluginLocalizedTextSchema,
