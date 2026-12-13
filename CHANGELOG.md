@@ -10,6 +10,7 @@
 - **A playback session reports its media duration** - `PlaybackSessionSummary` carries nullable `durationSeconds` next to the position.
 - **The playback view is sectioned** - only the file, its title and the effective preferences are returned by default, and each other part (markers, subtitles, chapters, segments, progress, next episode, actions) is requested with `include`.
 - **Filter options can be read by group** - `GET /metadata/filter-options` accepts `groups` and returns only the requested blocks.
+- **The client no longer caches GET responses** — `enableCache`, `cacheTtlMs`, `skipCache` and `clearCache()` are removed; concurrent identical GETs are still deduplicated.
 - **Discover and similar lists carry the caller's state** - the discover lists and `metadata.getSimilar` accept `include=state`, Top10 accepts `fields`, and each row can carry the profile's watchlist flag, watch status and progress percent.
 - **The details-view call is gone from the client** — `metadata.getDetailsView` is removed; a screen requests the resources it needs instead.
 - **Curation findings use the shared paging bounds** — `page` and `limit` of the findings query are validated like every other list (`page` up to 100,000, `limit` 1–500) instead of accepting any integer.
@@ -32,6 +33,7 @@
 - **Profile client follows `/me/profiles`** — `client.profiles` reads and writes `/me/profiles`, `switch` calls `PATCH /me/sessions/current`, and profiles are typed `ProfileWithPin`. `getPinStatus` and `ProfilePinStatus` are replaced by the `hasPin` field.
 - **Title state client calls the regular routes** — `pinContinueWatching`, `unpinContinueWatching`, `getInsights`, `getWrapped` and the history export use the new `/me` routes with the same method names.
 - **One rating method** — `client.me.rate(metadataId, body)` replaces `rate(body)` and `updateRating`.
+- **The precise user rating is gone** — `ratingValue` is removed from the rating contract and views, and the 0–2 bucket (0 = disliked, 1 = liked, 2 = loved) is the only user rating.
 - **Watchlist client follows the title routes** — `addToWatchlist` uses `PUT`, `bulkAddToWatchlist` and `bulkRemoveFromWatchlist` replace `bulkUpdateWatchlist`, and `toggleWatchlist` is removed.
 - **Playlist client follows `/me/playlists`** — `client.playlists` calls the `/me/playlists` routes and `get(playlistId)` reads one playlist.
 - **Notification client follows `/me/notifications`** — `getAll` is removed (use `getPage`), `getUnreadCount` reads the total of an unread page, and push devices use `/me/push-devices`.

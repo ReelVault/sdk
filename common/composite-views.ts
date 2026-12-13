@@ -95,9 +95,8 @@ export interface PlaybackViewQuery {
 export const MetadataDetailsViewResponseUserStateSchema = t.Object(
 	{
 		inWatchlist: t.Boolean(),
-		/** Like/dislike bucket (0–2). `ratingValue` carries the precise 0–10 score when the server sends it. */
+		/** The profile's rating: 0 (disliked), 1 (liked) or 2 (loved); null when unrated. */
 		rating: t.Nullable(t.Number()),
-		ratingValue: t.Optional(t.Nullable(t.Number({ minimum: 0, maximum: 10 }))),
 		isWatched: t.Boolean(),
 		progress: t.Nullable(MetadataPlaybackProgressSchema),
 	},

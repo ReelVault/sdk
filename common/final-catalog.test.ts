@@ -99,23 +99,18 @@ const ratedRow: UserRating = {
 	profileId: "profile-1",
 	metadataId: "meta-1",
 	rating: 2,
-	ratingValue: 8.5,
 	createdAt: new Date("2026-01-01T00:00:00.000Z"),
 	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
 };
-const { ratingValue: _value, ...legacyFields } = ratedRow;
-const legacyRatedRow: UserRating = legacyFields;
 
-const progressWithRating = {
+const metadataProgress = {
 	status: "watched" as const,
 	progress: null,
-	ratingValue: 7.25,
 	fileProgress: {},
 	completedEpisodes: 0,
 	totalEpisodes: 0,
 	episodes: {},
 };
-const { ratingValue: _progressValue, ...legacyProgress } = progressWithRating;
 
 const groupedPage: Page<{ id: string }> = {
 	data: [{ id: "meta-1" }],
@@ -193,35 +188,31 @@ describe("content rating in metadata DTOs", () => {
 	});
 });
 
-describe("ratingValue boundaries", () => {
-	test("create and update bodies accept the 0–10 scale, null and omission", () => {
-		for (const ratingValue of [0, 3.99, 7, 10, null]) {
-			const create: CreateUserRatingRequest = { metadataId: "meta-1", ratingValue };
-			const update: UpdateUserRatingRequest = { ratingValue };
+describe("user rating bucket", () => {
+	test("create and update bodies accept dislike, like and love", () => {
+		for (const rating of [0, 1, 2]) {
+			const create: CreateUserRatingRequest = { metadataId: "meta-1", rating };
+			const update: UpdateUserRatingRequest = { rating };
 			expect(Value.Check(CreateUserRatingSchema, create)).toBe(true);
 			expect(Value.Check(UpdateUserRatingSchema, update)).toBe(true);
 		}
-		expect(Value.Check(CreateUserRatingSchema, { metadataId: "meta-1" })).toBe(true);
-		expect(Value.Check(UpdateUserRatingSchema, {})).toBe(true);
-		expect(Value.Check(CreateUserRatingSchema, { metadataId: "meta-1", rating: 1, ratingValue: 5.5 })).toBe(true);
 	});
 
-	test("out-of-range values and a missing metadata id are refused", () => {
-		expect(Value.Check(CreateUserRatingSchema, { metadataId: "meta-1", ratingValue: -0.01 })).toBe(false);
-		expect(Value.Check(CreateUserRatingSchema, { metadataId: "meta-1", ratingValue: 10.01 })).toBe(false);
-		expect(Value.Check(UpdateUserRatingSchema, { ratingValue: 11 })).toBe(false);
-		expect(Value.Check(UpdateUserRatingSchema, { ratingValue: -1 })).toBe(false);
-		expect(Value.Check(CreateUserRatingSchema, { ratingValue: 5 })).toBe(false);
+	test("out-of-range values, a missing rating and a missing metadata id are refused", () => {
+		expect(Value.Check(CreateUserRatingSchema, { metadataId: "meta-1", rating: -1 })).toBe(false);
 		expect(Value.Check(CreateUserRatingSchema, { metadataId: "meta-1", rating: 3 })).toBe(false);
+		expect(Value.Check(UpdateUserRatingSchema, { rating: 3 })).toBe(false);
+		expect(Value.Check(UpdateUserRatingSchema, { rating: -1 })).toBe(false);
+		expect(Value.Check(UpdateUserRatingSchema, { rating: null })).toBe(false);
+		expect(Value.Check(CreateUserRatingSchema, { metadataId: "meta-1" })).toBe(false);
+		expect(Value.Check(UpdateUserRatingSchema, {})).toBe(false);
+		expect(Value.Check(CreateUserRatingSchema, { rating: 1 })).toBe(false);
 	});
 
-	test("rating DTOs and metadata state read the value, and legacy rows remain valid", () => {
+	test("the rating DTO carries the bucket and metadata progress validates", () => {
 		expect(Value.Check(UserRatingSchema, ratedRow)).toBe(true);
-		expect(Value.Check(UserRatingSchema, legacyRatedRow)).toBe(true);
-		expect(Value.Check(UserRatingSchema, { ...ratedRow, ratingValue: 10.1 })).toBe(false);
-		expect(Value.Check(MetadataPlaybackProgressSchema, progressWithRating)).toBe(true);
-		expect(Value.Check(MetadataPlaybackProgressSchema, legacyProgress)).toBe(true);
-		expect(ratedRow.ratingValue).toBe(8.5);
-		expect(legacyRatedRow.ratingValue).toBeUndefined();
+		expect(Value.Check(UserRatingSchema, { ...ratedRow, rating: 3 })).toBe(false);
+		expect(Value.Check(MetadataPlaybackProgressSchema, metadataProgress)).toBe(true);
+		expect(ratedRow.rating).toBe(2);
 	});
 });

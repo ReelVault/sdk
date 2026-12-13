@@ -517,8 +517,8 @@ export interface PluginUserRatingUpdate {
 	metadataId: string;
 	profileId: string;
 	/**
-	 * Server-defined scale (0–10 by default, or the deployment's configured
-	 * like/dislike scale); `null` clears the profile's rating.
+	 * The rating bucket: 0 (disliked), 1 (liked) or 2 (loved); `null` clears
+	 * the profile's rating.
 	 */
 	rating: number | null;
 }

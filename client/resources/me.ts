@@ -272,7 +272,7 @@ export class MeClient extends BaseResource {
 		return this._get("/me/ratings", { query });
 	}
 
-	/** Creates or replaces the active profile's rating; `ratingValue` is the precise 0–10 score, `null` clears it. */
+	/** Creates or replaces the active profile's rating; `rating` is the 0–2 bucket (0 = disliked, 1 = liked, 2 = loved). */
 	rate(metadataId: string, body: UpdateUserRatingRequest): Promise<UserRating> {
 		return this._put(`/me/ratings/${encodeURIComponent(metadataId)}`, { body });
 	}

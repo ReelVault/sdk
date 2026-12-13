@@ -126,22 +126,20 @@ describe("catalog list query serialization", () => {
 });
 
 describe("rating requests", () => {
-	test("POST carries the precise value and reads it back from the DTO", async () => {
+	test("rate sends the loved bucket and reads it back from the DTO", async () => {
 		const dto = {
 			id: "rating-1",
 			profileId: "profile-1",
 			metadataId: "meta-1",
 			rating: 2,
-			ratingValue: 8.5,
 			createdAt: "2026-01-01T00:00:00.000Z",
 			updatedAt: "2026-01-01T00:00:00.000Z",
 		};
 		const { client, sent } = recordingClient(dto);
 
-		const result = await client.me.rate("meta-1", { ratingValue: 8.5 });
+		const result = await client.me.rate("meta-1", { rating: 2 });
 
-		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/ratings/meta-1`, body: { ratingValue: 8.5 } }]);
-		expect(result.ratingValue).toBe(8.5);
+		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/ratings/meta-1`, body: { rating: 2 } }]);
 		expect(result.rating).toBe(2);
 	});
 
@@ -151,34 +149,23 @@ describe("rating requests", () => {
 			profileId: "profile-1",
 			metadataId: "meta-2",
 			rating: 1,
-			ratingValue: 6.25,
 			createdAt: "2026-01-01T00:00:00.000Z",
 			updatedAt: "2026-01-02T00:00:00.000Z",
 		};
 		const { client, sent } = recordingClient(dto);
 
-		const result = await client.me.rate("meta-2", { rating: 1, ratingValue: 6.25 });
+		const result = await client.me.rate("meta-2", { rating: 1 });
 
-		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/ratings/meta-2`, body: { rating: 1, ratingValue: 6.25 } }]);
+		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/ratings/meta-2`, body: { rating: 1 } }]);
 		expect(result.metadataId).toBe("meta-2");
-		expect(result.ratingValue).toBe(6.25);
-	});
-
-	test("a null value clears the numeric score without dropping the key", async () => {
-		const { client, sent } = recordingClient({ rating: 1, ratingValue: null });
-
-		const result = await client.me.rate("meta-3", { rating: 1, ratingValue: null });
-
-		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/ratings/meta-3`, body: { rating: 1, ratingValue: null } }]);
-		expect(result.ratingValue).toBeNull();
-	});
-
-	test("legacy rating responses without ratingValue still deserialize", async () => {
-		const { client } = recordingClient({ id: "rating-1", profileId: "profile-1", metadataId: "meta-1", rating: 1 });
-
-		const result = await client.me.rate("meta-1", { rating: 1 });
-
-		expect(result.ratingValue).toBeUndefined();
 		expect(result.rating).toBe(1);
+	});
+
+	test("a disliked bucket-only response deserializes", async () => {
+		const { client } = recordingClient({ id: "rating-1", profileId: "profile-1", metadataId: "meta-1", rating: 0 });
+
+		const result = await client.me.rate("meta-1", { rating: 0 });
+
+		expect(result.rating).toBe(0);
 	});
 });
