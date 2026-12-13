@@ -11,7 +11,9 @@ import pkg from "../package.json";
  * files (ESM + CJS, runtime + declarations) at the path the wildcard maps it
  * to, and every explicit entry must resolve to files that exist. Run after
  * `bun run build`; without a build the suite skips this file (`dist/` is
- * gitignored and CI builds in parallel with the tests).
+ * gitignored), which is only a local-development courtesy: the CI and publish
+ * workflows run this file sequentially after the build, and those steps are
+ * the gate — a plain parallel `bun test` decides the skip by racing the build.
  */
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");

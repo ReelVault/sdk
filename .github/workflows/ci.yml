@@ -54,8 +54,18 @@ jobs:
           bun run check-types > types.log 2>&1 & p2=$!
           bun test --randomize > tests.log 2>&1 & p3=$!
           bun run build > build.log 2>&1 & p4=$!
-          for p in "$p1" "$p2" "$p3" "$p4"; do wait "$p" || status=1; done
-          for f in lint types tests build; do
+          for p in "$p1" "$p2" "$p3"; do wait "$p" || status=1; done
+          build_status=0
+          wait "$p4" || { status=1; build_status=1; }
+          # The package-exports test reads the built dist/, so it cannot race the
+          # build above: run it sequentially afterwards, and only when the build
+          # itself succeeded (a failed build already fails this step).
+          logs=(lint types tests build)
+          if [ "$build_status" -eq 0 ]; then
+            bun test tests/package-exports.test.ts > package.log 2>&1 || status=1
+            logs+=(package)
+          fi
+          for f in "${logs[@]}"; do
             echo "━━ $f ━━"
             cat "$f.log"
           done

@@ -25,6 +25,9 @@ jobs:
       - run: bun run check-types
       - run: bun test
       - run: bun run build
+      # The package-exports test reads the built dist/, so it must run after the
+      # build — before it, its skip guard would always skip it at publish time.
+      - run: bun test tests/package-exports.test.ts
 
       - name: Verify tag matches package.json version
         if: startsWith(github.ref, 'refs/tags/v')
