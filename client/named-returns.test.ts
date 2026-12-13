@@ -4,8 +4,11 @@ import { join, relative } from "node:path";
 
 const RESOURCES_DIR = join(import.meta.dir, "resources");
 const WHITESPACE = /\s/;
-const ARRAY_OPEN = /^Array\s*</;
-const PROMISE_OPEN = /Promise\s*</g;
+const PROMISE_OPEN = /(?:Promise|PromiseLike)\s*</g;
+const GENERIC_CALL_OPEN = /\b_(?:get|post|put|patch|delete|requestRaw)\s*</g;
+/** Generic wrappers whose argument is the shape itself, so an anonymous object inside one is a return by another name. */
+const WRAPPER_OPEN = /^([A-Za-z_$][\w$]*)\s*</;
+const WRAPPER_NAMES: ReadonlySet<string> = new Set(["Array", "ReadonlyArray", "Readonly", "Promise", "PromiseLike"]);
 
 /** Index just past the string literal starting at `start` (quotes and template literals, escapes honored). */
 function skipString(text: string, start: number): number {
@@ -95,9 +98,10 @@ function matchingParen(text: string, openIndex: number): number {
 /**
  * An anonymous object type in return position: the Promise argument itself is
  * an object literal type, one member of its top-level union/intersection is
- * (`Omit<…> & { … }`, `Named | { … }`), or an `Array<…>` of one. Fragments
- * inside a named generic's own arguments (`PaginatedResponse<X & { … }>`)
- * are that type's business, not an anonymous return.
+ * (`Omit<…> & { … }`, `Named | { … }`), or an `Array<…>`/readonly/array of
+ * one. Fragments inside a named generic's own arguments
+ * (`PaginatedResponse<X & { … }>`) are that type's business, not an anonymous
+ * return.
  */
 function isAnonymousReturnShape(typeText: string): boolean {
 	return splitTopLevel(typeText, "|").some((unionMember) =>
@@ -106,13 +110,15 @@ function isAnonymousReturnShape(typeText: string): boolean {
 }
 
 function isAnonymousSegment(segment: string): boolean {
+	if (segment.endsWith("[]")) return isAnonymousSegment(segment.slice(0, -2).trim());
+	if (segment.startsWith("readonly ")) return isAnonymousSegment(segment.slice("readonly ".length).trim());
 	if (segment.startsWith("(") && matchingParen(segment, 0) === segment.length - 1) {
 		return isAnonymousReturnShape(segment.slice(1, -1));
 	}
 	if (segment.startsWith("{")) return true;
-	const arrayOpen = ARRAY_OPEN.exec(segment);
-	if (arrayOpen) {
-		const openIndex = arrayOpen[0].length - 1;
+	const wrapper = WRAPPER_OPEN.exec(segment);
+	if (wrapper?.[1] !== undefined && WRAPPER_NAMES.has(wrapper[1])) {
+		const openIndex = wrapper[0].length - 1;
 		const closeIndex = matchingAngle(segment, openIndex);
 
 		return closeIndex === segment.length - 1 && isAnonymousReturnShape(segment.slice(openIndex + 1, closeIndex));
@@ -133,6 +139,19 @@ function anonymousReturns(source: string, fileName: string): string[] {
 		while (before >= 0 && WHITESPACE.test(source[before] ?? "")) before--;
 		if (source[before] !== ")") continue;
 
+		const openIndex = start + match[0].length - 1;
+		const closeIndex = matchingAngle(source, openIndex);
+		if (closeIndex === -1) continue;
+		if (isAnonymousReturnShape(source.slice(openIndex + 1, closeIndex))) {
+			const line = source.slice(0, start).split("\n").length;
+			offenders.push(`${fileName}:${line}`);
+		}
+	}
+
+	// A generic request call whose type argument is an anonymous object returns
+	// that shape just as surely as an annotated return does.
+	for (const match of source.matchAll(GENERIC_CALL_OPEN)) {
+		const start = match.index;
 		const openIndex = start + match[0].length - 1;
 		const closeIndex = matchingAngle(source, openIndex);
 		if (closeIndex === -1) continue;
@@ -172,6 +191,13 @@ describe("client resource return types", () => {
 			`class C { m(): Promise<Named | { a: string }> { throw new Error(); } }`,
 			`class C { m(): Promise<Array<{ a: string }>> { throw new Error(); } }`,
 			`class C { m(): Promise<{ a: string }[]> { throw new Error(); } }`,
+			`class C { m(): Promise<Readonly<{ a: string }>> { throw new Error(); } }`,
+			`class C { m(): Promise<ReadonlyArray<{ a: string }>> { throw new Error(); } }`,
+			`class C { m(): Promise<readonly { a: string }[]> { throw new Error(); } }`,
+			`class C { m(): Promise<({ a: string })[]> { throw new Error(); } }`,
+			`class C { m(): Promise<Promise<{ a: string }>> { throw new Error(); } }`,
+			`class C { m(): PromiseLike<{ a: string }> { throw new Error(); } }`,
+			`class C { m() { return this._get<{ a: string }>("/x"); } }`,
 		];
 		for (const source of rejected) {
 			expect(anonymousReturns(source, "fixture.ts")).toHaveLength(1);
@@ -184,6 +210,12 @@ describe("client resource return types", () => {
 			`class C { m(): Promise<Array<Named>> { throw new Error(); } }`,
 			`class C { m(): Promise<SelectFields<Named, F> | null> { throw new Error(); } }`,
 			`class C { m(): Promise<PaginatedResponse<SelectFields<Named, F> & { state?: number }>> { throw new Error(); } }`,
+			`class C { m(): Promise<Readonly<Named>> { throw new Error(); } }`,
+			`class C { m(): Promise<ReadonlyArray<Named>> { throw new Error(); } }`,
+			`class C { m(): Promise<readonly Named[]> { throw new Error(); } }`,
+			`class C { m(): PromiseLike<Named> { throw new Error(); } }`,
+			`class C { m() { return this._get<Named>("/x"); } }`,
+			`class C { m() { return this._get<Array<Named>>("/x"); } }`,
 			`class C { m(): Promise<void> { throw new Error(); } }`,
 			`class C { m(body: { a: string }): Promise<Named> { throw new Error(); } }`,
 			`type Alias = Omit<Named, "x"> & { x: string }; class C { m(): Promise<Alias> { throw new Error(); } }`,

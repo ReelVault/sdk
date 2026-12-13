@@ -26,25 +26,50 @@ export function defineSchema(surface: PluginUiSchemaSurface): PluginUiSchemaSurf
 	return surface;
 }
 
-type FieldSpec = Omit<PluginSchemaField, "input">;
+type FieldOption = NonNullable<PluginSchemaField["options"]>[number];
+
+/** The fields every input accepts; the discriminated parts are added per builder below. */
+type BaseFieldSpec = Omit<PluginSchemaField, "input" | "options" | "min" | "max" | "step" | "rows">;
+
+/** A plain input: no options, numeric bounds or row count. */
+type PlainFieldSpec = BaseFieldSpec & {
+	options?: undefined;
+	min?: undefined;
+	max?: undefined;
+	step?: undefined;
+	rows?: undefined;
+};
+
+type TextareaFieldSpec = Omit<PlainFieldSpec, "rows"> & { rows?: number | undefined };
+
+type NumberFieldSpec = Omit<PlainFieldSpec, "min" | "max" | "step"> & {
+	min?: number | undefined;
+	max?: number | undefined;
+	step?: number | undefined;
+};
+
+/** A select must carry at least one option, or it renders an empty dropdown. */
+type SelectFieldSpec = Omit<PlainFieldSpec, "options"> & { options: [FieldOption, ...FieldOption[]] };
+
+type FieldSpec = PlainFieldSpec | TextareaFieldSpec | NumberFieldSpec | SelectFieldSpec;
 
 const fieldNode = (input: PluginSchemaField["input"], field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input, ...field });
 
-export const textField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("text", field);
+export const textField = (field: PlainFieldSpec): PluginSchemaFieldNode => fieldNode("text", field);
 
-export const textareaField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("textarea", field);
+export const textareaField = (field: TextareaFieldSpec): PluginSchemaFieldNode => fieldNode("textarea", field);
 
-export const numberField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("number", field);
+export const numberField = (field: NumberFieldSpec): PluginSchemaFieldNode => fieldNode("number", field);
 
-export const selectField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("select", field);
+export const selectField = (field: SelectFieldSpec): PluginSchemaFieldNode => fieldNode("select", field);
 
-export const switchField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("switch", field);
+export const switchField = (field: PlainFieldSpec): PluginSchemaFieldNode => fieldNode("switch", field);
 
-export const checkboxField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("checkbox", field);
+export const checkboxField = (field: PlainFieldSpec): PluginSchemaFieldNode => fieldNode("checkbox", field);
 
-export const secretField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("secret", field);
+export const secretField = (field: PlainFieldSpec): PluginSchemaFieldNode => fieldNode("secret", field);
 
-export const dateField = (field: FieldSpec): PluginSchemaFieldNode => fieldNode("date", field);
+export const dateField = (field: PlainFieldSpec): PluginSchemaFieldNode => fieldNode("date", field);
 
 export const stack = (children: PluginSchemaNode[], options: { gap?: number } = {}): PluginSchemaNode => ({
 	type: "stack",
