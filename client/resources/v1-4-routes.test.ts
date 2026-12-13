@@ -108,6 +108,14 @@ describe("metadata and media-file routes", () => {
 		expect(response.headers.get("content-type")).toBe("application/x-ndjson");
 		expect(await response.text()).toBe("intro\n");
 	});
+
+	test("setMarkers sends a marker whose end is not after its start; the server owns the range rule", async () => {
+		const { client, sent } = recordingClient([]);
+		const markers = [{ type: "intro", startSeconds: 30, endSeconds: 10 } as const];
+
+		await expect(client.media.setMarkers("file-1", markers)).resolves.toEqual([]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/media-files/file-1/markers`, body: { markers } }]);
+	});
 });
 
 describe("profile preference routes", () => {

@@ -24,7 +24,6 @@ import type { MediaFileScanResult } from "@sdk/common/operation-results";
 import type { PlaybackArtifact } from "@sdk/common/playback-artifacts";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
-import { ReelVaultValidationError } from "../core/errors";
 
 export interface MarkerExportQuery {
 	type?: MediaMarkerType | undefined;
@@ -73,12 +72,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	setMarkers(mediaFileId: string, markers: readonly CreateMediaMarker[]): Promise<MediaMarker[]> {
-		try {
-			assertValidMarkers(markers);
-		} catch (error) {
-			return Promise.reject(error);
-		}
-
+		// Marker ranges are the server's call — an end that is not after its start answers with the server's problem details.
 		return this._post(`/media-files/${this.segment(mediaFileId)}/markers`, { body: { markers } });
 	}
 
@@ -126,21 +120,5 @@ export class MediaFileClient extends BaseResource {
 
 	delete(mediaFileId: string): Promise<void> {
 		return this._delete<void>(`/media-files/${this.segment(mediaFileId)}`);
-	}
-}
-
-function assertValidMarkers(markers: readonly CreateMediaMarker[]): void {
-	const errors: Array<{ path: string; message: string; value: unknown }> = [];
-	markers.forEach((marker, index) => {
-		if (marker.type !== "highlight" && typeof marker.endSeconds === "number" && marker.endSeconds <= marker.startSeconds) {
-			errors.push({
-				path: `/markers/${index}/endSeconds`,
-				message: "End time must be greater than start time (except for highlights).",
-				value: marker.endSeconds,
-			});
-		}
-	});
-	if (errors.length > 0) {
-		throw new ReelVaultValidationError(errors, { method: "POST", url: "/media-files/:mediaFileId/markers" });
 	}
 }
