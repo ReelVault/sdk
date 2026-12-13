@@ -111,7 +111,27 @@ export function createHooksCapability(context: HooksCapabilityContext): PluginHo
  * `beforeArtifactCreate` and `beforeNotificationCreate` are absent on
  * purpose: the test host already refuses their forbidden changes with the
  * production-shaped controls in `artifacts.ts` and `registries.ts`.
+ *
+ * Refusals carry the production code of the hook's call site where one
+ * exists: `beforeMetadataSave` answers `metadata.identity_change` when the
+ * candidate's `type` or `identity` changed and `metadata.invalid_candidate`
+ * for any other forbidden change, and `beforeLibraryCreate` answers
+ * `plugin.library_candidate_invalid`. Hooks without a production code keep
+ * the generic `plugin.hook_candidate_invalid`. One deliberate deviation:
+ * `beforeMediaRecognition` throws here, where production drops the
+ * recognition instead of failing it (see `runBeforeMediaRecognition`).
  */
+
+/** The production refusal code for a forbidden change by one hook, where its call site defines one. */
+function hookRefusalCode(hook: string, field: string) {
+	if (hook === "beforeMetadataSave") {
+		return field === "type" || field === "identity" ? "metadata.identity_change" : "metadata.invalid_candidate";
+	}
+	if (hook === "beforeLibraryCreate") return "plugin.library_candidate_invalid";
+
+	return "plugin.hook_candidate_invalid";
+}
+
 const HOOK_MUTABLE_FIELDS: Readonly<Record<string, readonly string[]>> = {
 	beforeMetadataSave: ["title", "originalTitle", "overview", "tagline", "releaseDate", "artwork"],
 	beforeMediaRecognition: ["title", "year", "season", "episode", "episodeEnd"],
@@ -162,7 +182,7 @@ function assertHookChangesAllowed(hook: string, original: unknown, changed: unkn
 	if (typeof original !== "object" || original === null || typeof changed !== "object" || changed === null) return;
 
 	const refuse = (field: string): never =>
-		fail("validation", "plugin.hook_candidate_invalid", `Plugin ${hook} hook returned an invalid ${field}`, { hook, field });
+		fail("validation", hookRefusalCode(hook, field), `Plugin ${hook} hook returned an invalid ${field}`, { hook, field });
 
 	for (const field of Object.keys(original)) {
 		if (mutableFields.includes(field)) continue;
