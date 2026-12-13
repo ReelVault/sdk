@@ -20,7 +20,7 @@ import type { IsAssignable } from "./helpers/is-assignable";
 
 // Type probes: `bun run check-types` fails when one of these names stops being exported.
 const _entryProbes: [
-	IsAssignable<ProviderImageType, "poster" | "backdrop">,
+	IsAssignable<ProviderImageType, "poster" | "backdrop" | "logo">,
 	IsAssignable<PluginEventPayload<"user.logged-in">["userId"], string>,
 	IsAssignable<Record<string, string>, HeadersInput>,
 	IsAssignable<QueryParams, object>,

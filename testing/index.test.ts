@@ -7,7 +7,7 @@ import { ok, type PluginHttpResponse, type PluginHttpRoute, route, sse } from ".
 import type { PluginJobDefinition } from "../plugin/jobs";
 import type { FrameExtractionRequest, SpriteExtractionRequest } from "../plugin/media-analysis";
 import { rejectPluginOperation } from "../plugin/operations";
-import type { MetadataProvider, MetadataProviderContext } from "../plugin/providers";
+import type { MetadataProvider, MetadataProviderContext, ProviderImageResult } from "../plugin/providers";
 import type { SubtitleProvider, SubtitleProviderContext } from "../plugin/subtitle-providers";
 import { createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 
@@ -339,6 +339,16 @@ describe("testing host matches the production contract", () => {
 		expect(host.logs).toContainEqual(expect.objectContaining({ level: "error", message: "Provider broken failed" }));
 	});
 
+	test("a registered provider can return a logo image without a cast", async () => {
+		const host = createPluginTestHost();
+		const images: ProviderImageResult[] = [{ url: "https://example.org/logo.png", type: "logo" }];
+		const provider = fakeProvider({ id: "with-logo", getImages: async () => images });
+
+		await host.providers.register(provider);
+
+		expect(await provider.getImages?.("movie", "ext-1")).toEqual(images);
+	});
+
 	test("a provider whose initialization fails is not registered and never searched", async () => {
 		const host = createPluginTestHost();
 		let searches = 0;
@@ -661,7 +671,7 @@ describe("testing host matches the production contract", () => {
 			message: "Access could not be verified",
 		});
 		expect(() => host.access.register({ id: "down", beforeAccess: () => undefined })).toThrow(
-			expect.objectContaining({ code: "plugin.access_policy_duplicate" }),
+			expect.objectContaining({ category: "conflict", code: "plugin.access_policy_duplicate", params: { policy: "down" } }),
 		);
 	});
 

@@ -16,7 +16,12 @@ export interface ProviderSearchResult {
 	voteCount?: number | undefined;
 }
 
-export type ProviderImageType = "poster" | "backdrop";
+/**
+ * Image kinds a provider may return. The wider read-side `ArtworkKind`
+ * (`common/metadata`) also names `thumbnail` (a generated variant) and
+ * `profile` (person artwork); providers do not return those.
+ */
+export type ProviderImageType = "poster" | "backdrop" | "logo";
 
 /**
  * Provider-namespaced external identifiers, e.g. `{ imdb: "tt0816692", tmdb: "157336", mal: "5114" }`.
