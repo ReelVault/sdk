@@ -138,6 +138,9 @@
 
 - **Ids with reserved characters reach the right route** - every path parameter is encoded as one segment, so a title, library, session or plugin id containing `/`, `?` or `#` no longer points at a different endpoint.
 - **Missing playback and download ids** — an empty id in a `playbackSessions` or `downloads` call now rejects with `ReelVaultValidationError` instead of a plain `Error`, like every other client path.
+- **Marker ranges belong to the server** — `media.setMarkers` sends the markers as given; a marker whose end is not after its start is answered by the server instead of rejected by the client.
+- **A request's own authorization wins** — an `Authorization` header set for one request beats the configured access token regardless of letter case, and header spellings that differ only in case are merged into one.
+- **Quick connect links refuse bad codes as validation errors** — `buildQuickConnectUrl` throws `ReelVaultValidationError` instead of `RangeError` when the code is not complete.
 
 ### Performance
 
