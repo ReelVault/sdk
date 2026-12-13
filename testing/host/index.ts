@@ -1,4 +1,4 @@
-import type { Logger } from "../../common/logger";
+import type { Logger, LogLevel, LogMeta } from "../../common/logger";
 import type { PluginMediaFile } from "../../common/media";
 import type { CreateMediaMarker, MediaMarker } from "../../common/media-markers";
 import type { MetadataCandidate, MetadataItem } from "../../common/metadata";
@@ -86,7 +86,7 @@ import type {
 } from "../../plugin/types";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
-import { asPromise, detach, noop, TEST_PLUGIN_ID, timeoutFromConfig } from "../helpers";
+import { asPromise, detach, TEST_PLUGIN_ID, timeoutFromConfig } from "../helpers";
 import { TestServiceRegistry } from "../service-registry";
 import type {
 	EnqueuedPluginJob,
@@ -98,6 +98,7 @@ import type {
 	PluginTestHostHttpCapture,
 	PluginTestHostHttpResponder,
 	PluginTestHostJobOptions,
+	PluginTestHostLogEntry,
 	PluginTestHostRouteRequest,
 	PluginTestHostRouteResponse,
 } from "../types";
@@ -105,7 +106,13 @@ import { checkPluginAccess } from "./access";
 import { deleteArtifactsByKind, writeArtifact } from "./artifacts";
 import { callRoute as callRouteDriver, runJob as runJobDriver, runTask as runTaskDriver } from "./driver";
 import { type ErasedEventHandler, emitPluginEvent } from "./events";
-import { toFfmpegAnalyseResult } from "./ffmpeg";
+import {
+	assertFrameExtractionRequest,
+	assertSpriteExtractionRequest,
+	copyExtractedFrame,
+	copyExtractedSprite,
+	toFfmpegAnalyseResult,
+} from "./ffmpeg";
 import { createHooksCapability, type Hook, runPluginHook } from "./hooks";
 import { enqueueJob, enqueueManyJobs, registerJob } from "./jobs";
 import { clearMarkers, listMarkers, setMarkers } from "./markers";
@@ -115,12 +122,16 @@ import {
 	createAdminNotification,
 	createPluginNotification,
 	defineProfilePolicyRule,
+	discoverMetadataProviders,
 	fetchHttp,
 	findManyMetadataAvailability,
 	findMetadataAvailability,
 	getMediaFile,
 	getMediaRevision,
 	getMetadataItem,
+	getMetadataProviderDetails,
+	getMetadataProviderGenres,
+	getMetadataProviderSeasonDetails,
 	listAllMediaFiles,
 	listEpisodeFilesBySeason,
 	listMetadataItems,
@@ -135,6 +146,8 @@ import {
 	registerRoute,
 	registerScheduledTask,
 	registerSubtitleProvider,
+	resolveMetadataProviderDetails,
+	searchMetadataProviders,
 } from "./registries";
 import {
 	assertStorageKey,
@@ -151,7 +164,9 @@ import { wireCapabilities } from "./wiring";
 const JOB_TIMEOUT_MS = 5 * 60_000;
 
 export class PluginTestHost implements PluginHost {
-	readonly logger: Logger = createTestLogger();
+	/** Every `host.logger` call (including hook failures the host isolates), in order. */
+	readonly logs: PluginTestHostLogEntry[] = [];
+	readonly logger: Logger = createTestLogger(this.logs);
 	readonly config: Readonly<Record<string, unknown>> = {};
 	/** Every `host.http.fetch` call, recorded before a programmed responder answers it. */
 	readonly httpRequests: PluginTestHostHttpCapture[] = [];
@@ -213,6 +228,8 @@ export class PluginTestHost implements PluginHost {
 	private readonly seededMediaFiles: PluginMediaFileInfo[] = [];
 	private seededEpisodeFiles = new Map<string, PluginEpisodeMediaFile[]>();
 	private ffmpegAnalyseResult: PluginTestHostFfmpegAnalyseResult | null = null;
+	private ffmpegFrameResult: ExtractedFrame | null = null;
+	private ffmpegSpriteResult: ExtractedSprite | null = null;
 	private readonly metadataItems = new Map<string, MetadataItem>();
 	private readonly historyEntries: PluginHistoryEntry[] = [];
 	private readonly storedValues = new Map<string, string>();
@@ -253,20 +270,61 @@ export class PluginTestHost implements PluginHost {
 	private notificationCountToday = 0;
 	private jobRunCount = 0;
 
+	/**
+	 * Dispatches to the providers registered through `register` — each is
+	 * initialized at registration with this host's logger, its programmable
+	 * `http.fetch` and an empty config, as production initializes them. With
+	 * no provider registered, searches and genres answer `[]` and detail or
+	 * discovery lookups answer `null` instead of inventing results.
+	 */
 	readonly providers = {
 		register: (provider: MetadataProvider): Promise<void> =>
-			registerMetadataProvider(this.registeredProviders, (capability) => this.useCapability(capability), provider),
+			registerMetadataProvider(this.registeredProviders, (capability) => this.useCapability(capability), provider, {
+				logger: this.logger,
+				http: this.http.fetch,
+				config: {},
+			}),
 		list: (): Promise<ProviderStatus[]> =>
 			listMetadataProviders(this.registeredProviders, (capability, work) => this.gated(capability, work)),
-		search: (_request: ProviderSearchRequest): Promise<ProviderSearchResponse[]> => this.gated("providerAccess", () => []),
-		getDetails: (_providerId: string, _type: ProviderMediaType, _externalId: string): Promise<ProviderMetadataResult | null> =>
-			this.gated("providerAccess", () => null),
-		getSeasonDetails: (_providerId: string, _externalId: string, _seasonNumber: number): Promise<ProviderSeasonResult | null> =>
-			this.gated("providerAccess", () => null),
-		resolveDetails: (_type: ProviderMediaType, _title: string, _year?: number): Promise<ProviderMetadataResult | null> =>
-			this.gated("providerAccess", () => null),
-		discover: (_request: ProviderDiscoveryRequest): Promise<ProviderDiscoveryResult | null> => this.gated("providerAccess", () => null),
-		getGenres: (_type: ProviderMediaType, _providerId?: string): Promise<ProviderResultGenre[]> => this.gated("providerAccess", () => []),
+		search: (request: ProviderSearchRequest): Promise<ProviderSearchResponse[]> =>
+			searchMetadataProviders(this.registeredProviders, (capability, work) => this.gated(capability, work), this.logger, request),
+		getDetails: (providerId: string, type: ProviderMediaType, externalId: string): Promise<ProviderMetadataResult | null> =>
+			getMetadataProviderDetails(
+				this.registeredProviders,
+				(capability, work) => this.gated(capability, work),
+				this.logger,
+				providerId,
+				type,
+				externalId,
+			),
+		getSeasonDetails: (providerId: string, externalId: string, seasonNumber: number): Promise<ProviderSeasonResult | null> =>
+			getMetadataProviderSeasonDetails(
+				this.registeredProviders,
+				(capability, work) => this.gated(capability, work),
+				this.logger,
+				providerId,
+				externalId,
+				seasonNumber,
+			),
+		resolveDetails: (type: ProviderMediaType, title: string, year?: number): Promise<ProviderMetadataResult | null> =>
+			resolveMetadataProviderDetails(
+				this.registeredProviders,
+				(capability, work) => this.gated(capability, work),
+				this.logger,
+				type,
+				title,
+				year,
+			),
+		discover: (request: ProviderDiscoveryRequest): Promise<ProviderDiscoveryResult | null> =>
+			discoverMetadataProviders(this.registeredProviders, (capability, work) => this.gated(capability, work), this.logger, request),
+		getGenres: (type: ProviderMediaType, providerId?: string): Promise<ProviderResultGenre[]> =>
+			getMetadataProviderGenres(
+				this.registeredProviders,
+				(capability, work) => this.gated(capability, work),
+				this.logger,
+				type,
+				providerId,
+			),
 	};
 
 	readonly subtitles = {
@@ -339,19 +397,29 @@ export class PluginTestHost implements PluginHost {
 			this.gated("ffmpegRun", () => toFfmpegAnalyseResult(this.ffmpegAnalyseResult)),
 
 		extractFrame: (request: FrameExtractionRequest): Promise<ExtractedFrame> =>
-			this.gated("ffmpegRun", () => ({
-				content: new Uint8Array([0]),
-				contentType: request.format === "jpeg" ? "image/jpeg" : "image/webp",
-			})),
+			this.gated("ffmpegRun", () => {
+				assertFrameExtractionRequest(request);
+				if (this.ffmpegFrameResult) return copyExtractedFrame(this.ffmpegFrameResult);
+
+				return {
+					content: new Uint8Array([0]),
+					contentType: request.format === "jpeg" ? "image/jpeg" : "image/webp",
+				};
+			}),
 		extractSprite: (request: SpriteExtractionRequest): Promise<ExtractedSprite> =>
-			this.gated("ffmpegRun", () => ({
-				content: new Uint8Array([0]),
-				contentType: request.format === "jpeg" ? "image/jpeg" : "image/webp",
-				frameWidth: request.width,
-				frameHeight: request.height,
-				columns: request.columns,
-				rows: Math.ceil(request.timeMs.length / request.columns),
-			})),
+			this.gated("ffmpegRun", () => {
+				assertSpriteExtractionRequest(request);
+				if (this.ffmpegSpriteResult) return copyExtractedSprite(this.ffmpegSpriteResult);
+
+				return {
+					content: new Uint8Array([0]),
+					contentType: request.format === "jpeg" ? "image/jpeg" : "image/webp",
+					frameWidth: request.width,
+					frameHeight: request.height,
+					columns: request.columns,
+					rows: Math.ceil(request.timeMs.length / request.columns),
+				};
+			}),
 	};
 
 	readonly jobs = {
@@ -671,6 +739,24 @@ export class PluginTestHost implements PluginHost {
 		this.ffmpegAnalyseResult = null;
 	}
 
+	/** Seeds `ffmpeg.extractFrame`; call `resetFfmpegFrameResult` to restore the stub. The request is still validated first. */
+	setFfmpegFrameResult(result: ExtractedFrame): void {
+		this.ffmpegFrameResult = copyExtractedFrame(result);
+	}
+
+	resetFfmpegFrameResult(): void {
+		this.ffmpegFrameResult = null;
+	}
+
+	/** Seeds `ffmpeg.extractSprite`; call `resetFfmpegSpriteResult` to restore the stub. The request is still validated first. */
+	setFfmpegSpriteResult(result: ExtractedSprite): void {
+		this.ffmpegSpriteResult = copyExtractedSprite(result);
+	}
+
+	resetFfmpegSpriteResult(): void {
+		this.ffmpegSpriteResult = null;
+	}
+
 	setMetadataItem(metadata: MetadataItem): void {
 		this.metadataItems.set(metadata.id, metadata);
 	}
@@ -816,17 +902,33 @@ export function createPluginTestHost(config: PluginTestHostConfig = {}): PluginT
 	return new PluginTestHost(config);
 }
 
-function createTestLogger(): Logger {
-	const logger: Logger = {
-		trace: noop,
-		debug: noop,
-		info: noop,
-		warn: noop,
-		error: noop,
-		fatal: noop,
-		child: () => logger,
-		time: () => noop,
+function createTestLogger(logs: PluginTestHostLogEntry[]): Logger {
+	const makeLogger = (baseMeta?: LogMeta): Logger => {
+		const record = (level: LogLevel, message: string, error?: unknown, meta?: LogMeta): void => {
+			const merged = baseMeta === undefined && meta === undefined ? undefined : { ...baseMeta, ...meta };
+			logs.push({
+				level,
+				message,
+				...(error === undefined ? {} : { error }),
+				...(merged === undefined ? {} : { meta: merged }),
+			});
+		};
+
+		return {
+			trace: (message, meta) => record("trace", message, undefined, meta),
+			debug: (message, meta) => record("debug", message, undefined, meta),
+			info: (message, meta) => record("info", message, undefined, meta),
+			warn: (message, meta) => record("warn", message, undefined, meta),
+			error: (message, error, meta) => record("error", message, error, meta),
+			fatal: (message, error, meta) => record("fatal", message, error, meta),
+			child: (context) => makeLogger({ ...baseMeta, ...context }),
+			time: (label) => {
+				const startedAt = Date.now();
+
+				return (finishLabel, meta) => record("info", label, undefined, { ...meta, finishLabel, durationMs: Date.now() - startedAt });
+			},
+		};
 	};
 
-	return logger;
+	return makeLogger();
 }

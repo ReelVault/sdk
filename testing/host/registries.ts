@@ -1,3 +1,4 @@
+import type { Logger } from "../../common/logger";
 import type { PluginMediaFile as CommonPluginMediaFile } from "../../common/media";
 import type { MetadataItem } from "../../common/metadata";
 import type { MetadataProviderStatus } from "../../common/metadata-providers";
@@ -11,26 +12,186 @@ import type { MediaAnalyzer } from "../../plugin/media-analysis";
 import type { PluginEpisodeMediaFile, PluginMediaFileInfo, PluginMediaRevision } from "../../plugin/media-write";
 import type { PluginAdminNotification, PluginNotification, PluginNotificationChannel } from "../../plugin/notifications";
 import type { PluginPolicyRuleInput } from "../../plugin/profile-policies";
-import type { MetadataAvailability, MetadataProvider, ProviderMediaType } from "../../plugin/providers";
+import type {
+	MetadataAvailability,
+	MetadataProvider,
+	MetadataProviderContext,
+	ProviderDiscoveryRequest,
+	ProviderDiscoveryResult,
+	ProviderMediaType,
+	ProviderMetadataResult,
+	ProviderResultGenre,
+	ProviderSearchRequest,
+	ProviderSearchResponse,
+	ProviderSeasonResult,
+} from "../../plugin/providers";
 import type { SubtitleProvider } from "../../plugin/subtitle-providers";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
-import { TEST_PLUGIN_ID, unsupported } from "../helpers";
+import { TEST_PLUGIN_ID, toError, unsupported } from "../helpers";
 import type { PluginTestHostHttpCapture, PluginTestHostHttpResponder } from "../types";
 import type { ErasedEventHandler } from "./events";
 
 export type UseCapability = (capability: PluginCapabilityName) => void;
 export type Gated = <T>(capability: PluginCapabilityName, work: () => T) => Promise<T>;
 
-export function registerMetadataProvider(
+export async function registerMetadataProvider(
 	registered: MetadataProvider[],
 	useCapability: UseCapability,
 	provider: MetadataProvider,
+	context: MetadataProviderContext,
 ): Promise<void> {
 	useCapability("metadataProvider");
 	registered.push(provider);
+	// Production initializes every registered provider before use; a failed
+	// initialization rejects the registration instead of passing silently.
+	await provider.initialize(context);
+}
 
-	return Promise.resolve();
+function eligibleProviders(registered: readonly MetadataProvider[], providerId: string | undefined): MetadataProvider[] {
+	return providerId === undefined ? [...registered] : registered.filter((provider) => provider.id === providerId);
+}
+
+/** Title search across the registered providers (or one `providerId`); a provider that throws is logged and skipped, as in production. */
+export async function searchMetadataProviders(
+	registered: readonly MetadataProvider[],
+	gated: Gated,
+	logger: Logger,
+	request: ProviderSearchRequest,
+): Promise<ProviderSearchResponse[]> {
+	return await gated("providerAccess", async () => {
+		if (!request.query.trim()) return [];
+
+		const groups: ProviderSearchResponse[] = [];
+		for (const provider of eligibleProviders(registered, request.providerId)) {
+			try {
+				groups.push({ providerId: provider.id, results: await provider.search(request.type, request.query, request.year) });
+			} catch (error) {
+				logger.error(`Provider ${provider.id} failed`, toError(error));
+			}
+		}
+
+		return groups;
+	});
+}
+
+/** Detail lookup in one registered provider's own id namespace; an unknown provider or a failed lookup answers `null`, as in production. */
+export async function getMetadataProviderDetails(
+	registered: readonly MetadataProvider[],
+	gated: Gated,
+	logger: Logger,
+	providerId: string,
+	type: ProviderMediaType,
+	externalId: string,
+): Promise<ProviderMetadataResult | null> {
+	return await gated("providerAccess", async () => {
+		const provider = registered.find((candidate) => candidate.id === providerId);
+		if (!provider) return null;
+
+		try {
+			return (await provider.getDetails(type, externalId)) ?? null;
+		} catch (error) {
+			logger.error(`Provider ${provider.id} failed`, toError(error));
+
+			return null;
+		}
+	});
+}
+
+/** Season lookup in one registered provider's own id namespace; an unknown provider or a failed lookup answers `null`, as in production. */
+export async function getMetadataProviderSeasonDetails(
+	registered: readonly MetadataProvider[],
+	gated: Gated,
+	logger: Logger,
+	providerId: string,
+	externalId: string,
+	seasonNumber: number,
+): Promise<ProviderSeasonResult | null> {
+	return await gated("providerAccess", async () => {
+		const provider = registered.find((candidate) => candidate.id === providerId);
+		if (!provider) return null;
+
+		try {
+			return (await provider.getSeasonDetails(externalId, seasonNumber)) ?? null;
+		} catch (error) {
+			logger.error(`Provider ${provider.id} failed`, toError(error));
+
+			return null;
+		}
+	});
+}
+
+/** Resolves a title through each registered provider in order: the first search hit whose details load wins. */
+export async function resolveMetadataProviderDetails(
+	registered: readonly MetadataProvider[],
+	gated: Gated,
+	logger: Logger,
+	type: ProviderMediaType,
+	title: string,
+	year?: number,
+): Promise<ProviderMetadataResult | null> {
+	return await gated("providerAccess", async () => {
+		for (const provider of registered) {
+			try {
+				const [first] = await provider.search(type, title, year);
+				if (!first) continue;
+
+				const details = await provider.getDetails(type, first.externalId);
+				if (details) return details;
+			} catch (error) {
+				logger.error(`Provider ${provider.id} failed`, toError(error));
+			}
+		}
+
+		return null;
+	});
+}
+
+/** The first registered provider (or one `providerId`) whose discovery feed yields items wins, as in production. */
+export async function discoverMetadataProviders(
+	registered: readonly MetadataProvider[],
+	gated: Gated,
+	logger: Logger,
+	request: ProviderDiscoveryRequest,
+): Promise<ProviderDiscoveryResult | null> {
+	return await gated("providerAccess", async () => {
+		for (const provider of eligibleProviders(registered, request.providerId)) {
+			if (!provider.discover) continue;
+
+			try {
+				const page = await provider.discover(request);
+				if (page.items.length > 0) return { providerId: provider.id, ...page };
+			} catch (error) {
+				logger.error(`Provider ${provider.id} failed`, toError(error));
+			}
+		}
+
+		return null;
+	});
+}
+
+/** The genre catalogue of the first registered provider (or one `providerId`) that exposes one; none answering means `[]`. */
+export async function getMetadataProviderGenres(
+	registered: readonly MetadataProvider[],
+	gated: Gated,
+	logger: Logger,
+	type: ProviderMediaType,
+	providerId?: string,
+): Promise<ProviderResultGenre[]> {
+	return await gated("providerAccess", async () => {
+		for (const provider of eligibleProviders(registered, providerId)) {
+			if (!provider.getGenres) continue;
+
+			try {
+				const genres = await provider.getGenres(type);
+				if (genres.length > 0) return genres;
+			} catch (error) {
+				logger.error(`Provider ${provider.id} failed`, toError(error));
+			}
+		}
+
+		return [];
+	});
 }
 
 export function listMetadataProviders(registered: readonly MetadataProvider[], gated: Gated): Promise<MetadataProviderStatus[]> {

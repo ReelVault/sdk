@@ -4,12 +4,27 @@ import type { MediaMarker } from "../common";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
 import { ok, route, sse } from "../plugin/http";
 import { rejectPluginOperation } from "../plugin/operations";
+import type { MetadataProvider, MetadataProviderContext } from "../plugin/providers";
 import { createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 
 const candidate: ArtifactCreationCandidate = { mediaFileId: "mf-1", kind: "chapters", contentType: "application/json", size: 8 };
 
 class TestJobError extends Error {
 	readonly code = "job.broken";
+}
+
+function fakeProvider(overrides: Partial<MetadataProvider> = {}): MetadataProvider {
+	return {
+		id: "fake",
+		name: "Fake",
+		version: "1",
+		initialize: () => undefined,
+		search: async () => [{ externalId: "ext-1", title: "Fake Title", releaseDate: "2026-01-01" }],
+		getDetails: async () => ({ externalId: "ext-1", title: "Fake Title", releaseDate: "2026-01-01" }),
+		getSeasonDetails: async () => ({ externalId: "ext-1", seasonNumber: 1 }),
+		getEpisodeDetails: async () => null,
+		...overrides,
+	};
 }
 
 function hostWithMediaFile() {
@@ -95,6 +110,160 @@ describe("testing host matches the production contract", () => {
 		});
 
 		expect(await host.runBeforeArtifactCreate(candidate)).toEqual({ ...candidate, contentType: "text/vtt" });
+	});
+
+	test("a failing hook failure is recorded in host.logs instead of vanishing", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeSeek(() => {
+			throw new Error("seek hook exploded");
+		});
+
+		expect(await host.runBeforeSeek({ sessionId: "session-1", position: 42 })).toEqual({ sessionId: "session-1", position: 42 });
+		expect(host.logs).toHaveLength(1);
+		const [entry] = host.logs;
+		expect(entry).toMatchObject({ level: "error", message: "Plugin beforeSeek hook failed" });
+		expect(entry?.error).toBeInstanceOf(Error);
+		expect(entry?.error instanceof Error ? entry.error.message : "").toBe("seek hook exploded");
+	});
+
+	test("a hook may change its mutable fields but not the candidate identity", async () => {
+		const host = createPluginTestHost();
+		host.hooks.beforeSeek(({ candidate: value }) => ({ ...value, position: 99 }));
+
+		expect(await host.runBeforeSeek({ sessionId: "session-1", position: 42 })).toEqual({ sessionId: "session-1", position: 99 });
+
+		const forbidden = createPluginTestHost();
+		forbidden.hooks.beforeSeek(({ candidate: value }) => ({ ...value, sessionId: "other-session" }));
+
+		await expect(forbidden.runBeforeSeek({ sessionId: "session-1", position: 42 })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.hook_candidate_invalid",
+			params: { hook: "beforeSeek", field: "sessionId" },
+		});
+	});
+
+	test("registered providers are initialized with the host context and answer provider lookups", async () => {
+		const empty = createPluginTestHost();
+		expect(await empty.providers.search({ type: "movie", query: "Fake" })).toEqual([]);
+		expect(await empty.providers.getDetails("fake", "movie", "ext-1")).toBeNull();
+		expect(await empty.providers.discover({ type: "movie", category: "trending" })).toBeNull();
+		expect(await empty.providers.getGenres("movie")).toEqual([]);
+
+		const host = createPluginTestHost();
+		let context: MetadataProviderContext | undefined;
+		await host.providers.register(
+			fakeProvider({
+				initialize: (ctx) => {
+					context = ctx;
+				},
+				discover: async () => ({
+					items: [{ externalId: "ext-1", title: "Fake Title", releaseDate: "2026-01-01" }],
+					page: 1,
+					totalPages: 1,
+					totalResults: 1,
+				}),
+				getGenres: async () => [{ id: "1", name: "Drama" }],
+			}),
+		);
+
+		expect(context?.config).toEqual({});
+		expect(context?.logger).toBe(host.logger);
+		if (context) await expect(context.http("https://example.org")).rejects.toMatchObject({ code: "plugin.test_host_unsupported" });
+
+		expect(await host.providers.search({ type: "movie", query: "Fake" })).toEqual([
+			{ providerId: "fake", results: [{ externalId: "ext-1", title: "Fake Title", releaseDate: "2026-01-01" }] },
+		]);
+		expect(await host.providers.search({ type: "movie", query: "Fake", providerId: "other" })).toEqual([]);
+		expect(await host.providers.search({ type: "movie", query: "  " })).toEqual([]);
+		expect(await host.providers.getDetails("fake", "movie", "ext-1")).toEqual({
+			externalId: "ext-1",
+			title: "Fake Title",
+			releaseDate: "2026-01-01",
+		});
+		expect(await host.providers.getDetails("missing", "movie", "ext-1")).toBeNull();
+		expect(await host.providers.getSeasonDetails("fake", "ext-1", 1)).toEqual({ externalId: "ext-1", seasonNumber: 1 });
+		expect(await host.providers.resolveDetails("movie", "Fake")).toEqual({
+			externalId: "ext-1",
+			title: "Fake Title",
+			releaseDate: "2026-01-01",
+		});
+		expect(await host.providers.discover({ type: "movie", category: "trending" })).toMatchObject({ providerId: "fake", totalResults: 1 });
+		expect(await host.providers.getGenres("movie")).toEqual([{ id: "1", name: "Drama" }]);
+		expect(await host.providers.getGenres("movie", "other")).toEqual([]);
+	});
+
+	test("a provider that throws is logged and skipped while other providers still answer", async () => {
+		const host = createPluginTestHost();
+		await host.providers.register(
+			fakeProvider({
+				id: "broken",
+				search: () => Promise.reject(new Error("provider down")),
+			}),
+		);
+		await host.providers.register(fakeProvider({ id: "working" }));
+
+		expect(await host.providers.search({ type: "movie", query: "Fake" })).toEqual([
+			{ providerId: "working", results: [{ externalId: "ext-1", title: "Fake Title", releaseDate: "2026-01-01" }] },
+		]);
+		expect(host.logs).toContainEqual(expect.objectContaining({ level: "error", message: "Provider broken failed" }));
+	});
+
+	test("ffmpeg frame and sprite requests are validated before the stub answers", async () => {
+		const host = createPluginTestHost();
+
+		await expect(host.ffmpeg.extractFrame({ mediaFileId: "mf-1", timeMs: -1 })).rejects.toMatchObject({
+			code: "plugin.ffmpeg.invalid_request",
+		});
+		await expect(host.ffmpeg.extractFrame({ mediaFileId: "mf-1", timeMs: 0, width: 10 })).rejects.toMatchObject({
+			code: "plugin.ffmpeg.invalid_request",
+		});
+		await expect(
+			host.ffmpeg.extractSprite({ mediaFileId: "mf-1", timeMs: [0, 1000], width: 320, height: 180, columns: 3 }),
+		).rejects.toMatchObject({ code: "plugin.ffmpeg.invalid_request" });
+		await expect(host.ffmpeg.extractSprite({ mediaFileId: "mf-1", timeMs: [], width: 320, height: 180, columns: 1 })).rejects.toMatchObject(
+			{
+				code: "plugin.ffmpeg.invalid_request",
+			},
+		);
+		expect(await host.ffmpeg.extractFrame({ mediaFileId: "mf-1", timeMs: 0 })).toEqual({
+			content: new Uint8Array([0]),
+			contentType: "image/webp",
+		});
+	});
+
+	test("seeded ffmpeg frame and sprite results come back unchanged, still after validation", async () => {
+		const host = createPluginTestHost();
+		host.setFfmpegFrameResult({ content: new Uint8Array([9, 8]), contentType: "image/jpeg" });
+		host.setFfmpegSpriteResult({
+			content: new Uint8Array([7]),
+			contentType: "image/webp",
+			frameWidth: 320,
+			frameHeight: 180,
+			columns: 2,
+			rows: 1,
+		});
+
+		expect(await host.ffmpeg.extractFrame({ mediaFileId: "mf-1", timeMs: 5, format: "jpeg" })).toEqual({
+			content: new Uint8Array([9, 8]),
+			contentType: "image/jpeg",
+		});
+		await expect(host.ffmpeg.extractFrame({ mediaFileId: "mf-1", timeMs: -1 })).rejects.toMatchObject({
+			code: "plugin.ffmpeg.invalid_request",
+		});
+		expect(await host.ffmpeg.extractSprite({ mediaFileId: "mf-1", timeMs: [0, 1000], width: 320, height: 180, columns: 2 })).toEqual({
+			content: new Uint8Array([7]),
+			contentType: "image/webp",
+			frameWidth: 320,
+			frameHeight: 180,
+			columns: 2,
+			rows: 1,
+		});
+
+		host.resetFfmpegFrameResult();
+		expect(await host.ffmpeg.extractFrame({ mediaFileId: "mf-1", timeMs: 5 })).toEqual({
+			content: new Uint8Array([0]),
+			contentType: "image/webp",
+		});
 	});
 
 	test("a successful artifact write emits artifact.created and a usable URL", async () => {
