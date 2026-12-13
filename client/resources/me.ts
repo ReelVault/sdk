@@ -55,6 +55,7 @@ import type {
 	WatchlistSorting,
 } from "@sdk/common/watchlist.types";
 import { BaseResource } from "../core/base-resource";
+import { parseDownloadFilename } from "../core/content";
 
 /** Raw download: the SDK returns bytes and headers, never parses CSV or JSON. */
 export interface HistoryExport {
@@ -321,46 +322,5 @@ export class MeClient extends BaseResource {
 	/** `null` removes the days-back limit on saved progress. */
 	setNextUpMaxAgeDays(maxAgeDays: NextUpMaxAgeBody["maxAgeDays"]): Promise<NextUpMaxAgeResult> {
 		return this._put("/me/next-up/rules", { body: { maxAgeDays } });
-	}
-}
-
-/** Reads `filename*` (RFC 5987) first, then the plain `filename` of a Content-Disposition header. */
-function parseDownloadFilename(disposition: string | null): string | undefined {
-	if (!disposition) return undefined;
-
-	let plain: string | undefined;
-	let extended: string | undefined;
-	for (const directive of disposition.split(";").slice(1)) {
-		const separator = directive.indexOf("=");
-		if (separator < 0) continue;
-
-		const name = directive.slice(0, separator).trim().toLowerCase();
-		const value = directive.slice(separator + 1).trim();
-		if (name === "filename" && plain === undefined) {
-			plain = unquote(value);
-		} else if (name === "filename*" && extended === undefined) {
-			extended = decodeExtendedFilename(value);
-		}
-	}
-
-	return extended ?? plain;
-}
-
-function unquote(value: string): string | undefined {
-	const unquoted = value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
-
-	return unquoted || undefined;
-}
-
-function decodeExtendedFilename(value: string): string | undefined {
-	const parts = value.split("'");
-	if (parts.length < 3) return undefined;
-
-	try {
-		const decoded = decodeURIComponent(parts.slice(2).join("'"));
-
-		return decoded || undefined;
-	} catch {
-		return undefined;
 	}
 }
