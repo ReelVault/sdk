@@ -1,9 +1,16 @@
 import type { HealthLive, HealthStatus } from "@sdk/common/health";
 import { BaseResource } from "../core/base-resource";
+import { ReelVaultError } from "../core/errors";
 
 export class HealthClient extends BaseResource {
+	/**
+	 * Health probe without retries: a degraded server answers 503 with a
+	 * `HealthStatus` body, and that body resolves here — degraded is data,
+	 * not a failure. A 503 whose body is not a `HealthStatus` rejects like
+	 * any other failed request.
+	 */
 	check(): Promise<HealthStatus> {
-		return this._get("/health");
+		return this.probe("/health");
 	}
 
 	/** Process liveness probe — cheap and dependency-free (for container/orchestrator health checks). */
@@ -11,8 +18,46 @@ export class HealthClient extends BaseResource {
 		return this._get("/health/live");
 	}
 
-	/** Readiness probe — answers 503 until the database responds. */
+	/**
+	 * Readiness probe — answers 503 until the database responds. Like
+	 * `check()`, a 503 carrying a `HealthStatus` body resolves with that body
+	 * (no retries); only an unreachable or malformed answer rejects.
+	 */
 	ready(): Promise<HealthStatus> {
-		return this._get("/health/ready");
+		return this.probe("/health/ready");
 	}
+
+	private async probe(path: string): Promise<HealthStatus> {
+		try {
+			return await this._get<HealthStatus>(path, { skipRetry: true });
+		} catch (error) {
+			if (error instanceof ReelVaultError && error.status === 503 && isHealthStatus(error.data)) return error.data;
+
+			throw error;
+		}
+	}
+}
+
+/** The `HealthStatus` shape, checked without pulling a schema validator into the client. */
+function isHealthStatus(value: unknown): value is HealthStatus {
+	if (!isRecord(value)) return false;
+	if (value.status !== "ok" && value.status !== "degraded") return false;
+	if (typeof value.timestamp !== "string" || typeof value.uptime !== "number" || !Number.isFinite(value.uptime)) return false;
+	if (typeof value.environment !== "string") return false;
+	if (value.apiContractVersion !== undefined && typeof value.apiContractVersion !== "string") return false;
+	if (!Array.isArray(value.subsystems)) return false;
+
+	return value.subsystems.every((subsystem) => isSubsystemStatus(subsystem));
+}
+
+function isSubsystemStatus(value: unknown): boolean {
+	if (!isRecord(value)) return false;
+	if (typeof value.name !== "string") return false;
+	if (value.status !== "healthy" && value.status !== "degraded" && value.status !== "unavailable") return false;
+
+	return value.message === undefined || typeof value.message === "string";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
