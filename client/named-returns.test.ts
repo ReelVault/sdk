@@ -5,10 +5,12 @@ import { join, relative } from "node:path";
 const RESOURCES_DIR = join(import.meta.dir, "resources");
 const WHITESPACE = /\s/;
 const PROMISE_OPEN = /(?:Promise|PromiseLike)\s*</g;
-const GENERIC_CALL_OPEN = /\b_(?:get|post|put|patch|delete|requestRaw)\s*</g;
+const GENERIC_CALL_OPEN = /\b(?:_(?:get|post|put|patch|delete|requestRaw|request)|request)\s*</g;
 /** Generic wrappers whose argument is the shape itself, so an anonymous object inside one is a return by another name. */
 const WRAPPER_OPEN = /^([A-Za-z_$][\w$]*)\s*</;
 const WRAPPER_NAMES: ReadonlySet<string> = new Set(["Array", "ReadonlyArray", "Readonly", "Promise", "PromiseLike"]);
+/** Utility wrappers whose first type argument is the shape itself (`Omit<{ … }, "x">`). */
+const FIRST_ARGUMENT_WRAPPERS: ReadonlySet<string> = new Set(["Omit", "Pick"]);
 
 /** Index just past the string literal starting at `start` (quotes and template literals, escapes honored). */
 function skipString(text: string, start: number): number {
@@ -96,12 +98,59 @@ function matchingParen(text: string, openIndex: number): number {
 }
 
 /**
+ * The two branches of a top-level conditional type (`T extends X ? A : B`),
+ * or `undefined` when the segment is no conditional at this depth. A `?`
+ * inside brackets belongs to whatever encloses it, and the `=>` of a
+ * function type must not close an angle bracket.
+ */
+function conditionalBranches(segment: string): readonly [string, string] | undefined {
+	const question = nextTopLevel(segment, 0, (char, next) => char === "?" && next !== ":");
+	if (question === -1) return undefined;
+	const colon = nextTopLevel(segment, question + 1, (char) => char === ":");
+	if (colon === -1) return undefined;
+
+	return [segment.slice(question + 1, colon), segment.slice(colon + 1)] as const;
+}
+
+/** Index of the first character at bracket depth zero satisfying `matches`, or -1. */
+function nextTopLevel(segment: string, start: number, matches: (char: string, next: string | undefined) => boolean): number {
+	let angle = 0;
+	let paren = 0;
+	let brace = 0;
+	let bracket = 0;
+	for (let index = start; index < segment.length; index++) {
+		const char = segment[index];
+		if (char === '"' || char === "'" || char === "`") {
+			index = skipString(segment, index) - 1;
+			continue;
+		}
+		if (char === "=" && segment[index + 1] === ">") {
+			index++;
+			continue;
+		}
+		if (char === "<") angle++;
+		else if (char === ">") angle--;
+		else if (char === "(") paren++;
+		else if (char === ")") paren--;
+		else if (char === "{") brace++;
+		else if (char === "}") brace--;
+		else if (char === "[") bracket++;
+		else if (char === "]") bracket--;
+		else if (angle === 0 && paren === 0 && brace === 0 && bracket === 0 && char !== undefined && matches(char, segment[index + 1]))
+			return index;
+	}
+
+	return -1;
+}
+
+/**
  * An anonymous object type in return position: the Promise argument itself is
  * an object literal type, one member of its top-level union/intersection is
- * (`Omit<…> & { … }`, `Named | { … }`), or an `Array<…>`/readonly/array of
- * one. Fragments inside a named generic's own arguments
- * (`PaginatedResponse<X & { … }>`) are that type's business, not an anonymous
- * return.
+ * (`Omit<…> & { … }`, `Named | { … }`), one branch of a top-level conditional
+ * is, or an `Array<…>`/readonly/array of one. Fragments inside a named
+ * generic's own arguments (`PaginatedResponse<X & { … }>`) are that type's
+ * business, not an anonymous return — except `Omit`/`Pick`, whose first
+ * argument is the shape itself, and `Record`, whose value argument is.
  */
 function isAnonymousReturnShape(typeText: string): boolean {
 	return splitTopLevel(typeText, "|").some((unionMember) =>
@@ -116,12 +165,22 @@ function isAnonymousSegment(segment: string): boolean {
 		return isAnonymousReturnShape(segment.slice(1, -1));
 	}
 	if (segment.startsWith("{")) return true;
+	const branches = conditionalBranches(segment);
+	if (branches) return branches.some((branch) => isAnonymousReturnShape(branch.trim()));
 	const wrapper = WRAPPER_OPEN.exec(segment);
-	if (wrapper?.[1] !== undefined && WRAPPER_NAMES.has(wrapper[1])) {
+	const wrapperName = wrapper?.[1];
+	if (wrapperName !== undefined && wrapper) {
 		const openIndex = wrapper[0].length - 1;
 		const closeIndex = matchingAngle(segment, openIndex);
+		if (closeIndex !== segment.length - 1) return false;
+		const args = segment.slice(openIndex + 1, closeIndex);
+		if (FIRST_ARGUMENT_WRAPPERS.has(wrapperName)) return isAnonymousReturnShape(splitTopLevel(args, ",")[0]?.trim() ?? "");
+		if (wrapperName === "Record") {
+			const value = splitTopLevel(args, ",")[1];
 
-		return closeIndex === segment.length - 1 && isAnonymousReturnShape(segment.slice(openIndex + 1, closeIndex));
+			return value !== undefined && isAnonymousReturnShape(value.trim());
+		}
+		if (WRAPPER_NAMES.has(wrapperName)) return isAnonymousReturnShape(args);
 	}
 
 	return false;
@@ -198,6 +257,13 @@ describe("client resource return types", () => {
 			`class C { m(): Promise<Promise<{ a: string }>> { throw new Error(); } }`,
 			`class C { m(): PromiseLike<{ a: string }> { throw new Error(); } }`,
 			`class C { m() { return this._get<{ a: string }>("/x"); } }`,
+			`class C { m(): Promise<T extends unknown ? { a: string } : Named> { throw new Error(); } }`,
+			`class C { m(): Promise<T extends unknown ? Named : { a: string }> { throw new Error(); } }`,
+			`class C { m(): Promise<Omit<{ a: string }, "x">> { throw new Error(); } }`,
+			`class C { m(): Promise<Pick<{ a: string }, "a">> { throw new Error(); } }`,
+			`class C { m(): Promise<Record<string, { a: string }>> { throw new Error(); } }`,
+			`class C { m() { return this.request<{ a: string }>("/x"); } }`,
+			`class C { m() { return this._request<{ a: string }>("/x"); } }`,
 		];
 		for (const source of rejected) {
 			expect(anonymousReturns(source, "fixture.ts")).toHaveLength(1);
@@ -216,6 +282,12 @@ describe("client resource return types", () => {
 			`class C { m(): PromiseLike<Named> { throw new Error(); } }`,
 			`class C { m() { return this._get<Named>("/x"); } }`,
 			`class C { m() { return this._get<Array<Named>>("/x"); } }`,
+			`class C { m(): Promise<T extends unknown ? Named : Named> { throw new Error(); } }`,
+			`class C { m(): Promise<Omit<Named, "x">> { throw new Error(); } }`,
+			`class C { m(): Promise<Pick<Named, "a">> { throw new Error(); } }`,
+			`class C { m(): Promise<Record<string, Named>> { throw new Error(); } }`,
+			`class C { m() { return this.request<Named>("/x"); } }`,
+			`class C { m() { return this._request<Array<Named>>("/x"); } }`,
 			`class C { m(): Promise<void> { throw new Error(); } }`,
 			`class C { m(body: { a: string }): Promise<Named> { throw new Error(); } }`,
 			`type Alias = Omit<Named, "x"> & { x: string }; class C { m(): Promise<Alias> { throw new Error(); } }`,
