@@ -366,6 +366,57 @@ describe("installPluginArchive errors", () => {
 		);
 	});
 
+	test("maxTokenRefreshAttempts NaN and Infinity fall back to one refresh, like the default", async () => {
+		for (const attempts of [Number.NaN, Number.POSITIVE_INFINITY]) {
+			let refreshes = 0;
+			await withFakeXhr(
+				async (start, last) => {
+					const pending = start();
+					answer401(last());
+
+					await untilInstances(2);
+					answer401(FakeXhr.instances[1] as FakeXhr);
+
+					await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 401 });
+					expect(refreshes).toBe(1);
+					expect(FakeXhr.instances).toHaveLength(2);
+				},
+				{
+					accessToken: "old-token",
+					maxTokenRefreshAttempts: attempts,
+					onTokenExpired: () => {
+						refreshes++;
+
+						return "new-token";
+					},
+				},
+			);
+		}
+	});
+
+	test("a negative maxTokenRefreshAttempts reads as zero refreshes", async () => {
+		let refreshes = 0;
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				answer401(last());
+
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 401 });
+				expect(refreshes).toBe(0);
+				expect(FakeXhr.instances).toHaveLength(1);
+			},
+			{
+				accessToken: "old-token",
+				maxTokenRefreshAttempts: -1,
+				onTokenExpired: () => {
+					refreshes++;
+
+					return "new-token";
+				},
+			},
+		);
+	});
+
 	test("aborting the signal aborts the upload in flight", async () => {
 		await withFakeXhr(async (start, last) => {
 			const controller = new AbortController();

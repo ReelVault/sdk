@@ -351,6 +351,44 @@ describe("token refresh", () => {
 	});
 });
 
+describe("maxTokenRefreshAttempts normalization", () => {
+	test("NaN and Infinity fall back to one refresh, like the default", async () => {
+		for (const attempts of [Number.NaN, Number.POSITIVE_INFINITY]) {
+			let refreshes = 0;
+			const { client, sent } = scriptedClient([unauthorized, unauthorized, ok], {
+				accessToken: "old",
+				maxTokenRefreshAttempts: attempts,
+				onTokenExpired: () => {
+					refreshes += 1;
+
+					return "new";
+				},
+			});
+
+			await expect(client.catalog.getFilterOptions()).rejects.toMatchObject({ status: 401 });
+			expect(refreshes).toBe(1);
+			expect(sent).toHaveLength(2);
+		}
+	});
+
+	test("a negative maxTokenRefreshAttempts reads as zero refreshes", async () => {
+		let refreshes = 0;
+		const { client, sent } = scriptedClient([unauthorized, ok], {
+			accessToken: "old",
+			maxTokenRefreshAttempts: -1,
+			onTokenExpired: () => {
+				refreshes += 1;
+
+				return "new";
+			},
+		});
+
+		await expect(client.catalog.getFilterOptions()).rejects.toMatchObject({ status: 401 });
+		expect(refreshes).toBe(0);
+		expect(sent).toHaveLength(1);
+	});
+});
+
 describe("authorization header", () => {
 	/** The raw header entries of every sent request, as a plain record sees them. */
 	function recordingTransport(config: Partial<ResourceConfig>) {

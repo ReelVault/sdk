@@ -67,7 +67,8 @@ export interface ClientConfig {
 	credentials?: RequestCredentials | undefined;
 	/**
 	 * How many times a 401 response may trigger a token refresh for a single
-	 * request. Defaults to 1.
+	 * request. Defaults to 1. A finite negative value reads as 0; `NaN`,
+	 * `Infinity` and non-numbers fall back to 1 instead of refreshing forever.
 	 */
 	maxTokenRefreshAttempts?: number | undefined;
 }

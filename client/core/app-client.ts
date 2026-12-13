@@ -33,6 +33,20 @@ import { normalizeHeaders } from "./headers";
 import { HttpClient } from "./http-client";
 import type { ClientConfig, ResourceConfig } from "./types";
 
+/**
+ * The one normalization of the refresh budget, applied when the shared
+ * `resourceConfig` is built so the fetch transport and the XHR upload loop
+ * count down the same value: a finite number stands as given (fractions
+ * included — the countdown reaches zero on its own), a negative reads as
+ * `0`, and `NaN`/`Infinity`/non-numbers — whose countdown would never reach
+ * zero — fall back to the default `1`.
+ */
+function normalizeMaxTokenRefreshAttempts(value: number | undefined): number {
+	if (typeof value !== "number" || !Number.isFinite(value)) return 1;
+
+	return Math.max(0, value);
+}
+
 export class ReelVaultClient {
 	// Administration
 	public readonly admin: AdminClient;
@@ -98,7 +112,7 @@ export class ReelVaultClient {
 			maxRetries: config.maxRetries ?? 3,
 			timeout: config.timeout ?? 30_000,
 			credentials: config.credentials ?? "same-origin",
-			maxTokenRefreshAttempts: config.maxTokenRefreshAttempts,
+			maxTokenRefreshAttempts: normalizeMaxTokenRefreshAttempts(config.maxTokenRefreshAttempts),
 		};
 
 		// One shared HttpClient = global GET dedup and a single token-refresh
