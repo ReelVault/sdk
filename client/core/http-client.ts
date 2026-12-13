@@ -1,7 +1,7 @@
 import { shouldSetJsonContentType } from "./body";
 import { isEmptyResponse, isJsonContentType, isTextContentType, looksLikeJson } from "./content";
 import { NetworkError, NotModifiedError, ReelVaultError, TimeoutError } from "./errors";
-import { hasHeader, normalizeHeaders } from "./headers";
+import { hasHeader, mergeHeaders, normalizeHeaders } from "./headers";
 import { createRequestKey, isReadMethod } from "./request-key";
 import { canRetry, getAbortReason, getRetryDelay, parseRetryAfter, sleep } from "./retry";
 import { TokenManager } from "./token-manager";
@@ -183,12 +183,15 @@ export class HttpClient {
 			const error = await this.parseError(response, spec, attempt);
 
 			// Automatic token refresh — only outside auth paths, behind a mutex for a
-			// single shared refresh with a bounded number of attempts.
+			// single shared refresh with a bounded number of attempts. A request
+			// carrying its own authorization header is not healed by refreshing
+			// the configured token, so it skips the refresher entirely.
 			if (
 				response.status === 401 &&
 				this.config.accessToken &&
 				this.config.onTokenExpired &&
 				refreshAttemptsLeft > 0 &&
+				!hasHeader(spec.headers, "authorization") &&
 				!isAuthEndpoint(path)
 			) {
 				// Another request already refreshed the token this one was sent with: retry with the new one.
@@ -218,14 +221,16 @@ export class HttpClient {
 	}
 
 	private async sendOnce(spec: ResolvedSpec, timeoutMs: number): Promise<Response> {
-		const requestHeaders: Record<string, string> = { ...this.config.defaultHeaders, ...spec.headers };
+		const requestHeaders = mergeHeaders(this.config.defaultHeaders, spec.headers);
 
-		if (this.config.accessToken) {
-			requestHeaders.Authorization = `Bearer ${this.config.accessToken}`;
+		// An authorization header the caller set for this request (or as a default)
+		// wins over the configured token; the token only fills the gap.
+		if (this.config.accessToken && !hasHeader(requestHeaders, "authorization")) {
+			requestHeaders.authorization = `Bearer ${this.config.accessToken}`;
 		}
 
 		if (shouldSetJsonContentType(spec.body) && !hasHeader(requestHeaders, "content-type")) {
-			requestHeaders["Content-Type"] = "application/json";
+			requestHeaders["content-type"] = "application/json";
 		}
 
 		let url = spec.url;

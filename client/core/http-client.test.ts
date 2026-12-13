@@ -135,6 +135,65 @@ describe("token refresh", () => {
 	});
 });
 
+describe("authorization header", () => {
+	/** The raw header entries of every sent request, as a plain record sees them. */
+	function recordingTransport(config: Partial<ResourceConfig>) {
+		const sent: Array<Array<[string, string]>> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			...config,
+			fetcher: (_url, options) => {
+				const headers = options.headers;
+				const entries =
+					headers instanceof Headers || Array.isArray(headers) ? [...new Headers(headers).entries()] : Object.entries(headers ?? {});
+				sent.push(entries.toSorted((a, b) => a[0].localeCompare(b[0])));
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		return { http, sent };
+	}
+
+	test("a per-request authorization header wins over the configured token, in any letter case", async () => {
+		const { http, sent } = recordingTransport({ accessToken: "config-token" });
+
+		await http.request({ path: "/me", headers: { authorization: "Bearer per-request" } });
+
+		expect(sent).toEqual([[["authorization", "Bearer per-request"]]]);
+	});
+
+	test("header spellings that differ only in case merge into one, with the per-request value winning", async () => {
+		const { http, sent } = recordingTransport({
+			accessToken: "config-token",
+			defaultHeaders: { "X-Trace": "default", Authorization: "Bearer default" },
+		});
+
+		await http.request({
+			path: "/me",
+			headers: [
+				["x-trace", "per-request"],
+				["AUTHORIZATION", "Bearer per-request"],
+			],
+		});
+
+		expect(sent).toEqual([
+			[
+				["authorization", "Bearer per-request"],
+				["x-trace", "per-request"],
+			],
+		]);
+	});
+
+	test("the configured token is sent when the request sets no authorization header", async () => {
+		const { http, sent } = recordingTransport({ accessToken: "config-token" });
+
+		await http.request({ path: "/me" });
+
+		expect(sent).toEqual([[["authorization", "Bearer config-token"]]]);
+	});
+});
+
 describe("not modified", () => {
 	test("a conditional GET answered 304 rejects with NotModifiedError carrying the ETag, without a retry", async () => {
 		let calls = 0;
