@@ -55,18 +55,21 @@ export const MyDownloadsResponseSchema = t.Object(
 
 export type MyDownloadsResponse = typeof MyDownloadsResponseSchema.static;
 
-/** `GET /downloads` composes the job with its pin and display fields. */
+/** The `include` values `GET /me/downloads` accepts; every fragment is off by default. */
+export type DownloadsListInclude = "display";
+
+/** `GET /me/downloads` composes the job with its pin and display fields, answered only when `include=display` asks for them. */
 export const DownloadsListItemSchema = t.Composite(
 	[
 		DownloadJobSchema,
 		t.Object({
-			pinned: t.Boolean(),
-			type: t.Union([t.Literal("movie"), t.Literal("series")]),
-			mediaType: t.Union([t.Literal("movie"), t.Literal("tv_show"), t.Null()]),
-			title: t.String(),
-			seasonNumber: t.Union([t.Integer(), t.Null()]),
-			episodeNumber: t.Union([t.Integer(), t.Null()]),
-			episodeTitle: t.Union([t.String(), t.Null()]),
+			pinned: t.Optional(t.Boolean()),
+			type: t.Optional(t.Union([t.Literal("movie"), t.Literal("series")])),
+			mediaType: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show"), t.Null()])),
+			title: t.Optional(t.String()),
+			seasonNumber: t.Optional(t.Union([t.Integer(), t.Null()])),
+			episodeNumber: t.Optional(t.Union([t.Integer(), t.Null()])),
+			episodeTitle: t.Optional(t.Union([t.String(), t.Null()])),
 		}),
 	],
 	{ $id: "DownloadsListItem" },
@@ -90,7 +93,8 @@ export const DownloadsListQuerySchema = t.Object(
 	{ $id: "DownloadsListQuery" },
 );
 
-export type DownloadsListQuery<F extends string = string> = typeof DownloadsListQuerySchema.static & FieldsQuery<F>;
+export type DownloadsListQuery<F extends string = string> = typeof DownloadsListQuerySchema.static &
+	FieldsQuery<F> & { include?: DownloadsListInclude[] | undefined };
 
 /** Server-paged list with the profile's storage quota; the browser never slices it locally. */
 export const DownloadsListResponseSchema = t.Object(

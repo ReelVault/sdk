@@ -57,8 +57,8 @@ describe("downloads list contracts", () => {
 		expect(Value.Check(DownloadsListResponseSchema, list)).toBe(true);
 	});
 
-	test("rejects an item without pin and display fields and an out-of-range page", () => {
-		expect(Value.Check(DownloadsListItemSchema, job)).toBe(false);
+	test("accepts the core job row without pin and display fields and rejects an out-of-range page", () => {
+		expect(Value.Check(DownloadsListItemSchema, job)).toBe(true);
 		expect(Value.Check(DownloadsListResponseSchema, { ...list, page: 0 })).toBe(false);
 		expect(Value.Check(DownloadsListResponseSchema, { ...list, limit: 101 })).toBe(false);
 	});

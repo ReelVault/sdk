@@ -36,6 +36,7 @@
 - **A library scan reports from start to finish** - `library:scan:started` and `library:scan:progress` join the completion event, so the libraries page updates instead of polling.
 - **Operations and failed jobs report over the socket** - `worker:operation:created` and `worker:job:failed` let the admin pages update instead of polling.
 - **Downloads report over the socket** - `download:progress` and `download:updated` carry the job id, whole percent and state, so a client stops polling the list.
+- **The downloads list is core by default** - `GET /me/downloads` returns the job row and adds its pin and display fields only when `include=display` asks for them.
 - **The downloads list projects its rows** - `GET /me/downloads` accepts `fields`, so a client asks for just the columns it shows; without it the page is unchanged.
 - **One download job projects its fields** - `GET /me/downloads/:jobId` accepts `fields`, so a client asks for just the job columns it shows; without it the job is unchanged.
 - **The title playback progress projects its fields** - `GET /me/playback-progress` accepts `fields`, so a client asks for just the progress keys it shows; without it the aggregate is unchanged.
