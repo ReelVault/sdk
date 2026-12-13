@@ -10,6 +10,7 @@ import {
 	MetadataSchema,
 	MetadataWithRelationSchema,
 } from "./metadata.types";
+import { MetadataImageTypesQuerySchema } from "./metadata-images";
 import { t } from "./schema-t";
 import { ClampedInteger } from "./schema-utils";
 
@@ -168,6 +169,7 @@ export const Top10QuerySchema = t.Composite(
 			include: t.Optional(t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres")]), { maxItems: 3 })),
 		}),
 		FieldsQuerySchema,
+		MetadataImageTypesQuerySchema,
 	],
 	{ $id: "Top10Query" },
 );

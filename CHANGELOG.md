@@ -51,7 +51,7 @@
 - **Filter options can be read by group** - `GET /metadata/filter-options` accepts `groups` and returns only the requested blocks.
 - **The client no longer caches GET responses** — `enableCache`, `cacheTtlMs`, `skipCache` and `clearCache()` are removed; concurrent identical GETs are still deduplicated.
 - **A 304 is a typed answer** - a conditional GET that is not modified rejects with `NotModifiedError` carrying the ETag instead of a parse error, and the SDK keeps no response cache.
-- **Discover and similar lists carry the caller's state** - the discover lists and `metadata.getSimilar` accept `include=state`, Top10 accepts `fields`, and each row can carry the profile's watchlist flag, watch status and progress percent.
+- **Discover and similar lists carry the caller's state** - the discover lists and `metadata.getSimilar` accept `include=state`, Top10 accepts `fields` and `imageTypes`, and each row can carry the profile's watchlist flag, watch status and progress percent.
 - **The details-view call is gone from the client** — `metadata.getDetailsView` is removed; a screen requests the resources it needs instead.
 - **Curation findings use the shared paging bounds** — `page` and `limit` of the findings query are validated like every other list (`page` up to 100,000, `limit` 1–500) instead of accepting any integer.
 - **`metadata.getAll` accepts `imageTypes`** — a comma-separated list of image kinds keeps only those kinds in each title's `images`.
