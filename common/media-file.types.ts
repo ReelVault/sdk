@@ -2,7 +2,11 @@ import { SortQuerySchema } from "@sdk/common/sorting";
 import { t } from "elysia/type-system";
 import { ResourceActionsSchema } from "./contract/actions";
 import { BooleanFilterSchema } from "./contract/filters";
+import type { FieldsQuery } from "./fields";
 import { LibraryTypeSchema } from "./library-type";
+import { MediaChapterListSchema } from "./media-chapters";
+import { MetadataStateSchema } from "./metadata-state";
+import { PlaybackArtifactSchema } from "./playback";
 import { EntitySchema } from "./schema-utils";
 import { SubtitleEntitySchema, SubtitleTrackFlagProperties } from "./subtitle.types";
 
@@ -109,6 +113,37 @@ export const MediaFileWithRelationSchema = t.Composite(
 );
 
 export type MediaFileWithRelation = typeof MediaFileWithRelationSchema.static;
+
+/** The `include` values `GET /media-files/:id` accepts; every fragment is off by default. */
+export type MediaFileInclude = "state" | "actions" | "streams" | "artifacts" | "chapters";
+
+/** Query of `GET /media-files/:id`: `fields` projects the core row, `include` adds the named fragments. */
+export type MediaFileByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: MediaFileInclude[] | undefined };
+
+/**
+ * `GET /media-files/:id` response: the frozen core row always, and each
+ * `include` fragment only when its value was requested — the profile's title
+ * state (`state`), the actions the caller may run (`actions`), the file's
+ * video, audio and subtitle tracks (`streams`), its generated artifacts
+ * (`artifacts`) or its container chapters (`chapters`).
+ */
+export const MediaFileByIdResponseSchema = t.Composite(
+	[
+		MediaFileSchema,
+		t.Object({
+			state: t.Optional(MetadataStateSchema),
+			actions: t.Optional(ResourceActionsSchema),
+			videoStreams: t.Optional(MediaFileWithRelationSchema.properties.videoStreams),
+			audioStreams: t.Optional(MediaFileWithRelationSchema.properties.audioStreams),
+			subtitles: t.Optional(MediaFileWithRelationSchema.properties.subtitles),
+			artifacts: t.Optional(t.Array(PlaybackArtifactSchema)),
+			chapters: t.Optional(MediaChapterListSchema),
+		}),
+	],
+	{ $id: "MediaFileByIdResponse" },
+);
+
+export type MediaFileByIdResponse = typeof MediaFileByIdResponseSchema.static;
 
 export const CreateMediaFileSchema = t.Composite(
 	[

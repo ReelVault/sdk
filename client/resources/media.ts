@@ -3,6 +3,8 @@ import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/fields";
 import type { MediaChapter } from "@sdk/common/media-chapters";
 import type {
+	MediaFileByIdQuery,
+	MediaFileByIdResponse,
 	MediaFileFilters,
 	MediaFileSorting,
 	MediaFileWithRelation,
@@ -30,7 +32,7 @@ export class MediaFileClient extends BaseResource {
 		return this._get("/media-files", { query });
 	}
 
-	getById<F extends string>(mediaFileId: string, query?: FieldsQuery<F>): Promise<SelectFields<MediaFileWithRelation, F>> {
+	getById<F extends string>(mediaFileId: string, query?: MediaFileByIdQuery<F>): Promise<SelectFields<MediaFileByIdResponse, F>> {
 		return this._get(`/media-files/${mediaFileId}`, { query });
 	}
 
