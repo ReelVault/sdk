@@ -504,7 +504,7 @@ export function registerAccessPolicy(registered: PluginAccessPolicy[], useCapabi
 	useCapability("accessPolicy");
 	if (!policy.id.trim()) fail("validation", "plugin.access_policy_id_required", "An access policy needs a non-empty id");
 	if (registered.some((registeredPolicy) => registeredPolicy.id === policy.id)) {
-		fail("conflict", "plugin.access_policy_duplicate", `Access policy "${policy.id}" is already registered`);
+		fail("conflict", "plugin.access_policy_duplicate", `Access policy "${policy.id}" is already registered`, { policy: policy.id });
 	}
 	registered.push(policy);
 }
