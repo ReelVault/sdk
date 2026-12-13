@@ -1,4 +1,4 @@
-import type { PluginTestHostFfmpegAnalyseResult } from "./types";
+import type { PluginTestHostFfmpegAnalyseResult } from "../types";
 
 export interface FfmpegAnalyseResult {
 	exitCode: number;

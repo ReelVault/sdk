@@ -1,8 +1,8 @@
-import type { PluginRealtime, PluginRealtimeRooms, PluginRoom, PluginRoomMember, PluginRoomOptions } from "../plugin/realtime";
-import type { PluginCapabilityName } from "../plugin/vocabulary";
-import { fail } from "./errors";
-import { TEST_PLUGIN_ID } from "./helpers";
-import type { PluginRealtimeCapture, PluginRoomCapture } from "./types";
+import type { PluginRealtime, PluginRealtimeRooms, PluginRoom, PluginRoomMember, PluginRoomOptions } from "../../plugin/realtime";
+import type { PluginCapabilityName } from "../../plugin/vocabulary";
+import { fail } from "../errors";
+import { TEST_PLUGIN_ID } from "../helpers";
+import type { PluginRealtimeCapture, PluginRoomCapture } from "../types";
 
 interface TestRoomMember {
 	readonly userId: string;

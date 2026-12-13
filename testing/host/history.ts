@@ -1,5 +1,5 @@
-import type { PluginHistory, PluginHistoryEntry, PluginHistoryStats } from "../plugin/media-write";
-import type { PluginCapabilityName } from "../plugin/vocabulary";
+import type { PluginHistory, PluginHistoryEntry, PluginHistoryStats } from "../../plugin/media-write";
+import type { PluginCapabilityName } from "../../plugin/vocabulary";
 
 /** What the history capability needs from the host: the gated capability check and the stored entries. */
 export interface HistoryCapabilityContext {

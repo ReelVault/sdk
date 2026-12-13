@@ -22,6 +22,7 @@ export default defineConfig({
 		"./plugin/ui-schema.ts",
 		"./ui/index.ts",
 		"./ui/schema.ts",
+		"./testing/host.ts",
 		"./testing/index.ts",
 	],
 	outDir: "./dist",

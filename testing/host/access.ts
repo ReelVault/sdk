@@ -1,5 +1,5 @@
-import type { PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "../plugin/access";
-import { withTimeout } from "./helpers";
+import type { PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "../../plugin/access";
+import { withTimeout } from "../helpers";
 
 /** First denial wins; a throwing or slow policy fails closed, as it does in production. */
 export async function checkPluginAccess(

@@ -1,6 +1,6 @@
-import type { CreateMediaMarker, MediaMarker } from "../common/media-markers";
-import { fail } from "./errors";
-import { TEST_PLUGIN_ID } from "./helpers";
+import type { CreateMediaMarker, MediaMarker } from "../../common/media-markers";
+import { fail } from "../errors";
+import { TEST_PLUGIN_ID } from "../helpers";
 
 export function listMarkers(storedMarkers: Map<string, MediaMarker[]>, mediaFileId: string): MediaMarker[] {
 	return (storedMarkers.get(mediaFileId) ?? [])

@@ -1,6 +1,6 @@
-import type { Logger } from "../common/logger";
-import { createPluginEventPayload, type PluginEventInput, type PluginEventName } from "../plugin/events";
-import { mapConcurrent, toError, withTimeout } from "./helpers";
+import type { Logger } from "../../common/logger";
+import { createPluginEventPayload, type PluginEventInput, type PluginEventName } from "../../plugin/events";
+import { mapConcurrent, toError, withTimeout } from "../helpers";
 
 export type ErasedEventHandler = (payload: never) => void | Promise<void>;
 

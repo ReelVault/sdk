@@ -1,6 +1,6 @@
-import type { PluginEnqueueOptions, PluginJobDefinition, PluginJobHandle } from "../plugin/jobs";
-import type { PluginCapabilityName } from "../plugin/vocabulary";
-import type { EnqueuedPluginJob } from "./types";
+import type { PluginEnqueueOptions, PluginJobDefinition, PluginJobHandle } from "../../plugin/jobs";
+import type { PluginCapabilityName } from "../../plugin/vocabulary";
+import type { EnqueuedPluginJob } from "../types";
 
 export function registerJob(
 	registeredJobs: PluginJobDefinition[],

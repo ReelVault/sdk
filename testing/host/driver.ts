@@ -1,10 +1,10 @@
 import { Value } from "@sinclair/typebox/value";
-import type { Logger } from "../common/logger";
-import type { PluginHttpMethod, PluginHttpRoute } from "../plugin/http";
-import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefinition } from "../plugin/jobs";
-import { fail } from "./errors";
-import { isPluginHttpResponse, toError } from "./helpers";
-import type { PluginTestHostJobOptions, PluginTestHostRouteRequest, PluginTestHostRouteResponse } from "./types";
+import type { Logger } from "../../common/logger";
+import type { PluginHttpMethod, PluginHttpRoute } from "../../plugin/http";
+import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefinition } from "../../plugin/jobs";
+import { fail } from "../errors";
+import { isPluginHttpResponse, toError } from "../helpers";
+import type { PluginTestHostJobOptions, PluginTestHostRouteRequest, PluginTestHostRouteResponse } from "../types";
 
 export function resolveRoute(
 	routes: readonly PluginHttpRoute[],

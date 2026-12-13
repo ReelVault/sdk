@@ -6,10 +6,10 @@ import {
 	PLUGIN_MAX_STORAGE_KEY_LENGTH as MAX_STORAGE_KEY_LENGTH,
 	PLUGIN_MAX_STORAGE_VALUE_BYTES as MAX_STORAGE_VALUE_BYTES,
 	PLUGIN_STORAGE_KEY_PATTERN as STORAGE_KEY_PATTERN,
-} from "../common/plugin-runtime-limits";
-import type { PluginBlob, PluginBlobMetadata, PluginBlobWriteOptions } from "../plugin/storage";
-import { fail, PluginTestHostError } from "./errors";
-import { toError } from "./helpers";
+} from "../../common/plugin-runtime-limits";
+import type { PluginBlob, PluginBlobMetadata, PluginBlobWriteOptions } from "../../plugin/storage";
+import { fail, PluginTestHostError } from "../errors";
+import { toError } from "../helpers";
 
 /** One blob held by the in-memory host, with the metadata the plugin may read. */
 export interface StoredBlob {

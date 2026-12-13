@@ -1,4 +1,4 @@
-import type { Logger } from "../common/logger";
+import type { Logger } from "../../common/logger";
 import type {
 	BeforeArtifactCreateHook,
 	BeforeDownloadQueueHook,
@@ -15,11 +15,11 @@ import type {
 	BeforeUserRegisterHook,
 	PluginHooks,
 	UserLoginCandidate,
-} from "../plugin/hooks";
-import { PluginHookRejection } from "../plugin/hooks";
-import type { PluginCapabilityName } from "../plugin/vocabulary";
-import { PluginTestHostError } from "./errors";
-import { deepFreeze, TEST_PLUGIN_ID, toError, withTimeout } from "./helpers";
+} from "../../plugin/hooks";
+import { PluginHookRejection } from "../../plugin/hooks";
+import type { PluginCapabilityName } from "../../plugin/vocabulary";
+import { PluginTestHostError } from "../errors";
+import { deepFreeze, TEST_PLUGIN_ID, toError, withTimeout } from "../helpers";
 
 /** One candidate handed to a hook, frozen and cloned before it is seen. */
 export type Hook<TCandidate> = (context: {
