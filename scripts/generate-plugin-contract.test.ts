@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { PLUGIN_STORAGE_KEY_PATTERN } from "../common/plugin-runtime-limits";
 import contract from "../generated/plugin-contract.json";
-import pkg from "../package.json";
 import { PLUGIN_EVENT_NAMES } from "../plugin/events";
 import type { PluginOperationId } from "../plugin/operations";
 import { PLUGIN_OPERATION_CAPABILITIES, PLUGIN_OPERATION_PHASES } from "../plugin/operations";
@@ -48,13 +47,13 @@ describe("generated plugin contract", () => {
 		expect(contract.limits.storageKeyPattern).toBe(PLUGIN_STORAGE_KEY_PATTERN.source);
 	});
 
-	test("has stable formatting, no timestamps and the current sdk version", async () => {
+	test("has stable formatting, no timestamps and no sdk version", async () => {
 		const raw = await Bun.file(new URL("../generated/plugin-contract.json", import.meta.url)).text();
 		expect(raw).toBe(formatContractJson(raw));
 		expect(raw).toContain('\n\t"manifestApiVersions": [1, 2],');
 		expect(raw.endsWith("\n")).toBe(true);
 		expect(Object.keys(contract).some((key) => TIMESTAMP_KEY.test(key))).toBe(false);
-		expect(contract.sdkVersion).toBe(pkg.version);
+		expect("sdkVersion" in contract).toBe(false);
 		expect(contract.manifestApiVersions).toEqual([1, 2]);
 	});
 });

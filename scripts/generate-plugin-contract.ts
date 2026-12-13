@@ -17,7 +17,6 @@ import {
 	PLUGIN_MAX_STORAGE_VALUE_BYTES,
 	PLUGIN_STORAGE_KEY_PATTERN,
 } from "../common/plugin-runtime-limits";
-import pkg from "../package.json";
 import { PLUGIN_EVENT_NAMES } from "../plugin/events";
 import type { PluginManifest } from "../plugin/manifest";
 import type { PluginOperationId } from "../plugin/operations";
@@ -51,9 +50,8 @@ const operations = Object.keys(PLUGIN_OPERATION_CAPABILITIES)
 		phases: [...PLUGIN_OPERATION_PHASES[id]],
 	}));
 
-/** Deliberately no timestamp: the generated file must be byte-for-byte stable. */
+/** Deliberately no timestamp and no sdkVersion: the generated file must be byte-for-byte stable across version bumps — the package carries the version. */
 const contract = {
-	sdkVersion: pkg.version,
 	manifestApiVersions: [...MANIFEST_API_VERSIONS],
 	capabilities: [...PLUGIN_CAPABILITIES],
 	operations,
