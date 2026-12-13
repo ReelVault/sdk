@@ -4,6 +4,7 @@ import type {
 	BulkDownloadsResponse,
 	DownloadJob,
 	DownloadSeasonQueueResult,
+	DownloadsListItem,
 	DownloadsListQuery,
 	DownloadsListResponse,
 	PinDownloadResult,
@@ -13,13 +14,16 @@ import type {
 	SmartDownloadPlan,
 	SmartDownloadQueueResponse,
 } from "@sdk/common/downloads";
+import type { SelectFields } from "@sdk/common/fields";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultError } from "../core/errors";
 
 export type DownloadBulkAction = "cancel" | "retry" | "delete";
 
 export class DownloadsClient extends BaseResource {
-	list(query?: DownloadsListQuery): Promise<DownloadsListResponse> {
+	list<F extends string>(
+		query?: DownloadsListQuery<F>,
+	): Promise<Omit<DownloadsListResponse, "data"> & { data: Array<SelectFields<DownloadsListItem, F>> }> {
 		return this._get("/me/downloads", { query });
 	}
 

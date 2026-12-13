@@ -1,5 +1,6 @@
 import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { ResourceActionsSchema } from "./contract/actions";
+import type { FieldsQuery } from "./fields";
 import { PaginationMetaSchema } from "./pagination";
 import { t } from "./schema-t";
 
@@ -87,7 +88,7 @@ export const DownloadsListQuerySchema = t.Object(
 	{ $id: "DownloadsListQuery" },
 );
 
-export type DownloadsListQuery = typeof DownloadsListQuerySchema.static;
+export type DownloadsListQuery<F extends string = string> = typeof DownloadsListQuerySchema.static & FieldsQuery<F>;
 
 /** Server-paged list with the profile's storage quota; the browser never slices it locally. */
 export const DownloadsListResponseSchema = t.Object(
