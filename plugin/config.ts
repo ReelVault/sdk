@@ -1,4 +1,4 @@
-import type { PluginLocalizedText } from "./ui-manifest";
+import type { PluginLocalizedText } from "./vocabulary";
 
 /**
  * Declarative plugin configuration.

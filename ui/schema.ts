@@ -18,8 +18,9 @@
  * });
  * ```
  */
-import type { PluginLocalizedText } from "../plugin/ui-manifest";
+
 import type { PluginSchemaField, PluginSchemaFieldNode, PluginSchemaNode, PluginUiSchemaSurface } from "../plugin/ui-schema";
+import type { PluginLocalizedText } from "../plugin/vocabulary";
 
 export function defineSchema(surface: PluginUiSchemaSurface): PluginUiSchemaSurface {
 	return surface;

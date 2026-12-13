@@ -1,6 +1,6 @@
 import type { PluginOperationId, PluginOperationPhase } from "../common/plugin-operations";
 import type { UniversalSearchResponse } from "../common/search";
-import type { PluginCapabilityName } from "./manifest";
+import type { PluginCapabilityName } from "./vocabulary";
 
 export type { PluginOperationId, PluginOperationPhase } from "../common/plugin-operations";
 

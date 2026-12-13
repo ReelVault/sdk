@@ -19,9 +19,9 @@ import type {
 	BulkTerminateSessionsResult,
 } from "@sdk/common/admin-live-activity";
 import type {
-	SeriesProgressTransferBody as ProgressTransferBody,
-	SeriesProgressTransferPreview as ProgressTransferPreview,
-	SeriesProgressTransferResult as ProgressTransferResult,
+	SeriesProgressTransferBody,
+	SeriesProgressTransferPreview,
+	SeriesProgressTransferResult,
 } from "@sdk/common/admin-progress-transfer";
 import type { AdminUsersQuery } from "@sdk/common/admin-queries";
 import type { SuccessResponse } from "@sdk/common/api";
@@ -174,11 +174,11 @@ export class AdminUsersClient extends BaseResource {
 		return this._delete<void>(`/admin/live-activity/${this.segment(sessionId)}`, { query: reason ? { reason } : undefined });
 	}
 
-	previewProgressTransfer(userId: string, body: ProgressTransferBody): Promise<ProgressTransferPreview> {
+	previewProgressTransfer(userId: string, body: SeriesProgressTransferBody): Promise<SeriesProgressTransferPreview> {
 		return this._post(`/admin/users/${this.segment(userId)}/profiles/progress-transfer`, { body: { ...body, dryRun: true } });
 	}
 
-	transferProgress(userId: string, body: ProgressTransferBody): Promise<ProgressTransferResult> {
+	transferProgress(userId: string, body: SeriesProgressTransferBody): Promise<SeriesProgressTransferResult> {
 		return this._post(`/admin/users/${this.segment(userId)}/profiles/progress-transfer`, { body });
 	}
 }

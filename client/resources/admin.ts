@@ -89,9 +89,9 @@ import type {
 	MetadataSplitResult,
 } from "@sdk/common/admin-merge-split";
 import type {
-	SeriesProgressTransferBody as ProgressTransferBody,
-	SeriesProgressTransferPreview as ProgressTransferPreview,
-	SeriesProgressTransferResult as ProgressTransferResult,
+	SeriesProgressTransferBody,
+	SeriesProgressTransferPreview,
+	SeriesProgressTransferResult,
 } from "@sdk/common/admin-progress-transfer";
 import type { AdminDownloadJobsQuery, AdminLogsQuery, AdminUsersQuery, AdminWorkerJobsQuery } from "@sdk/common/admin-queries";
 import type { AdminCreateAnnouncement, AdminUpdateAnnouncement, Announcement } from "@sdk/common/announcement";
@@ -1022,11 +1022,11 @@ export class AdminClient extends BaseResource {
 		return this.sidecars.generateTrickplay(mediaFileId);
 	}
 
-	previewProgressTransfer(userId: string, body: ProgressTransferBody): Promise<ProgressTransferPreview> {
+	previewProgressTransfer(userId: string, body: SeriesProgressTransferBody): Promise<SeriesProgressTransferPreview> {
 		return this.users.previewProgressTransfer(userId, body);
 	}
 
-	transferProgress(userId: string, body: ProgressTransferBody): Promise<ProgressTransferResult> {
+	transferProgress(userId: string, body: SeriesProgressTransferBody): Promise<SeriesProgressTransferResult> {
 		return this.users.transferProgress(userId, body);
 	}
 
