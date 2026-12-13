@@ -66,7 +66,6 @@ import type {
 	PluginEpisodeMediaFile,
 	PluginHistory,
 	PluginHistoryEntry,
-	PluginHistoryStats,
 	PluginHost,
 	PluginJobContext,
 	PluginJobDefinition,
@@ -105,6 +104,7 @@ import {
 	unsupportedMetadataWrite,
 	withTimeout,
 } from "./helpers";
+import { createHistoryCapability } from "./host-history";
 import { assertStorageKey, putBlob, readLiveBlob, readStoredValue, type StoredBlob, setStoredValue } from "./host-storage";
 import { TestServiceRegistry } from "./service-registry";
 import type {
@@ -778,7 +778,12 @@ export class PluginTestHost implements PluginHost {
 		this.declaredCapabilities = config.declaredCapabilities === undefined ? null : new Set(config.declaredCapabilities);
 		if (this.hasCapability("mediaWrite")) this.mediaWrite = unsupportedMediaWrite();
 		if (this.hasCapability("metadataWrite")) this.metadataWrite = unsupportedMetadataWrite();
-		if (this.hasCapability("historyRead")) this.history = this.createHistoryCapability();
+		if (this.hasCapability("historyRead")) {
+			this.history = createHistoryCapability({
+				gated: <T>(capability: PluginCapabilityName, work: () => T): Promise<T> => this.gated(capability, work),
+				entries: this.historyEntries,
+			});
+		}
 		if (this.hasCapability("authProvider")) {
 			this.authProviders = {
 				register: (provider: PluginAuthProvider): Promise<void> => {
@@ -807,47 +812,6 @@ export class PluginTestHost implements PluginHost {
 		}
 	}
 
-	private createHistoryCapability(): PluginHistory {
-		const read = async (options: {
-			profileId?: string | undefined;
-			limit?: number | undefined;
-			offset?: number | undefined;
-			since?: string | undefined;
-		}): Promise<PluginHistoryEntry[]> =>
-			await this.gated("historyRead", () => {
-				const offset = options.offset ?? 0;
-				const end = options.limit === undefined ? undefined : offset + options.limit;
-				const since = options.since === undefined ? undefined : new Date(options.since).getTime();
-
-				return this.historyEntries
-					.filter((entry) => options.profileId === undefined || entry.profileId === options.profileId)
-					.filter((entry) => since === undefined || new Date(entry.watchedAt).getTime() >= since)
-					.slice(offset, end)
-					.map((entry) => structuredClone(entry));
-			});
-		const stats = async (options?: { profileId?: string | undefined }): Promise<PluginHistoryStats> =>
-			await this.gated("historyRead", () => {
-				const counts = new Map<string, number>();
-				let totalWatchTime = 0;
-				let completedCount = 0;
-				for (const entry of this.historyEntries) {
-					if (options?.profileId !== undefined && entry.profileId !== options.profileId) continue;
-					totalWatchTime += entry.position ?? 0;
-					if (entry.completed) completedCount += 1;
-					counts.set(entry.metadataId, (counts.get(entry.metadataId) ?? 0) + 1);
-				}
-				const topMetadataIds = [...counts.entries()]
-					.toSorted((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
-					.slice(0, 5)
-					.map(([metadataId, count]) => ({ metadataId, count }));
-
-				return { totalWatchTime, completedCount, topMetadataIds, topGenres: [] };
-			});
-
-		return { read, stats };
-	}
-
-	/** Mirrors the production scope: a declared set gates every host capability. */
 	useCapability(capability: PluginCapabilityName): void {
 		if (this.declaredCapabilities && !this.declaredCapabilities.has(capability)) {
 			fail("validation", "plugin.capability_undeclared", `Plugin uses capability '${capability}' that is missing from plugin.json`, {
