@@ -8,9 +8,12 @@ const PROMISE_OPEN = /(?:Promise|PromiseLike)\s*</g;
 const GENERIC_CALL_OPEN = /\b(?:_(?:get|post|put|patch|delete|requestRaw|request)|request)\s*</g;
 /** Generic wrappers whose argument is the shape itself, so an anonymous object inside one is a return by another name. */
 const WRAPPER_OPEN = /^([A-Za-z_$][\w$]*)\s*</;
-const WRAPPER_NAMES: ReadonlySet<string> = new Set(["Array", "ReadonlyArray", "Readonly", "Promise", "PromiseLike"]);
-/** Utility wrappers whose first type argument is the shape itself (`Omit<{ … }, "x">`). */
-const FIRST_ARGUMENT_WRAPPERS: ReadonlySet<string> = new Set(["Omit", "Pick"]);
+const WRAPPER_NAMES: ReadonlySet<string> = new Set(["Array", "ReadonlyArray", "Readonly", "Promise", "PromiseLike", "Awaited"]);
+/**
+ * Utility wrappers whose first type argument is the shape itself
+ * (`Omit<{ … }, "x">`, `Partial<{ … }>`, `Exclude<{ … }, "x">`).
+ */
+const FIRST_ARGUMENT_WRAPPERS: ReadonlySet<string> = new Set(["Omit", "Pick", "Partial", "Required", "NonNullable", "Exclude", "Extract"]);
 
 /** Index just past the string literal starting at `start` (quotes and template literals, escapes honored). */
 function skipString(text: string, start: number): number {
@@ -149,8 +152,9 @@ function nextTopLevel(segment: string, start: number, matches: (char: string, ne
  * (`Omit<…> & { … }`, `Named | { … }`), one branch of a top-level conditional
  * is, or an `Array<…>`/readonly/array of one. Fragments inside a named
  * generic's own arguments (`PaginatedResponse<X & { … }>`) are that type's
- * business, not an anonymous return — except `Omit`/`Pick`, whose first
- * argument is the shape itself, and `Record`, whose value argument is.
+ * business, not an anonymous return — except the first-argument utility
+ * wrappers (`Omit`, `Partial`, `Exclude`, …), whose first argument is the
+ * shape itself, and `Record`, whose value argument is.
  */
 function isAnonymousReturnShape(typeText: string): boolean {
 	return splitTopLevel(typeText, "|").some((unionMember) =>
@@ -262,6 +266,12 @@ describe("client resource return types", () => {
 			`class C { m(): Promise<Omit<{ a: string }, "x">> { throw new Error(); } }`,
 			`class C { m(): Promise<Pick<{ a: string }, "a">> { throw new Error(); } }`,
 			`class C { m(): Promise<Record<string, { a: string }>> { throw new Error(); } }`,
+			`class C { m(): Promise<Partial<{ a: string }>> { throw new Error(); } }`,
+			`class C { m(): Promise<Required<{ a: string }>> { throw new Error(); } }`,
+			`class C { m(): Promise<NonNullable<{ a: string }>> { throw new Error(); } }`,
+			`class C { m(): Promise<Exclude<{ a: string }, "x">> { throw new Error(); } }`,
+			`class C { m(): Promise<Extract<{ a: string }, "x">> { throw new Error(); } }`,
+			`class C { m(): Promise<Awaited<{ a: string }>> { throw new Error(); } }`,
 			`class C { m() { return this.request<{ a: string }>("/x"); } }`,
 			`class C { m() { return this._request<{ a: string }>("/x"); } }`,
 		];
@@ -286,6 +296,12 @@ describe("client resource return types", () => {
 			`class C { m(): Promise<Omit<Named, "x">> { throw new Error(); } }`,
 			`class C { m(): Promise<Pick<Named, "a">> { throw new Error(); } }`,
 			`class C { m(): Promise<Record<string, Named>> { throw new Error(); } }`,
+			`class C { m(): Promise<Partial<Named>> { throw new Error(); } }`,
+			`class C { m(): Promise<Required<Named>> { throw new Error(); } }`,
+			`class C { m(): Promise<NonNullable<Named>> { throw new Error(); } }`,
+			`class C { m(): Promise<Exclude<Named, null>> { throw new Error(); } }`,
+			`class C { m(): Promise<Extract<Named, "x">> { throw new Error(); } }`,
+			`class C { m(): Promise<Awaited<Named>> { throw new Error(); } }`,
 			`class C { m() { return this.request<Named>("/x"); } }`,
 			`class C { m() { return this._request<Array<Named>>("/x"); } }`,
 			`class C { m(): Promise<void> { throw new Error(); } }`,
