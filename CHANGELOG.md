@@ -15,6 +15,7 @@
 - **The library scan and health reads are includes** - the global scan-progress and health routes are gone; `GET /libraries?include=scan,health` and `GET /libraries/:id?include=health` answer the same data, and the old paths stay served for 1.6 clients.
 - **A playback session is core by default** - `GET /playback-sessions/:id` returns the session row and adds its transcode progress or diagnostics only when `include` asks for them.
 - **Playback commands are a session action** - `POST /playback-sessions/:id/commands` replaces `/events/playback-sessions/:id/command`, and the old path stays served for 1.6 clients.
+- **Announcement writes are one upsert** - `PUT /admin/announcement` creates or patches the banner, replacing `POST`, and the old path stays served for 1.6 clients.
 - **A media file is core by default** - `GET /media-files/:id` and each `GET /media-files` row return the file row and add its streams, artifacts, chapters, state or actions only when `include` asks for them.
 - **A collection is core by default** - `GET /collections/:id` returns the collection row and adds each related part only when `include` asks for it.
 - **A season is core by default** - `GET /seasons/:id` returns the season row and adds each related part only when `include` asks for it.
