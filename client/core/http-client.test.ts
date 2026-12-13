@@ -106,6 +106,36 @@ describe("retries", () => {
 		expect(delay).toBeGreaterThanOrEqual(300_000);
 		expect(delay).toBeLessThan(300_250);
 	});
+
+	test("a stream body is not resent after a retryable failure, but a byte body is", async () => {
+		let streamSends = 0;
+		const streamHttp = new HttpClient({
+			...transportConfig(),
+			fetcher: () => {
+				streamSends += 1;
+
+				return Promise.resolve(unavailable());
+			},
+		});
+
+		await expect(streamHttp.request({ method: "PUT", path: "/upload", body: new ReadableStream<Uint8Array>() })).rejects.toMatchObject({
+			status: 503,
+		});
+		expect(streamSends).toBe(1);
+
+		let byteSends = 0;
+		const byteHttp = new HttpClient({
+			...transportConfig(),
+			fetcher: () => {
+				byteSends += 1;
+
+				return Promise.resolve(byteSends === 1 ? unavailable() : Response.json({ saved: true }));
+			},
+		});
+
+		await expect(byteHttp.request({ method: "PUT", path: "/upload", body: new Uint8Array([1, 2, 3]) })).resolves.toEqual({ saved: true });
+		expect(byteSends).toBe(2);
+	});
 });
 
 describe("token refresh", () => {
@@ -124,6 +154,31 @@ describe("token refresh", () => {
 
 		expect(refreshes).toBe(1);
 		expect(sent.slice(2).map((request) => request.authorization)).toEqual(["Bearer new", "Bearer new"]);
+	});
+
+	test("a stream body is not resent after a token refresh", async () => {
+		let sends = 0;
+		let refreshes = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "old",
+			onTokenExpired: () => {
+				refreshes += 1;
+
+				return Promise.resolve("new");
+			},
+			fetcher: () => {
+				sends += 1;
+
+				return Promise.resolve(unauthorized());
+			},
+		});
+
+		await expect(http.request({ method: "PUT", path: "/upload", body: new ReadableStream<Uint8Array>() })).rejects.toMatchObject({
+			status: 401,
+		});
+		expect(sends).toBe(1);
+		expect(refreshes).toBe(1);
 	});
 
 	test("a refresher that throws does not block every later refresh", async () => {

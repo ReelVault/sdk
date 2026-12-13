@@ -1,4 +1,4 @@
-import { shouldSetJsonContentType } from "./body";
+import { isStreamBody, shouldSetJsonContentType } from "./body";
 import { isEmptyResponse, isJsonContentType, isTextContentType, looksLikeJson } from "./content";
 import { NetworkError, NotModifiedError, ReelVaultError, TimeoutError } from "./errors";
 import { hasHeader, mergeHeaders, normalizeHeaders } from "./headers";
@@ -247,6 +247,10 @@ export class HttpClient {
 				headers: spec.headers,
 				signal: spec.signal,
 			});
+		// A stream body is consumed by the first send and cannot be rebuilt, so
+		// neither a retry nor a token refresh may resend it: the caller gets the
+		// original failure instead of a second attempt with an empty body.
+		const canResendBody = !isStreamBody(spec.body);
 
 		for (let attempt = 0; ; attempt++) {
 			const tokenSent = this.config.accessToken;
@@ -259,7 +263,7 @@ export class HttpClient {
 				deadline = sent.deadline;
 				hasOwnAuthorization = sent.hasOwnAuthorization;
 			} catch (error) {
-				if (shouldRetry(error, attempt)) {
+				if (canResendBody && shouldRetry(error, attempt)) {
 					await sleep(getRetryDelay(attempt), spec.signal);
 					continue;
 				}
@@ -286,7 +290,7 @@ export class HttpClient {
 					error = await this.parseError(response, spec, attempt, deadline);
 				} catch (bodyError) {
 					// Reading the error body ran past the deadline (or the caller aborted).
-					if (shouldRetry(bodyError, attempt)) {
+					if (canResendBody && shouldRetry(bodyError, attempt)) {
 						await sleep(getRetryDelay(attempt), spec.signal);
 						continue;
 					}
@@ -303,13 +307,13 @@ export class HttpClient {
 						hasOwnAuthorization,
 						refreshAttemptsLeft,
 					);
-					if (retryWithFreshToken) {
+					if (retryWithFreshToken && canResendBody) {
 						refreshAttemptsLeft--;
 						continue;
 					}
 				}
 
-				if (shouldRetry(error, attempt)) {
+				if (canResendBody && shouldRetry(error, attempt)) {
 					const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
 					await sleep(getRetryDelay(attempt, retryAfterMs), spec.signal);
 					continue;

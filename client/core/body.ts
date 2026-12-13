@@ -1,3 +1,8 @@
+/** A `ReadableStream` body: consumed by the first send, so it can never be resent as-is. */
+export function isStreamBody(body: unknown): body is ReadableStream<Uint8Array> {
+	return typeof ReadableStream !== "undefined" && body instanceof ReadableStream;
+}
+
 /** Bodies fetch sends unchanged: binary views and streams must never be JSON-stringified. */
 function isBinaryOrStreamBody(body: unknown): body is BodyInit {
 	return (
@@ -6,7 +11,7 @@ function isBinaryOrStreamBody(body: unknown): body is BodyInit {
 		body instanceof URLSearchParams ||
 		body instanceof ArrayBuffer ||
 		ArrayBuffer.isView(body) ||
-		(typeof ReadableStream !== "undefined" && body instanceof ReadableStream)
+		isStreamBody(body)
 	);
 }
 
