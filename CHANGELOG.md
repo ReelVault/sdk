@@ -31,6 +31,7 @@
 - **Media-file stream counts are declared by id** - `MediaFileByIdResponse` carries `audioStreamCount` and `subtitleCount` when the projection asks for them.
 - **Library list rows declare the projected relations** - `LibraryListItem` carries `mediaFiles`, the counters, `providerPriorities` and `scanTimeoutMinutes` when `fields` names them.
 - **Title cards declare their new-content call-outs** - `MetadataWithRelation` and the by-id response carry `newContent` and `latestMediaCreatedAt`.
+- **A library answers its sort order** - `LibrarySchema` carries `sortOrder`, the position the libraries are listed in.
 - **A title answers its runtime** - `MetadataSchema` carries `runtimeSeconds`, the denormalized runtime the filters and sorting already use.
 - **The include unions name every accepted value** - `EpisodeInclude` adds `images`, and `CollectionInclude` adds `providers` and `metadataCount`.
 - **A collection detail can carry its providers and member count** - `include=providers` and `include=metadataCount` add them to `GET /collections/:id`.

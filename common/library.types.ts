@@ -1,10 +1,10 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery } from "./contract/fields";
+import type { PaginationQuery } from "./contract/pagination";
 import { LibraryScanProgressSchema } from "./library-scan";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaFileSchema } from "./media-file.types";
-import type { PaginationQuery } from "./contract/pagination";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
@@ -91,6 +91,8 @@ export const LibrarySchema = EntitySchema(
 		id: t.String(),
 		name: t.String(),
 		type: LibraryTypeSchema,
+		/** Position in the order every client lists the libraries in. */
+		sortOrder: t.Integer(),
 		/** Optional library image; null falls back to the library name's initials in clients. */
 		imageId: t.Nullable(t.String()),
 		/**
