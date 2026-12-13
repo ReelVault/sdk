@@ -68,7 +68,11 @@ export class LibrariesClient extends BaseResource {
 		return this._delete<void>(`/libraries/${this.segment(libraryId)}/icon`);
 	}
 
-	/** Absolute URL of the uploaded icon. Pass the library's `icon` value as `version` so a replaced icon is not served from cache. */
+	/**
+	 * Absolute URL of the uploaded icon. Pass the library's `icon` value as `version` so a replaced
+	 * icon is not served from cache. The URL carries no credentials — loading it requires the
+	 * session cookie (see `apiUrl`).
+	 */
 	libraryIconUrl(libraryId: string, version?: string): string {
 		const url = this.apiUrl(`/libraries/${this.segment(libraryId)}/icon`);
 		if (version !== undefined) url.searchParams.set("v", version);

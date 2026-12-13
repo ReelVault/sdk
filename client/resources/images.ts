@@ -6,6 +6,7 @@ export class ImagesClient extends BaseResource {
 		return this._get<Blob>(`/images/${this.segment(imageId)}`, { query });
 	}
 
+	/** Absolute image URL. It carries no credentials — loading it requires the session cookie (see `apiUrl`). */
 	getUrlById(imageId: string, query?: ImageQuery): string {
 		const url = this.apiUrl(`/images/${this.segment(imageId)}`);
 		if (query) {

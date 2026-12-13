@@ -8,6 +8,9 @@ export class EventsClient extends BaseResource {
 	 * Converts the configured `baseUrl` (http/https) to ws/wss and appends `/v1/events/ws`.
 	 * The socket always negotiates the compact envelope (`compact=1`), so frames
 	 * carry only `data` / `timestamp`.
+	 * The URL carries no credentials: a browser socket can set no headers and
+	 * relies on the same-origin session cookie, while a native caller must
+	 * attach the `Cookie` header itself when opening the socket.
 	 */
 	getWebSocketUrl(query?: { profileId?: string | undefined; since?: number | undefined; scope?: string | undefined }): string {
 		const url = this.apiUrl("/events/ws");

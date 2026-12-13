@@ -48,6 +48,7 @@ export class PlaybackSessionsClient extends BaseResource {
 		return this._get<Blob>(`/playback-sessions/${this.segment(sessionId)}/playlist`);
 	}
 
+	/** Absolute playlist URL for a player the caller opens itself. It carries no credentials — opening it requires the session cookie (see `apiUrl`). */
 	getPlaylistUrl(sessionId: string): string {
 		return this.apiUrl(`/playback-sessions/${this.segment(sessionId)}/playlist`).toString();
 	}
@@ -56,6 +57,7 @@ export class PlaybackSessionsClient extends BaseResource {
 		return this._get<Blob>(`/playback-sessions/${this.segment(sessionId)}/segments/${this.segment(segment)}`);
 	}
 
+	/** Absolute segment URL for a player the caller opens itself. It carries no credentials — opening it requires the session cookie (see `apiUrl`). */
 	getSegmentUrl(sessionId: string, segment: string): string {
 		return this.apiUrl(`/playback-sessions/${this.segment(sessionId)}/segments/${this.segment(segment)}`).toString();
 	}

@@ -44,6 +44,7 @@ export class DownloadsClient extends BaseResource {
 		}
 	}
 
+	/** Absolute download URL. It carries no credentials — opening it requires the session cookie (see `apiUrl`). */
 	getFileUrl(jobId: string): string {
 		return this.apiUrl(`/me/downloads/${this.segment(jobId)}/file`).toString();
 	}

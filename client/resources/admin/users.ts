@@ -150,7 +150,11 @@ export class AdminUsersClient extends BaseResource {
 		return this._delete(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}/preferences`);
 	}
 
-	/** Link to a session's log archive (ZIP). The browser opens it with the session cookie, as it does for the log bundle. */
+	/**
+	 * Link to a session's log archive (ZIP). The URL carries no credentials; the browser opens it
+	 * with the session cookie, as it does for the log bundle, and a native caller must attach
+	 * the `Cookie` (or `Authorization`) header itself.
+	 */
 	getLiveSessionLogUrl(sessionId: string): string {
 		return this.apiUrl(`/admin/live-activity/${this.segment(sessionId)}/log`).toString();
 	}

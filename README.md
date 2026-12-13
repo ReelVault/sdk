@@ -68,6 +68,20 @@ await api.auth.login({ email: "me@example.com", password: "…" });
 const titles = await api.metadata.getAll({ limit: 20 });
 ```
 
+#### How requests authenticate
+
+The URL builders (`apiUrl` and the methods built on it, such as
+`events.getWebSocketUrl()`, `downloads.getFileUrl()`, `images.getUrlById()`,
+`libraries.libraryIconUrl()` and the playback-session playlist/segment URLs)
+return a plain URL — credentials are never embedded in it, so whoever opens
+the URL must bring them:
+
+| Mode           | What authenticates the request                                                                                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cookie session | A same-origin browser sends the session cookie itself; a cross-origin browser fetch needs `credentials: "include"` on the client, and a native or cross-origin caller opening a builder URL must attach the `Cookie` header itself. A browser WebSocket can set no headers, so it relies on the same-origin cookie. |
+| Bearer token   | The client's transport adds the `Authorization` header to requests it sends itself. A caller that opens a builder URL itself (a player, an `<img>`, a native socket) must attach `Authorization` manually — it cannot ride in the URL.                                                                              |
+| Cast links     | The exception: `playbackSessions.getCastPlaylistUrl()` / `getCastSegmentUrl()` carry the cast link in the path, and the link itself is the credential — no cookie or header is needed.                                                                                                                              |
+
 ### Shared types
 
 ```ts
