@@ -589,6 +589,31 @@ describe("responses and URLs", () => {
 		expect(sent).toEqual([]);
 	});
 
+	test("an invalid date query value is refused as a validation error before any request is sent", async () => {
+		const sent: string[] = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: (url) => {
+				sent.push(url);
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		const failure = await http.request({ path: "/admin/logs", query: { from: new Date(Number.NaN) } }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		const arrayFailure = await http.request({ path: "/admin/logs", query: { from: [new Date(Number.NaN)] } }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultValidationError);
+		expect(arrayFailure).toBeInstanceOf(ReelVaultValidationError);
+		expect(sent).toEqual([]);
+	});
+
 	test("several trailing slashes on the base url collapse into one", async () => {
 		const { client, sent } = scriptedClient([ok], { baseUrl: "https://media.example.org/reelvault///" });
 

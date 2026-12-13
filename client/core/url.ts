@@ -49,7 +49,20 @@ export function buildRequestUrl(baseUrl: string | (() => string), path: string, 
  * garbage `String(value)` used to produce ("[object Object]").
  */
 function serializeQueryValue(key: string, value: unknown): string {
-	if (value instanceof Date) return value.toISOString();
+	if (value instanceof Date) {
+		// An invalid date has no ISO text (`toISOString` throws a bare RangeError); refuse it like every other bad value.
+		if (Number.isNaN(value.getTime())) {
+			throw new ReelVaultValidationError([
+				{
+					path: key,
+					message: `Query parameter "${key}" must be a valid date`,
+					value,
+				},
+			]);
+		}
+
+		return value.toISOString();
+	}
 	if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
 		return String(value);
 	}
