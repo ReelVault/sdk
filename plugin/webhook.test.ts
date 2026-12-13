@@ -120,5 +120,46 @@ describe("webhook signature verifier", () => {
 	test("the error codes and validation rules stay narrow", () => {
 		expect(() => createWebhookVerifier({ secret: "" })).toThrow(TypeError);
 		expect(() => createWebhookVerifier({ secret: SECRET, toleranceSeconds: -1 })).toThrow(RangeError);
+		expect(() => createWebhookVerifier({ secret: SECRET, maxCachedNonces: 0 })).toThrow(RangeError);
+	});
+
+	test("a rejected key import is reported and the next verify imports again", async () => {
+		const verifier = createWebhookVerifier({ secret: SECRET, now });
+		const hex = await signHex(BODY);
+		const originalImportKey = crypto.subtle.importKey;
+		let imports = 0;
+		crypto.subtle.importKey = () => {
+			imports += 1;
+			if (imports === 1) return Promise.reject(new Error("key store down"));
+
+			// The verifier only ever imports the raw HMAC key above.
+			return originalImportKey.call(crypto.subtle, "raw", new TextEncoder().encode(SECRET), { name: "HMAC", hash: "SHA-256" }, false, [
+				"sign",
+			]);
+		};
+		try {
+			const first = await verifier.verify({ headers: headersFor(hex), body: BODY });
+
+			expect(first.ok).toBe(false);
+			if (!first.ok) expect(first.code).toBe("key_unavailable");
+			expect(await verifier.verify({ headers: headersFor(hex), body: BODY })).toEqual({ ok: true, timestamp });
+			expect(imports).toBe(2);
+		} finally {
+			crypto.subtle.importKey = originalImportKey;
+		}
+	});
+
+	test("zero tolerance and zero skew accept only the current second", async () => {
+		const verifier = createWebhookVerifier({ secret: SECRET, now, toleranceSeconds: 0, maxSkewSeconds: 0 });
+		const hex = await signHex(BODY);
+
+		expect(await verifier.verify({ headers: headersFor(hex), body: BODY })).toEqual({ ok: true, timestamp });
+		const stale = await verifier.verify({ headers: headersFor(hex, timestamp - 1), body: BODY });
+		const future = await verifier.verify({ headers: headersFor(hex, timestamp + 1), body: BODY });
+
+		expect(stale.ok).toBe(false);
+		if (!stale.ok) expect(stale.code).toBe("stale_timestamp");
+		expect(future.ok).toBe(false);
+		if (!future.ok) expect(future.code).toBe("future_timestamp");
 	});
 });

@@ -49,7 +49,9 @@ export type WebhookVerifyErrorCode =
 	/** The decoded signature does not match the body. */
 	| "signature_mismatch"
 	/** This exact signed delivery was already accepted (replay). */
-	| "replay_detected";
+	| "replay_detected"
+	/** The signing key could not be imported or used (for example, Web Crypto is unavailable). */
+	| "key_unavailable";
 
 export type WebhookVerificationResult =
 	| { readonly ok: true; readonly timestamp: number }
@@ -58,13 +60,13 @@ export type WebhookVerificationResult =
 export interface CreateWebhookVerifierOptions {
 	/** Shared secret used as the HMAC key; never logged or returned. */
 	secret: string;
-	/** Maximum age of a timestamp in seconds (default 300). */
+	/** Maximum age of a timestamp in seconds (default 300). Zero accepts only the current second. */
 	toleranceSeconds?: number | undefined;
-	/** Maximum future timestamp in seconds, to allow for clock skew (default 60). */
+	/** Maximum future timestamp in seconds, to allow for clock skew (default 60). Zero allows none. */
 	maxSkewSeconds?: number | undefined;
 	/** Injectable clock for deterministic tests; defaults to the current time. */
 	now?: Date | (() => Date) | undefined;
-	/** Replay-cache capacity in accepted signatures (default 2048). */
+	/** Replay-cache capacity in accepted signatures (default 2048, minimum 1). */
 	maxCachedNonces?: number | undefined;
 }
 
@@ -84,6 +86,14 @@ export interface WebhookVerifier {
 function nonNegativeNumber(value: number | undefined, fallback: number, name: string): number {
 	if (value === undefined) return fallback;
 	if (!Number.isFinite(value) || value < 0) throw new RangeError(`${name} must be a non-negative finite number`);
+
+	return Math.floor(value);
+}
+
+/** A capacity of zero would accept a delivery and forget it at once, leaving replay undetected. */
+function positiveCapacity(value: number | undefined, fallback: number, name: string): number {
+	if (value === undefined) return fallback;
+	if (!Number.isFinite(value) || value < 1) throw new RangeError(`${name} must be at least 1`);
 
 	return Math.floor(value);
 }
@@ -157,15 +167,23 @@ export function createWebhookVerifier(options: CreateWebhookVerifierOptions): We
 	}
 	const tolerance = nonNegativeNumber(options.toleranceSeconds, DEFAULT_TOLERANCE_SECONDS, "toleranceSeconds");
 	const skew = nonNegativeNumber(options.maxSkewSeconds, DEFAULT_MAX_SKEW_SECONDS, "maxSkewSeconds");
-	const capacity = nonNegativeNumber(options.maxCachedNonces, WEBHOOK_REPLAY_CACHE_LIMIT, "maxCachedNonces");
+	const capacity = positiveCapacity(options.maxCachedNonces, WEBHOOK_REPLAY_CACHE_LIMIT, "maxCachedNonces");
 	const clock = options.now ?? (() => new Date());
 	const seen = new Set<string>();
 	let keyPromise: Promise<CryptoKey> | undefined;
 
-	const signingKey = (): Promise<CryptoKey> => {
-		keyPromise ??= crypto.subtle.importKey("raw", encoder.encode(options.secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+	const signingKey = async (): Promise<CryptoKey> => {
+		try {
+			// A missing `crypto.subtle` throws here and is caught below; a rejected
+			// import is not cached either — the catch clears the promise so the
+			// next verify retries the import.
+			keyPromise ??= crypto.subtle.importKey("raw", encoder.encode(options.secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
 
-		return keyPromise;
+			return await keyPromise;
+		} catch (cause) {
+			keyPromise = undefined;
+			throw cause;
+		}
 	};
 
 	return {
@@ -196,7 +214,12 @@ export function createWebhookVerifier(options: CreateWebhookVerifierOptions): We
 				.filter((token): token is Uint8Array => token !== undefined);
 			if (candidates.length === 0) return failure("invalid_signature", "Signature must be a SHA-256 hex or base64 digest");
 
-			const digest = new Uint8Array(await crypto.subtle.sign("HMAC", await signingKey(), bodyBytes(input.body)));
+			let digest: Uint8Array;
+			try {
+				digest = new Uint8Array(await crypto.subtle.sign("HMAC", await signingKey(), bodyBytes(input.body)));
+			} catch {
+				return failure("key_unavailable", "The webhook signing key is unavailable");
+			}
 			if (!candidates.some((candidate) => constantTimeEqual(digest, candidate))) {
 				return failure("signature_mismatch", "Webhook signature does not match the body");
 			}
