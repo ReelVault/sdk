@@ -9,6 +9,7 @@ import {
 	PLUGIN_EVENT_HANDLER_TIMEOUT_MS as EVENT_HANDLER_TIMEOUT_MS,
 	PLUGIN_HOOK_TIMEOUT_MS as HOOK_TIMEOUT_MS,
 	PLUGIN_MAX_STORAGE_KEYS as MAX_STORAGE_KEYS,
+	PLUGIN_ROUTE_TIMEOUT_MS as ROUTE_TIMEOUT_MS,
 } from "../../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
 import type { PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "../../plugin/access";
@@ -265,6 +266,7 @@ export class PluginTestHost implements PluginHost {
 	private readonly now: () => number;
 	private readonly notificationsPerDay: number;
 	private readonly jobTimeoutMs: number;
+	private readonly routeTimeoutMs: number;
 	private readonly httpFetchResponders: readonly PluginTestHostHttpResponder[];
 	private readonly storageQuotaBytes: number | undefined;
 	private notificationQuotaDay = "";
@@ -634,6 +636,7 @@ export class PluginTestHost implements PluginHost {
 				? Math.floor(notificationsPerDay)
 				: 100;
 		this.jobTimeoutMs = timeoutFromConfig(config.jobTimeoutMs, JOB_TIMEOUT_MS);
+		this.routeTimeoutMs = timeoutFromConfig(config.routeTimeoutMs, ROUTE_TIMEOUT_MS);
 		const httpFetchResponders: unknown = config.httpFetchResponders;
 		this.httpFetchResponders = Array.isArray(httpFetchResponders)
 			? httpFetchResponders.filter((responder): responder is PluginTestHostHttpResponder => typeof responder === "function")
@@ -653,7 +656,7 @@ export class PluginTestHost implements PluginHost {
 
 	/** Test driver: resolves one registered route, validates the request and runs its handler. */
 	async callRoute(method: PluginHttpMethod, path: string, request: PluginTestHostRouteRequest = {}): Promise<PluginTestHostRouteResponse> {
-		return await callRouteDriver(this.registeredRoutes, method, path, request);
+		return await callRouteDriver(this.registeredRoutes, method, path, request, this.routeTimeoutMs);
 	}
 
 	/** Test driver: runs a registered job handler with a production-shaped context. */
