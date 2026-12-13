@@ -3,6 +3,7 @@ import type {
 	CreatePlaybackSession,
 	MyPlaybackSessionsResponse,
 	PlaybackDiagnostics,
+	PlaybackViewQuery,
 	PlaybackViewResponse,
 	SessionQueueResponse,
 	StreamHeartbeatResponse,
@@ -42,10 +43,13 @@ export interface LiveSwitchResult {
 }
 
 export class PlaybackSessionsClient extends BaseResource {
-	getView(mediaFileId: string): Promise<PlaybackViewResponse> {
+	/** The file, its title and the effective preferences; `query.include` adds the named sections. */
+	getView(mediaFileId: string, query?: PlaybackViewQuery): Promise<PlaybackViewResponse> {
 		if (!mediaFileId) return Promise.reject(new Error("mediaFileId is required"));
 
-		return this._get<PlaybackViewResponse>(`/playback-sessions/view/${mediaFileId}`);
+		return this._get<PlaybackViewResponse>(`/playback-sessions/view/${mediaFileId}`, {
+			query: query?.include?.length ? { include: query.include.join(",") } : undefined,
+		});
 	}
 
 	listMine(): Promise<MyPlaybackSessionsResponse> {
@@ -62,8 +66,6 @@ export class PlaybackSessionsClient extends BaseResource {
 	}
 
 	getPlaylist(sessionId: string): Promise<Blob> {
-		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
-
 		return this._get<Blob>(`/playback-sessions/${sessionId}/playlist`);
 	}
 
@@ -72,10 +74,6 @@ export class PlaybackSessionsClient extends BaseResource {
 	}
 
 	getSegment(sessionId: string, segment: string): Promise<Blob> {
-		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
-
-		if (!segment) return Promise.reject(new Error("segment is required"));
-
 		return this._get<Blob>(`/playback-sessions/${sessionId}/segments/${segment}`);
 	}
 
@@ -85,23 +83,17 @@ export class PlaybackSessionsClient extends BaseResource {
 
 	/** A stream link a cast receiver can open without cookies. The server refuses it while `cast` is off. */
 	createCastUrl(sessionId: string): Promise<CastUrlResponse> {
-		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
-
 		return this._post<CastUrlResponse>(`/playback-sessions/${sessionId}/cast-links`);
 	}
 
 	/** Sends a control command to the players subscribed to a playback session. */
 	sendCommand(sessionId: string, command: PlaybackCommand): Promise<PlaybackCommandResponse> {
-		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
-
 		return this._post<PlaybackCommandResponse>(`/events/playback-sessions/${sessionId}/command`, {
 			body: command,
 		});
 	}
 
 	seek(sessionId: string, position: number): Promise<StreamSeekResponse> {
-		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
-
 		// The server clamps the position to [0, duration].
 		return this._post<StreamSeekResponse>(`/playback-sessions/${sessionId}/seek`, {
 			body: { position },
@@ -109,14 +101,10 @@ export class PlaybackSessionsClient extends BaseResource {
 	}
 
 	getTranscodeProgress(sessionId: string): Promise<TranscodeProgressResponse> {
-		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
-
 		return this._get<TranscodeProgressResponse>(`/playback-sessions/${sessionId}/transcode-progress`);
 	}
 
 	getDiagnostics(sessionId: string): Promise<PlaybackDiagnostics> {
-		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
-
 		return this._get<PlaybackDiagnostics>(`/playback-sessions/${sessionId}/diagnostics`);
 	}
 
@@ -154,8 +142,6 @@ export class PlaybackSessionsClient extends BaseResource {
 
 	/** Replaces an active session in place with a new playlist using the requested tracks. */
 	switchSession(sessionId: string, body: LiveSwitchBody): Promise<LiveSwitchResult> {
-		if (!sessionId) return Promise.reject(new Error("sessionId is required"));
-
 		return this._post(`/playback-sessions/${encodeURIComponent(sessionId)}/switch`, { body });
 	}
 }

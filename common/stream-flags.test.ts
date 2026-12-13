@@ -209,8 +209,8 @@ describe("playback view tracks", () => {
 	test("the view forwards audio and subtitle flags", () => {
 		expect(Value.Check(PlaybackViewResponseSchema, playbackViewWithFlags)).toBe(true);
 		expect(playbackViewWithFlags.mediaFile.audioStreams[0]?.isVisualImpaired).toBe(true);
-		expect(playbackViewWithFlags.subtitles[0]?.machineTranslated).toBe(true);
-		expect(playbackViewWithFlags.subtitles[0]?.foreignPartsOnly).toBe(false);
-		expect(playbackViewWithFlags.subtitles[0]?.fps).toBeNull();
+		expect(playbackViewWithFlags.subtitles?.[0]?.machineTranslated).toBe(true);
+		expect(playbackViewWithFlags.subtitles?.[0]?.foreignPartsOnly).toBe(false);
+		expect(playbackViewWithFlags.subtitles?.[0]?.fps).toBeNull();
 	});
 });

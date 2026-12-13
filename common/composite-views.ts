@@ -33,18 +33,23 @@ export const PlaybackViewResponseEffectivePreferencesSchema = t.Object(
 
 export type PlaybackViewResponseEffectivePreferences = typeof PlaybackViewResponseEffectivePreferencesSchema.static;
 
-/** Composite view for full player initialisation. */
+/**
+ * Composite view for full player initialisation. The core — always returned — is
+ * the media file, its title (`metadata`) and the effective preferences. Every
+ * other section is opt-in via `include` (see `PlaybackViewQuery`); an unknown
+ * section name is refused with `400 validation.invalid_include`.
+ */
 export const PlaybackViewResponseSchema = t.Object(
 	{
 		// Full row, not a projection — the player UI works on the strict shape and
-		// the view service always returns the complete aggregate.
+		// the core always carries the complete file.
 		mediaFile: MediaFileWithRelationSchema,
 		metadata: ProjectedResponseSchema(MetadataSchema),
-		episode: t.Nullable(ProjectedResponseSchema(EpisodeSchema)),
-		markers: t.Array(MediaMarkerSchema),
-		subtitles: t.Array(SubtitleSchema),
-		progress: t.Nullable(PlaybackProgressItemSchema),
-		nextEpisode: t.Nullable(SmartPlaySuggestionSchema),
+		episode: t.Optional(t.Nullable(ProjectedResponseSchema(EpisodeSchema))),
+		markers: t.Optional(t.Array(MediaMarkerSchema)),
+		subtitles: t.Optional(t.Array(SubtitleSchema)),
+		progress: t.Optional(t.Nullable(PlaybackProgressItemSchema)),
+		nextEpisode: t.Optional(t.Nullable(SmartPlaySuggestionSchema)),
 		/** Limits the profile's streams run under: the lowest of the profile and server bitrate caps (null when neither is set) and the HDR mode. */
 		effectivePreferences: PlaybackViewResponseEffectivePreferencesSchema,
 		/** Server-owned policy for the actions the player may offer; absent means no actions are offered. */
@@ -61,6 +66,32 @@ export const PlaybackViewResponseSchema = t.Object(
 );
 
 export type PlaybackViewResponse = typeof PlaybackViewResponseSchema.static;
+
+/**
+ * Optional sections of the playback view. The core — `mediaFile`, `metadata`
+ * and `effectivePreferences` — is always returned; each section above is
+ * computed only when named here.
+ */
+export type PlaybackViewSection =
+	| "episode"
+	| "markers"
+	| "subtitles"
+	| "progress"
+	| "nextEpisode"
+	| "actions"
+	| "chapters"
+	| "subtitleDelayMs"
+	| "segments"
+	| "segmentModes";
+
+/**
+ * Query of `GET /playback-sessions/view/:mediaFileId`. `include` names the
+ * optional sections to add to the core; omitting it returns the core only.
+ * An unknown section name is refused with `400 validation.invalid_include`.
+ */
+export interface PlaybackViewQuery {
+	include?: PlaybackViewSection[] | undefined;
+}
 export const MetadataDetailsViewResponseUserStateSchema = t.Object(
 	{
 		inWatchlist: t.Boolean(),

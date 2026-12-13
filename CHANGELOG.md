@@ -5,6 +5,7 @@
 - **Notification types are one read** - `notifications.getTypes` returns the distinct types of the caller's notifications instead of paging the list.
 - **The watchlist reports its per-type totals** - `GET /me/watchlist` carries `counts` with the movie and show totals of the filtered list.
 - **A playback session reports its media duration** - `PlaybackSessionSummary` carries nullable `durationSeconds` next to the position.
+- **The playback view is sectioned** - only the file, its title and the effective preferences are returned by default, and each other part (markers, subtitles, chapters, segments, progress, next episode, actions) is requested with `include`.
 - **Filter options can be read by group** - `GET /metadata/filter-options` accepts `groups` and returns only the requested blocks.
 - **Discover and similar lists carry the caller's state** - the discover lists and `metadata.getSimilar` accept `include=state`, Top10 accepts `fields`, and each row can carry the profile's watchlist flag, watch status and progress percent.
 - **The details-view call is gone from the client** — `metadata.getDetailsView` is removed; a screen requests the resources it needs instead.
@@ -66,6 +67,10 @@
 - **Discover lists** — `discover.getDiscoverView` is replaced by `discover.listRecommendations`, `listTrending` and `listRecentlyAdded`.
 - **The client entry point is trimmed** — the sub-client classes, `canRetry`, `RetryDecision`, `ResourceConfig`, the deprecated `PluginAuthProvider` login alias and the unused common-type re-exports are no longer exported from `@reelvault/sdk/client` (import the canonical shapes from `@reelvault/sdk/common` instead), and `BaseResource.setAccessToken()` is removed in favour of `ReelVaultClient.setAccessToken()`.
 - **The root, plugin and testing entry points are trimmed** — `ReelVaultClient` and `ReelVaultValidationError` are exported from `@reelvault/sdk/client` only, `isValidServiceId` and `parseServiceVersion` are no longer exported from `@reelvault/sdk/plugin`, and `createTestLogger` is no longer exported from `@reelvault/sdk/testing`.
+
+### Fixes
+
+- **Missing playback and download ids** — an empty id in a `playbackSessions` or `downloads` call now rejects with `ReelVaultValidationError` instead of a plain `Error`, like every other client path.
 
 # v1.6.1
 
