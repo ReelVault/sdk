@@ -13,9 +13,13 @@ export class HealthClient extends BaseResource {
 		return this.probe("/health");
 	}
 
-	/** Process liveness probe — cheap and dependency-free (for container/orchestrator health checks). */
+	/**
+	 * Process liveness probe without retries — cheap and dependency-free (for
+	 * container/orchestrator health checks), so a dead process answers at once
+	 * instead of after the retry backoff.
+	 */
 	live(): Promise<HealthLive> {
-		return this._get("/health/live");
+		return this._get("/health/live", { skipRetry: true });
 	}
 
 	/**
