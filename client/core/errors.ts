@@ -113,10 +113,10 @@ export interface ValidationFieldError {
 }
 
 /**
- * Raised by the client when a request payload fails runtime validation against
- * the shared TypeBox schema, before the request is sent. Mirrors the same
- * constraints the server enforces, so clients get immediate, structured
- * feedback without a round trip.
+ * Raised by the client before a request is sent when its path is missing a
+ * parameter: a path segment that is empty, `undefined` or `null`. Payload and
+ * domain validation stays on the server, whose answer arrives as a
+ * {@link ReelVaultError} with the problem details.
  */
 export class ReelVaultValidationError extends Error {
 	public readonly errors: ValidationFieldError[];
