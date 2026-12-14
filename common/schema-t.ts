@@ -131,9 +131,12 @@ const Nullable = <T extends TSchema>(schema: T, options?: SchemaOptions) => Type
 
 function Numeric(property?: NumberOptions): TNumber;
 function Numeric(property?: NumberOptions): TSchema {
-	const schema = Type.Number(property);
+	// The $id belongs to the outer transform only: a nested schema with the same $id makes the compiled
+	// check reference itself and recurse until the stack overflows.
+	const { $id: _outerId, ...inner } = property ?? {};
+	const schema = Type.Number(inner);
 	const compiler = TypeCompiler.Compile(schema);
-	return Type.Transform(Type.Union([Type.String({ format: "numeric", default: 0 }), Type.Number(property)], property))
+	return Type.Transform(Type.Union([Type.String({ format: "numeric", default: 0 }), Type.Number(inner)], property))
 		.Decode((value) => {
 			const number = +value;
 			if (Number.isNaN(number)) return value;
@@ -147,9 +150,10 @@ function Numeric(property?: NumberOptions): TSchema {
 
 function Integer(property?: IntegerOptions): TInteger;
 function Integer(property?: IntegerOptions): TSchema {
-	const schema = Type.Integer(property);
+	const { $id: _outerId, ...inner } = property ?? {};
+	const schema = Type.Integer(inner);
 	const compiler = TypeCompiler.Compile(schema);
-	return Type.Transform(Type.Union([Type.String({ format: "integer", default: 0 }), Type.Integer(property)], property))
+	return Type.Transform(Type.Union([Type.String({ format: "integer", default: 0 }), Type.Integer(inner)], property))
 		.Decode((value) => {
 			const number = +value;
 			if (!compiler.Check(number)) {
@@ -162,7 +166,8 @@ function Integer(property?: IntegerOptions): TSchema {
 
 function DateType(property?: DateOptions): TDate;
 function DateType(property?: DateOptions): TSchema {
-	const schema = Type.Date(property);
+	const { $id: _outerId, ...inner } = property ?? {};
+	const schema = Type.Date(inner);
 	const compiler = TypeCompiler.Compile(schema);
 	const defaultValue: unknown = property?.default;
 	const defaultDate =
@@ -172,7 +177,7 @@ function DateType(property?: DateOptions): TSchema {
 	return Type.Transform(
 		Type.Union(
 			[
-				Type.Date(property),
+				Type.Date(inner),
 				Type.String({ format: "date-time", default: defaultDate?.toISOString() }),
 				Type.String({ format: "date", default: defaultDate?.toISOString() }),
 				Type.Number({ default: defaultDate?.getTime() }),
@@ -217,9 +222,10 @@ function DateType(property?: DateOptions): TSchema {
 
 function BooleanString(property?: SchemaOptions): TBoolean;
 function BooleanString(property?: SchemaOptions): TSchema {
-	const schema = Type.Boolean(property);
+	const { $id: _outerId, ...inner } = property ?? {};
+	const schema = Type.Boolean(inner);
 	const compiler = TypeCompiler.Compile(schema);
-	return Type.Transform(Type.Union([Type.Boolean(property), Type.String({ format: "boolean", default: false })], property))
+	return Type.Transform(Type.Union([Type.Boolean(inner), Type.String({ format: "boolean", default: false })], property))
 		.Decode((value) => {
 			if (typeof value === "string") return value === "true";
 			const rawValue: unknown = value;

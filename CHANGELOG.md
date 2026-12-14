@@ -159,6 +159,7 @@
 
 ### Fixes
 
+- **Bounded integers validate without overflowing the stack** - the `$id` of a `t.Integer`, `t.Numeric`, `t.Date` or `t.BooleanString` schema sat on both the outer transform and its nested members, so the server's compiled validation of a schema like `SubtitleDelayMs` or `MaxAgeDays` called itself until the stack overflowed and the request answered 500; the `$id` now stays on the outer schema only.
 - **Ids with reserved characters reach the right route** - every path parameter is encoded as one segment, so a title, library, session or plugin id containing `/`, `?` or `#` no longer points at a different endpoint.
 - **Missing playback and download ids** — an empty id in a `playbackSessions` or `downloads` call now rejects with `ReelVaultValidationError` instead of a plain `Error`, like every other client path.
 - **Marker ranges belong to the server** — `media.setMarkers` sends the markers as given; a marker whose end is not after its start is answered by the server instead of rejected by the client.

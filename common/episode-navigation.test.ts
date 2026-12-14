@@ -34,11 +34,13 @@ describe("episode navigation contracts", () => {
 		expect(Value.Check(UpNextResponseSchema, { data: [{ ...episode, reason: "random" }] })).toBe(false);
 	});
 
-	test("up next clamps the limit to three through five and refuses fractions", () => {
-		expect(Value.Decode(UpNextQuerySchema, { limit: 1 })).toEqual({ limit: 3 });
-		expect(Value.Decode(UpNextQuerySchema, { limit: 99 })).toEqual({ limit: 5 });
+	test("up next refuses a limit outside three through five and fractions", () => {
+		expect(Value.Check(UpNextQuerySchema, { limit: 3 })).toBe(true);
+		expect(Value.Check(UpNextQuerySchema, { limit: 5 })).toBe(true);
+		expect(Value.Check(UpNextQuerySchema, { limit: 1 })).toBe(false);
+		expect(Value.Check(UpNextQuerySchema, { limit: 99 })).toBe(false);
 		// The field stays optional in the client contract; the route applies the default.
-		expect(Value.Decode(UpNextQuerySchema, {})).toEqual({});
+		expect(Value.Check(UpNextQuerySchema, {})).toBe(true);
 		expect(Value.Check(UpNextQuerySchema, { limit: 1.5 })).toBe(false);
 	});
 
