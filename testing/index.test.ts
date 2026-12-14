@@ -2236,6 +2236,48 @@ describe("testing host matches the production contract", () => {
 		expect(host.httpRequests).toEqual([expect.objectContaining({ url: "https://api.example.test/missing", method: "GET" })]);
 	});
 
+	test("http.fetch with an already-aborted signal rejects with its reason and records nothing", async () => {
+		const host = createPluginTestHost({ httpFetchResponders: [() => ({ status: 200, body: "ok" })] });
+		const reason = new Error("cancelled by the caller");
+		const controller = new AbortController();
+		controller.abort(reason);
+
+		await expect(host.http.fetch("https://api.example.test/items", { signal: controller.signal })).rejects.toBe(reason);
+		await expect(host.http.fetch(new Request("https://api.example.test/items", { signal: controller.signal }))).rejects.toBe(reason);
+		expect(host.httpRequests).toEqual([]);
+	});
+
+	test("http.fetch aborted while a responder answers rejects with the signal's reason and keeps the recording", async () => {
+		let release: () => void = () => undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		let answering: () => void = () => undefined;
+		const begun = new Promise<void>((resolve) => {
+			answering = resolve;
+		});
+		const host = createPluginTestHost({
+			httpFetchResponders: [
+				async () => {
+					answering();
+					await gate;
+
+					return { status: 200, body: "late" };
+				},
+			],
+		});
+		const reason = new Error("stop waiting");
+		const controller = new AbortController();
+		const pending = host.http.fetch("https://api.example.test/slow", { signal: controller.signal });
+
+		await begun;
+		controller.abort(reason);
+
+		await expect(pending).rejects.toBe(reason);
+		expect(host.httpRequests).toEqual([expect.objectContaining({ url: "https://api.example.test/slow", method: "GET" })]);
+		release();
+	});
+
 	test("history reads are newest-first with production paging and a refused bad since", async () => {
 		const host = createPluginTestHost({ declaredCapabilities: ["historyRead"] });
 		const entry = (metadataId: string, watchedAt: string) => ({

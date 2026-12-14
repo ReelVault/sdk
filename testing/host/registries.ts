@@ -959,17 +959,56 @@ async function resolveHttpCapture(input: RequestInfo | URL, init: RequestInit | 
 	return { url, method, headers: Object.fromEntries(headers.entries()), body };
 }
 
+function abortReason(signal: AbortSignal): unknown {
+	return signal.reason ?? new DOMException("Request aborted", "AbortError");
+}
+
+/** The signal a `fetch` call actually runs with: the init signal wins, else the `Request`'s own. */
+function fetchSignal(input: RequestInfo | URL, init: RequestInit | undefined): AbortSignal | undefined {
+	return init?.signal ?? (input instanceof Request ? input.signal : undefined);
+}
+
+/**
+ * Races one responder against the caller's abort, like production `fetch`:
+ * an aborted signal rejects with its reason instead of answering.
+ */
+async function answerUnlessAborted<T>(signal: AbortSignal | undefined, answer: Promise<T>): Promise<T> {
+	if (signal?.aborted) throw abortReason(signal);
+	if (!signal) return answer;
+
+	let onAbort: (() => void) | undefined;
+	const aborted = new Promise<never>((_resolve, reject) => {
+		onAbort = () => reject(abortReason(signal));
+		signal.addEventListener("abort", onAbort, { once: true });
+	});
+	try {
+		return await Promise.race([answer, aborted]);
+	} finally {
+		if (onAbort) signal.removeEventListener("abort", onAbort);
+	}
+}
+
 /**
  * Records every outbound call, then answers it from the first matching
  * programmed responder. An unprogrammed call rejects instead of inventing an
  * empty success, so a broken url or credential fails the test here — and the
- * recorded call still shows what was attempted.
+ * recorded call still shows what was attempted. Like production `fetch`, an
+ * aborted signal rejects with its reason: already aborted it never reaches
+ * the network, so nothing is recorded; aborted mid-flight the recorded call
+ * stays (the attempt happened) and the answer is dropped.
  */
 export async function fetchHttp(gated: Gated, context: HttpFetchContext, input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+	const signal = fetchSignal(input, init);
+	if (signal?.aborted) throw abortReason(signal);
+
 	const capture = await gated("httpFetch", () => resolveHttpCapture(input, init));
+	if (signal?.aborted) throw abortReason(signal);
+
 	context.captures.push(capture);
 	for (const responder of context.responders) {
-		const answer = await responder(capture);
+		if (signal?.aborted) throw abortReason(signal);
+
+		const answer = await answerUnlessAborted(signal, Promise.resolve(responder(capture)));
 		if (answer === undefined) continue;
 		if (answer instanceof Response) {
 			try {
