@@ -61,7 +61,7 @@ const FORBIDDEN_PLUGIN_RESPONSE_HEADERS: ReadonlySet<string> = new Set([
 /**
  * Normalizes hand-built headers the way production's `Headers` does: names lower-cased, duplicate
  * spellings merged into one comma-joined value, and the `withheld` names dropped. An invalid name
- * refuses through `onInvalid` instead of surfacing the `Headers` constructor's own error.
+ * or value refuses through `onInvalid` instead of surfacing the `Headers` constructor's own error.
  */
 export function normalizePluginHeaders(
 	headers: Readonly<Record<string, string>> | undefined,
@@ -76,11 +76,6 @@ export function normalizePluginHeaders(
 	}
 
 	return Object.fromEntries([...normalized.entries()].filter(([name]) => !withheld.has(name)));
-}
-
-/** Drops the response headers the server strips before sending, like production; surviving names keep their spelling. */
-function withoutForbiddenResponseHeaders(headers: Record<string, string> | undefined): Record<string, string> {
-	return Object.fromEntries(Object.entries(headers ?? {}).filter(([name]) => !FORBIDDEN_PLUGIN_RESPONSE_HEADERS.has(name.toLowerCase())));
 }
 
 function assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value: unknown): void {
@@ -155,7 +150,11 @@ export async function callRoute(
 
 	return {
 		status: response.status ?? 200,
-		headers: withoutForbiddenResponseHeaders(response.headers),
+		// Like production's `Response`: survivors are normalized through `Headers`
+		// (merged, trimmed, validated) and the stripped names dropped.
+		headers: normalizePluginHeaders(response.headers, FORBIDDEN_PLUGIN_RESPONSE_HEADERS, (cause) =>
+			fail("validation", "plugin.route_response_invalid", "Plugin HTTP response headers did not match its schema", cause),
+		),
 		body: response.body,
 		...(response.stream === undefined ? {} : { stream: response.stream }),
 	};

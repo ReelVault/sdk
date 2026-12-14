@@ -1193,8 +1193,50 @@ describe("testing host matches the production contract", () => {
 
 		expect(await host.callRoute("GET", "/me", { user: { id: "u-1", role: "user" } })).toEqual({
 			status: 200,
-			headers: { "X-Ok": "1" },
+			headers: { "x-ok": "1" },
 			body: {},
+		});
+	});
+
+	test("callRoute normalizes the surviving response headers through Headers, like production", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/merged",
+				access: "user",
+				handler: () => ok({}, { headers: { "X-Ok": "1", "x-ok": "2", "X-Padded": "  spaced  ", "Set-Cookie": "a=b" } }),
+			}),
+		);
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/bad-name",
+				access: "user",
+				handler: () => ok({}, { headers: { "Bad Name": "v" } }),
+			}),
+		);
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/bad-value",
+				access: "user",
+				handler: () => ok({}, { headers: { "x-ok": "a\nb" } }),
+			}),
+		);
+
+		expect(await host.callRoute("GET", "/merged", { user: { id: "u-1", role: "user" } })).toEqual({
+			status: 200,
+			headers: { "x-ok": "1, 2", "x-padded": "spaced" },
+			body: {},
+		});
+		await expect(host.callRoute("GET", "/bad-name", { user: { id: "u-1", role: "user" } })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.route_response_invalid",
+		});
+		await expect(host.callRoute("GET", "/bad-value", { user: { id: "u-1", role: "user" } })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.route_response_invalid",
 		});
 	});
 
@@ -2445,6 +2487,25 @@ describe("extension points added in 1.6", () => {
 		});
 
 		expect(seen).toEqual({ "x-invite": "code", "x-other": "1, 2" });
+	});
+
+	test("a registration candidate with an invalid header value refuses without blaming the header name", async () => {
+		const host = createPluginTestHost();
+		let failure: unknown;
+		try {
+			await host.runBeforeUserRegister({ email: viewer.email, name: "Ada", ip: null, headers: { "x-ok": "a\nb" } });
+		} catch (error) {
+			failure = error;
+		}
+
+		expect(failure).toBeInstanceOf(PluginTestHostError);
+		expect(failure).toMatchObject({
+			category: "validation",
+			code: "plugin.hook_candidate_invalid",
+			params: { hook: "beforeUserRegister", field: "headers" },
+		});
+		expect(failure instanceof Error ? failure.message : "").toBe("The beforeUserRegister candidate carried invalid headers");
+		expect(failure instanceof Error ? failure.cause : undefined).toBeInstanceOf(TypeError);
 	});
 
 	test("a login hook refuses the login only for the methods it rejects", async () => {

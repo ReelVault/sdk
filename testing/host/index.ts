@@ -881,7 +881,7 @@ export class PluginTestHost implements PluginHost {
 		const normalized: UserRegistrationCandidate = {
 			...candidate,
 			headers: normalizePluginHeaders(candidate.headers, WITHHELD_REGISTRATION_HEADERS, (cause) =>
-				fail("validation", "plugin.hook_candidate_invalid", "The beforeUserRegister candidate carried an invalid header name", cause, {
+				fail("validation", "plugin.hook_candidate_invalid", "The beforeUserRegister candidate carried invalid headers", cause, {
 					hook: "beforeUserRegister",
 					field: "headers",
 				}),
