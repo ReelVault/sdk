@@ -143,6 +143,10 @@ export function created(body?: unknown): PluginHttpResponse {
  * Entries valued `undefined` are dropped, so an optional scalar may be passed
  * as-is instead of being conditionalised at every call site; when none remain,
  * the `params` key is omitted entirely, as in a call without params.
+ * `status` should be an error status: the envelope requires `statusCode`
+ * between 400 and 599, so a call such as `fail(200, …)` produces a body that
+ * does not satisfy `ApiErrorResponseSchema` (the `status` member itself
+ * carries no range — `statusCode` is the gate).
  */
 export function fail(
 	status: number,

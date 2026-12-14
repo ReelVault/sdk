@@ -123,7 +123,11 @@ export function isValidServiceVersion(version: string): boolean {
 	return parseServiceVersion(version) !== undefined;
 }
 
-/** Semantic precedence of two valid versions; build metadata is ignored. */
+/**
+ * Semantic precedence of two valid versions; build metadata is ignored.
+ * An invalid version on either side gives `0`; validate both sides with
+ * `isValidServiceVersion` first.
+ */
 export function compareServiceVersions(a: string, b: string): Ordering {
 	const left = parseServiceVersion(a);
 	const right = parseServiceVersion(b);
