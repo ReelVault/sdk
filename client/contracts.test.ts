@@ -213,6 +213,23 @@ describe("path guard", () => {
 		await expect(client.plugins.call("\uD800", "reports")).rejects.toThrow(ReelVaultValidationError);
 		expect(sent).toEqual([]);
 	});
+
+	test("an unencodable or escaping plugin path is refused as a validation error instead of reaching the network", async () => {
+		const { client, sent } = recordingClient();
+
+		// A lone surrogate in the path argument is the same caller-input flaw as one in the
+		// plugin id: it must reject like the id, not go out as the replacement character.
+		for (const path of ["\uD800", "a/\uD800/b"]) {
+			await expect(client.plugins.call("p-1", path)).rejects.toThrow(ReelVaultValidationError);
+			await expect(client.plugins.callRaw("p-1", path)).rejects.toThrow(ReelVaultValidationError);
+			await expect(client.plugins.getUiAsset("p-1", path)).rejects.toThrow(ReelVaultValidationError);
+		}
+		await expect(client.plugins.call("p-1", "../config.json")).rejects.toThrow(ReelVaultValidationError);
+		expect(sent).toEqual([]);
+
+		await client.plugins.call("p-1", "café");
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/ext/p-1/café`, body: undefined }]);
+	});
 });
 
 describe("plugin requests", () => {

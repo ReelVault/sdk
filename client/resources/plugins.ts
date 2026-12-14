@@ -2,6 +2,7 @@ import type { PluginRuntimeStatus } from "@sdk/common/plugins";
 import type { PluginUiManifestResponse } from "@sdk/plugin";
 import { BaseResource } from "../core/base-resource";
 import { serializeBody } from "../core/body";
+import { ReelVaultValidationError } from "../core/errors";
 import type { RequestOptions } from "../core/types";
 
 /** Options shared by the plugin route dispatch methods, plus per-request transport options. */
@@ -133,9 +134,16 @@ const URL_SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:/i;
  * or `\` (`%2e%2e`, `%2f`, `%5c` and kin): the server's routing collapses
  * percent-encoded dot segments before matching, so they would escape the
  * namespace exactly like a literal `..`. Dots inside a file name
- * (`app.min.js`) are not dot segments and pass.
+ * (`app.min.js`) are not dot segments and pass. A segment carrying an
+ * unpaired surrogate cannot be encoded at all, so it is refused as a
+ * validation error too — like an unencodable `pluginId` in the same URL —
+ * instead of reaching the wire as the replacement character; every refusal
+ * of this guard is that one validation error.
  */
 function safePluginCallPath(path: string): string | Error {
+	const refuse = (): ReelVaultValidationError =>
+		new ReelVaultValidationError([{ path: "path", message: "Plugin path must be relative to the plugin namespace", value: path }]);
+
 	const cleanPath = path.startsWith("/") ? path.slice(1) : path;
 	if (
 		cleanPath.length === 0 ||
@@ -146,18 +154,22 @@ function safePluginCallPath(path: string): string | Error {
 		cleanPath.includes("#") ||
 		URL_SCHEME_PREFIX.test(cleanPath)
 	) {
-		return new Error("Plugin path must be relative to the plugin namespace");
+		return refuse();
 	}
 
 	for (const segment of cleanPath.split("/")) {
 		let decoded: string;
 		try {
 			decoded = decodeURIComponent(segment);
+			// Decoding alone does not refuse a raw unpaired surrogate, which
+			// `decodeURIComponent` passes through; encoding the segment does
+			// refuse it (`encodeURIComponent` throws), like every id segment.
+			encodeURIComponent(segment);
 		} catch {
-			return new Error("Plugin path must be relative to the plugin namespace");
+			return refuse();
 		}
 		if (decoded === "." || decoded.includes("..") || decoded.includes("/") || decoded.includes("\\")) {
-			return new Error("Plugin path must be relative to the plugin namespace");
+			return refuse();
 		}
 	}
 
