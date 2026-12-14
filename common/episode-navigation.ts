@@ -1,6 +1,6 @@
 import { PlaybackSessionSchema } from "./playback-sessions";
 import { t } from "./schema-t";
-import { ClampedInteger } from "./schema-utils";
+import { BoundedInteger } from "./schema-utils";
 
 /** Fields shared by an up-next item, a season-boundary neighbor and a progress summary. */
 export const EpisodeSummarySchema = t.Object(
@@ -24,8 +24,8 @@ export const UpNextReasonSchema = t.Union([t.Literal("resume"), t.Literal("unwat
 
 export type UpNextReason = typeof UpNextReasonSchema.static;
 
-/** Next Up shows 3–5 episodes; a request outside that range is clamped. */
-export const UpNextQuerySchema = t.Object({ limit: t.Optional(ClampedInteger(3, 5, 5)) }, { $id: "UpNextQuery" });
+/** Next Up shows 3–5 episodes; a limit outside that range is refused. */
+export const UpNextQuerySchema = t.Object({ limit: t.Optional(BoundedInteger(3, 5, 5)) }, { $id: "UpNextQuery" });
 
 export type UpNextQuery = typeof UpNextQuerySchema.static;
 

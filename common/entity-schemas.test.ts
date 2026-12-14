@@ -84,9 +84,9 @@ describe("entity schema $id", () => {
  * - property projections re-export an entity's inner property schema by
  *   reference, so a `$id` there would rename the entity's own property.
  *
- * `ClampedInteger` is likewise a parameterized factory (a function returning
- * a clamped-integer transform for a bound), asserted below; it is not a
- * schema constant, so the `*Schema` scan does not see it.
+ * `BoundedInteger` is likewise a parameterized factory (a function returning
+ * a bounded integer for a range), asserted below; it is not a schema
+ * constant, so the `*Schema` scan does not see it.
  */
 const excludedSchemas = new Map<string, string>([
 	// Parameterized factories (functions).
@@ -147,8 +147,8 @@ describe("common schema $id completeness", () => {
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
-	test("ClampedInteger is a parameterized factory, not a schema constant", () => {
-		expect(typeof common.ClampedInteger).toBe("function");
-		expect(common.ClampedInteger(1, 5, 3)).toMatchObject({ anyOf: expect.any(Array) });
+	test("BoundedInteger is a parameterized factory, not a schema constant", () => {
+		expect(typeof common.BoundedInteger).toBe("function");
+		expect(common.BoundedInteger(1, 5, 3)).toMatchObject({ anyOf: expect.any(Array) });
 	});
 });

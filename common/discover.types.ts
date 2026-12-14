@@ -13,7 +13,7 @@ import {
 } from "./metadata.types";
 import { MetadataImageTypesQuerySchema } from "./metadata-images";
 import { t } from "./schema-t";
-import { ClampedInteger } from "./schema-utils";
+import { BoundedInteger } from "./schema-utils";
 
 /**
  * Why a title was recommended. The server sends the kind and the provider
@@ -130,7 +130,7 @@ export type DiscoverListInclude = Exclude<MetadataListInclude, "actions">;
 /** Query of `GET /discover/recommendations`, `/trending` and `/recently-added`. */
 export const DiscoverListQuerySchema = t.Object(
 	{
-		limit: t.Optional(ClampedInteger(1, 50, 10)),
+		limit: t.Optional(BoundedInteger(1, 50, 10)),
 		/** Restricts the list to movies or shows; omitted keeps both. */
 		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
 		/**
@@ -173,7 +173,7 @@ export const Top10QuerySchema = t.Composite(
 		t.Object({
 			window: t.Optional(Top10WindowSchema),
 			type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
-			limit: t.Optional(ClampedInteger(1, 50, 10)),
+			limit: t.Optional(BoundedInteger(1, 50, 10)),
 			include: t.Optional(
 				t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres"), t.Literal("rating")]), { maxItems: 4 }),
 			),
@@ -241,7 +241,7 @@ export const UpcomingQuerySchema = t.Object(
 		libraryId: t.Optional(t.String({ minLength: 1, maxLength: 256 })),
 		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("episode"), t.Literal("any")])),
 		page: t.Optional(t.Integer({ minimum: 1 })),
-		limit: t.Optional(ClampedInteger(1, 50, 20)),
+		limit: t.Optional(BoundedInteger(1, 50, 20)),
 	},
 	{ $id: "UpcomingQuery" },
 );

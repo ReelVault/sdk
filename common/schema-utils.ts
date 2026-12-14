@@ -11,11 +11,8 @@ export const TimestampSchema = t.Object(
 export const EntitySchema = <T extends Parameters<typeof t.Composite>[0][number]>(schema: T, id?: string) =>
 	t.Composite([schema, TimestampSchema], id === undefined ? undefined : { $id: id });
 
-/** Integer query value clamped to `[minimum, maximum]` after validation; fractions are refused, not clamped. */
-export const ClampedInteger = (minimum: number, maximum: number, defaultValue: number) =>
-	t
-		.Transform(t.Integer({ default: defaultValue }))
-		.Decode((value) => Math.min(maximum, Math.max(minimum, value)))
-		.Encode((value) => value);
+/** Integer query value bounded to `[minimum, maximum]`; values outside the range are refused, not clamped. */
+export const BoundedInteger = (minimum: number, maximum: number, defaultValue: number) =>
+	t.Integer({ minimum, maximum, default: defaultValue });
 
 export type Timestamp = typeof TimestampSchema.static;

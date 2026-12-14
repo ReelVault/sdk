@@ -13,7 +13,7 @@ import {
 	type ResponseInterceptor,
 	type ValidationFieldError,
 } from "../client";
-import { ClampedInteger, EntitySchema } from "../common";
+import { BoundedInteger, EntitySchema } from "../common";
 import { t } from "../common/schema-t";
 import type { PluginEventPayload, PluginLocalizedText, ProviderImageType } from "../plugin";
 import type { code as codeBuilder } from "../ui";
@@ -46,5 +46,7 @@ test("the common entry exposes the schema helpers", () => {
 
 	expect(Value.Check(entity, { id: "a", createdAt: new Date(), updatedAt: new Date() })).toBe(true);
 	expect(Value.Check(entity, { id: "a" })).toBe(false);
-	expect(Value.Check(ClampedInteger(1, 5, 3), 9)).toBe(true);
+	expect(Value.Check(BoundedInteger(1, 5, 3), 3)).toBe(true);
+	expect(Value.Check(BoundedInteger(1, 5, 3), 9)).toBe(false);
+	expect(Value.Check(BoundedInteger(1, 5, 3), 0)).toBe(false);
 });
