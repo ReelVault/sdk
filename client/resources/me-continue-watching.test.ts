@@ -5,6 +5,7 @@ import {
 	ContinueWatchingItemSchema,
 	ContinueWatchingResponseSchema,
 	type ContinueWatchingSortBy,
+	UpdateContinueWatchingStateSchema,
 } from "../../common";
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient } from "../index";
@@ -38,6 +39,7 @@ describe("continue-watching query contract", () => {
 			{ sortBy: "lastWatched", expected: "lastWatched" },
 			{ sortBy: "title", expected: "title" },
 			{ sortBy: "addedAt", expected: "addedAt" },
+			{ sortBy: "pinned", expected: "pinned" },
 		];
 
 		for (const { sortBy, expected } of cases) {
@@ -120,6 +122,7 @@ describe("continue-watching item contract", () => {
 			position: 600,
 			duration: 3600,
 			progressPercent: 16.7,
+			pinned: true,
 			dismissedAt: "2026-01-06T00:00:00Z",
 		};
 
@@ -137,6 +140,7 @@ describe("continue-watching item contract", () => {
 			position: 30,
 			duration: 120,
 			progressPercent: 25,
+			pinned: false,
 			dismissedAt: null,
 		};
 
@@ -153,9 +157,28 @@ describe("continue-watching item contract", () => {
 			position: 120,
 			duration: 240,
 			progressPercent: 50,
+			pinned: false,
 		};
 
 		expect(Value.Check(ContinueWatchingItemSchema, item)).toBe(true);
+	});
+
+	test("an item without the pinned flag the server always sends does not validate", () => {
+		const item: ContinueWatchingItem = {
+			mediaFileId: "file-4",
+			metadata: { id: "meta-4", title: "Foxtrot", type: "movie" },
+			backdropId: null,
+			backdropUpdatedAt: null,
+			episode: null,
+			position: 10,
+			duration: 100,
+			progressPercent: 10,
+			pinned: true,
+		};
+		const { pinned: _pinned, ...withoutPin } = item;
+
+		expect(Value.Check(ContinueWatchingItemSchema, withoutPin)).toBe(false);
+		expect(Value.Check(ContinueWatchingResponseSchema, { data: [withoutPin] })).toBe(false);
 	});
 });
 
@@ -174,6 +197,43 @@ describe("continue-watching state requests", () => {
 		await client.me.updateContinueWatchingState("meta-2", { dismissed: false });
 
 		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/me/continue-watching/meta-2`, body: { dismissed: false } }]);
+	});
+
+	test("pinning through the state PATCH sends pinned true to the title's route", async () => {
+		const { client, sent } = recordingClient({ success: true });
+
+		await client.me.updateContinueWatchingState("meta-3", { pinned: true });
+
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/me/continue-watching/meta-3`, body: { pinned: true } }]);
+	});
+
+	test("dismissing and unpinning in one PATCH sends both fields", async () => {
+		const { client, sent } = recordingClient({ success: true });
+
+		await client.me.updateContinueWatchingState("meta-4", { dismissed: true, pinned: false });
+
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/me/continue-watching/meta-4`, body: { dismissed: true, pinned: false } }]);
+	});
+
+	test("the state schema requires at least one of dismissed or pinned", () => {
+		expect(Value.Check(UpdateContinueWatchingStateSchema, {})).toBe(false);
+		expect(Value.Check(UpdateContinueWatchingStateSchema, { dismissed: true })).toBe(true);
+		expect(Value.Check(UpdateContinueWatchingStateSchema, { dismissed: false })).toBe(true);
+		expect(Value.Check(UpdateContinueWatchingStateSchema, { pinned: true })).toBe(true);
+		expect(Value.Check(UpdateContinueWatchingStateSchema, { dismissed: true, pinned: false })).toBe(true);
+		expect(Value.Check(UpdateContinueWatchingStateSchema, { dismissed: "yes" })).toBe(false);
+	});
+
+	test("pinning sends a PUT to the pin route and unpinning a DELETE, with no body", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.me.pinContinueWatching("meta-5");
+		await client.me.unpinContinueWatching("meta-5");
+
+		expect(sent).toEqual([
+			{ method: "PUT", url: `${BASE_URL}/me/continue-watching/meta-5/pin`, body: undefined },
+			{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/meta-5/pin`, body: undefined },
+		]);
 	});
 
 	test("encodes metadata ids that contain path or query characters", async () => {

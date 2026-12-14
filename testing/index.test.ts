@@ -9,6 +9,7 @@ import type { PluginJobContext, PluginJobDefinition } from "../plugin/jobs";
 import type { FrameExtractionRequest, SpriteExtractionRequest } from "../plugin/media-analysis";
 import { rejectPluginOperation } from "../plugin/operations";
 import type { MetadataProvider, MetadataProviderContext, ProviderImageResult } from "../plugin/providers";
+import { PluginServiceError } from "../plugin/services";
 import type { SubtitleProvider, SubtitleProviderContext } from "../plugin/subtitle-providers";
 import { createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 
@@ -92,6 +93,17 @@ describe("testing host matches the production contract", () => {
 		);
 		expect(nested.toJSON().cause).toMatchObject({ name: "PluginTestHostError", message: "timed out", code: "plugin.timeout" });
 		expect(JSON.stringify(nested)).toContain('"code":"plugin.timeout"');
+
+		const serviceCause = new PluginServiceError("plugin.service_missing", "missing svc", { id: "svc" });
+		const wrapped = new PluginTestHostError("internal", "plugin.timeout", "timed out", serviceCause);
+		expect(wrapped.toJSON().cause).toEqual({
+			name: "PluginServiceError",
+			message: "missing svc",
+			code: "plugin.service_missing",
+			category: "not_found",
+			params: { id: "svc" },
+		});
+		expect(JSON.stringify(wrapped)).toContain('"code":"plugin.service_missing"');
 	});
 
 	test("the host exposes its api version and declared capabilities", () => {

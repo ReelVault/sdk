@@ -43,6 +43,16 @@ export class PluginServiceError extends Error {
 		else this.category = "validation";
 		this.params = params;
 	}
+
+	toJSON(): Record<string, unknown> {
+		return {
+			name: this.name,
+			message: this.message,
+			code: this.code,
+			category: this.category,
+			params: this.params,
+		};
+	}
 }
 
 /**

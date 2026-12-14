@@ -204,7 +204,7 @@ describe("path guard", () => {
 		expect(sent).toEqual([]);
 	});
 
-	test("a plugin path refusal names the dispatch method it meant to send, and sends nothing", async () => {
+	test("a plugin path refusal names the dispatch method and target URL it meant to send, and sends nothing", async () => {
 		const { client, sent } = recordingClient();
 
 		const plain = await client.plugins.call("p-1", "..").then(
@@ -212,28 +212,40 @@ describe("path guard", () => {
 			(error: unknown) => error,
 		);
 		expect(plain).toBeInstanceOf(ReelVaultValidationError);
-		if (plain instanceof ReelVaultValidationError) expect(plain.method).toBe("GET");
+		if (plain instanceof ReelVaultValidationError) {
+			expect(plain.method).toBe("GET");
+			expect(plain.url).toBe(`${BASE_URL}/ext/p-1/..`);
+		}
 
 		const posted = await client.plugins.call("p-1", "..", { body: { title: "t1" } }).then(
 			() => null,
 			(error: unknown) => error,
 		);
 		expect(posted).toBeInstanceOf(ReelVaultValidationError);
-		if (posted instanceof ReelVaultValidationError) expect(posted.method).toBe("POST");
+		if (posted instanceof ReelVaultValidationError) {
+			expect(posted.method).toBe("POST");
+			expect(posted.url).toBe(`${BASE_URL}/ext/p-1/..`);
+		}
 
 		const explicit = await client.plugins.callRaw("p-1", "../config.json", { method: "PUT", body: { title: "t1" } }).then(
 			() => null,
 			(error: unknown) => error,
 		);
 		expect(explicit).toBeInstanceOf(ReelVaultValidationError);
-		if (explicit instanceof ReelVaultValidationError) expect(explicit.method).toBe("PUT");
+		if (explicit instanceof ReelVaultValidationError) {
+			expect(explicit.method).toBe("PUT");
+			expect(explicit.url).toBe(`${BASE_URL}/ext/p-1/../config.json`);
+		}
 
 		const asset = await client.plugins.getUiAsset("p-1", "../app.js").then(
 			() => null,
 			(error: unknown) => error,
 		);
 		expect(asset).toBeInstanceOf(ReelVaultValidationError);
-		if (asset instanceof ReelVaultValidationError) expect(asset.method).toBe("GET");
+		if (asset instanceof ReelVaultValidationError) {
+			expect(asset.method).toBe("GET");
+			expect(asset.url).toBe(`${BASE_URL}/plugins/ui/p-1/../app.js`);
+		}
 
 		expect(sent).toEqual([]);
 	});

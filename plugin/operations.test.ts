@@ -123,4 +123,11 @@ describe("operation catalog", () => {
 	test("rejecting an operation throws a distinguishable rejection", () => {
 		expect(() => rejectPluginOperation("no matches")).toThrow(PluginOperationRejection);
 	});
+
+	test("a rejection serializes its name and message for structured loggers", () => {
+		const error = new PluginOperationRejection("no matches");
+
+		expect(error.toJSON()).toEqual({ name: "PluginOperationRejection", message: "no matches" });
+		expect(JSON.stringify(error)).toBe('{"name":"PluginOperationRejection","message":"no matches"}');
+	});
 });

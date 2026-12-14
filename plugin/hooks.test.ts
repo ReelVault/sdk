@@ -14,6 +14,7 @@ import type {
 	UserLoginCandidate,
 	UserRegistrationCandidate,
 } from "./hooks";
+import { PluginHookRejection } from "./hooks";
 
 // Type probes are checked by `bun run check-types`; the expected literals catch
 // a probe that silently stops discriminating between the accepted and rejected shape.
@@ -107,5 +108,14 @@ describe("plugin event names for the new extension points", () => {
 
 		for (const name of added) expect(PLUGIN_EVENT_NAMES).toContain(name);
 		expect(new Set(PLUGIN_EVENT_NAMES).size).toBe(PLUGIN_EVENT_NAMES.length);
+	});
+});
+
+describe("hook rejections", () => {
+	test("a rejection serializes its name and message for structured loggers", () => {
+		const error = new PluginHookRejection("quota reached");
+
+		expect(error.toJSON()).toEqual({ name: "PluginHookRejection", message: "quota reached" });
+		expect(JSON.stringify(error)).toBe('{"name":"PluginHookRejection","message":"quota reached"}');
 	});
 });

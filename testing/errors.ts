@@ -16,10 +16,11 @@ export class PluginTestHostError extends Error {
 
 	toJSON(): Record<string, unknown> {
 		let cause: unknown;
-		if (this.cause instanceof PluginTestHostError) {
-			cause = this.cause.toJSON();
-		} else if (this.cause instanceof Error) {
-			cause = { name: this.cause.name, message: this.cause.message };
+		if (this.cause instanceof Error) {
+			// A cause with its own `toJSON()` (a nested host error, a plugin
+			// service error) serializes through it, keeping its code and
+			// context; any other error is just its name and message.
+			cause = hasToJSON(this.cause) ? this.cause.toJSON() : { name: this.cause.name, message: this.cause.message };
 		}
 
 		return {
@@ -31,6 +32,14 @@ export class PluginTestHostError extends Error {
 			cause,
 		};
 	}
+}
+
+interface SerializableError extends Error {
+	toJSON(): Record<string, unknown>;
+}
+
+function hasToJSON(error: Error): error is SerializableError {
+	return "toJSON" in error && typeof error.toJSON === "function";
 }
 
 export function fail(

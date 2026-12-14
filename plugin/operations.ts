@@ -84,6 +84,10 @@ export class PluginOperationRejection extends Error {
 		super(message);
 		this.name = "PluginOperationRejection";
 	}
+
+	toJSON(): Record<string, unknown> {
+		return { name: this.name, message: this.message };
+	}
 }
 
 export function rejectPluginOperation(message: string): never {

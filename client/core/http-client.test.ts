@@ -1028,6 +1028,77 @@ describe("client construction", () => {
 		}
 	});
 
+	test("a functional baseUrl resolving to an empty or non-absolute value refuses as a baseUrl validation error, async and sync, without sending", async () => {
+		const badBases: Array<string | (() => string)> = [
+			() => "",
+			() => "   ",
+			() => "not a url",
+			() => "/relative",
+			() => undefined as unknown as string,
+			() => null as unknown as string,
+			() => 42 as unknown as string,
+			"not a url",
+		];
+
+		for (const baseUrl of badBases) {
+			let sends = 0;
+			const client = new ReelVaultClient({
+				baseUrl,
+				fetcher: () => {
+					sends += 1;
+
+					return Promise.resolve(ok());
+				},
+			});
+
+			const failure = await client.metadata.get("x").then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL" }]);
+			}
+			expect(() => client.images.getUrl("x")).toThrow(ReelVaultValidationError);
+			expect(() => client.events.getWebSocketUrl()).toThrow(ReelVaultValidationError);
+			expect(sends).toBe(0);
+		}
+	});
+
+	test("a baseUrl getter that throws its own error propagates that error unchanged, async and sync", async () => {
+		const boom = new Error("no server selected");
+		const client = new ReelVaultClient({
+			baseUrl: () => {
+				throw boom;
+			},
+			fetcher: () => Promise.resolve(ok()),
+		});
+
+		await expect(client.metadata.get("x")).rejects.toBe(boom);
+		expect(() => client.images.getUrl("x")).toThrow(boom);
+	});
+
+	test("an upload with a negative timeoutMs refuses the timeout itself even when the resolved base is broken", async () => {
+		const client = new ReelVaultClient({
+			baseUrl: () => undefined as unknown as string,
+			fetcher: () => Promise.resolve(ok()),
+		});
+
+		const failure = await client.admin.pluginUpload
+			.installPluginArchive(new File(["zip"], "plugin.zip"), undefined, { timeoutMs: -1 })
+			.then(
+				() => null,
+				(error: unknown) => error,
+			);
+
+		expect(failure).toBeInstanceOf(ReelVaultValidationError);
+		if (failure instanceof ReelVaultValidationError) {
+			expect(failure.errors).toEqual([{ path: "timeoutMs", message: "Upload timeoutMs must not be negative", value: -1 }]);
+			expect(failure.method).toBe("POST");
+			expect(failure.url).toBeUndefined();
+		}
+	});
+
 	test("a direct HttpClient without a baseUrl is refused by the same validation error from its constructor", () => {
 		const emptyFailure = capture(() => new HttpClient({ ...transportConfig(), baseUrl: "" }));
 		expect(emptyFailure).toBeInstanceOf(ReelVaultValidationError);
@@ -1036,6 +1107,56 @@ describe("client construction", () => {
 		}
 
 		expect(() => new HttpClient(undefined)).toThrow(ReelVaultValidationError);
+	});
+});
+
+describe("error serialization", () => {
+	test("NetworkError, TimeoutError and ReelVaultError serialize their cause; a nested SDK cause goes through its own toJSON", () => {
+		const root = new Error("socket reset");
+
+		const network = new NetworkError("net failed", `${ORIGIN}/v1/x`, root, "PUT", 2);
+		expect(network.toJSON()).toMatchObject({
+			name: "NetworkError",
+			cause: { name: "Error", message: "socket reset" },
+		});
+		expect(JSON.stringify(network)).toContain('"message":"socket reset"');
+
+		const timeout = new TimeoutError(`${ORIGIN}/v1/x`, 30, root, { method: "PUT", attempt: 1 });
+		expect(timeout.toJSON().cause).toEqual({ name: "Error", message: "socket reset" });
+
+		const invalidJson = new ReelVaultError(
+			200,
+			"OK",
+			{ broken: true },
+			`${ORIGIN}/v1/x`,
+			undefined,
+			{ method: "GET", attempt: 0 },
+			new SyntaxError("Unexpected token"),
+		);
+		expect(invalidJson.toJSON().cause).toEqual({ name: "SyntaxError", message: "Unexpected token" });
+
+		const inner = new TimeoutError(`${ORIGIN}/v1/y`, 5, root, { method: "POST", attempt: 0 });
+		const outer = new ReelVaultError(
+			401,
+			"Unauthorized",
+			{ code: "auth.session_invalid" },
+			`${ORIGIN}/v1/x`,
+			undefined,
+			{ method: "GET" },
+			inner,
+		);
+		expect(outer.toJSON()).toMatchObject({
+			code: "auth.session_invalid",
+			cause: { name: "TimeoutError", timeout: 5, cause: { name: "Error", message: "socket reset" } },
+		});
+		expect(JSON.stringify(outer)).toContain('"code":"auth.session_invalid"');
+	});
+
+	test("an error without a cause serializes no cause field", () => {
+		expect(new NetworkError("net failed", `${ORIGIN}/v1/x`).toJSON()).not.toHaveProperty("cause");
+		expect(new TimeoutError(`${ORIGIN}/v1/x`, 30).toJSON()).not.toHaveProperty("cause");
+		expect(new ReelVaultError(503, "Down", null, `${ORIGIN}/v1/x`).toJSON()).not.toHaveProperty("cause");
+		expect(JSON.stringify(new NetworkError("net failed", `${ORIGIN}/v1/x`))).not.toContain('"cause"');
 	});
 });
 

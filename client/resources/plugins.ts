@@ -31,7 +31,7 @@ export class PluginsClient extends BaseResource {
 
 	call<TResponse = unknown>(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<TResponse> {
 		const method = this.dispatchMethod(options);
-		const cleanPath = safePluginCallPath(path, method);
+		const cleanPath = safePluginCallPath(path, method, this.urlForValidation(`/ext/${this.segment(pluginId)}/${path}`));
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		return this.#dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, method, options);
@@ -86,7 +86,7 @@ export class PluginsClient extends BaseResource {
 	 */
 	callRaw(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<Response> {
 		const method = this.dispatchMethod(options);
-		const cleanPath = safePluginCallPath(path, method);
+		const cleanPath = safePluginCallPath(path, method, this.urlForValidation(`/ext/${this.segment(pluginId)}/${path}`));
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
@@ -112,7 +112,7 @@ export class PluginsClient extends BaseResource {
 
 	/** Downloads a static asset of a plugin's UI bundle, keeping its content type, ETag and cache headers. */
 	getUiAsset(pluginId: string, path: string, requestOptions?: RequestOptions): Promise<Response> {
-		const cleanPath = safePluginCallPath(path, "GET");
+		const cleanPath = safePluginCallPath(path, "GET", this.urlForValidation(`/plugins/ui/${this.segment(pluginId)}/${path}`));
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		const url = `/plugins/ui/${this.segment(pluginId)}/${cleanPath}`;
@@ -154,12 +154,14 @@ function hasControlCharacters(value: string): boolean {
  * A segment carrying an unpaired surrogate cannot be encoded at all, so it
  * is refused as a validation error too — like an unencodable `pluginId` in the same URL —
  * instead of reaching the wire as the replacement character; every refusal
- * of this guard is that one validation error.
+ * of this guard is that one validation error, naming the dispatch method and
+ * the attempted target URL (when the configured base can form one).
  */
-function safePluginCallPath(path: string, method: string): string | Error {
+function safePluginCallPath(path: string, method: string, url: string | undefined): string | Error {
 	const refuse = (): ReelVaultValidationError =>
 		new ReelVaultValidationError([{ path: "path", message: "Plugin path must be relative to the plugin namespace", value: path }], {
 			method,
+			url,
 		});
 
 	const cleanPath = path.startsWith("/") ? path.slice(1) : path;

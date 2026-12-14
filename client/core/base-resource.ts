@@ -44,8 +44,10 @@ export abstract class BaseResource {
 	 * The address a refusal names: the request URL without its query (the same
 	 * string `resolve()` would build), or nothing when the configured base
 	 * cannot form one — a broken base must not mask the validation refusal.
+	 * Protected so a resource with its own pre-request guard (plugin paths)
+	 * names the attempted address the same way.
 	 */
-	private urlForValidation(path: string): string | undefined {
+	protected urlForValidation(path: string): string | undefined {
 		try {
 			return buildRequestUrl(this.config.baseUrl, path);
 		} catch {

@@ -261,6 +261,10 @@ export class PluginHookRejection extends Error {
 		super(message);
 		this.name = "PluginHookRejection";
 	}
+
+	toJSON(): Record<string, unknown> {
+		return { name: this.name, message: this.message };
+	}
 }
 
 export function rejectPluginHook(message: string): never {

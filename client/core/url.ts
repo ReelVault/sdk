@@ -35,8 +35,22 @@ export function encodePathSegment(value: string | number): string {
 	}
 }
 
+/**
+ * The resolved base address, without trailing slashes. A functional `baseUrl`
+ * is only known here, so the resolved value is checked at every use: it must
+ * be a non-empty string parseable as an absolute URL, the same rule the
+ * synchronous builders always applied through `new URL`. Anything else —
+ * an empty or relative text base, or a getter answering `undefined`, `null`
+ * or a non-string — refuses with a `baseUrl` validation error instead of a
+ * bare `TypeError` at the first request or a relative address reaching the
+ * fetcher. A getter that throws its own error propagates it unchanged.
+ */
 function baseOf(baseUrl: string | (() => string)): string {
 	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
+
+	if (typeof base !== "string" || !URL.canParse(base)) {
+		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
+	}
 
 	return base.replace(TRAILING_SLASH_REGEX, "");
 }

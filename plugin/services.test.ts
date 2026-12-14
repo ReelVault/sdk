@@ -87,3 +87,19 @@ describe("semantic version matching", () => {
 		expect(new PluginServiceError("plugin.service_missing", "gone").code).toBe("plugin.service_missing");
 	});
 });
+
+describe("service error serialization", () => {
+	test("a service error serializes its message, code, category and params for structured loggers", () => {
+		const error = new PluginServiceError("plugin.service_missing", "missing svc", { id: "svc" });
+		const expected = {
+			name: "PluginServiceError",
+			message: "missing svc",
+			code: "plugin.service_missing",
+			category: "not_found",
+			params: { id: "svc" },
+		};
+
+		expect(error.toJSON()).toEqual(expected);
+		expect(JSON.stringify(error)).toBe(JSON.stringify(expected));
+	});
+});

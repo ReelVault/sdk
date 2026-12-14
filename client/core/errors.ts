@@ -101,6 +101,7 @@ export class ReelVaultError extends Error {
 			method: this.method,
 			attempt: this.attempt,
 			data: this.data,
+			...causeField(this.cause),
 		};
 	}
 }
@@ -123,7 +124,14 @@ export class NetworkError extends Error {
 	}
 
 	toJSON(): Record<string, unknown> {
-		return { name: this.name, message: this.message, url: this.url, method: this.method, attempt: this.attempt };
+		return {
+			name: this.name,
+			message: this.message,
+			url: this.url,
+			method: this.method,
+			attempt: this.attempt,
+			...causeField(this.cause),
+		};
 	}
 }
 
@@ -219,8 +227,36 @@ export class TimeoutError extends Error {
 	}
 
 	toJSON(): Record<string, unknown> {
-		return { name: this.name, message: this.message, url: this.url, timeout: this.timeout, method: this.method, attempt: this.attempt };
+		return {
+			name: this.name,
+			message: this.message,
+			url: this.url,
+			timeout: this.timeout,
+			method: this.method,
+			attempt: this.attempt,
+			...causeField(this.cause),
+		};
 	}
+}
+
+interface SerializableError extends Error {
+	toJSON(): Record<string, unknown>;
+}
+
+function hasToJSON(error: Error): error is SerializableError {
+	return "toJSON" in error && typeof error.toJSON === "function";
+}
+
+/**
+ * The `cause` member for `toJSON()`: an error cause serializes through its own
+ * `toJSON()` when it has one (an SDK error keeps its code and context), any
+ * other error as `{ name, message }`. No cause — or a non-error cause a caller
+ * attached by hand — leaves the field out entirely.
+ */
+function causeField(cause: unknown): { cause: Record<string, unknown> } | Record<string, never> {
+	if (!(cause instanceof Error)) return {};
+
+	return { cause: hasToJSON(cause) ? cause.toJSON() : { name: cause.name, message: cause.message } };
 }
 
 function getErrorMessage(statusText: string, data: unknown, status: number): string {

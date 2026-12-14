@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import type { TSchema } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+import { ReelVaultError } from "../client/core/errors";
 import type { ApiErrorResponse, ApiProblemError } from "./api";
 import type { DownloadJob } from "./downloads";
 import { CataloguedErrorCodeSchema, ERROR_CODES, type ErrorCode, ErrorCodeSchema, isErrorCode } from "./errors";
@@ -169,6 +170,26 @@ describe("error code catalog", () => {
 			expect(Value.Check(ErrorCodeSchema, code), code).toBe(true);
 			expect(Value.Check(CataloguedErrorCodeSchema, code), code).toBe(true);
 			expect(isErrorCode(code), code).toBe(true);
+		}
+	});
+
+	test("the server-emitted rotation, data-migration, playlist and profile codes are catalogued and reach ReelVaultError.code", () => {
+		const serverCodes: readonly ErrorCode[] = [
+			"api_key.expired",
+			"api_key.rotation_conflict",
+			"database.data_migration_backup_failed",
+			"database.data_migration_failed",
+			"database.data_migration_invalid_registry",
+			"database.data_migration_verification_failed",
+			"database.watchlist_copy_mismatch",
+			"playlists.default_not_deletable",
+			"profile.save_failed",
+		];
+
+		for (const code of serverCodes) {
+			expect(isErrorCode(code), code).toBe(true);
+			expect(Value.Check(CataloguedErrorCodeSchema, code), code).toBe(true);
+			expect(new ReelVaultError(409, "Conflict", { code }, "http://reelvault.test/v1/x").code, code).toBe(code);
 		}
 	});
 

@@ -79,9 +79,18 @@ export class AdminPluginUploadClient extends BaseResource {
 	): Promise<InstallCatalogPluginResponse> {
 		const requestedTimeoutMs = options?.timeoutMs;
 		if (typeof requestedTimeoutMs === "number" && requestedTimeoutMs < 0) {
+			// A broken base must not mask the timeout refusal itself: the URL is
+			// named only when the base can form one (like the path guard's).
+			let url: string | undefined;
+			try {
+				url = buildUrl(this.config.baseUrl, UPLOAD_PATH).toString();
+			} catch {
+				url = undefined;
+			}
+
 			throw new ReelVaultValidationError(
 				[{ path: "timeoutMs", message: "Upload timeoutMs must not be negative", value: requestedTimeoutMs }],
-				{ method: "POST", url: buildUrl(this.config.baseUrl, UPLOAD_PATH).toString() },
+				{ method: "POST", url },
 			);
 		}
 		const defaultTimeoutMs = Math.max(normalizeTimeoutMs(this.config.timeout, 30_000), MIN_UPLOAD_TIMEOUT_MS);

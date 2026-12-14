@@ -28,7 +28,13 @@ import type {
 	WatchStateScope,
 } from "@sdk/common/playback-progress.types";
 import type { SeriesPreferences, UpdateSeriesPreferencesBody } from "@sdk/common/series-preferences";
-import type { BatchSmartPlayResponse, ContinueWatchingQuery, ContinueWatchingResponse, SmartPlayResponse } from "@sdk/common/stream";
+import type {
+	BatchSmartPlayResponse,
+	ContinueWatchingQuery,
+	ContinueWatchingResponse,
+	SmartPlayResponse,
+	UpdateContinueWatchingState,
+} from "@sdk/common/stream";
 import type { AddTitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@sdk/common/title-history.types";
 import type {
 	UpdateUserRatingRequest,
@@ -167,10 +173,32 @@ export class MeClient extends BaseResource {
 		});
 	}
 
-	/** Hides (`dismissed: true`) or restores (`dismissed: false`) a title in Continue Watching; resume positions are kept and playing the title again brings a hidden title back. */
-	updateContinueWatchingState(metadataId: string, state: { dismissed?: boolean }, requestOptions?: RequestOptions): Promise<void> {
+	/**
+	 * Hides (`dismissed: true`) or restores (`dismissed: false`) a title in Continue Watching, or sets
+	 * its pin (`pinned`); at least one field is required. Resume positions are kept and playing the
+	 * title again brings a hidden title back.
+	 */
+	updateContinueWatchingState(metadataId: string, state: UpdateContinueWatchingState, requestOptions?: RequestOptions): Promise<void> {
 		return this._patch<void>(`/me/continue-watching/${this.segment(metadataId)}`, {
 			body: state,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
+	}
+
+	/** Pins a title to the top of Continue Watching for the active profile. */
+	pinContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._put<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`, {
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
+	}
+
+	/** Removes a title from the active profile's Continue Watching pins. */
+	unpinContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
