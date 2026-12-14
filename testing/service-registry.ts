@@ -27,8 +27,9 @@ export class TestServiceRegistry implements PluginServices {
 	provide<T>(contract: PluginServiceContract, implementation: ServiceValue<T>): () => void;
 	provide(contract: PluginServiceContract, implementation: unknown): () => void {
 		this.gate();
-		if (!isValidServiceId(contract.id)) fail("validation", "plugin.service_invalid_id", "Invalid service id", { id: contract.id });
-		if (!isValidServiceVersion(contract.version))
+		if (typeof contract.id !== "string" || !isValidServiceId(contract.id))
+			fail("validation", "plugin.service_invalid_id", "Invalid service id", { id: contract.id });
+		if (typeof contract.version !== "string" || !isValidServiceVersion(contract.version))
 			fail("validation", "plugin.service_invalid_version", "Invalid service version", { id: contract.id, version: contract.version });
 
 		let versions = this.registrations.get(contract.id);

@@ -63,7 +63,9 @@ export class ReelVaultError extends Error {
 		options: ReelVaultErrorOptions = {},
 		cause?: Error,
 	) {
-		const context = options.method ? ` (${options.method} ${url})` : "";
+		const method = readOptionString(options, "method");
+		const attempt = readOptionNumber(options, "attempt");
+		const context = method ? ` (${method} ${url})` : "";
 		super(`HTTP ${status}: ${getErrorMessage(statusText, data, status)}${context}`, cause === undefined ? undefined : { cause });
 		this.name = "ReelVaultError";
 
@@ -75,8 +77,8 @@ export class ReelVaultError extends Error {
 		this.code = getErrorCode(data);
 		this.params = getErrorParams(data);
 		this.errors = getErrorErrors(data);
-		this.method = options.method;
-		this.attempt = options.attempt;
+		this.method = method;
+		this.attempt = attempt;
 	}
 
 	/**
@@ -173,8 +175,8 @@ export class ReelVaultValidationError extends Error {
 		super(`Validation failed${summary ? `: ${summary}` : ""}`);
 		this.name = "ReelVaultValidationError";
 		this.errors = fields;
-		this.method = options.method;
-		this.url = options.url;
+		this.method = readOptionString(options, "method");
+		this.url = readOptionString(options, "url");
 	}
 
 	override toString(): string {
@@ -184,18 +186,21 @@ export class ReelVaultValidationError extends Error {
 	}
 
 	toJSON(): Record<string, unknown> {
+		const fields = copyValidationFields(this.errors);
+
 		return {
 			name: this.name,
 			message: this.message,
 			// Only the serialized form is sanitized: the instance keeps the
 			// caller's original values for programmatic reads. Entries are read
-			// defensively too, so a later mutation of the public array (a non-
-			// object entry, a throwing getter) cannot break logging.
-			errors: this.errors.map((field) => {
-				const copied = copyValidationField(field);
-
-				return { path: copied.path, message: copied.message, value: serializedValidationValue(copied.value) };
-			}),
+			// defensively too, so a later mutation of the public field (a non-
+			// array replacement, a non-object entry, a throwing getter) cannot
+			// break logging.
+			errors: fields.map((copied) => ({
+				path: copied.path,
+				message: copied.message,
+				value: serializedValidationValue(copied.value),
+			})),
 			method: this.method,
 			url: this.url,
 		};
@@ -237,8 +242,15 @@ function copyValidationField(entry: unknown): ValidationFieldError {
 function copyValidationFields(errors: readonly ValidationFieldError[]): ValidationFieldError[] {
 	if (!Array.isArray(errors)) return [];
 
+	let length: number;
+	try {
+		length = errors.length;
+	} catch {
+		return [];
+	}
+
 	const fields: ValidationFieldError[] = [];
-	for (let index = 0; index < errors.length; index += 1) {
+	for (let index = 0; index < length; index += 1) {
 		let entry: unknown;
 		try {
 			entry = errors[index];
@@ -290,8 +302,8 @@ export class TimeoutError extends Error {
 		this.name = "TimeoutError";
 		this.url = url;
 		this.timeout = timeout;
-		this.method = options.method;
-		this.attempt = options.attempt;
+		this.method = readOptionString(options, "method");
+		this.attempt = readOptionNumber(options, "attempt");
 	}
 
 	override toString(): string {
@@ -417,7 +429,13 @@ function serializedValidationValue(value: unknown): unknown {
 		return value;
 	}
 	if (typeof value === "bigint") return value.toString();
-	if (value instanceof Date) return Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
+	if (value instanceof Date) {
+		try {
+			return Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
+		} catch {
+			return "object";
+		}
+	}
 	if (Array.isArray(value)) return "array";
 
 	return typeof value;
@@ -457,6 +475,23 @@ function readField(owner: Record<string, unknown>, field: string): unknown {
 	}
 }
 
+/** Reads one property from a foreign options object; a non-object or throwing accessor is treated as absent. */
+function readOption(options: unknown, field: string): unknown {
+	return isRecord(options) ? readField(options, field) : undefined;
+}
+
+function readOptionString(options: unknown, field: string): string | undefined {
+	const value = readOption(options, field);
+
+	return typeof value === "string" ? value : undefined;
+}
+
+function readOptionNumber(options: unknown, field: string): number | undefined {
+	const value = readOption(options, field);
+
+	return typeof value === "number" ? value : undefined;
+}
+
 function getErrorMessage(statusText: string, data: unknown, status: number): string {
 	if (isRecord(data)) {
 		const detail = readField(data, "detail");
@@ -465,19 +500,27 @@ function getErrorMessage(statusText: string, data: unknown, status: number): str
 		if (typeof message === "string" && message.length > 0) return message;
 
 		const rawErrors = readField(data, "errors");
-		if (Array.isArray(rawErrors) && rawErrors.length > 0) {
-			let first: unknown;
+		if (Array.isArray(rawErrors)) {
+			let hasErrors = false;
 			try {
-				first = rawErrors[0];
+				hasErrors = rawErrors.length > 0;
 			} catch {
-				first = undefined;
+				hasErrors = false;
 			}
-			if (isRecord(first)) {
-				const firstDetail = readField(first, "detail");
-				if (typeof firstDetail === "string" && firstDetail.length > 0) return firstDetail;
-			}
+			if (hasErrors) {
+				let first: unknown;
+				try {
+					first = rawErrors[0];
+				} catch {
+					first = undefined;
+				}
+				if (isRecord(first)) {
+					const firstDetail = readField(first, "detail");
+					if (typeof firstDetail === "string" && firstDetail.length > 0) return firstDetail;
+				}
 
-			if (typeof first === "string") return first;
+				if (typeof first === "string") return first;
+			}
 		}
 	}
 
@@ -509,7 +552,9 @@ function getErrorParams(data: unknown): Record<string, string | number | boolean
 	const params: Record<string, string | number | boolean | null> = {};
 	for (const key of keys) {
 		const value = readField(source, key);
-		if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value === null) params[key] = value;
+		if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value === null) {
+			Object.defineProperty(params, key, { value, enumerable: true, writable: true, configurable: true });
+		}
 	}
 
 	return Object.keys(params).length > 0 ? params : undefined;

@@ -21,6 +21,12 @@ describe("service contract ids", () => {
 			expect(isValidServiceId(id)).toBe(false);
 		}
 	});
+
+	test("rejects values that are not strings instead of coercing them", () => {
+		for (const id of [null, undefined, 42, { toString: () => "a.b" }]) {
+			expect(isValidServiceId(id as never)).toBe(false);
+		}
+	});
 });
 
 describe("semantic version matching", () => {
@@ -71,11 +77,30 @@ describe("semantic version matching", () => {
 		expect(matchesServiceRange("not-a-version", "^1.0.0")).toBe(false);
 	});
 
+	test("non-string versions and ranges degrade instead of throwing a bare TypeError", () => {
+		expect(parseServiceVersion(42 as never)).toBeUndefined();
+		expect(isValidServiceVersion(42 as never)).toBe(false);
+		expect(isValidServiceVersion(null as never)).toBe(false);
+		expect(isValidServiceRange(null as never)).toBe(false);
+		expect(isValidServiceRange(42 as never)).toBe(false);
+		expect(matchesServiceRange(42 as never, undefined)).toBe(false);
+		expect(matchesServiceRange(42 as never, "^1.0.0")).toBe(false);
+		expect(compareServiceVersions(42 as never, "1.2.3")).toBe(0);
+		expect(() => matchesServiceRange("1.2.3", 42 as never)).toThrow(expect.objectContaining({ code: "plugin.service_invalid_range" }));
+	});
+
 	test("precedence orders prereleases below their release", () => {
 		expect(compareServiceVersions("1.0.0-alpha.2", "1.0.0-alpha.10")).toBe(-1);
 		expect(compareServiceVersions("1.0.0-alpha", "1.0.0-beta")).toBe(-1);
 		expect(compareServiceVersions("1.0.0-rc.1", "1.0.0")).toBe(-1);
 		expect(compareServiceVersions("1.0.0+build.1", "1.0.0+build.2")).toBe(0);
+	});
+
+	test("numeric prerelease identifiers above 2^53 compare by magnitude, not floating point", () => {
+		expect(compareServiceVersions("1.0.0-9999999999999999999", "1.0.0-9999999999999999998")).toBe(1);
+		expect(compareServiceVersions("1.0.0-10000000000000000001", "1.0.0-10000000000000000002")).toBe(-1);
+		expect(compareServiceVersions("1.0.0-9007199254740992", "1.0.0-9007199254740993")).toBe(-1);
+		expect(compareServiceVersions("1.0.0-9007199254740993", "1.0.0-9007199254740993")).toBe(0);
 	});
 
 	test("invalid ranges fail with a stable code", () => {
@@ -120,5 +145,16 @@ describe("service error serialization", () => {
 		});
 		expect(() => JSON.stringify(tricky)).not.toThrow();
 		expect(tricky.toJSON().params).toEqual({ id: "10" });
+	});
+
+	test("a params key named __proto__ survives the copy as an ordinary entry", () => {
+		const params = JSON.parse('{"__proto__":"p","id":"7"}') as Record<string, string>;
+		const error = new PluginServiceError("plugin.service_missing", "missing svc", params);
+		const copied = error.toJSON().params as Record<string, string>;
+
+		expect(Object.hasOwn(copied, "__proto__")).toBe(true);
+		expect(Object.getOwnPropertyDescriptor(copied, "__proto__")?.value).toBe("p");
+		expect(copied.id).toBe("7");
+		expect(JSON.stringify(copied)).toBe('{"__proto__":"p","id":"7"}');
 	});
 });

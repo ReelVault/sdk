@@ -37,6 +37,11 @@ describe("formatting a quick connect code", () => {
 		expect(formatQuickConnectCode("ABCDE")).toBe("ABCD-E");
 		expect(formatQuickConnectCode("KMNP-QRST-XYZ")).toBe("KMNP-QRST");
 	});
+
+	test("a value that is not a string formats as empty instead of throwing", () => {
+		expect(formatQuickConnectCode(null as never)).toBe("");
+		expect(formatQuickConnectCode(12345678 as never)).toBe("");
+	});
 });
 
 describe("checking a quick connect code", () => {
@@ -52,6 +57,11 @@ describe("checking a quick connect code", () => {
 		expect(isCompleteQuickConnectCode("KMNP-QRS0")).toBe(false);
 		expect(isCompleteQuickConnectCode("KMNP-QRS!")).toBe(false);
 		expect(isCompleteQuickConnectCode("")).toBe(false);
+	});
+
+	test("a value that is not a string is not complete", () => {
+		expect(isCompleteQuickConnectCode(null as never)).toBe(false);
+		expect(isCompleteQuickConnectCode(12345678 as never)).toBe(false);
 	});
 });
 
@@ -95,6 +105,30 @@ describe("building a quick connect link", () => {
 			{ path: "code", message: "A quick connect code has 8 characters from the quick-connect alphabet", value: "KMNP-QRS" },
 		]);
 		expect(failure.url).toBe("https://reelvault.example/quick-connect");
+	});
+
+	test("a non-object payload, non-string code and unknown kind refuse as validation errors", () => {
+		for (const [payload, path] of [
+			[null, "payload"],
+			[42, "payload"],
+			[{ kind: "pair", code: 12345678 }, "code"],
+			[{ kind: "pair", code: null }, "code"],
+			[{ kind: "bogus", code: "KMNPQRST" }, "kind"],
+			[{ code: "KMNPQRST" }, "kind"],
+		] as const) {
+			let failure: unknown;
+			try {
+				buildQuickConnectUrl("https://reelvault.example", payload as never);
+			} catch (error) {
+				failure = error;
+			}
+
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path }]);
+				expect(failure.url).toBe("https://reelvault.example/quick-connect");
+			}
+		}
 	});
 
 	test("an origin that is not a bare http(s) origin is refused instead of building a link the parser rejects", () => {
@@ -204,6 +238,14 @@ describe("reading a scanned or typed quick connect value", () => {
 
 	test("a bare code without a kind is refused", () => {
 		expect(parseQuickConnectPayload("kmnp-qrst")).toBeNull();
+	});
+
+	test("a value that is not a string is refused with null instead of throwing", () => {
+		const fakeText = { trim: () => "KMNPQRST" };
+
+		expect(parseQuickConnectPayload(null as never)).toBeNull();
+		expect(parseQuickConnectPayload(42 as never)).toBeNull();
+		expect(parseQuickConnectPayload(fakeText as never, "pair")).toBeNull();
 	});
 
 	test("a link keeps its own kind over the kind passed for a bare code", () => {

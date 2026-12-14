@@ -44,7 +44,9 @@ const CODE_PARAM_KINDS = new Map<string, QuickConnectKind>([
 ]);
 
 /** Drops everything but letters and digits and upper-cases the rest. Letters and digits outside the alphabet stay for the caller to judge. */
-function compactCode(value: string): string {
+function compactCode(value: unknown): string {
+	if (typeof value !== "string") return "";
+
 	return value.replaceAll(NON_ALPHANUMERIC_PATTERN, "").toUpperCase();
 }
 
@@ -137,17 +139,32 @@ function encodedServerParam(server: string | undefined): string {
  */
 export function buildQuickConnectUrl(origin: string, payload: QuickConnectPayload): string {
 	const base = quickConnectOrigin(origin);
-	if (!isCompleteQuickConnectCode(payload.code)) {
+	const url = `${base}/${QUICK_CONNECT_PATH}`;
+	const rawPayload: unknown = payload;
+	if (rawPayload === null || typeof rawPayload !== "object") {
+		throw new ReelVaultValidationError(
+			[{ path: "payload", message: "A quick connect payload must be an object with a kind and code", value: rawPayload }],
+			{ url },
+		);
+	}
+	const rawCode: unknown = payload.code;
+	if (typeof rawCode !== "string" || !isCompleteQuickConnectCode(rawCode)) {
 		throw new ReelVaultValidationError(
 			[
 				{
 					path: "code",
 					message: `A quick connect code has ${QUICK_CONNECT_CODE_LENGTH} characters from the quick-connect alphabet`,
-					value: payload.code,
+					value: rawCode,
 				},
 			],
-			{ url: `${base}/${QUICK_CONNECT_PATH}` },
+			{ url },
 		);
+	}
+	const rawKind: unknown = payload.kind;
+	if (rawKind !== "pair" && rawKind !== "redeem") {
+		throw new ReelVaultValidationError([{ path: "kind", message: 'A quick connect kind must be "pair" or "redeem"', value: rawKind }], {
+			url,
+		});
 	}
 
 	const param = payload.kind === "pair" ? "code" : "redeem";
@@ -233,6 +250,7 @@ function parseQuickConnectLink(url: URL): QuickConnectPayload | null {
  * anything else.
  */
 export function parseQuickConnectPayload(text: string, kind?: QuickConnectKind): QuickConnectPayload | null {
+	if (typeof text !== "string") return null;
 	const trimmed = text.trim();
 	if (!LINK_MARKER_PATTERN.test(trimmed)) return parseBareCode(trimmed, kind);
 	if (!URL.canParse(trimmed)) return null;

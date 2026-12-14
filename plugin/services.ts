@@ -80,8 +80,11 @@ function copiedServiceParams(
 		} catch {
 			continue;
 		}
-		if (typeof value === "string" || typeof value === "number") copy[key] = value;
-		else if (typeof value === "bigint") copy[key] = value.toString();
+		if (typeof value === "string" || typeof value === "number") {
+			Object.defineProperty(copy, key, { value, enumerable: true, writable: true, configurable: true });
+		} else if (typeof value === "bigint") {
+			Object.defineProperty(copy, key, { value: value.toString(), enumerable: true, writable: true, configurable: true });
+		}
 	}
 
 	return Object.freeze(copy);
@@ -124,6 +127,8 @@ export const SERVICE_ID_PATTERN = /^[a-z](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z](?:[a-
 
 /** True for a canonical service-contract id. */
 export function isValidServiceId(id: string): boolean {
+	if (typeof id !== "string") return false;
+
 	return SERVICE_ID_PATTERN.test(id);
 }
 
@@ -146,6 +151,7 @@ export type Ordering = -1 | 0 | 1;
 
 /** Parses a strict semantic version, returning undefined for anything else. */
 export function parseServiceVersion(version: string): ParsedVersion | undefined {
+	if (typeof version !== "string") return undefined;
 	const match = VERSION_PATTERN.exec(version.trim());
 	if (!(match?.[1] && match[2] && match[3])) return undefined;
 
@@ -182,6 +188,14 @@ export function compareServiceVersions(a: string, b: string): Ordering {
 	return comparePrerelease(left.prerelease, right.prerelease);
 }
 
+/** Numeric identifiers have no leading zeroes, so digit length then text order equals numeric order. */
+function compareNumericPrerelease(a: string, b: string): Ordering {
+	if (a === b) return 0;
+	if (a.length !== b.length) return a.length < b.length ? -1 : 1;
+
+	return a < b ? -1 : 1;
+}
+
 function comparePrerelease(left: readonly string[], right: readonly string[]): Ordering {
 	if (left.length === 0 && right.length === 0) return 0;
 	if (left.length === 0) return 1;
@@ -193,9 +207,8 @@ function comparePrerelease(left: readonly string[], right: readonly string[]): O
 		const aNumeric = NUMERIC_PATTERN.test(a);
 		const bNumeric = NUMERIC_PATTERN.test(b);
 		if (aNumeric && bNumeric) {
-			const an = Number(a);
-			const bn = Number(b);
-			if (an !== bn) return an < bn ? -1 : 1;
+			const ordering = compareNumericPrerelease(a, b);
+			if (ordering !== 0) return ordering;
 		} else if (aNumeric !== bNumeric) {
 			// Numeric identifiers always have lower precedence than alphanumeric ones.
 			return aNumeric ? -1 : 1;
@@ -214,6 +227,7 @@ type ServiceRange = { kind: "any" } | { kind: "exact"; version: ParsedVersion } 
 /** True when the range is omitted, an exact semantic version or `^x.y.z`. */
 export function isValidServiceRange(range: string | undefined): boolean {
 	if (range === undefined) return true;
+	if (typeof range !== "string") return false;
 
 	const trimmed = range.trim();
 
@@ -222,8 +236,14 @@ export function isValidServiceRange(range: string | undefined): boolean {
 
 function parseServiceRange(range: string | undefined): ServiceRange {
 	if (range === undefined) return { kind: "any" };
+	const raw: unknown = range;
+	if (typeof raw !== "string") {
+		throw new PluginServiceError("plugin.service_invalid_range", `Invalid service version range: ${String(raw)}`, {
+			range: typeof raw === "number" ? raw : String(raw),
+		});
+	}
 
-	const trimmed = range.trim();
+	const trimmed = raw.trim();
 	if (trimmed.startsWith("^")) {
 		const version = parseServiceVersion(trimmed.slice(1));
 		if (version) return { kind: "caret", version };

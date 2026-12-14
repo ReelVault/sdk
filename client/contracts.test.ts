@@ -413,11 +413,21 @@ describe("plugin requests", () => {
 		Reflect.set(bigIntPreferences, "theme", 10n);
 		const circularDownload = { mediaFileId: "file-1", quality: "1080p" as const, extra: circular };
 
-		for (const attempt of [
-			() => client.metadata.create(circularMetadata),
-			() => client.profiles.updatePreferences("p1", bigIntPreferences),
-			() => client.downloads.create(circularDownload),
-		]) {
+		for (const [attempt, method, url] of [
+			[
+				() => client.plugins.call("org.example.plugin", "reports", { body: circular }),
+				"POST",
+				`${BASE_URL}/ext/org.example.plugin/reports`,
+			],
+			[
+				() => client.plugins.callRaw("org.example.plugin", "reports", { body: circular }),
+				"POST",
+				`${BASE_URL}/ext/org.example.plugin/reports`,
+			],
+			[() => client.metadata.create(circularMetadata), "POST", `${BASE_URL}/metadata`],
+			[() => client.profiles.updatePreferences("p1", bigIntPreferences), "PATCH", `${BASE_URL}/me/profiles/p1/preferences`],
+			[() => client.downloads.create(circularDownload), "POST", `${BASE_URL}/me/downloads`],
+		] as const) {
 			const failure = await attempt().then(
 				() => null,
 				(error: unknown) => error,
@@ -425,6 +435,8 @@ describe("plugin requests", () => {
 			expect(failure).toBeInstanceOf(ReelVaultValidationError);
 			if (failure instanceof ReelVaultValidationError) {
 				expect(failure.errors).toMatchObject([{ path: "body", message: "Request body must be JSON-serializable" }]);
+				expect(failure.method).toBe(method);
+				expect(failure.url).toBe(url);
 			}
 		}
 		expect(sent).toEqual([]);

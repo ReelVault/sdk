@@ -1,5 +1,5 @@
 import { serializeBody } from "./body";
-import type { ReelVaultError } from "./errors";
+import { type ReelVaultError, ReelVaultValidationError } from "./errors";
 import { mergeHeaders, normalizeHeaders } from "./headers";
 import { HttpClient, type HttpRequestSpec } from "./http-client";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
@@ -194,6 +194,15 @@ export abstract class BaseResource {
 		try {
 			built = spec();
 		} catch (specError) {
+			if (specError instanceof ReelVaultValidationError) {
+				return Promise.reject(
+					new ReelVaultValidationError(specError.errors, {
+						method: specError.method ?? method,
+						url: specError.url ?? this.urlForValidation(path),
+					}),
+				);
+			}
+
 			return Promise.reject(specError);
 		}
 

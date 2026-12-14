@@ -201,6 +201,17 @@ describe("testing host matches the production contract", () => {
 		expect(tricky.toJSON().params).toEqual({ timeoutMs: "10" });
 	});
 
+	test("a params key named __proto__ survives the copy as an ordinary entry", () => {
+		const params = JSON.parse('{"__proto__":"polluted","timeoutMs":5}') as Record<string, string | number>;
+		const error = new PluginTestHostError("internal", "plugin.timeout", "timed out", undefined, params);
+		const copied = error.toJSON().params as Record<string, string | number>;
+
+		expect(Object.hasOwn(copied, "__proto__")).toBe(true);
+		expect(Object.getOwnPropertyDescriptor(copied, "__proto__")?.value).toBe("polluted");
+		expect(copied.timeoutMs).toBe(5);
+		expect(JSON.stringify(copied)).toBe('{"__proto__":"polluted","timeoutMs":5}');
+	});
+
 	test("the host exposes its api version and declared capabilities", () => {
 		const declared = createPluginTestHost({ declaredCapabilities: ["storage", "mediaWrite"], apiVersion: 1 });
 		expect(declared.apiVersion).toBe(1);
@@ -2961,6 +2972,21 @@ describe("extension points", () => {
 				code: "plugin.service_invalid_version",
 				params: { id: "org.example.probe", version: "1.2" },
 			}),
+		);
+	});
+
+	test("services refuse non-string ids, versions and ranges instead of registering or throwing a bare TypeError", () => {
+		const host = createPluginTestHost();
+
+		expect(() => host.services.provide({ id: undefined as never, version: "1.0.0" }, { answer: 42 })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.service_invalid_id" }),
+		);
+		expect(() => host.services.provide({ id: "org.example.probe", version: 42 as never }, { answer: 42 })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.service_invalid_version" }),
+		);
+		expect(host.services.list()).toEqual([]);
+		expect(() => host.services.require("org.example.probe", 42 as never)).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.service_invalid_range" }),
 		);
 	});
 

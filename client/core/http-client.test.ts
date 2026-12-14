@@ -1624,6 +1624,127 @@ describe("error serialization", () => {
 		]);
 	});
 
+	test("ReelVaultValidationError tolerates a throwing options accessor, a throwing errors length and a non-array replacement", () => {
+		const options = {
+			get method(): string {
+				throw new Error("method getter boom");
+			},
+			get url(): string {
+				throw new Error("url getter boom");
+			},
+		};
+		let withOptions: ReelVaultValidationError | undefined;
+		expect(() => {
+			withOptions = new ReelVaultValidationError([{ path: "q", message: "bad", value: 1 }], options);
+		}).not.toThrow();
+		expect(withOptions).toBeInstanceOf(ReelVaultValidationError);
+		expect(withOptions?.method).toBeUndefined();
+		expect(withOptions?.url).toBeUndefined();
+
+		const throwingLength = new Proxy([{ path: "q", message: "bad", value: 1 }], {
+			get(target, property, receiver) {
+				if (property === "length") throw new Error("length boom");
+
+				return Reflect.get(target, property, receiver);
+			},
+		});
+		let withProxy: ReelVaultValidationError | undefined;
+		expect(() => {
+			withProxy = new ReelVaultValidationError(throwingLength);
+		}).not.toThrow();
+		expect(withProxy?.errors).toEqual([]);
+
+		for (const replacement of [null, "oops", {}]) {
+			const mutated = new ReelVaultValidationError([{ path: "q", message: "bad", value: 1 }]);
+			(mutated as unknown as { errors: unknown }).errors = replacement;
+			expect(() => JSON.stringify(mutated)).not.toThrow();
+			expect(mutated.toJSON().errors).toEqual([]);
+		}
+	});
+
+	test("ReelVaultValidationError degrades a Date subclass whose getTime or toISOString throws", () => {
+		class ThrowingTimeDate extends Date {
+			override getTime(): number {
+				throw new Error("getTime boom");
+			}
+		}
+
+		class ThrowingIsoDate extends Date {
+			override toISOString(): string {
+				throw new Error("toISOString boom");
+			}
+		}
+
+		const error = new ReelVaultValidationError([
+			{ path: "a", message: "bad time", value: new ThrowingTimeDate("2026-01-01T00:00:00.000Z") },
+			{ path: "b", message: "bad iso", value: new ThrowingIsoDate("2026-01-01T00:00:00.000Z") },
+		]);
+
+		expect(() => JSON.stringify(error)).not.toThrow();
+		expect(error.toJSON().errors).toEqual([
+			{ path: "a", message: "bad time", value: "object" },
+			{ path: "b", message: "bad iso", value: "object" },
+		]);
+	});
+
+	test("ReelVaultError construction tolerates a throwing errors length and throwing options accessors in every constructor", () => {
+		const throwingLength = new Proxy([{ detail: "bad field" }], {
+			get(target, property, receiver) {
+				if (property === "length") throw new Error("length boom");
+
+				return Reflect.get(target, property, receiver);
+			},
+		});
+		let withProxy: ReelVaultError | undefined;
+		expect(() => {
+			withProxy = new ReelVaultError(400, "Bad Request", { errors: throwingLength }, `${ORIGIN}/v1/x`);
+		}).not.toThrow();
+		expect(withProxy?.message).toBe("HTTP 400: Bad Request");
+		expect(withProxy?.errors).toBeUndefined();
+
+		const throwingOptions = {
+			get method(): string {
+				throw new Error("method getter boom");
+			},
+			get url(): string {
+				throw new Error("url getter boom");
+			},
+			get attempt(): number {
+				throw new Error("attempt getter boom");
+			},
+		};
+		const constructed = [
+			() => new ReelVaultError(500, "Down", { code: "server.down" }, `${ORIGIN}/v1/x`, undefined, throwingOptions),
+			() => new TimeoutError(`${ORIGIN}/v1/x`, 30, undefined, throwingOptions),
+			() => new NotModifiedError(undefined, `${ORIGIN}/v1/x`, throwingOptions),
+			() => new ReelVaultValidationError([{ path: "q", message: "bad", value: 1 }], throwingOptions),
+			() => new ReelVaultError(500, "Down", { code: "server.down" }, `${ORIGIN}/v1/x`, undefined, null as never),
+			() => new TimeoutError(`${ORIGIN}/v1/x`, 30, undefined, null as never),
+			() => new NotModifiedError(undefined, `${ORIGIN}/v1/x`, null as never),
+			() => new ReelVaultValidationError([{ path: "q", message: "bad", value: 1 }], null as never),
+		];
+		for (const construct of constructed) {
+			let error: { method?: string | undefined; attempt?: number | undefined } | undefined;
+			expect(() => {
+				error = construct();
+			}).not.toThrow();
+			expect(error?.method).toBeUndefined();
+			expect(error?.attempt).toBeUndefined();
+		}
+	});
+
+	test("ReelVaultError keeps a params key named __proto__ as an ordinary entry", () => {
+		const data = JSON.parse('{"code":"not_found","params":{"__proto__":"polluted","id":"7"}}') as unknown;
+		const error = new ReelVaultError(404, "Not Found", data, `${ORIGIN}/v1/x`);
+		const params = error.params as Record<string, string>;
+
+		expect(Object.hasOwn(params, "__proto__")).toBe(true);
+		expect(Object.getOwnPropertyDescriptor(params, "__proto__")?.value).toBe("polluted");
+		expect(params.id).toBe("7");
+		expect(JSON.stringify(params)).toBe('{"__proto__":"polluted","id":"7"}');
+		expect(Object.getPrototypeOf(params)).toBe(Object.prototype);
+	});
+
 	test("ReelVaultError reads throwing data accessors defensively", () => {
 		const data = {
 			get code(): string {

@@ -49,8 +49,11 @@ function copiedErrorParams(params: Record<string, string | number> | undefined):
 		} catch {
 			continue;
 		}
-		if (typeof value === "string" || typeof value === "number") copy[key] = value;
-		else if (typeof value === "bigint") copy[key] = value.toString();
+		if (typeof value === "string" || typeof value === "number") {
+			Object.defineProperty(copy, key, { value, enumerable: true, writable: true, configurable: true });
+		} else if (typeof value === "bigint") {
+			Object.defineProperty(copy, key, { value: value.toString(), enumerable: true, writable: true, configurable: true });
+		}
 	}
 
 	return Object.freeze(copy);

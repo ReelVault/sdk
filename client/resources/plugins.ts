@@ -106,6 +106,15 @@ export class PluginsClient extends BaseResource {
 		try {
 			body = options?.body === undefined ? undefined : serializeBody(options.body);
 		} catch (error) {
+			if (error instanceof ReelVaultValidationError) {
+				return Promise.reject(
+					new ReelVaultValidationError(error.errors, {
+						method: error.method ?? method,
+						url: error.url ?? this.urlForValidation(url),
+					}),
+				);
+			}
+
 			return Promise.reject(error);
 		}
 
