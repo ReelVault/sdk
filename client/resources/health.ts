@@ -1,17 +1,28 @@
 import type { HealthLive, HealthStatus } from "@sdk/common/health";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultError } from "../core/errors";
-import type { RequestOptions } from "../core/types";
+import type { QueryParams, RequestOptions } from "../core/types";
+
+/** Options of {@link HealthClient.check}: the per-request transport options plus `fresh`. */
+export interface HealthCheckOptions extends RequestOptions {
+	/**
+	 * Sends `?fresh=true`: the server bypasses its cached probe result and
+	 * runs the live subsystem checks. Admin only — the server ignores the
+	 * flag for other callers and answers from the cache as usual.
+	 */
+	fresh?: boolean | undefined;
+}
 
 export class HealthClient extends BaseResource {
 	/**
 	 * Health probe without retries: a degraded server answers 503 with a
 	 * `HealthStatus` body, and that body resolves here — degraded is data,
 	 * not a failure. A 503 whose body is not a `HealthStatus` rejects like
-	 * any other failed request.
+	 * any other failed request. With `fresh: true` the server runs its
+	 * probes live instead of answering from its cache.
 	 */
-	check(requestOptions?: RequestOptions): Promise<HealthStatus> {
-		return this.probe("/health", requestOptions);
+	check(options?: HealthCheckOptions): Promise<HealthStatus> {
+		return this.probe("/health", options, options?.fresh ? { fresh: true } : undefined);
 	}
 
 	/**
@@ -37,9 +48,10 @@ export class HealthClient extends BaseResource {
 		return this.probe("/health/ready", requestOptions);
 	}
 
-	private async probe(path: string, requestOptions?: RequestOptions): Promise<HealthStatus> {
+	private async probe(path: string, requestOptions?: RequestOptions, query?: QueryParams): Promise<HealthStatus> {
 		try {
 			return await this._get<HealthStatus>(path, {
+				query,
 				skipRetry: true,
 				signal: requestOptions?.signal,
 				timeout: requestOptions?.timeoutMs,

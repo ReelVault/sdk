@@ -12,19 +12,22 @@ const degraded: HealthStatus = {
 	subsystems: [{ name: "database", status: "unavailable", message: "down" }],
 };
 
-function probeClient(respond: () => Response): { client: ReelVaultClient; calls: () => number } {
+function probeClient(respond: () => Response): { client: ReelVaultClient; calls: () => number; urls: string[] } {
 	let calls = 0;
+	const urls: string[] = [];
 
 	return {
 		client: new ReelVaultClient({
 			baseUrl: ORIGIN,
-			fetcher: () => {
+			fetcher: (url) => {
 				calls++;
+				urls.push(url);
 
 				return Promise.resolve(respond());
 			},
 		}),
 		calls: () => calls,
+		urls,
 	};
 }
 
@@ -63,6 +66,17 @@ describe("health probes", () => {
 
 		await expect(client.health.live()).rejects.toMatchObject({ name: "ReelVaultError", status: 500 });
 		expect(calls()).toBe(1);
+	});
+
+	test("check({ fresh: true }) asks the server for a fresh probe; without it no query is sent", async () => {
+		const healthy: HealthStatus = { ...degraded, status: "ok", subsystems: [{ name: "database", status: "healthy" }] };
+		const { client, urls } = probeClient(() => Response.json(healthy));
+
+		await expect(client.health.check({ fresh: true })).resolves.toEqual(healthy);
+		await expect(client.health.check()).resolves.toEqual(healthy);
+		await expect(client.health.check({ fresh: false })).resolves.toEqual(healthy);
+
+		expect(urls).toEqual([`${ORIGIN}/v1/health?fresh=true`, `${ORIGIN}/v1/health`, `${ORIGIN}/v1/health`]);
 	});
 
 	test("a healthy 200 probe resolves as before", async () => {
