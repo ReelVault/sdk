@@ -57,7 +57,13 @@ export class HealthClient extends BaseResource {
 function isHealthStatus(value: unknown): value is HealthStatus {
 	if (!isRecord(value)) return false;
 	if (value.status !== "ok" && value.status !== "degraded") return false;
-	if (typeof value.timestamp !== "string" || typeof value.uptime !== "number" || !Number.isFinite(value.uptime)) return false;
+	if (
+		typeof value.timestamp !== "string" ||
+		Number.isNaN(Date.parse(value.timestamp)) ||
+		typeof value.uptime !== "number" ||
+		!Number.isFinite(value.uptime)
+	)
+		return false;
 	if (typeof value.environment !== "string") return false;
 	if (value.apiContractVersion !== undefined && typeof value.apiContractVersion !== "string") return false;
 	if (!Array.isArray(value.subsystems)) return false;

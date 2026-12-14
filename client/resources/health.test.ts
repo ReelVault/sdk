@@ -46,6 +46,18 @@ describe("health probes", () => {
 		expect(calls()).toBe(1);
 	});
 
+	test("a 503 with a non-date timestamp still rejects with the 503 error", async () => {
+		const garbage = { ...degraded, timestamp: "x" };
+
+		const ready = probeClient(() => Response.json(garbage, { status: 503 }));
+		await expect(ready.client.health.ready()).rejects.toMatchObject({ name: "ReelVaultError", status: 503 });
+		expect(ready.calls()).toBe(1);
+
+		const check = probeClient(() => Response.json(garbage, { status: 503 }));
+		await expect(check.client.health.check()).rejects.toMatchObject({ name: "ReelVaultError", status: 503 });
+		expect(check.calls()).toBe(1);
+	});
+
 	test("live() makes exactly one attempt against a failing server, without retries", async () => {
 		const { client, calls } = probeClient(() => new Response("down", { status: 500 }));
 
