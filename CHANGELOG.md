@@ -203,6 +203,11 @@
 - **Deleting an image always removes its file** - the `deleteFile` argument of `images.delete` is removed; the server has always deleted the physical file with the image, so the flag only promised a metadata-only delete that never happened. Call `images.delete(imageId, requestOptions?)`.
 - **A default `Idempotency-Key` now earns its retry** - the retry decision reads the headers merged for the wire (client defaults under per-request ones), so a POST from a client configured with a default idempotency key is retried after a transient failure like a per-call key, instead of being sent only once.
 - **A downloaded filename with a quote, backslash or semicolon is read correctly** - `Content-Disposition` parsing now splits parameters only outside quoted strings and undoes the quoted-pair escaping the server applies, so a filename carrying `"`, `\` or `;` is returned whole instead of truncated at the semicolon or left escaped.
+- **A job context always reports progress** - `PluginJobContext.updateProgress` and `WorkerHandlerContext.updateProgress` are now required instead of optional, and `WorkerHandlerContext.extendTimeout` is required too: every host has always set them, so handlers call them directly, and a hand-built context must pass stubs instead of omitting them.
+- **An SSE response keeps its event-stream content type** - `sse()` now overrides a caller's `Content-Type` written in any letter case instead of sending the merged `text/plain, text/event-stream`, so a stream a client would have refused arrives as `text/event-stream`.
+- **The test host drops forbidden response headers** - `callRoute` now strips the response headers the server never sends (`Set-Cookie`, `Content-Length`, hop-by-hop headers and the rest), so a test cannot assert a header production would have removed.
+- **Registration hooks see production-shaped headers in tests** - the test host now lower-cases and merges a `beforeUserRegister` candidate's headers and withholds its `cookie` and `authorization` credentials like the server, and the candidate documents the withheld names.
+- **Plugin dispatch infers POST from a body** - `plugins.dispatch(body)` without a method now sends `POST` with the body, like `plugins.call`, instead of sending `GET` and silently dropping the body; without a body it still sends `GET`.
 
 ### Performance
 
