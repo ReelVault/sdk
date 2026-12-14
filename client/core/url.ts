@@ -44,15 +44,25 @@ export function encodePathSegment(value: string | number): string {
  * or a non-string — refuses with a `baseUrl` validation error instead of a
  * bare `TypeError` at the first request or a relative address reaching the
  * fetcher. A getter that throws its own error propagates it unchanged.
+ * Surrounding whitespace is trimmed before the check: `URL.canParse` applies
+ * the URL parser's own leading/trailing trim, so a padded base passes it, but
+ * only the synchronous builder's `new URL` would trim the same way — the
+ * concatenation builder would send the padding to the fetcher verbatim.
+ * Trimming here, once, gives every builder the address the parser accepted.
  */
 function baseOf(baseUrl: string | (() => string)): string {
 	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
 
-	if (typeof base !== "string" || !URL.canParse(base)) {
+	if (typeof base !== "string") {
 		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
 	}
 
-	return base.replace(TRAILING_SLASH_REGEX, "");
+	const trimmed = base.trim();
+	if (!URL.canParse(trimmed)) {
+		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
+	}
+
+	return trimmed.replace(TRAILING_SLASH_REGEX, "");
 }
 
 /**

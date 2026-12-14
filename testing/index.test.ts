@@ -106,6 +106,21 @@ describe("testing host matches the production contract", () => {
 		expect(JSON.stringify(wrapped)).toContain('"code":"plugin.service_missing"');
 	});
 
+	test("PluginTestHostError with a cyclic cause serializes the looping link as a leaf", () => {
+		const selfCaused = new PluginTestHostError("internal", "plugin.timeout", "timed out");
+		selfCaused.cause = selfCaused;
+		expect(selfCaused.toJSON().cause).toEqual({ name: "PluginTestHostError", message: "timed out" });
+		expect(() => JSON.stringify(selfCaused)).not.toThrow();
+
+		const first = new PluginTestHostError("internal", "plugin.timeout", "first");
+		const second = new PluginTestHostError("validation", "plugin.route_request_invalid", "second", first);
+		first.cause = second;
+		expect(first.toJSON().cause).toEqual({ name: "PluginTestHostError", message: "second" });
+		expect(second.toJSON().cause).toEqual({ name: "PluginTestHostError", message: "first" });
+		expect(() => JSON.stringify(first)).not.toThrow();
+		expect(() => JSON.stringify(second)).not.toThrow();
+	});
+
 	test("the host exposes its api version and declared capabilities", () => {
 		const declared = createPluginTestHost({ declaredCapabilities: ["storage", "mediaWrite"], apiVersion: 1 });
 		expect(declared.apiVersion).toBe(1);

@@ -247,6 +247,36 @@ describe("path guard", () => {
 			expect(asset.url).toBe(`${BASE_URL}/plugins/ui/p-1/../app.js`);
 		}
 
+		// A leading-slash path names the URL dispatch would build from the
+		// stripped path — one slash after the plugin id, never two.
+		const slashDotDot = await client.plugins.call("p-1", "/..").then(
+			() => null,
+			(error: unknown) => error,
+		);
+		expect(slashDotDot).toBeInstanceOf(ReelVaultValidationError);
+		if (slashDotDot instanceof ReelVaultValidationError) {
+			expect(slashDotDot.method).toBe("GET");
+			expect(slashDotDot.url).toBe(`${BASE_URL}/ext/p-1/..`);
+		}
+
+		const slashEscape = await client.plugins.call("p-1", "/../x").then(
+			() => null,
+			(error: unknown) => error,
+		);
+		expect(slashEscape).toBeInstanceOf(ReelVaultValidationError);
+		if (slashEscape instanceof ReelVaultValidationError) {
+			expect(slashEscape.url).toBe(`${BASE_URL}/ext/p-1/../x`);
+		}
+
+		const slashAsset = await client.plugins.getUiAsset("p-1", "/../app.js").then(
+			() => null,
+			(error: unknown) => error,
+		);
+		expect(slashAsset).toBeInstanceOf(ReelVaultValidationError);
+		if (slashAsset instanceof ReelVaultValidationError) {
+			expect(slashAsset.url).toBe(`${BASE_URL}/plugins/ui/p-1/../app.js`);
+		}
+
 		expect(sent).toEqual([]);
 	});
 

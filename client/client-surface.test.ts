@@ -97,6 +97,7 @@ const ACTION_VERBS = new Set([
 	"test",
 	"transfer",
 	"uninstall",
+	"unpin",
 	"upload",
 	"validate",
 	"verify",

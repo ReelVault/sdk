@@ -31,7 +31,11 @@ export class PluginsClient extends BaseResource {
 
 	call<TResponse = unknown>(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<TResponse> {
 		const method = this.dispatchMethod(options);
-		const cleanPath = safePluginCallPath(path, method, this.urlForValidation(`/ext/${this.segment(pluginId)}/${path}`));
+		const cleanPath = safePluginCallPath(
+			path,
+			method,
+			this.urlForValidation(`/ext/${this.segment(pluginId)}/${withoutLeadingSlash(path)}`),
+		);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		return this.#dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, method, options);
@@ -86,7 +90,11 @@ export class PluginsClient extends BaseResource {
 	 */
 	callRaw(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<Response> {
 		const method = this.dispatchMethod(options);
-		const cleanPath = safePluginCallPath(path, method, this.urlForValidation(`/ext/${this.segment(pluginId)}/${path}`));
+		const cleanPath = safePluginCallPath(
+			path,
+			method,
+			this.urlForValidation(`/ext/${this.segment(pluginId)}/${withoutLeadingSlash(path)}`),
+		);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
@@ -112,7 +120,11 @@ export class PluginsClient extends BaseResource {
 
 	/** Downloads a static asset of a plugin's UI bundle, keeping its content type, ETag and cache headers. */
 	getUiAsset(pluginId: string, path: string, requestOptions?: RequestOptions): Promise<Response> {
-		const cleanPath = safePluginCallPath(path, "GET", this.urlForValidation(`/plugins/ui/${this.segment(pluginId)}/${path}`));
+		const cleanPath = safePluginCallPath(
+			path,
+			"GET",
+			this.urlForValidation(`/plugins/ui/${this.segment(pluginId)}/${withoutLeadingSlash(path)}`),
+		);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		const url = `/plugins/ui/${this.segment(pluginId)}/${cleanPath}`;
@@ -136,6 +148,15 @@ function hasControlCharacters(value: string): boolean {
 	}
 
 	return false;
+}
+
+/**
+ * The path with one leading `/` removed — the form dispatch sends after the
+ * namespace prefix. The refusal URL is built from this same form, so the
+ * address it names is the address dispatch would have built.
+ */
+function withoutLeadingSlash(path: string): string {
+	return path.startsWith("/") ? path.slice(1) : path;
 }
 
 /**
@@ -164,7 +185,7 @@ function safePluginCallPath(path: string, method: string, url: string | undefine
 			url,
 		});
 
-	const cleanPath = path.startsWith("/") ? path.slice(1) : path;
+	const cleanPath = withoutLeadingSlash(path);
 	if (
 		cleanPath.length === 0 ||
 		cleanPath.startsWith("/") ||

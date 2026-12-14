@@ -101,7 +101,7 @@ export class ReelVaultError extends Error {
 			method: this.method,
 			attempt: this.attempt,
 			data: this.data,
-			...causeField(this.cause),
+			...causeField(this),
 		};
 	}
 }
@@ -130,7 +130,7 @@ export class NetworkError extends Error {
 			url: this.url,
 			method: this.method,
 			attempt: this.attempt,
-			...causeField(this.cause),
+			...causeField(this),
 		};
 	}
 }
@@ -172,7 +172,9 @@ export class ReelVaultValidationError extends Error {
 		return {
 			name: this.name,
 			message: this.message,
-			errors: this.errors,
+			// Only the serialized form is sanitized: the instance keeps the
+			// caller's original values for programmatic reads.
+			errors: this.errors.map((field) => ({ path: field.path, message: field.message, value: serializedValidationValue(field.value) })),
 			method: this.method,
 			url: this.url,
 		};
@@ -234,7 +236,7 @@ export class TimeoutError extends Error {
 			timeout: this.timeout,
 			method: this.method,
 			attempt: this.attempt,
-			...causeField(this.cause),
+			...causeField(this),
 		};
 	}
 }
@@ -252,11 +254,44 @@ function hasToJSON(error: Error): error is SerializableError {
  * `toJSON()` when it has one (an SDK error keeps its code and context), any
  * other error as `{ name, message }`. No cause — or a non-error cause a caller
  * attached by hand — leaves the field out entirely.
+ *
+ * A cause chain that loops back to the error being serialized (a caller
+ * attaching an error as its own cause, or two errors causing each other)
+ * would recurse through nested `toJSON()` calls until the stack overflows;
+ * that link degrades to `{ name, message }` instead, so logging an error can
+ * never throw for its cause graph. Walking the chain first is enough: the
+ * owner appears in it before any node repeats, so a single cycle-safe pass
+ * per link bounds the whole serialization.
  */
-function causeField(cause: unknown): { cause: Record<string, unknown> } | Record<string, never> {
+function causeField(owner: Error): { cause: Record<string, unknown> } | Record<string, never> {
+	const cause = owner.cause;
 	if (!(cause instanceof Error)) return {};
 
+	for (let current: unknown = cause, seen = new Set<Error>(); current instanceof Error && !seen.has(current); current = current.cause) {
+		if (current === owner) return { cause: { name: cause.name, message: cause.message } };
+		seen.add(current);
+	}
+
 	return { cause: hasToJSON(cause) ? cause.toJSON() : { name: cause.name, message: cause.message } };
+}
+
+/**
+ * One captured validation `value` as JSON-safe log data, without descending
+ * into the caller's object: JSON primitives pass through, a `bigint` reads as
+ * its text, a date as its ISO text (an invalid date as its invalid marker),
+ * and anything else — a cyclic or nested object, an array, a function — as a
+ * short type tag, so `JSON.stringify` of the error can never throw on a value
+ * the SDK itself captured.
+ */
+function serializedValidationValue(value: unknown): unknown {
+	if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value === undefined) {
+		return value;
+	}
+	if (typeof value === "bigint") return value.toString();
+	if (value instanceof Date) return Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
+	if (Array.isArray(value)) return "array";
+
+	return typeof value;
 }
 
 function getErrorMessage(statusText: string, data: unknown, status: number): string {

@@ -9,6 +9,14 @@ export class TokenRefreshTimeoutError extends Error {
 		this.name = "TokenRefreshTimeoutError";
 		this.timeoutMs = timeoutMs;
 	}
+
+	toJSON(): Record<string, unknown> {
+		return {
+			name: this.name,
+			message: this.message,
+			timeoutMs: this.timeoutMs,
+		};
+	}
 }
 
 /**

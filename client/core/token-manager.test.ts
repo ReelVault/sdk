@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { checkPropertyAsync, custom } from "../../tests/helpers/property.helper";
+import { TimeoutError } from "./errors";
 import { TokenManager, TokenRefreshTimeoutError } from "./token-manager";
 
 test("concurrent refreshes share one call, and the next refresh runs again", async () => {
@@ -49,6 +50,24 @@ test("a failed refresh rejects every waiter and does not poison the next call", 
 	expect(calls).toBe(1);
 	expect(settled.every((result) => result.status === "rejected")).toBe(true);
 	expect(await manager.refresh(() => "recovered")).toBe("recovered");
+});
+
+test("TokenRefreshTimeoutError serializes its message and timeoutMs, also as a TimeoutError cause", () => {
+	const error = new TokenRefreshTimeoutError(2500);
+
+	expect(error.toJSON()).toEqual({
+		name: "TokenRefreshTimeoutError",
+		message: "Token refresh timed out after 2500ms",
+		timeoutMs: 2500,
+	});
+	expect(JSON.stringify(error)).toContain('"message":"Token refresh timed out after 2500ms"');
+
+	const wrapped = new TimeoutError("http://reelvault.test/v1/x", 2500, error);
+	expect(wrapped.toJSON().cause).toEqual({
+		name: "TokenRefreshTimeoutError",
+		message: "Token refresh timed out after 2500ms",
+		timeoutMs: 2500,
+	});
 });
 
 test("the first caller's signal governs a shared refresh, so a waiter's abort does not cancel it", async () => {

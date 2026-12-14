@@ -1065,6 +1065,30 @@ describe("client construction", () => {
 		}
 	});
 
+	test("a baseUrl padded with surrounding whitespace uses the trimmed address, async and sync alike", async () => {
+		for (const baseUrl of [
+			" http://reelvault.test ",
+			() => " http://reelvault.test ",
+			"http://reelvault.test/ ",
+			"\thttp://reelvault.test\n",
+		]) {
+			const sent: string[] = [];
+			const client = new ReelVaultClient({
+				baseUrl,
+				fetcher: (url) => {
+					sent.push(String(url));
+
+					return Promise.resolve(ok());
+				},
+			});
+
+			await client.metadata.get("x");
+			expect(sent).toEqual([`${ORIGIN}/v1/metadata/x`]);
+			expect(client.images.getUrl("x").toString()).toBe(`${ORIGIN}/v1/images/x`);
+			expect(client.events.getWebSocketUrl()).toBe("ws://reelvault.test/v1/events/ws?compact=1");
+		}
+	});
+
 	test("a baseUrl getter that throws its own error propagates that error unchanged, async and sync", async () => {
 		const boom = new Error("no server selected");
 		const client = new ReelVaultClient({
@@ -1157,6 +1181,64 @@ describe("error serialization", () => {
 		expect(new TimeoutError(`${ORIGIN}/v1/x`, 30).toJSON()).not.toHaveProperty("cause");
 		expect(new ReelVaultError(503, "Down", null, `${ORIGIN}/v1/x`).toJSON()).not.toHaveProperty("cause");
 		expect(JSON.stringify(new NetworkError("net failed", `${ORIGIN}/v1/x`))).not.toContain('"cause"');
+	});
+
+	test("a cyclic cause chain serializes the looping link as a leaf instead of recursing forever", () => {
+		const selfCaused = new NetworkError("net failed", `${ORIGIN}/v1/x`);
+		selfCaused.cause = selfCaused;
+		expect(selfCaused.toJSON().cause).toEqual({ name: "NetworkError", message: "net failed" });
+		expect(() => JSON.stringify(selfCaused)).not.toThrow();
+		expect(JSON.stringify(selfCaused)).toContain('"message":"net failed"');
+
+		const first = new NetworkError("first", `${ORIGIN}/v1/a`);
+		const second = new TimeoutError(`${ORIGIN}/v1/b`, 10, first);
+		first.cause = second;
+		expect(first.toJSON().cause).toEqual({ name: "TimeoutError", message: "Request timeout after 10ms" });
+		expect(second.toJSON().cause).toEqual({ name: "NetworkError", message: "first" });
+		expect(() => JSON.stringify(first)).not.toThrow();
+		expect(() => JSON.stringify(second)).not.toThrow();
+
+		// A cycle downstream of the owner still terminates, one level past it.
+		const head = new NetworkError("head", `${ORIGIN}/v1/head`);
+		const loopA = new NetworkError("loop-a", `${ORIGIN}/v1/a`);
+		const loopB = new NetworkError("loop-b", `${ORIGIN}/v1/b`, loopA);
+		head.cause = loopA;
+		loopA.cause = loopB;
+		expect(head.toJSON().cause).toMatchObject({
+			name: "NetworkError",
+			message: "loop-a",
+			cause: { name: "NetworkError", message: "loop-b" },
+		});
+		expect(() => JSON.stringify(head)).not.toThrow();
+	});
+
+	test("ReelVaultValidationError serializes cyclic and BigInt values safely while the instance keeps the originals", () => {
+		const cyclic: Record<string, unknown> = {};
+		cyclic.self = cyclic;
+		const nestedBigInt = { n: 10n };
+		const error = new ReelVaultValidationError([
+			{ path: "q", message: "bad query", value: cyclic },
+			{ path: "n", message: "bad count", value: nestedBigInt },
+			{ path: "b", message: "bad size", value: 10n },
+			{ path: "d", message: "bad date", value: new Date("2026-01-01T00:00:00.000Z") },
+			{ path: "i", message: "bad moment", value: new Date(Number.NaN) },
+			{ path: "a", message: "bad list", value: [1, 2] },
+			{ path: "s", message: "bad text", value: "plain" },
+		]);
+
+		expect(() => JSON.stringify(error)).not.toThrow();
+		expect(error.toJSON().errors).toEqual([
+			{ path: "q", message: "bad query", value: "object" },
+			{ path: "n", message: "bad count", value: "object" },
+			{ path: "b", message: "bad size", value: "10" },
+			{ path: "d", message: "bad date", value: "2026-01-01T00:00:00.000Z" },
+			{ path: "i", message: "bad moment", value: "Invalid Date" },
+			{ path: "a", message: "bad list", value: "array" },
+			{ path: "s", message: "bad text", value: "plain" },
+		]);
+		expect(error.toJSON()).toMatchObject({ name: "ReelVaultValidationError", url: undefined });
+		expect(error.errors[0]?.value).toBe(cyclic);
+		expect(error.errors[1]?.value).toBe(nestedBigInt);
 	});
 });
 
