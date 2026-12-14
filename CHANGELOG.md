@@ -191,6 +191,7 @@
 - **Search results honour the asked fields in their type** — `search.get({ fields: "title" })` now returns only the asked properties per hit instead of the full `SearchResult`, so a narrower projection no longer promises `id` and `type` the server did not send; without `fields` (or with a plain `string`) the full row is unchanged.
 - **Episode lists stop promising media files they may not carry** — `episodes.getAll` now takes the named `EpisodeListQuery` (paging, `fields`, filters, sorting and the opt-in `include`) and returns `EpisodeByIdResponse` rows, so `mediaFiles` is present only with `include=mediaFiles`, as the server prunes it otherwise; asking for the fragments no longer needs a spread past the type.
 - **A library detail can be asked with its siblings** — `libraries.getById(id, { siblings: true })` now sends `siblings=true` and returns the full `LibraryDetail` (required `paths`, every other library in `siblings`) instead of the plain by-id row.
+- **Admin user session limits are writable through the SDK** - `admin.updateUser` now carries `sessionLifetimeSeconds` and `sessionIdleSeconds` (as the named `AdminUpdateUser` body, with the `banReason` length limit), which the server already accepted and validated, so an administrator can set or clear a user's session policy from the client instead of only reading it back.
 
 ### Performance
 
