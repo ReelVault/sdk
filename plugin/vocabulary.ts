@@ -93,6 +93,19 @@ export const PLUGIN_SLOT_NAMES = [
 
 export type PluginSlotName = (typeof PLUGIN_SLOT_NAMES)[number];
 
+/**
+ * Places of the web UI a seasonal event may decorate. The host marks each one in its own markup; a plugin
+ * only names them and never queries the DOM.
+ */
+export const PLUGIN_DECORATION_ANCHORS = ["page", "navbar", "logo", "hero", "section-heading", "card"] as const;
+
+export type PluginDecorationAnchor = (typeof PLUGIN_DECORATION_ANCHORS)[number];
+
+/** Where an image sits on its anchor. `start`/`end` follow the writing direction. */
+export const PLUGIN_DECORATION_PLACEMENTS = ["top", "bottom", "top-start", "top-end", "bottom-start", "bottom-end"] as const;
+
+export type PluginDecorationPlacement = (typeof PLUGIN_DECORATION_PLACEMENTS)[number];
+
 /** Named tab hosts a plugin can contribute tabs into. */
 export const PLUGIN_TAB_HOST_NAMES = ["details", "admin-plugin", "settings"] as const;
 

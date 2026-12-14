@@ -166,9 +166,13 @@ export type {
 export { PLUGIN_UI_PROTOCOL_VERSION, PLUGIN_UI_PROTOCOL_VERSION_RECORD } from "./ui-host";
 
 export type {
+	PluginDecoration,
 	PluginDialogContribution,
+	PluginImageDecoration,
 	PluginLocalizedText,
 	PluginPageContribution,
+	PluginParticlesDecoration,
+	PluginSeasonalEvent,
 	PluginSlotAction,
 	PluginSlotContribution,
 	PluginSlotName,
@@ -194,6 +198,8 @@ export type {
 export type {
 	PluginCspDirective,
 	PluginCspDirectives,
+	PluginDecorationAnchor,
+	PluginDecorationPlacement,
 	PluginDialogSize,
 	PluginSchemaActionType,
 	PluginSchemaConditionOp,
@@ -206,6 +212,8 @@ export {
 	PLUGIN_CAPABILITY_SET,
 	PLUGIN_CSP_DIRECTIVE_SET,
 	PLUGIN_CSP_DIRECTIVES,
+	PLUGIN_DECORATION_ANCHORS,
+	PLUGIN_DECORATION_PLACEMENTS,
 	PLUGIN_DIALOG_SIZES,
 	PLUGIN_MANIFEST_API_VERSION_RECORDS,
 	PLUGIN_MANIFEST_API_VERSIONS,

@@ -1,5 +1,12 @@
 import type { PluginUiSchemaSurface } from "./ui-node.types";
-import type { PluginDialogSize, PluginLocalizedText, PluginSlotName, PluginTabHostName } from "./vocabulary";
+import type {
+	PluginDecorationAnchor,
+	PluginDecorationPlacement,
+	PluginDialogSize,
+	PluginLocalizedText,
+	PluginSlotName,
+	PluginTabHostName,
+} from "./vocabulary";
 
 export type { PluginDialogSize, PluginLocalizedText, PluginSlotName, PluginTabHostName } from "./vocabulary";
 
@@ -119,7 +126,65 @@ export interface PluginTabContribution {
 	priority?: number | undefined;
 }
 
+/** A static image the host draws on an anchor. */
+export interface PluginImageDecoration {
+	/** Name of a boolean field of the plugin configuration; the server offers the decoration only while it is on. */
+	setting?: string | undefined;
+	kind: "image";
+	/** Anchor that receives the image; `page` is the whole viewport. */
+	anchor: PluginDecorationAnchor;
+	/** Image file relative to the plugin directory, e.g. `./assets/christmas/hat.svg`. */
+	asset: string;
+	placement: PluginDecorationPlacement;
+	/** Size in CSS pixels. With `repeat` the width is one tile and the image spans the whole anchor. */
+	width: number;
+	height: number;
+	/** Shift from the placement in CSS pixels; positive moves towards the end and down. */
+	offsetX?: number | undefined;
+	offsetY?: number | undefined;
+	/** Tile the image horizontally across the anchor. */
+	repeat?: boolean | undefined;
+}
+
+/**
+ * Images falling over the whole page. A motion effect: the host hides it from viewers who prefer
+ * reduced motion.
+ */
+export interface PluginParticlesDecoration {
+	/** Name of a boolean field of the plugin configuration; the server offers the decoration only while it is on. */
+	setting?: string | undefined;
+	kind: "particles";
+	anchor: "page";
+	asset: string;
+	/** Particles on screen at once, 1–80. */
+	count: number;
+	/** Largest particle edge in CSS pixels. */
+	size: number;
+}
+
+export type PluginDecoration = PluginImageDecoration | PluginParticlesDecoration;
+
+/** A holiday look that the server offers every year between two dates. */
+export interface PluginSeasonalEvent {
+	/** Stable identifier; the administrator switch is keyed by it. */
+	id: string;
+	name: PluginLocalizedText;
+	/** First and last day as `MM-DD` in server time, both included. `from` after `to` wraps over New Year. */
+	from: string;
+	to: string;
+	decorations: PluginDecoration[];
+}
+
 export interface PluginUiManifest {
+	/**
+	 * Seasonal events. `GET /v1/plugins/ui/manifest` carries only the ones running today.
+	 */
+	seasonalEvents?: PluginSeasonalEvent[] | undefined;
+	/**
+	 * JSON files relative to the plugin directory, one `PluginSeasonalEvent` each. The server inlines them
+	 * into `seasonalEvents`, so clients never see this field.
+	 */
+	seasonalEventFiles?: string[] | undefined;
 	/** Plugin display name. */
 	name: string;
 	/** Plugin version. */

@@ -110,6 +110,8 @@
 		"navbar-profile-menu"
 	],
 	"tabHosts": ["details", "admin-plugin", "settings"],
+	"decorationAnchors": ["page", "navbar", "logo", "hero", "section-heading", "card"],
+	"decorationPlacements": ["top", "bottom", "top-start", "top-end", "bottom-start", "bottom-end"],
 	"dialogSizes": ["sm", "md", "lg", "xl"],
 	"cspDirectives": ["img-src", "media-src", "connect-src", "font-src", "frame-src"],
 	"schemaNodeTypes": [
