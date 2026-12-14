@@ -52,4 +52,53 @@ describe("discover list projection", () => {
 
 		expectTypeOf(recent.data).toEqualTypeOf<MetadataListItem[]>();
 	});
+
+	test("sends imageTypes on every discover list", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.discover.listRecommendations({ imageTypes: "poster" });
+		await client.discover.listTrending({ imageTypes: "poster" });
+		await client.discover.listRecentlyAdded({ imageTypes: "poster" });
+
+		expect(
+			sent.map((value) => {
+				const url = new URL(value);
+
+				return [url.pathname, url.searchParams.get("imageTypes")];
+			}),
+		).toEqual([
+			["/v1/discover/recommendations", "poster"],
+			["/v1/discover/trending", "poster"],
+			["/v1/discover/recently-added", "poster"],
+		]);
+	});
+
+	test("sends the window, include, fields and limit of the top 10 as query values", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.discover.getTop10({ window: "week", limit: 10, include: ["images"], fields: "id,title" });
+
+		const url = new URL(sent[0] ?? "");
+		expect(url.pathname).toBe("/v1/discover/popular");
+		expect(url.searchParams.get("window")).toBe("week");
+		expect(url.searchParams.get("include")).toBe("images");
+		expect(url.searchParams.get("fields")).toBe("id,title");
+		expect(url.searchParams.get("limit")).toBe("10");
+	});
+
+	test("infers selected fields in the top 10 cards", async () => {
+		const { client } = recordingClient();
+
+		const top10 = await client.discover.getTop10({ fields: "id,title" });
+
+		expectTypeOf(top10.items?.[0]?.metadata).toEqualTypeOf<{ id: string; title: string } | undefined>();
+	});
+
+	test("returns full top 10 cards when no projection is requested", async () => {
+		const { client } = recordingClient();
+
+		const top10 = await client.discover.getTop10();
+
+		expectTypeOf(top10.items?.[0]?.metadata).toEqualTypeOf<MetadataListItem | undefined>();
+	});
 });

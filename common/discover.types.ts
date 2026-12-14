@@ -203,7 +203,10 @@ export const Top10ResponseSchema = t.Object(
 	{ $id: "Top10Response" },
 );
 
-export type Top10Response = typeof Top10ResponseSchema.static;
+/** A Top 10 page whose cards are projected to the caller's `fields`; without a projection (`F = string`) the full card. */
+export type Top10Response<F extends string = string> = Omit<typeof Top10ResponseSchema.static, "items"> & {
+	items: Array<Omit<Top10Item, "metadata"> & { metadata: SelectFields<MetadataListItem, F> }>;
+};
 
 /** The card shared by the upcoming calendar and the random pick. */
 export const DiscoverCardSchema = t.Object(
