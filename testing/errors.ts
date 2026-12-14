@@ -43,17 +43,63 @@ function hasToJSON(error: Error): error is SerializableError {
  * through nested `toJSON()` calls until the stack overflows; that link
  * degrades to `{ name, message }` instead, like the client errors. Walking
  * the chain first is enough: the owner appears in it before any node repeats.
+ *
+ * A foreign cause whose own `toJSON()` throws (or returns a graph JSON
+ * cannot write) degrades to the same leaf, so no caller code runs unguarded
+ * inside a host error's serialization.
  */
 function serializedCause(owner: Error): Record<string, unknown> | undefined {
 	const cause = owner.cause;
 	if (!(cause instanceof Error)) return undefined;
 
-	for (let current: unknown = cause, seen = new Set<Error>(); current instanceof Error && !seen.has(current); current = current.cause) {
-		if (current === owner) return { name: cause.name, message: cause.message };
-		seen.add(current);
+	try {
+		for (let current: unknown = cause, seen = new Set<Error>(); current instanceof Error && !seen.has(current); current = current.cause) {
+			if (current === owner) return safeErrorLeaf(cause);
+			seen.add(current);
+		}
+	} catch {
+		return safeErrorLeaf(cause);
 	}
 
-	return hasToJSON(cause) ? cause.toJSON() : { name: cause.name, message: cause.message };
+	return serializedCauseValue(cause);
+}
+
+/** One error as just its name and message, read defensively so even a foreign accessor cannot throw. */
+function errorLeaf(error: Error): { name: string; message: string } {
+	try {
+		return { name: error.name, message: error.message };
+	} catch {
+		return { name: "Error", message: "" };
+	}
+}
+
+/** {@link errorLeaf} probed for JSON-writability, so a leaf carrying a mutated non-string name/message still cannot break a logger. */
+function safeErrorLeaf(error: Error): { name: string; message: string } {
+	const leaf = errorLeaf(error);
+	try {
+		JSON.stringify(leaf);
+
+		return leaf;
+	} catch {
+		return { name: "Error", message: "" };
+	}
+}
+
+/** One cause through its own guarded `toJSON()`, degrading to {@link safeErrorLeaf} when that throws or cannot be written as JSON. */
+function serializedCauseValue(cause: Error): Record<string, unknown> {
+	try {
+		const serialized: unknown = hasToJSON(cause) ? cause.toJSON() : safeErrorLeaf(cause);
+		if (!isRecord(serialized)) return safeErrorLeaf(cause);
+		JSON.stringify(serialized);
+
+		return serialized;
+	} catch {
+		return safeErrorLeaf(cause);
+	}
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function fail(

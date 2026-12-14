@@ -1084,8 +1084,64 @@ describe("client construction", () => {
 
 			await client.metadata.get("x");
 			expect(sent).toEqual([`${ORIGIN}/v1/metadata/x`]);
-			expect(client.images.getUrl("x").toString()).toBe(`${ORIGIN}/v1/images/x`);
+			expect(client.images.getUrl("x")).toBe(`${ORIGIN}/v1/images/x`);
 			expect(client.events.getWebSocketUrl()).toBe("ws://reelvault.test/v1/events/ws?compact=1");
+		}
+	});
+
+	test("a baseUrl padded with C0 controls the parser trims uses the trimmed address, async and sync alike", async () => {
+		for (const baseUrl of ["http://reelvault.test\x02", "\x01http://reelvault.test", () => "http://reelvault.test\x1f"]) {
+			const sent: string[] = [];
+			const client = new ReelVaultClient({
+				baseUrl,
+				fetcher: (url) => {
+					sent.push(String(url));
+
+					return Promise.resolve(ok());
+				},
+			});
+
+			await client.metadata.get("x");
+			expect(sent).toEqual([`${ORIGIN}/v1/metadata/x`]);
+			expect(client.images.getUrl("x")).toBe(`${ORIGIN}/v1/images/x`);
+			expect(client.events.getWebSocketUrl()).toBe("ws://reelvault.test/v1/events/ws?compact=1");
+		}
+	});
+
+	test("a baseUrl with internal controls, whitespace, a query, a fragment or a backslash refuses as a baseUrl validation error, async and sync, without sending", async () => {
+		const badBases = [
+			"http://reel\tvault.test",
+			"http://reel\nvault.test",
+			"http://reel\rvault.test",
+			`${ORIGIN}/reel vault`,
+			`${ORIGIN}?x=1`,
+			`${ORIGIN}#frag`,
+			`${ORIGIN}\\prefix`,
+			"http://reelvault.test\u200b",
+		];
+
+		for (const baseUrl of badBases) {
+			let sends = 0;
+			const client = new ReelVaultClient({
+				baseUrl,
+				fetcher: () => {
+					sends += 1;
+
+					return Promise.resolve(ok());
+				},
+			});
+
+			const failure = await client.metadata.get("x").then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL" }]);
+			}
+			expect(() => client.images.getUrl("x")).toThrow(ReelVaultValidationError);
+			expect(() => client.events.getWebSocketUrl()).toThrow(ReelVaultValidationError);
+			expect(sends).toBe(0);
 		}
 	});
 
@@ -1210,6 +1266,68 @@ describe("error serialization", () => {
 			cause: { name: "NetworkError", message: "loop-b" },
 		});
 		expect(() => JSON.stringify(head)).not.toThrow();
+	});
+
+	test("a cause whose own toJSON throws or cannot be written as JSON serializes as a leaf instead of throwing", () => {
+		class Throwy extends Error {
+			constructor() {
+				super("throwy boom");
+				this.name = "Throwy";
+			}
+
+			toJSON(): Record<string, unknown> {
+				throw new RangeError("toJSON boom");
+			}
+		}
+
+		const network = new NetworkError("net failed", `${ORIGIN}/v1/x`, new Throwy());
+		expect(network.toJSON().cause).toEqual({ name: "Throwy", message: "throwy boom" });
+		expect(network.toJSON()).toMatchObject({ name: "NetworkError", url: `${ORIGIN}/v1/x` });
+		expect(() => JSON.stringify(network)).not.toThrow();
+
+		class CyclicToJSON extends Error {
+			constructor() {
+				super("cyclic boom");
+				this.name = "CyclicToJSON";
+			}
+
+			toJSON(): Record<string, unknown> {
+				const serialized: Record<string, unknown> = { name: this.name, message: this.message };
+				serialized.self = serialized;
+
+				return serialized;
+			}
+		}
+
+		const wrapped = new TimeoutError(`${ORIGIN}/v1/x`, 30, new CyclicToJSON());
+		expect(wrapped.toJSON().cause).toEqual({ name: "CyclicToJSON", message: "cyclic boom" });
+		expect(() => JSON.stringify(wrapped)).not.toThrow();
+	});
+
+	test("ReelVaultError serializes cyclic and BigInt data safely while the instance keeps the originals", () => {
+		const cyclic: Record<string, unknown> = {};
+		cyclic.self = cyclic;
+		const nestedBigInt = { n: 10n };
+
+		const cyclicError = new ReelVaultError(500, "Down", cyclic, `${ORIGIN}/v1/y`);
+		expect(() => JSON.stringify(cyclicError)).not.toThrow();
+		expect(cyclicError.toJSON().data).toBe("object");
+		expect(cyclicError.data).toBe(cyclic);
+
+		const bigIntError = new ReelVaultError(500, "Down", nestedBigInt, `${ORIGIN}/v1/y`);
+		expect(() => JSON.stringify(bigIntError)).not.toThrow();
+		expect(bigIntError.toJSON().data).toBe("object");
+		expect(bigIntError.data).toBe(nestedBigInt);
+
+		const directBigInt = new ReelVaultError(500, "Down", 10n, `${ORIGIN}/v1/y`);
+		expect(JSON.stringify(directBigInt)).toContain('"data":"10"');
+
+		const safeBody = { code: "server.down", detail: "Down" };
+		expect(new ReelVaultError(500, "Down", safeBody, `${ORIGIN}/v1/y`).toJSON().data).toBe(safeBody);
+
+		const nested = new NetworkError("net failed", `${ORIGIN}/v1/y`, cyclicError);
+		expect(() => JSON.stringify(nested)).not.toThrow();
+		expect(nested.toJSON().cause).toMatchObject({ name: "ReelVaultError", data: "object" });
 	});
 
 	test("ReelVaultValidationError serializes cyclic and BigInt values safely while the instance keeps the originals", () => {

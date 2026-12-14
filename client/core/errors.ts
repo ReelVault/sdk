@@ -100,7 +100,9 @@ export class ReelVaultError extends Error {
 			url: this.url,
 			method: this.method,
 			attempt: this.attempt,
-			data: this.data,
+			// Only the serialized form is sanitized: the instance keeps the
+			// caller's original payload for programmatic reads.
+			data: serializedErrorData(this.data),
 			...causeField(this),
 		};
 	}
@@ -262,17 +264,65 @@ function hasToJSON(error: Error): error is SerializableError {
  * never throw for its cause graph. Walking the chain first is enough: the
  * owner appears in it before any node repeats, so a single cycle-safe pass
  * per link bounds the whole serialization.
+ *
+ * A foreign cause (a fetcher's own error, wrapped as `cause` by the
+ * transport) may carry a `toJSON()` that throws or hands back a graph JSON
+ * cannot write; that also degrades to the same leaf, so no caller code runs
+ * unguarded inside an error's serialization.
  */
 function causeField(owner: Error): { cause: Record<string, unknown> } | Record<string, never> {
 	const cause = owner.cause;
 	if (!(cause instanceof Error)) return {};
 
-	for (let current: unknown = cause, seen = new Set<Error>(); current instanceof Error && !seen.has(current); current = current.cause) {
-		if (current === owner) return { cause: { name: cause.name, message: cause.message } };
-		seen.add(current);
+	try {
+		for (let current: unknown = cause, seen = new Set<Error>(); current instanceof Error && !seen.has(current); current = current.cause) {
+			if (current === owner) return { cause: safeErrorLeaf(cause) };
+			seen.add(current);
+		}
+	} catch {
+		return { cause: safeErrorLeaf(cause) };
 	}
 
-	return { cause: hasToJSON(cause) ? cause.toJSON() : { name: cause.name, message: cause.message } };
+	return { cause: serializedCause(cause) };
+}
+
+/** One error as just its name and message, read defensively so even a foreign accessor cannot throw. */
+function errorLeaf(error: Error): { name: string; message: string } {
+	try {
+		return { name: error.name, message: error.message };
+	} catch {
+		return { name: "Error", message: "" };
+	}
+}
+
+/** {@link errorLeaf} probed for JSON-writability, so a leaf carrying a mutated non-string name/message still cannot break a logger. */
+function safeErrorLeaf(error: Error): { name: string; message: string } {
+	const leaf = errorLeaf(error);
+	try {
+		JSON.stringify(leaf);
+
+		return leaf;
+	} catch {
+		return { name: "Error", message: "" };
+	}
+}
+
+/**
+ * One cause through its own `toJSON()` when it has one, guarded: a throwing
+ * `toJSON()` (or one returning a non-object, or a graph `JSON.stringify`
+ * cannot write) degrades to {@link safeErrorLeaf} instead of breaking the
+ * serialization of the error that carries the cause.
+ */
+function serializedCause(cause: Error): Record<string, unknown> {
+	try {
+		const serialized: unknown = hasToJSON(cause) ? cause.toJSON() : safeErrorLeaf(cause);
+		if (!isRecord(serialized)) return safeErrorLeaf(cause);
+		JSON.stringify(serialized);
+
+		return serialized;
+	} catch {
+		return safeErrorLeaf(cause);
+	}
 }
 
 /**
@@ -292,6 +342,30 @@ function serializedValidationValue(value: unknown): unknown {
 	if (Array.isArray(value)) return "array";
 
 	return typeof value;
+}
+
+/**
+ * One error `data` payload as JSON-safe log data: a payload `JSON.stringify`
+ * can write is emitted unchanged (the payloads the SDK itself produces come
+ * from `JSON.parse`, so they pass through whole), and anything else — a
+ * cyclic structure, a nested `bigint`, a function a caller handed the public
+ * constructor — degrades to the same short tag as a captured validation
+ * value, so `JSON.stringify` of the error can never throw on its `data`.
+ */
+function serializedErrorData(data: unknown): unknown {
+	if (data === null || typeof data === "string" || typeof data === "number" || typeof data === "boolean" || data === undefined) {
+		return data;
+	}
+	if (typeof data === "bigint") return data.toString();
+	if (typeof data !== "object") return typeof data;
+
+	try {
+		JSON.stringify(data);
+
+		return data;
+	} catch {
+		return Array.isArray(data) ? "array" : "object";
+	}
 }
 
 function getErrorMessage(statusText: string, data: unknown, status: number): string {

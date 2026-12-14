@@ -3,6 +3,50 @@ import type { QueryParams } from "./types";
 
 const TRAILING_SLASH_REGEX = /\/+$/;
 
+/** Schemes whose parser treats a backslash as a path separator. */
+const SPECIAL_SCHEMES = new Set(["http:", "https:", "ws:", "wss:", "ftp:", "file:"]);
+
+/** Any whitespace, including the Unicode spaces the `charCodeAt` checks below do not name. */
+const WHITESPACE_REGEX = /\s/;
+
+/**
+ * Trims the URL parser's own padding set — C0 controls and space (code points
+ * up to U+0020) — from both ends. `String.trim()` misses most C0 controls.
+ */
+function trimParserPadding(value: string): string {
+	let start = 0;
+	let end = value.length;
+	while (start < end && value.charCodeAt(start) <= 0x20) start += 1;
+	while (end > start && value.charCodeAt(end - 1) <= 0x20) end -= 1;
+
+	return value.slice(start, end);
+}
+
+/**
+ * Whether the trimmed base still carries a character the parser deletes,
+ * encodes or drops — a C0/C1 control, whitespace (parser deletes tab/LF/CR
+ * everywhere, so the builders would diverge), or a zero-width/bidi format
+ * character. Such a base refuses instead of building two different addresses.
+ */
+function hasUnusableBaseChars(value: string): boolean {
+	if (WHITESPACE_REGEX.test(value)) return true;
+	for (let index = 0; index < value.length; index += 1) {
+		const code = value.charCodeAt(index);
+		if (
+			code <= 0x20 ||
+			(code >= 0x7f && code <= 0x9f) ||
+			code === 0x200b ||
+			code === 0x200e ||
+			code === 0x200f ||
+			(code >= 0x202a && code <= 0x202e)
+		) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
 /**
  * Encodes one value as a single path segment. An id containing "/" must not
  * become two segments, and "?" or "#" must not start a query or fragment.
@@ -45,10 +89,17 @@ export function encodePathSegment(value: string | number): string {
  * bare `TypeError` at the first request or a relative address reaching the
  * fetcher. A getter that throws its own error propagates it unchanged.
  * Surrounding whitespace is trimmed before the check: `URL.canParse` applies
- * the URL parser's own leading/trailing trim, so a padded base passes it, but
- * only the synchronous builder's `new URL` would trim the same way — the
- * concatenation builder would send the padding to the fetcher verbatim.
- * Trimming here, once, gives every builder the address the parser accepted.
+ * the URL parser's own leading/trailing trim (C0 controls and space, a wider
+ * set than `String.trim()`), so a padded base passes it, but only the
+ * synchronous builder's `new URL` would trim the same way — the concatenation
+ * builder would send the padding to the fetcher verbatim. Trimming here,
+ * once — JS whitespace plus the parser's C0 set — gives every builder the
+ * address the parser accepted. What trimming cannot settle refuses instead:
+ * a control or whitespace character inside the address (the parser deletes
+ * tab/LF/CR everywhere and rewrites the rest, so the builders would diverge),
+ * a query or fragment (the `/v1` suffix would be swallowed into it), and a
+ * backslash on a special scheme (the parser reads it as a separator the
+ * concatenation builder would send raw).
  */
 function baseOf(baseUrl: string | (() => string)): string {
 	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
@@ -57,10 +108,15 @@ function baseOf(baseUrl: string | (() => string)): string {
 		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
 	}
 
-	const trimmed = base.trim();
-	if (!URL.canParse(trimmed)) {
+	const refuse = (): never => {
 		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
-	}
+	};
+
+	const trimmed = trimParserPadding(base.trim());
+	if (!URL.canParse(trimmed)) refuse();
+	if (hasUnusableBaseChars(trimmed) || trimmed.includes("?") || trimmed.includes("#")) refuse();
+
+	if (SPECIAL_SCHEMES.has(new URL(trimmed).protocol) && trimmed.includes("\\")) refuse();
 
 	return trimmed.replace(TRAILING_SLASH_REGEX, "");
 }

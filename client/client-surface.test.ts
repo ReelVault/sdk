@@ -18,6 +18,15 @@ import { AdminWorkersClient } from "./resources/admin/workers";
  * the closed vocabulary — `list`/`get`/`create`/`update`/`delete`,
  * `bulk<Verb>`, or one of the action verbs below. A new method whose verb is
  * not in this list fails here on purpose: extend the vocabulary consciously.
+ * The collector also sees methods defined by a getter or an arrow-function
+ * field, not only prototype methods.
+ *
+ * The root client is deliberately outside the resource vocabulary: its own
+ * methods are pinned by name in the root test below — `setAccessToken` and
+ * `getAccessToken` (the token accessors; `set` would fail the resource ban
+ * on `set<Verb>`) plus the private `createResource` — so a new root method
+ * must be added to that pin consciously. Widening the vocabulary check to
+ * the root is a separate, deliberate decision, not an accident of coverage.
  */
 
 const CRUD_VERBS = new Set(["list", "get", "create", "update", "delete"]);
@@ -130,7 +139,13 @@ function surfaceClient(): ReelVaultClient {
 	});
 }
 
-/** Every public method of every resource client reachable from the root, as dotted paths. */
+/**
+ * Every public method of every resource client reachable from the root, as
+ * dotted paths: prototype methods, methods defined by a getter, and
+ * arrow-function fields (own function-valued properties). The root client's
+ * own methods are not collected — they are pinned by name instead (see the
+ * file header).
+ */
 function collectSurfaceMethods(client: ReelVaultClient): string[] {
 	const found: string[] = [];
 	const seen = new Set<object>();
@@ -140,15 +155,24 @@ function collectSurfaceMethods(client: ReelVaultClient): string[] {
 		seen.add(value);
 
 		if (value instanceof BaseResource) {
+			const recordMethod = (name: string): void => {
+				const methodPath = path === "" ? name : `${path}.${name}`;
+				if (!found.includes(methodPath)) found.push(methodPath);
+			};
+			const isMethodDescriptor = (descriptor: PropertyDescriptor | undefined): boolean =>
+				typeof descriptor?.value === "function" || typeof descriptor?.get === "function";
+
 			let proto: object | null = Object.getPrototypeOf(value);
 			while (proto !== null && proto !== BaseResource.prototype && proto !== Object.prototype) {
 				for (const name of Object.getOwnPropertyNames(proto)) {
 					if (name === "constructor") continue;
-					if (typeof Reflect.getOwnPropertyDescriptor(proto, name)?.value === "function") {
-						found.push(path === "" ? name : `${path}.${name}`);
-					}
+					if (isMethodDescriptor(Reflect.getOwnPropertyDescriptor(proto, name))) recordMethod(name);
 				}
 				proto = Object.getPrototypeOf(proto);
+			}
+
+			for (const name of Object.getOwnPropertyNames(value)) {
+				if (isMethodDescriptor(Reflect.getOwnPropertyDescriptor(value, name))) recordMethod(name);
 			}
 		}
 
@@ -222,6 +246,29 @@ describe("client verb vocabulary", () => {
 		}
 
 		expect(offenders).toEqual([]);
+	});
+
+	test("the root client's own methods are pinned outside the resource vocabulary", () => {
+		// `setAccessToken` would fail the `set<Verb>` ban and `createResource` is
+		// private; both are consciously out of scope (see the file header). A new
+		// root method must amend this pin on purpose.
+		expect(Object.getOwnPropertyNames(ReelVaultClient.prototype)).toEqual([
+			"constructor",
+			"setAccessToken",
+			"getAccessToken",
+			"createResource",
+		]);
+	});
+
+	test("the collector also sees a method defined by a getter and an arrow-function field", () => {
+		const client = surfaceClient();
+		Object.defineProperty(client.metadata, "getGetterProbe", { get: () => () => undefined });
+		Object.defineProperty(client.metadata, "listArrowProbe", { value: () => undefined });
+
+		const methods = collectSurfaceMethods(client);
+
+		expect(methods).toContain("metadata.getGetterProbe");
+		expect(methods).toContain("metadata.listArrowProbe");
 	});
 
 	test("route-selecting bulk and watch-state calls are named methods", () => {

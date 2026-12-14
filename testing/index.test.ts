@@ -121,6 +121,24 @@ describe("testing host matches the production contract", () => {
 		expect(() => JSON.stringify(second)).not.toThrow();
 	});
 
+	test("PluginTestHostError with a cause whose toJSON throws serializes the cause as a leaf", () => {
+		class Throwy extends Error {
+			constructor() {
+				super("throwy boom");
+				this.name = "Throwy";
+			}
+
+			toJSON(): Record<string, unknown> {
+				throw new RangeError("toJSON boom");
+			}
+		}
+
+		const error = new PluginTestHostError("internal", "plugin.timeout", "timed out", new Throwy());
+		expect(error.toJSON().cause).toEqual({ name: "Throwy", message: "throwy boom" });
+		expect(error.toJSON()).toMatchObject({ name: "PluginTestHostError", code: "plugin.timeout" });
+		expect(() => JSON.stringify(error)).not.toThrow();
+	});
+
 	test("the host exposes its api version and declared capabilities", () => {
 		const declared = createPluginTestHost({ declaredCapabilities: ["storage", "mediaWrite"], apiVersion: 1 });
 		expect(declared.apiVersion).toBe(1);
