@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { SearchResult } from "@sdk/common/search";
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient } from "../index";
 
@@ -34,5 +35,18 @@ describe("universal search request contract", () => {
 		expect(url.searchParams.get("limit")).toBe("10");
 		expect(url.searchParams.get("fields")).toBe("id,title");
 		expect(result.data).toEqual([]);
+		expectTypeOf(result.data).toEqualTypeOf<Array<{ id: string; title: string }>>();
+	});
+
+	test("projects the row type from fields and keeps the full row without them", async () => {
+		const fetcher: Fetcher = () =>
+			Promise.resolve(Response.json({ data: [], page: 1, limit: 10, total: 0, totalPages: 0, hasMore: false }));
+		const client = new ReelVaultClient({ baseUrl: ORIGIN, fetcher });
+
+		const titled = await client.search.get({ q: "blade runner", fields: "title" });
+		expectTypeOf(titled.data).toEqualTypeOf<Array<{ title: string }>>();
+
+		const full = await client.search.get({ q: "blade runner" });
+		expectTypeOf(full.data).toEqualTypeOf<SearchResult[]>();
 	});
 });
