@@ -75,6 +75,25 @@ describe("retries", () => {
 		expect(sent).toHaveLength(1);
 	});
 
+	test("a POST carrying a default Idempotency-Key is retried after a 503, like a per-call key", async () => {
+		const sentKeys: Array<string | null> = [];
+		let sends = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			defaultHeaders: { "idempotency-key": "boot-1" },
+			fetcher: (_url, options) => {
+				sends += 1;
+				sentKeys.push(new Headers(options.headers).get("idempotency-key"));
+
+				return Promise.resolve(sends === 1 ? unavailable() : Response.json({ saved: true }));
+			},
+		});
+
+		await expect(http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) })).resolves.toEqual({ saved: true });
+		expect(sends).toBe(2);
+		expect(sentKeys).toEqual(["boot-1", "boot-1"]);
+	});
+
 	test("aborting while waiting for a retry rejects at once instead of after the back-off", async () => {
 		const controller = new AbortController();
 		const http = new HttpClient({
@@ -100,11 +119,11 @@ describe("retries", () => {
 		expect(delay).toBeLessThan(120_250);
 	});
 
-	test("an absurd Retry-After is capped at the server maximum", () => {
-		const delay = getRetryDelay(0, 999_999);
+	test("a Retry-After at the server's largest window (15 minutes) is honored in full, with no client cap", () => {
+		const delay = getRetryDelay(0, 900_000);
 
-		expect(delay).toBeGreaterThanOrEqual(300_000);
-		expect(delay).toBeLessThan(300_250);
+		expect(delay).toBeGreaterThanOrEqual(900_000);
+		expect(delay).toBeLessThan(900_250);
 	});
 
 	test("a stream body is not resent after a retryable failure, but a byte body is", async () => {
@@ -976,6 +995,66 @@ describe("deduplication", () => {
 		expect(second).toEqual({ calls: 1, nested: { id: "a" }, items: ["a"] });
 		second.nested.id = "mutated-by-second";
 		expect(first.nested).toEqual({ id: "mutated-by-first" });
+	});
+
+	test("concurrent identical GETs with different timeoutMs run separately, each under its own budget", async () => {
+		let calls = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: async () => {
+				calls += 1;
+				const at = calls;
+				await Promise.resolve();
+
+				return Response.json({ calls: at });
+			},
+		});
+
+		const [first, second] = await Promise.all([
+			http.request<{ calls: number }>({ path: "/me", timeout: 5_000 }),
+			http.request<{ calls: number }>({ path: "/me", timeout: 6_000 }),
+		]);
+
+		expect(calls).toBe(2);
+		expect(first).toEqual({ calls: 1 });
+		expect(second).toEqual({ calls: 2 });
+	});
+
+	test("concurrent identical GETs with the same timeoutMs still share one network request", async () => {
+		let calls = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: async () => {
+				calls += 1;
+				await Promise.resolve();
+
+				return Response.json({ calls });
+			},
+		});
+
+		await Promise.all([http.request({ path: "/me", timeout: 5_000 }), http.request({ path: "/me", timeout: 5_000 })]);
+
+		expect(calls).toBe(1);
+	});
+
+	test("a GET that opted out of retries never joins a retrying leader", async () => {
+		let calls = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 1,
+			fetcher: () => {
+				calls += 1;
+
+				return Promise.resolve(unavailable());
+			},
+		});
+
+		const [leader, joiner] = await Promise.allSettled([http.request({ path: "/me" }), http.request({ path: "/me", skipRetry: true })]);
+
+		// The leader is sent twice (one retry); the skipRetry call is sent once.
+		expect(calls).toBe(3);
+		expect(leader.status).toBe("rejected");
+		expect(joiner.status).toBe("rejected");
 	});
 
 	test("a settled request is untracked, so the next identical GET is sent again", async () => {

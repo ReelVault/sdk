@@ -210,7 +210,10 @@ export class HttpClient {
 	 * the same wire request for the same logical request — one that depends
 	 * on the current time, a nonce or a per-call counter can make two
 	 * identical GETs go out differently under one key, and the joiner
-	 * silently inherits the leader's variant.
+	 * silently inherits the leader's variant. The key also carries the
+	 * resolved timeout and the retry policy, so a call that asked for a
+	 * different `timeoutMs` or for no retries never joins a request running
+	 * under another caller's budget.
 	 */
 	request<T>(options: HttpRequestSpec): Promise<T> {
 		let spec: ResolvedSpec;
@@ -227,7 +230,9 @@ export class HttpClient {
 		const useDedup = read && !options.signal && !options.skipDeduplication;
 		// Writes and caller-aborted reads never touch the in-flight map, so
 		// building (and sorting) the key would be pure per-request overhead.
-		const requestKey = useDedup ? createRequestKey(spec.method, spec.url, spec.headers, this.config.accessToken) : "";
+		const requestKey = useDedup
+			? createRequestKey(spec.method, spec.url, spec.headers, this.config.accessToken, spec.timeout, spec.skipRetry)
+			: "";
 
 		if (useDedup) {
 			const pending = this.inflight.get(requestKey);
@@ -338,13 +343,19 @@ export class HttpClient {
 		const maxRetries = spec.skipRetry ? 0 : this.maxRetries;
 		const timeoutMs = spec.timeout ?? this.timeout;
 		let refreshAttemptsLeft = this.maxTokenRefreshAttempts;
+		// The retry decision reads the headers actually sent — client defaults
+		// merged under the per-request ones, the same merge `sendOnce` makes —
+		// so an `Idempotency-Key` configured on the client earns its retries
+		// like a per-call one. A key a request interceptor adds per attempt is
+		// not seen here: it does not promise the same key on the resend.
+		const retryHeaders = mergeHeaders(this.config.defaultHeaders, spec.headers);
 		const shouldRetry = (error: unknown, attempt: number): boolean =>
 			attempt < maxRetries &&
 			canRetry(error, {
 				enableRetry: this.config.enableRetry,
 				retriesLeft: maxRetries - attempt,
 				method: spec.method,
-				headers: spec.headers,
+				headers: retryHeaders,
 				signal: spec.signal,
 			});
 		// A stream body is consumed by the first send and cannot be rebuilt, so
