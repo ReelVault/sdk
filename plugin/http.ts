@@ -203,5 +203,8 @@ export function sse(events: AsyncIterable<unknown>, options?: { headers?: Record
 		},
 	});
 
-	return { status: 200, headers: { ...options?.headers, "content-type": "text/event-stream" }, stream };
+	const headers = new Headers(options?.headers ?? {});
+	headers.set("content-type", "text/event-stream");
+
+	return { status: 200, headers: Object.fromEntries(headers.entries()), stream };
 }

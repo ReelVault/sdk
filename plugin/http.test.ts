@@ -40,6 +40,18 @@ describe("plugin HTTP helpers", () => {
 		expect(await readStream(response.stream)).toBe('data: {"token":"a","done":false}\n\ndata: {"token":"b","done":true}\n\n');
 	});
 
+	test("sse overrides a caller content type written in another case instead of merging with it", async () => {
+		const response = sse(
+			(async function* () {
+				yield await Promise.resolve({ token: "a" });
+			})(),
+			{ headers: { "Content-Type": "text/plain", "X-Ok": "1" } },
+		);
+
+		expect(response.headers).toEqual({ "content-type": "text/event-stream", "x-ok": "1" });
+		expect(await readStream(response.stream)).toBe('data: {"token":"a"}\n\n');
+	});
+
 	test("a public route capability is part of the shared vocabulary", () => {
 		expect(PLUGIN_CAPABILITIES).toContain("httpPublicRoute");
 	});
