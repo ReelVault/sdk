@@ -224,9 +224,9 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	rebuildSidecars(body: SidecarRebuildBody, requestOptions?: RequestOptions): Promise<SidecarRebuildResult> {
+	rebuildSidecars(body: Omit<SidecarRebuildBody, "dryRun">, requestOptions?: RequestOptions): Promise<SidecarRebuildResult> {
 		return this._post("/admin/sidecars/rebuild", {
-			body,
+			body: { ...body, dryRun: false },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -370,9 +370,13 @@ export class AdminSidecarsClient extends BaseResource {
 	}
 
 	/** Splits one title into per-library or per-folder titles; the largest group keeps the original. */
-	splitMetadata(metadataId: string, body: MetadataSplitBody, requestOptions?: RequestOptions): Promise<MetadataSplitResult> {
+	splitMetadata(
+		metadataId: string,
+		body: Omit<MetadataSplitBody, "dryRun">,
+		requestOptions?: RequestOptions,
+	): Promise<MetadataSplitResult> {
 		return this._post(`/metadata/${this.segment(metadataId)}/split`, {
-			body,
+			body: { ...body, dryRun: false },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

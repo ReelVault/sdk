@@ -367,7 +367,7 @@ describe("admin routes", () => {
 		expect(sent[0]?.body).toEqual({ sourceIds: ["meta-2"], dryRun: true });
 		expect(sent[1]?.body).toEqual({ mode: "folder", pathPrefix: "/library", dryRun: true });
 		expect(sent[2]?.body).toEqual({ sourceIds: ["meta-2"] });
-		expect(sent[3]?.body).toEqual({ mode: "folder", pathPrefix: "/library" });
+		expect(sent[3]?.body).toEqual({ mode: "folder", pathPrefix: "/library", dryRun: false });
 	});
 
 	test("metadata.merge sends the single source as sourceIds on the merge route", async () => {
