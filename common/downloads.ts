@@ -3,6 +3,7 @@ import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /** Lifecycle of an offline download job. */
 export const DownloadStatusSchema = t.Union(
@@ -27,8 +28,8 @@ export const DownloadJobSchema = t.Object(
 		errorCode: t.Nullable(t.String()),
 		/** The calling profile's pin for this job; the list answers it only with `include=display`. */
 		pinned: t.Optional(t.Boolean()),
-		createdAt: t.String(),
-		updatedAt: t.String(),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 		/** Server-owned policy for this job; `status` already carries the lifecycle state. */
 		actions: t.Optional(ResourceActionsSchema),
 	},
@@ -80,8 +81,8 @@ export type DownloadsListItem = typeof DownloadsListItemSchema.static;
 
 export const DownloadsListQuerySchema = t.Object(
 	{
-		page: t.Optional(t.Integer({ minimum: 1 })),
-		limit: t.Optional(t.Integer({ minimum: 1 })),
+		page: t.Optional(t.IntegerString({ minimum: 1 })),
+		limit: t.Optional(t.IntegerString({ minimum: 1 })),
 		status: t.Optional(DownloadStatusSchema),
 		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("series")])),
 		/** `fileName` is kept as an alias for the downloads manager's name-sort key. */
@@ -193,7 +194,7 @@ export const SmartDownloadBodySchema = t.Object(
 		dryRun: t.Optional(t.Boolean({ description: "Return the smart-download plan without queueing anything." })),
 		metadataId: t.String({ minLength: 1, maxLength: 64 }),
 		quality: t.Optional(t.String()),
-		limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })),
+		limit: t.Optional(t.IntegerString({ minimum: 1, maximum: 20 })),
 	},
 	{ $id: "SmartDownloadBody" },
 );
@@ -204,7 +205,7 @@ export type SmartDownloadBody = typeof SmartDownloadBodySchema.static;
 export const DownloadPlanQuerySchema = t.Object(
 	{
 		metadataId: t.String({ minLength: 1, maxLength: 64 }),
-		count: t.Optional(t.Integer({ minimum: 1, maximum: 20 })),
+		count: t.Optional(t.IntegerString({ minimum: 1, maximum: 20 })),
 	},
 	{ $id: "DownloadPlanQuery" },
 );

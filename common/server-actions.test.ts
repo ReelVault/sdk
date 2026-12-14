@@ -21,7 +21,7 @@ import { PluginAdminStatusSchema } from "./plugins";
  */
 
 const iso = "2026-01-01T00:00:00.000Z";
-const timestamp = new Date(iso);
+const timestamp = iso;
 
 const fullActions = {
 	play: { allowed: true },

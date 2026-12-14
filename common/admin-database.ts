@@ -1,11 +1,12 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const AdminDatabaseBackupSchema = t.Object(
 	{
 		fileName: t.String(),
 		filePath: t.String(),
 		sizeBytes: t.Integer({ minimum: 0 }),
-		createdAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
 	},
 	{ $id: "AdminDatabaseBackup" },
 );
@@ -115,7 +116,7 @@ export const AdminDatabaseRestorePreviewBackupSchema = t.Object(
 	{
 		fileName: t.String(),
 		sizeBytes: t.Integer(),
-		createdAt: t.String(),
+		createdAt: WireTimestamp,
 		serverVersion: t.String(),
 		schemaVersion: t.Union([t.String(), t.Null()]),
 		migrationTags: t.Array(t.String()),

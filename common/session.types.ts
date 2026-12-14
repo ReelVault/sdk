@@ -1,5 +1,5 @@
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 
 export const SessionSchema = EntitySchema(
 	t.Object({
@@ -9,7 +9,7 @@ export const SessionSchema = EntitySchema(
 		ipAddress: t.Nullable(t.String()),
 		userAgent: t.Nullable(t.String()),
 		impersonatedBy: t.Nullable(t.String()),
-		expiresAt: t.Date(),
+		expiresAt: WireTimestamp,
 	}),
 	"Session",
 );

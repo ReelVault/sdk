@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const AdminStatsMemorySchema = t.Object(
 	{
@@ -92,7 +93,7 @@ export const AdminStatsSchema = t.Object(
 		systemMemory: t.Optional(AdminStatsSystemMemorySchema),
 		pressure: t.Optional(t.Union([t.Literal("low"), t.Literal("medium"), t.Literal("high"), t.Literal("critical")])),
 		streaming: AdminStatsStreamingSchema,
-		timestamp: t.String({ format: "date-time" }),
+		timestamp: WireTimestamp,
 		workers: t.Optional(AdminStatsWorkersSchema),
 		media: t.Optional(AdminStatsMediaSchema),
 		metadata: t.Optional(AdminStatsMetadataSchema),
@@ -137,7 +138,7 @@ export type AdminCacheStatsMemoryItem = typeof AdminCacheStatsMemoryItemSchema.s
 
 export const AdminCacheStatsSchema = t.Object(
 	{
-		timestamp: t.String({ format: "date-time" }),
+		timestamp: WireTimestamp,
 		disk: AdminCacheStatsDiskSchema,
 		memory: t.Array(AdminCacheStatsMemoryItemSchema),
 	},

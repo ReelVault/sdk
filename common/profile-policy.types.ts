@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /** `content.allowedRatings`, `plugin.my-plugin.maxDailyMinutes`: lower-case segments joined by dots. */
 export const PROFILE_POLICY_RULE_KEY_PATTERN = "^[a-z][a-zA-Z0-9-]*(\\.[a-zA-Z0-9-]+)+$";
@@ -54,8 +55,8 @@ export const ProfilePolicySchema = t.Object(
 		rules: ProfilePolicyRulesSchema,
 		/** Profiles that use this policy now. */
 		profileCount: t.Integer({ minimum: 0 }),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "ProfilePolicy" },
 );

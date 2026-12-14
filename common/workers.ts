@@ -1,8 +1,8 @@
-import { ScanPhaseSchema } from "./library-scan";
-
 import { PaginationMetaSchema } from "./contract/pagination";
+import { ScanPhaseSchema } from "./library-scan";
 import { TaskLastExecutionSchema, TaskTriggerSchema } from "./scheduled-tasks";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const WorkerJobStateSchema = t.Union(
 	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],
@@ -48,11 +48,11 @@ export const WorkerJobSchema = t.Object(
 		/** Safe failure details of a failed job, narrowed by the server from the stored result. */
 		failure: t.Optional(WorkerFailureDetailsSchema),
 		error: t.Optional(t.String()),
-		runAt: t.String({ format: "date-time" }),
-		startedAt: t.Optional(t.String({ format: "date-time" })),
-		completedAt: t.Optional(t.String({ format: "date-time" })),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		runAt: WireTimestamp,
+		startedAt: t.Optional(WireTimestamp),
+		completedAt: t.Optional(WireTimestamp),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "WorkerJob" },
 );
@@ -125,10 +125,10 @@ export const WorkerOperationSchema = t.Object(
 		skippedFiles: t.Optional(t.Integer({ minimum: 0 })),
 		failedFiles: t.Optional(t.Integer({ minimum: 0 })),
 		error: t.Optional(t.String()),
-		startedAt: t.Optional(t.String({ format: "date-time" })),
-		completedAt: t.Optional(t.String({ format: "date-time" })),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		startedAt: t.Optional(WireTimestamp),
+		completedAt: t.Optional(WireTimestamp),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "WorkerOperation" },
 );
@@ -216,7 +216,7 @@ export const WorkerSummarySchema = t.Object(
 		/** False while the scheduled runs are paused; manual runs still work. */
 		scheduleEnabled: t.Boolean(),
 		/** Next scheduled run; absent while none is armed or the schedule is paused. */
-		nextRunAt: t.Optional(t.String({ format: "date-time" })),
+		nextRunAt: t.Optional(WireTimestamp),
 		lastExecution: t.Optional(TaskLastExecutionSchema),
 	},
 	{ $id: "WorkerSummary" },
@@ -240,7 +240,7 @@ export const UpdateWorkerResultSchema = t.Object(
 	{
 		workerId: t.String(),
 		enabled: t.Boolean(),
-		nextRunAt: t.Nullable(t.String({ format: "date-time" })),
+		nextRunAt: t.Nullable(WireTimestamp),
 		triggers: t.Optional(t.Array(TaskTriggerSchema)),
 	},
 	{ $id: "UpdateWorkerResult" },
@@ -252,7 +252,7 @@ export const WorkerScheduleStateSchema = t.Object(
 	{
 		workerId: t.String(),
 		enabled: t.Boolean(),
-		nextRunAt: t.Nullable(t.String({ format: "date-time" })),
+		nextRunAt: t.Nullable(WireTimestamp),
 	},
 	{ $id: "WorkerScheduleState" },
 );
@@ -275,10 +275,10 @@ export const WorkerWatchdogStateSchema = t.Object(
 		consecutiveFailures: t.Integer({ minimum: 0 }),
 		restarts: t.Integer({ minimum: 0 }),
 		elapsedSinceLastPollMs: t.Integer(),
-		lastPollAt: t.String({ format: "date-time" }),
+		lastPollAt: WireTimestamp,
 		/** Orphaned running jobs this process requeued since it started. */
 		recoveredJobs: t.Integer({ minimum: 0 }),
-		lastRecoveredAt: t.Optional(t.String({ format: "date-time" })),
+		lastRecoveredAt: t.Optional(WireTimestamp),
 	},
 	{ $id: "WorkerWatchdogState" },
 );
@@ -288,7 +288,7 @@ export type WorkerWatchdogState = typeof WorkerWatchdogStateSchema.static;
 export const PurgeWorkerHistoryOptionsSchema = t.Object(
 	{
 		status: t.Optional(t.Union([t.Literal("all_terminal"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")])),
-		olderThanDays: t.Optional(t.Integer({ minimum: 0 })),
+		olderThanDays: t.Optional(t.IntegerString({ minimum: 0 })),
 		/** Counts what the purge would delete and removes nothing. */
 		dryRun: t.Optional(t.Boolean()),
 	},

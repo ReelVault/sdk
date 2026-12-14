@@ -1,5 +1,6 @@
 import type { TSchema } from "@sinclair/typebox";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /** Filters of the admin audit export; the server caps the export at 10 000 entries. */
 export const AdminAuditExportQuerySchema = t.Object(
@@ -30,7 +31,7 @@ export const OrphanSidecarSchema = t.Object(
 		path: t.String(),
 		type: SidecarTypeSchema,
 		size: t.Integer({ minimum: 0 }),
-		modifiedAt: t.String({ format: "date-time" }),
+		modifiedAt: WireTimestamp,
 		library: OrphanSidecarLibrarySchema,
 		actions: t.Array(t.Union([t.Literal("delete"), t.Literal("move"), t.Literal("export")])),
 	},
@@ -41,8 +42,8 @@ export type OrphanSidecar = typeof OrphanSidecarSchema.static;
 
 export const OrphanSidecarsQuerySchema = t.Object(
 	{
-		page: t.Optional(t.Integer({ minimum: 1 })),
-		limit: t.Optional(t.Integer({ minimum: 1, maximum: 200 })),
+		page: t.Optional(t.IntegerString({ minimum: 1 })),
+		limit: t.Optional(t.IntegerString({ minimum: 1, maximum: 200 })),
 		fields: t.Optional(t.String()),
 		libraryId: t.Optional(t.String()),
 		type: t.Optional(SidecarTypeSchema),

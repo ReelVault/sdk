@@ -1,5 +1,6 @@
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /** Keys accepted by the server-side sort of `GET /me/continue-watching`. */
 export const ContinueWatchingSortBySchema = t.Union(
@@ -29,7 +30,7 @@ export const ContinueWatchingQuerySchema = t.Composite(
 	[
 		ContinueWatchingSortingSchema,
 		t.Object({
-			limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
+			limit: t.Optional(t.IntegerString({ minimum: 1, maximum: 50 })),
 			includeDismissed: t.Optional(t.Boolean()),
 		}),
 	],
@@ -66,7 +67,7 @@ export const ContinueWatchingItemSchema = t.Object(
 		metadata: ContinueWatchingItemMetadataSchema,
 		backdropId: t.Nullable(t.String()),
 		/** Version of the backdrop image — feeds the client's image cache key. */
-		backdropUpdatedAt: t.Nullable(t.Date()),
+		backdropUpdatedAt: t.Nullable(WireTimestamp),
 		episode: t.Nullable(ContinueWatchingItemEpisodeSchema),
 		position: t.Number({ minimum: 0 }),
 		duration: t.Number({ minimum: 0 }),

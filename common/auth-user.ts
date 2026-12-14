@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const AuthUserSchema = t.Object(
 	{
@@ -9,8 +10,8 @@ export const AuthUserSchema = t.Object(
 		image: t.Nullable(t.String()),
 		role: t.String(),
 		twoFactorEnabled: t.Boolean(),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "AuthUser" },
 );

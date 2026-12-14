@@ -71,8 +71,8 @@ const metadataRow = {
 	popularity: 12.5,
 	matchScore: null,
 	hasMissingTranslation: false,
-	createdAt: new Date("2026-01-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
 const { contentRating: _rating, ...legacyMetadataRow } = metadataRow;
@@ -99,8 +99,8 @@ const ratedRow: UserRating = {
 	profileId: "profile-1",
 	metadataId: "meta-1",
 	rating: 2,
-	createdAt: new Date("2026-01-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
 const metadataProgress = {

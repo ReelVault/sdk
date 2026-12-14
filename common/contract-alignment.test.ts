@@ -327,8 +327,8 @@ describe("company title list", () => {
 		popularity: 0,
 		matchScore: null,
 		hasMissingTranslation: false,
-		createdAt: new Date("2026-11-29T00:00:00.000Z"),
-		updatedAt: new Date("2026-11-29T00:00:00.000Z"),
+		createdAt: "2026-11-29T00:00:00.000Z",
+		updatedAt: "2026-11-29T00:00:00.000Z",
 		latestMediaCreatedAt: null,
 		newContent: "title",
 	} satisfies MetadataWithNewContent;

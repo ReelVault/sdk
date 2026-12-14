@@ -15,7 +15,7 @@ import { MetadataStateSchema } from "./metadata-state";
 import { PersonSchema } from "./people.types";
 import { ProviderSchema } from "./provider-entity.types";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 import { SeasonSchema } from "./season.types";
 
 export const MetadataSchema = EntitySchema(
@@ -303,11 +303,11 @@ export const MetadataFiltersSchema = t.Object(
 		// 1.4.0 catalog filters. Booleans use the shared query primitive so `false`
 		// survives parsing; dates are ISO 8601 and either range side may be open.
 		q: t.Optional(t.String({ maxLength: 200 })),
-		decade: t.Optional(t.Integer()),
-		releaseDateFrom: t.Optional(t.String({ format: "date-time" })),
-		releaseDateTo: t.Optional(t.String({ format: "date-time" })),
-		addedFrom: t.Optional(t.String({ format: "date-time" })),
-		addedTo: t.Optional(t.String({ format: "date-time" })),
+		decade: t.Optional(t.IntegerString()),
+		releaseDateFrom: t.Optional(WireTimestamp),
+		releaseDateTo: t.Optional(WireTimestamp),
+		addedFrom: t.Optional(WireTimestamp),
+		addedTo: t.Optional(WireTimestamp),
 		hasPoster: t.Optional(BooleanFilterSchema),
 		available: t.Optional(BooleanFilterSchema),
 		watchlist: t.Optional(BooleanFilterSchema),
@@ -319,8 +319,8 @@ export const MetadataFiltersSchema = t.Object(
 		ratingTo: t.Optional(t.Numeric()),
 		runtimeFrom: t.Optional(t.Numeric()),
 		runtimeTo: t.Optional(t.Numeric()),
-		lastWatchedFrom: t.Optional(t.String({ format: "date-time" })),
-		lastWatchedTo: t.Optional(t.String({ format: "date-time" })),
+		lastWatchedFrom: t.Optional(WireTimestamp),
+		lastWatchedTo: t.Optional(WireTimestamp),
 
 		// Stream-derived facet selections, echoed back as catalog filters.
 		resolution: t.Optional(MetadataResolutionFilterSchema),

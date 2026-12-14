@@ -1,5 +1,6 @@
 import { PageResponseSchema } from "./contract/page";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /**
  * A viewing on the title page; `season`/`episode` are null unless episodes are requested.
@@ -9,7 +10,7 @@ export const TitleHistoryEntrySchema = t.Object(
 	{
 		id: t.String(),
 		source: t.Union([t.Literal("history"), t.Literal("event")]),
-		watchedAt: t.String({ format: "date-time" }),
+		watchedAt: WireTimestamp,
 		position: t.Nullable(t.Integer({ minimum: 0 })),
 		duration: t.Nullable(t.Integer({ minimum: 0 })),
 		completed: t.Boolean(),
@@ -27,8 +28,8 @@ export const TitleHistoryResponseSchema = t.Composite(
 		PageResponseSchema(TitleHistoryEntrySchema),
 		t.Object({
 			playCount: t.Integer({ minimum: 0 }),
-			firstPlayedAt: t.Nullable(t.String({ format: "date-time" })),
-			lastPlayedAt: t.Nullable(t.String({ format: "date-time" })),
+			firstPlayedAt: t.Nullable(WireTimestamp),
+			lastPlayedAt: t.Nullable(WireTimestamp),
 		}),
 	],
 	{ $id: "TitleHistoryResponse" },
@@ -39,8 +40,8 @@ export type TitleHistoryResponse = typeof TitleHistoryResponseSchema.static;
 /** `from`/`to` are inclusive ISO date bounds; episodes are folded into the title unless requested. The server clamps `page`/`limit` to its own caps instead of refusing larger values. */
 export const TitleHistoryQuerySchema = t.Object(
 	{
-		page: t.Optional(t.Integer({ minimum: 1 })),
-		limit: t.Optional(t.Integer({ minimum: 1 })),
+		page: t.Optional(t.IntegerString({ minimum: 1 })),
+		limit: t.Optional(t.IntegerString({ minimum: 1 })),
 		from: t.Optional(t.String({ maxLength: 64 })),
 		to: t.Optional(t.String({ maxLength: 64 })),
 		includeEpisodes: t.Optional(t.Boolean()),

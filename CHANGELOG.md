@@ -203,6 +203,7 @@
 - **Deleting an image always removes its file** - the `deleteFile` argument of `images.delete` is removed; the server has always deleted the physical file with the image, so the flag only promised a metadata-only delete that never happened. Call `images.delete(imageId, requestOptions?)`.
 - **A default `Idempotency-Key` now earns its retry** - the retry decision reads the headers merged for the wire (client defaults under per-request ones), so a POST from a client configured with a default idempotency key is retried after a transient failure like a per-call key, instead of being sent only once.
 - **A downloaded filename with a quote, backslash or semicolon is read correctly** - `Content-Disposition` parsing now splits parameters only outside quoted strings and undoes the quoted-pair escaping the server applies, so a filename carrying `"`, `\` or `;` is returned whole instead of truncated at the semicolon or left escaped.
+- **Response types are the wire types** - timestamps in responses (`createdAt`, `updatedAt` and the other `*At` fields) are now typed as the RFC 3339 strings the server sends instead of `Date`, so parse them before calling date methods; the epoch-millisecond fields are named for their unit (`startedAtMs`, `lastActivityMs`, `lastFailureAtMs`). `t.Integer` is the plain wire integer again, and query schemas accept string values through `t.IntegerString` instead.
 
 ### Performance
 

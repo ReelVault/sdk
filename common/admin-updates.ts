@@ -2,6 +2,7 @@ import { MaintenancePreviewResponseSchema } from "./admin-maintenance";
 import { ResourceActionsSchema } from "./contract/actions";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const AdminUpdateAssetSchema = t.Object(
 	{
@@ -19,7 +20,7 @@ export const AdminUpdateReleaseSchema = t.Object(
 		version: t.String(),
 		name: t.String(),
 		url: t.String(),
-		publishedAt: t.Nullable(t.String({ format: "date-time" })),
+		publishedAt: t.Nullable(WireTimestamp),
 		notes: t.Nullable(t.String()),
 		/** Web releases only — the oldest server version this UI is compatible with. */
 		minServerVersion: t.Nullable(t.String()),
@@ -46,7 +47,7 @@ export const AdminUpdateJobStateSchema = t.Object(
 		]),
 		progressPercent: t.Integer({ minimum: 0, maximum: 100 }),
 		message: t.Nullable(t.String()),
-		startedAt: t.String({ format: "date-time" }),
+		startedAt: WireTimestamp,
 	},
 	{ $id: "AdminUpdateJobState" },
 );
@@ -90,7 +91,7 @@ export const AdminUpdateStatusSchema = t.Object(
 		environment: AdminUpdateEnvironmentSchema,
 		serverRollbackAvailable: t.Boolean(),
 		webRollbackAvailable: t.Boolean(),
-		lastCheckedAt: t.Nullable(t.String({ format: "date-time" })),
+		lastCheckedAt: t.Nullable(WireTimestamp),
 		serverLastErrorCode: t.Nullable(t.String()),
 		webLastErrorCode: t.Nullable(t.String()),
 		job: t.Nullable(AdminUpdateJobStateSchema),
@@ -115,8 +116,8 @@ export const AdminUpdateHistoryEntrySchema = t.Object(
 		toVersion: t.String(),
 		errorMessage: t.Nullable(t.String()),
 		actorUserId: t.Nullable(t.String()),
-		startedAt: t.String({ format: "date-time" }),
-		finishedAt: t.Nullable(t.String({ format: "date-time" })),
+		startedAt: WireTimestamp,
+		finishedAt: t.Nullable(WireTimestamp),
 	},
 	{ $id: "AdminUpdateHistoryEntry" },
 );

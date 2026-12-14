@@ -7,7 +7,7 @@ import { EpisodeSchema } from "./episode.types";
 import { ImageSchema } from "./image.types";
 import { MetadataSchema } from "./metadata.types";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 import { SeasonSchema } from "./season.types";
 
 export const WatchedHistorySchema = EntitySchema(
@@ -17,7 +17,7 @@ export const WatchedHistorySchema = EntitySchema(
 		profileId: t.String(),
 		durationWatched: t.Nullable(t.Integer({ minimum: 0 })),
 		isFullWatch: t.Boolean(),
-		watchedAt: t.Date(),
+		watchedAt: WireTimestamp,
 	}),
 	"WatchedHistory",
 );
@@ -80,8 +80,8 @@ export const WatchedHistoryFiltersSchema = t.Object(
 		libraryId: t.Optional(t.String()),
 		type: t.Optional(CatalogMediaTypeSchema),
 		completed: t.Optional(BooleanFilterSchema),
-		watchedAtFrom: t.Optional(t.String({ format: "date-time" })),
-		watchedAtTo: t.Optional(t.String({ format: "date-time" })),
+		watchedAtFrom: t.Optional(WireTimestamp),
+		watchedAtTo: t.Optional(WireTimestamp),
 	},
 	{ $id: "WatchedHistoryFilters" },
 );

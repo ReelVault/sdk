@@ -1,5 +1,6 @@
 import type { Static, TLiteral, TSchema } from "@sinclair/typebox";
 import { t } from "../schema-t";
+import { WireTimestamp } from "../schema-utils";
 import { METADATA_RESOLUTION_VALUES } from "./filter-values";
 
 /**
@@ -41,8 +42,8 @@ export type BooleanFilter = typeof BooleanFilterSchema.static;
 /** ISO 8601 bounds; either side may be open and the server rejects `from > to`. */
 export const DateRangeSchema = t.Object(
 	{
-		from: t.Optional(t.String({ format: "date-time" })),
-		to: t.Optional(t.String({ format: "date-time" })),
+		from: t.Optional(WireTimestamp),
+		to: t.Optional(WireTimestamp),
 	},
 	{ $id: "DateRange" },
 );

@@ -40,7 +40,7 @@ export const PluginOperationStatsEntrySchema = t.Object(
 		operation: PluginOperationIdSchema,
 		phase: PluginOperationPhaseSchema,
 		failures: t.Integer({ minimum: 0 }),
-		lastFailureAt: t.Union([t.Integer({ minimum: 0 }), t.Null()]),
+		lastFailureAtMs: t.Union([t.Integer({ minimum: 0 }), t.Null()]),
 		circuitState: PluginOperationCircuitStateSchema,
 		skipped: t.Integer({ minimum: 0 }),
 	},

@@ -8,7 +8,7 @@ import { MediaChapterListSchema } from "./media-chapters";
 import { MetadataStateSchema } from "./metadata-state";
 import { PlaybackArtifactSchema } from "./playback-artifacts";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 import { SubtitleEntitySchema, SubtitleTrackFlagProperties } from "./subtitle-entity.types";
 
 export const EmbeddedSubtitleSchema = t.Object(
@@ -215,8 +215,8 @@ export const ReassignMediaFileSchema = t.Object(
 		episodeId: t.Optional(t.String()),
 		providerId: t.Optional(t.String()),
 		externalId: t.Optional(t.String()),
-		seasonNumber: t.Optional(t.Integer({ minimum: 0 })),
-		episodeNumber: t.Optional(t.Integer({ minimum: 0 })),
+		seasonNumber: t.Optional(t.IntegerString({ minimum: 0 })),
+		episodeNumber: t.Optional(t.IntegerString({ minimum: 0 })),
 	},
 	{ $id: "ReassignMediaFile" },
 );
@@ -226,7 +226,7 @@ export type ReassignMediaFile = typeof ReassignMediaFileSchema.static;
 /** Body of `POST /media-files/:id/verify`: how long the integrity decode may run, in seconds. */
 export const MediaFileScanBodySchema = t.Object(
 	{
-		durationSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 1, maximum: 3_600 }))),
+		durationSeconds: t.Optional(t.Nullable(t.IntegerString({ minimum: 1, maximum: 3_600 }))),
 	},
 	{ $id: "MediaFileScanBody" },
 );
@@ -255,8 +255,8 @@ export const MediaFileFiltersSchema = t.Object(
 		formatName: t.Optional(t.String()),
 		isDefault: t.Optional(BooleanFilterSchema),
 		isEnabled: t.Optional(BooleanFilterSchema),
-		addedFrom: t.Optional(t.String({ format: "date-time" })),
-		addedTo: t.Optional(t.String({ format: "date-time" })),
+		addedFrom: t.Optional(WireTimestamp),
+		addedTo: t.Optional(WireTimestamp),
 		resolution: t.Optional(t.String()),
 		hdr: t.Optional(t.String()),
 		videoCodec: t.Optional(t.String()),

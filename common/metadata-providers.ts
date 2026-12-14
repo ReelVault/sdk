@@ -45,7 +45,7 @@ export const MetadataProviderSearchRequestSchema = t.Object(
 	{
 		type: CatalogMediaTypeSchema,
 		title: t.Optional(t.String()),
-		year: t.Optional(t.Integer({ minimum: 1888, maximum: 3000 })),
+		year: t.Optional(t.IntegerString({ minimum: 1888, maximum: 3000 })),
 		providerId: t.Optional(t.String()),
 		externalId: t.Optional(t.String()),
 	},

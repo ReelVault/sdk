@@ -1,6 +1,6 @@
 import { AdminUserProfileSchema, AdminUserSchema, AdminUserSessionsPageSchema } from "./admin";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 
 export const UserSchema = EntitySchema(
 	t.Object({
@@ -12,7 +12,7 @@ export const UserSchema = EntitySchema(
 		role: t.String(),
 		banned: t.Boolean(),
 		banReason: t.Nullable(t.String()),
-		banExpires: t.Nullable(t.Date()),
+		banExpires: t.Nullable(WireTimestamp),
 		twoFactorEnabled: t.Boolean(),
 		/** Per-user session policy; null means inherit the server lifetime and no idle timeout. */
 		sessionLifetimeSeconds: t.Nullable(t.Integer()),

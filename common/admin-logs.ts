@@ -1,11 +1,12 @@
 import type { SelectFields } from "./contract/fields";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const AdminLogEntrySchema = t.Object(
 	{
 		levelName: t.String(),
-		timestamp: t.String({ format: "date-time" }),
+		timestamp: WireTimestamp,
 		module: t.Optional(t.String()),
 		msg: t.Optional(t.String()),
 		err: t.Optional(t.Unknown()),
@@ -45,7 +46,7 @@ export const AdminLogFileInfoSchema = t.Object(
 			t.Literal("other"),
 		]),
 		size: t.Integer({ minimum: 0 }),
-		modifiedAt: t.String({ format: "date-time" }),
+		modifiedAt: WireTimestamp,
 	},
 	{ $id: "AdminLogFileInfo" },
 );
