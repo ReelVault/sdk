@@ -32,6 +32,8 @@ interface UploadAttemptFailure {
 	readonly error: ReelVaultError;
 	readonly tokenSent: string | undefined;
 	readonly hasOwnAuthorization: boolean;
+	/** The signal in effect for the failed send (after request interceptors), governing a refresh wait. */
+	readonly signal: AbortSignal | undefined;
 }
 
 type UploadAttempt = UploadAttemptSuccess | UploadAttemptFailure;
@@ -58,8 +60,9 @@ export class AdminPluginUploadClient extends BaseResource {
 	 * this transport never produces. The timeout is `options.timeoutMs` or
 	 * the configured timeout, at least 120 seconds (a `timeoutMs` of 0 goes
 	 * to `XMLHttpRequest` as-is, where 0 means no timeout, unlike fetch);
-	 * aborting `options.signal` aborts the upload and rejects with the
-	 * signal's reason, like the fetch transport. One platform limit: the
+	 * aborting the signal in effect after the request interceptors aborts
+	 * the upload and rejects with that signal's reason, like the fetch
+	 * transport. One platform limit: the
 	 * client's configured `credentials: "omit"` cannot cut same-origin
 	 * session cookies here — `XMLHttpRequest` sends them for a same-origin
 	 * target regardless of `withCredentials` — so `omit` is honored only
@@ -90,7 +93,7 @@ export class AdminPluginUploadClient extends BaseResource {
 			const shouldResend = await this.resendAfterUnauthorized(error, {
 				method: "POST",
 				path: UPLOAD_PATH,
-				signal: options?.signal,
+				signal: outcome.signal,
 				timeoutMs,
 				tokenSent: outcome.tokenSent,
 				hasOwnAuthorization: outcome.hasOwnAuthorization,
@@ -141,7 +144,13 @@ export class AdminPluginUploadClient extends BaseResource {
 		const hasOwnAuthorization =
 			callerAuthorization || (sentHeaders.authorization !== undefined && sentHeaders.authorization !== configuredAuthorization);
 
-		if (signal?.aborted) throw getAbortReason(signal);
+		// The signal governing this send is the one in effect after the
+		// interceptors, like the fetch transport: an interceptor may
+		// substitute its own, and from then on it — not the caller's original
+		// — aborts the send and supplies the rejection reason.
+		const effectiveSignal = requestOptions.signal ?? undefined;
+
+		if (effectiveSignal?.aborted) throw getAbortReason(effectiveSignal);
 
 		let abortUpload: (() => void) | undefined;
 		const raw = await new Promise<{ status: number; statusText: string; responseText: string; requestId: string | undefined }>(
@@ -155,7 +164,7 @@ export class AdminPluginUploadClient extends BaseResource {
 
 				request.timeout = timeoutMs;
 				abortUpload = () => request.abort();
-				signal?.addEventListener("abort", abortUpload, { once: true });
+				effectiveSignal?.addEventListener("abort", abortUpload, { once: true });
 
 				request.upload.addEventListener("progress", (event) => {
 					if (event.lengthComputable) onProgress?.(event.loaded, event.total);
@@ -168,12 +177,17 @@ export class AdminPluginUploadClient extends BaseResource {
 					reject(new NetworkError("Plugin install upload failed — check the server connection.", url, undefined, "POST")),
 				);
 				request.addEventListener("timeout", () => reject(new TimeoutError(url, timeoutMs)));
-				// Mirroring the fetch transport: an abort is the caller's own
-				// cancellation, so it rejects with the signal's reason (a custom
-				// reason included) instead of a generic network failure. Only an
-				// abort with no caller signal is a plain aborted upload.
+				// Mirroring the fetch transport: an abort follows the effective
+				// signal's own cancellation, so it rejects with that signal's
+				// reason (a custom reason included) instead of a generic network
+				// failure. Only an abort with no effective signal is a plain
+				// aborted upload.
 				request.addEventListener("abort", () =>
-					reject(signal?.aborted ? getAbortReason(signal) : new NetworkError("Plugin install upload aborted.", url, undefined, "POST")),
+					reject(
+						effectiveSignal?.aborted
+							? getAbortReason(effectiveSignal)
+							: new NetworkError("Plugin install upload aborted.", url, undefined, "POST"),
+					),
 				);
 
 				// An interceptor may replace the form body with its own FormData;
@@ -181,7 +195,7 @@ export class AdminPluginUploadClient extends BaseResource {
 				request.send(requestOptions.body instanceof FormData ? requestOptions.body : form);
 			},
 		).finally(() => {
-			if (signal && abortUpload) signal.removeEventListener("abort", abortUpload);
+			if (effectiveSignal && abortUpload) effectiveSignal.removeEventListener("abort", abortUpload);
 		});
 
 		const body = parseJsonBody(raw.responseText);
@@ -195,6 +209,7 @@ export class AdminPluginUploadClient extends BaseResource {
 				error: new ReelVaultError(raw.status, "Invalid plugin install response", body, url, raw.requestId, { method: "POST" }),
 				tokenSent,
 				hasOwnAuthorization,
+				signal: effectiveSignal,
 			};
 		}
 
@@ -203,6 +218,7 @@ export class AdminPluginUploadClient extends BaseResource {
 			error: new ReelVaultError(raw.status, statusText, body, url, raw.requestId, { method: "POST" }),
 			tokenSent,
 			hasOwnAuthorization,
+			signal: effectiveSignal,
 		};
 	}
 }

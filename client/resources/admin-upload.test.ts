@@ -444,6 +444,89 @@ describe("installPluginArchive errors", () => {
 		});
 	});
 
+	test("a pre-aborted signal substituted by a request interceptor rejects with its reason before anything is sent", async () => {
+		const reason = new Error("interceptor cancelled the upload");
+		const controller = new AbortController();
+		controller.abort(reason);
+
+		await withFakeXhr(
+			async (start) => {
+				await expect(start()).rejects.toBe(reason);
+				expect(FakeXhr.instances).toHaveLength(0);
+			},
+			{
+				requestInterceptors: [(url, options) => ({ url, options: { ...options, signal: controller.signal } })],
+			},
+		);
+	});
+
+	test("aborting a signal substituted by a request interceptor aborts the upload with its reason, and the caller's own signal no longer governs", async () => {
+		const caller = new AbortController();
+		const interceptorController = new AbortController();
+		const reason = new Error("interceptor cancelled the upload");
+
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start({ signal: caller.signal });
+				await untilInstances(1);
+				const xhr = last();
+
+				caller.abort(new Error("caller cancellation the interceptor replaced"));
+				expect(xhr.aborted).toBe(false);
+
+				interceptorController.abort(reason);
+				expect(xhr.aborted).toBe(true);
+				await expect(pending).rejects.toBe(reason);
+			},
+			{
+				requestInterceptors: [(url, options) => ({ url, options: { ...options, signal: interceptorController.signal } })],
+			},
+		);
+	});
+
+	test("aborting the substituted signal while a 401 refresh waits abandons the refresh with its reason as the cause", async () => {
+		const controller = new AbortController();
+		const reason = new Error("interceptor cancelled the upload");
+		const refreshCalls: string[] = [];
+
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				await untilInstances(1);
+				answer401(last());
+
+				for (let tick = 0; tick < 100 && refreshCalls.length === 0; tick++) {
+					await new Promise((resolve) => {
+						setTimeout(resolve, 1);
+					});
+				}
+				expect(refreshCalls).toHaveLength(1);
+
+				controller.abort(reason);
+
+				const failure = await pending.then(
+					() => undefined,
+					(error: unknown) => error,
+				);
+				expect(failure).toBeInstanceOf(ReelVaultError);
+				expect(failure).toMatchObject({ status: 401 });
+				expect((failure as ReelVaultError).cause).toBe(reason);
+				expect(FakeXhr.instances).toHaveLength(1);
+			},
+			{
+				accessToken: "old-token",
+				onTokenExpired: () => {
+					refreshCalls.push("started");
+
+					return new Promise<string>(() => {
+						/* never settles: the refresh stays in flight until the abort abandons it */
+					});
+				},
+				requestInterceptors: [(url, options) => ({ url, options: { ...options, signal: controller.signal } })],
+			},
+		);
+	});
+
 	test("without XMLHttpRequest the upload rejects with NetworkError, not ReferenceError", async () => {
 		await withFakeXhr(async (start) => {
 			globalThis.XMLHttpRequest = undefined as unknown as typeof XMLHttpRequest;
