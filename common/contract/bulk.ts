@@ -1,5 +1,5 @@
 import type { Static, TSchema } from "@sinclair/typebox";
-import { ErrorCodeSchema } from "../errors";
+import { type ErrorCode, ErrorCodeSchema } from "../errors";
 import { t } from "../schema-t";
 
 /** One bulk request: the listed ids, or every record (`all: true`) where the route offers a full selection. */
@@ -12,7 +12,7 @@ export type BulkStatus = "ok" | "error" | "skipped" | "wouldApply";
 export interface BulkItemResult<Id extends string = string> {
 	id: Id;
 	status: BulkStatus;
-	code?: string;
+	code?: ErrorCode;
 }
 
 /** Counts of the per-item outcomes; `wouldApply` previews are not counted as applied. */
