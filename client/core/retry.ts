@@ -36,7 +36,14 @@ export function canRetry(error: unknown, options: RetryDecision): boolean {
 	return isIdempotentMethod(options.method) || hasHeader(normalizeHeaders(options.headers), "idempotency-key");
 }
 
-/** Waits `ms`, or rejects with the abort reason as soon as `signal` aborts. */
+/**
+ * Largest delay a single `setTimeout` can carry: above 2^31-1 ms the timer
+ * overflows to 1 ms (with a warning) instead of waiting, so a longer wait
+ * must be served in chunks of at most this size.
+ */
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+/** Waits `ms` in chunks of at most {@link MAX_TIMEOUT_MS}, or rejects with the abort reason as soon as `signal` aborts. */
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
 		if (signal?.aborted) {
@@ -45,15 +52,26 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 			return;
 		}
 
-		const timer = setTimeout(() => {
-			signal?.removeEventListener("abort", onAbort);
-			resolve();
-		}, ms);
+		let remaining = ms;
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		function onAbort() {
-			clearTimeout(timer);
+			if (timer) clearTimeout(timer);
 			if (signal) reject(getAbortReason(signal));
 		}
+		function schedule() {
+			const chunk = Math.min(remaining, MAX_TIMEOUT_MS);
+			timer = setTimeout(() => {
+				remaining -= chunk;
+				if (remaining > 0) {
+					schedule();
+				} else {
+					signal?.removeEventListener("abort", onAbort);
+					resolve();
+				}
+			}, chunk);
+		}
 		signal?.addEventListener("abort", onAbort, { once: true });
+		schedule();
 	});
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ReelVaultClient } from "./app-client";
 import { NotModifiedError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./errors";
 import { HttpClient } from "./http-client";
-import { getRetryDelay, parseRetryAfter } from "./retry";
+import { getRetryDelay, parseRetryAfter, sleep } from "./retry";
 import type { ClientConfig, Fetcher, ResourceConfig } from "./types";
 
 /**
@@ -124,6 +124,47 @@ describe("retries", () => {
 
 		expect(delay).toBeGreaterThanOrEqual(900_000);
 		expect(delay).toBeLessThan(900_250);
+	});
+
+	test("a Retry-After beyond the 32-bit setTimeout limit waits in chunks instead of resolving at once", async () => {
+		const warnings: string[] = [];
+		const onWarning = (warning: Error) => {
+			warnings.push(warning.name);
+		};
+		process.on("warning", onWarning);
+
+		try {
+			const delay = getRetryDelay(0, parseRetryAfter("3000000"));
+
+			expect(delay).toBeGreaterThan(2_147_483_647);
+
+			const controller = new AbortController();
+			let settled = "pending";
+			const pending = sleep(delay, controller.signal).then(
+				() => {
+					settled = "resolved";
+				},
+				() => {
+					settled = "rejected";
+				},
+			);
+			setTimeout(() => controller.abort(), 80);
+
+			// A single oversized setTimeout would overflow to 1 ms and resolve
+			// long before the abort; a chunked wait is still pending here and
+			// then rejects with the abort instead of resolving.
+			await new Promise<void>((resolve) => {
+				setTimeout(resolve, 20);
+			});
+			expect(settled).toBe("pending");
+
+			await pending;
+			expect(settled).toBe("rejected");
+		} finally {
+			process.removeListener("warning", onWarning);
+		}
+
+		expect(warnings).toEqual([]);
 	});
 
 	test("a stream body is not resent after a retryable failure, but a byte body is", async () => {
