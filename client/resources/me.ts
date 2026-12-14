@@ -168,27 +168,10 @@ export class MeClient extends BaseResource {
 		});
 	}
 
-	/** Pins a title to the top of Continue Watching for the active profile. */
-	pinContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._put<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Removes a title from the active profile's Continue Watching pins. */
-	unpinContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Removes a title from Continue Watching; resume positions are kept and playing the title again brings it back. */
-	dismissContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}`, {
+	/** Hides (`dismissed: true`) or restores (`dismissed: false`) a title in Continue Watching; resume positions are kept and playing the title again brings a hidden title back. */
+	updateContinueWatchingState(metadataId: string, state: { dismissed?: boolean }, requestOptions?: RequestOptions): Promise<void> {
+		return this._patch<void>(`/me/continue-watching/${this.segment(metadataId)}`, {
+			body: state,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

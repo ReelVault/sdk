@@ -3,10 +3,9 @@ import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
 /** Keys accepted by the server-side sort of `GET /me/continue-watching`. */
-export const ContinueWatchingSortBySchema = t.Union(
-	[t.Literal("lastWatched"), t.Literal("title"), t.Literal("addedAt"), t.Literal("pinned")],
-	{ $id: "ContinueWatchingSortBy" },
-);
+export const ContinueWatchingSortBySchema = t.Union([t.Literal("lastWatched"), t.Literal("title"), t.Literal("addedAt")], {
+	$id: "ContinueWatchingSortBy",
+});
 
 export type ContinueWatchingSortBy = typeof ContinueWatchingSortBySchema.static;
 
@@ -74,8 +73,6 @@ export const ContinueWatchingItemSchema = t.Object(
 		progressPercent: t.Number({ minimum: 0, maximum: 100 }),
 		audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
 		subtitleId: t.Optional(t.Nullable(t.String())),
-		/** Pin state of the title for the active profile. */
-		pinned: t.Boolean(),
 		/** Set when the title is paused; present only for responses that include dismissed titles. */
 		dismissedAt: t.Optional(t.Nullable(t.String())),
 	},
