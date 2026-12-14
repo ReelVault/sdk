@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Type as t } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { ApiErrorResponseSchema } from "../common/api";
-import type { PluginHttpStream } from "./http";
+import type { PluginHttpRequest, PluginHttpStream } from "./http";
 import { fail, ok, route, sse } from "./http";
 import { PLUGIN_CAPABILITIES } from "./vocabulary";
 
@@ -120,6 +120,7 @@ describe("plugin HTTP helpers", () => {
 			await definition.handler({
 				params: { id: "42" },
 				query: { name: "x" },
+				headers: {},
 				body: { count: 3 },
 				isPublic: false,
 				user: { id: "u-1", role: "user" },
@@ -157,5 +158,13 @@ describe("plugin HTTP helpers", () => {
 		const undeclared = route({ method: "GET", path: "/undeclared", handler: () => ok(null) });
 
 		expect(undeclared.path).toBe("/undeclared");
+	});
+
+	test("a hand-built request must state its headers", () => {
+		// The host always hands over a record (empty when there are none), so the definition must not compile without one.
+		// @ts-expect-error headers is required on every request
+		const request: PluginHttpRequest = { params: {}, query: {}, body: null, isPublic: false, user: { id: "u-1", role: "user" } };
+
+		expect(request.headers).toBeUndefined();
 	});
 });

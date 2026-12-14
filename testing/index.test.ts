@@ -1137,7 +1137,7 @@ describe("testing host matches the production contract", () => {
 				method: "GET",
 				path: "/me",
 				access: "user",
-				handler: ({ headers }) => ok(headers ?? {}),
+				handler: ({ headers }) => ok(headers),
 			}),
 		);
 		// No user is invented: a user-access route refuses an anonymous call.
@@ -1147,11 +1147,11 @@ describe("testing host matches the production contract", () => {
 			params: { access: "user", method: "GET", path: "/me" },
 		});
 		expect(await host.callRoute("GET", "/me", { user: { id: "u-1", role: "user" } })).toEqual({ status: 200, headers: {}, body: {} });
-		// Caller credentials never reach the handler; other headers pass through.
+		// Caller credentials never reach the handler; other headers pass through lower-cased, like production.
 		expect(
 			await host.callRoute("GET", "/me", {
 				user: { id: "u-1", role: "user" },
-				headers: { "x-test": "1", Authorization: "Bearer caller-token", Cookie: "session=abc", "X-Api-Key": "key-1" },
+				headers: { "X-Test": "1", Authorization: "Bearer caller-token", Cookie: "session=abc", "X-Api-Key": "key-1" },
 			}),
 		).toEqual({
 			status: 200,
@@ -2024,6 +2024,42 @@ describe("testing host matches the production contract", () => {
 			status: 200,
 			headers: {},
 			body: { id: "", role: "public", isPublic: true },
+		});
+	});
+
+	test("callRoute hands the caller's profile id on authenticated routes and none on public routes", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/mine",
+				access: "user",
+				handler: ({ user }) => ok({ profileId: user.profileId ?? null }),
+			}),
+		);
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/open",
+				access: "public",
+				handler: ({ user }) => ok({ id: user.id, profileId: user.profileId ?? null }),
+			}),
+		);
+
+		expect(await host.callRoute("GET", "/mine", { user: { id: "u-1", role: "user", profileId: "p-1" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { profileId: "p-1" },
+		});
+		expect(await host.callRoute("GET", "/mine", { user: { id: "u-1", role: "user" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { profileId: null },
+		});
+		expect(await host.callRoute("GET", "/open", { user: { id: "u-1", role: "admin", profileId: "p-1" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "", profileId: null },
 		});
 	});
 

@@ -163,6 +163,7 @@
 ### Fixes
 
 - **A plugin HTTP request always states its publicity** - `PluginHttpRequest.isPublic` is now required instead of optional: handlers always read a `boolean` (`true` only on `access: "public"` routes), and a fixture or hand-built request must pass it explicitly (`isPublic: false` for an authenticated route) instead of omitting it.
+- **A plugin HTTP request always carries its headers** - `PluginHttpRequest.headers` is now required instead of optional: handlers always read a record (empty when the request carried none), and a fixture or hand-built request must pass it explicitly (`headers: {}` when there are none). Header names are lower-cased by the host, and the test host now lower-cases them too instead of passing the caller's spelling through.
 - **Ids with reserved characters reach the right route** - every path parameter is encoded as one segment, so a title, library, session or plugin id containing `/`, `?` or `#` no longer points at a different endpoint.
 - **Missing playback and download ids** — an empty id in a `playbackSessions` or `downloads` call now rejects with `ReelVaultValidationError` instead of a plain `Error`, like every other client path.
 - **Marker ranges belong to the server** — `media.setMarkers` sends the markers as given; a marker whose end is not after its start is answered by the server instead of rejected by the client.

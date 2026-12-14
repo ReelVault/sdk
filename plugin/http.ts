@@ -24,13 +24,23 @@ export type PluginRouteAccess = "admin" | "public" | "user";
 export interface PluginHttpUser {
 	id: string;
 	role: string;
+	/**
+	 * The caller's active profile on `user` and `admin` routes, when one is
+	 * active. Absent when no profile is active, and on `public` routes, whose
+	 * user is always the empty `{ id: "", role: "public" }` with no profile.
+	 */
 	profileId?: string | undefined;
 }
 
 export interface PluginHttpRequest<TBody = unknown, TQuery = Readonly<Record<string, string>>, TParams = Readonly<Record<string, string>>> {
 	params: TParams;
 	query: TQuery;
-	headers?: Readonly<Record<string, string>> | undefined;
+	/**
+	 * Request headers keyed by lower-case name; the host strips the caller's
+	 * credentials. Always present (an empty record when there are none), so a
+	 * hand-built request must pass it explicitly — `headers: {}` when none.
+	 */
+	headers: Readonly<Record<string, string>>;
 	body: TBody;
 	/** Exact request bytes, bounded by the host. Use this for signature verification. */
 	rawBody?: Uint8Array | undefined;

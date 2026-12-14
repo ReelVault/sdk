@@ -41,10 +41,13 @@ export function resolveRoute(
 /** Credentials that authenticate the caller; like production, a handler never sees them. */
 const CALLER_CREDENTIAL_HEADERS: ReadonlySet<string> = new Set(["authorization", "cookie", "x-api-key"]);
 
-function withoutCallerCredentials(headers: Readonly<Record<string, string>> | undefined): Readonly<Record<string, string>> | undefined {
-	if (!headers) return headers;
-
-	return Object.fromEntries(Object.entries(headers).filter(([name]) => !CALLER_CREDENTIAL_HEADERS.has(name.toLowerCase())));
+/** Strips caller credentials and lower-cases the surviving names, like production; no headers read as an empty record. */
+function withoutCallerCredentials(headers: Readonly<Record<string, string>> | undefined): Readonly<Record<string, string>> {
+	return Object.fromEntries(
+		Object.entries(headers ?? {})
+			.filter(([name]) => !CALLER_CREDENTIAL_HEADERS.has(name.toLowerCase()))
+			.map(([name, value]) => [name.toLowerCase(), value] as const),
+	);
 }
 
 function assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value: unknown): void {
