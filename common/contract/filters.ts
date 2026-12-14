@@ -2,7 +2,15 @@ import type { Static, TLiteral, TSchema } from "@sinclair/typebox";
 import { t } from "../schema-t";
 import { METADATA_RESOLUTION_VALUES } from "./filter-values";
 
-/** Repeated query keys or a comma-separated value; a filter accepts up to 50 ids. */
+/**
+ * The target id-list model for query filters: one non-empty id, or up to 50
+ * ids as repeated keys (a comma-separated value is a single string to this
+ * schema; consuming servers split it). Every id is any non-empty string —
+ * no character or length limits — so an id the transport can carry is never
+ * refused here. The admin list queries filter with it (`workerId`,
+ * `actorUserId`, `fileId`, `profileId`); routes that need tighter wire
+ * bounds use `IdQuerySchema` instead.
+ */
 export const IdListSchema = t.Union([t.String({ minLength: 1 }), t.Array(t.String({ minLength: 1 }), { maxItems: 50 })], { $id: "IdList" });
 
 export type IdList = typeof IdListSchema.static;
@@ -12,8 +20,8 @@ const ID_LIST_PATTERN = `^${ID_PATTERN}(,${ID_PATTERN}){0,49}$`;
 
 /**
  * Bounded id list for query strings: at most 50 ids, each at most 128 characters,
- * as repeated keys (array) or one comma-separated value. Unlike the legacy
- * `IdListSchema`, both forms are bounded so an unbounded query cannot reach SQL.
+ * as repeated keys (array) or one comma-separated value. Unlike `IdListSchema`,
+ * both forms are bounded so an unbounded query cannot reach SQL.
  */
 export const IdQuerySchema = t.Union(
 	[
