@@ -168,10 +168,11 @@ export class ReelVaultValidationError extends Error {
 	public readonly url: string | undefined;
 
 	constructor(errors: ValidationFieldError[], options: { method?: string | undefined; url?: string | undefined } = {}) {
-		const summary = errors.map((e) => `${e.path || "(root)"}: ${e.message}`).join("; ");
+		const fields = copyValidationFields(errors);
+		const summary = fields.map((e) => `${e.path || "(root)"}: ${e.message}`).join("; ");
 		super(`Validation failed${summary ? `: ${summary}` : ""}`);
 		this.name = "ReelVaultValidationError";
-		this.errors = errors;
+		this.errors = fields;
 		this.method = options.method;
 		this.url = options.url;
 	}
@@ -187,12 +188,67 @@ export class ReelVaultValidationError extends Error {
 			name: this.name,
 			message: this.message,
 			// Only the serialized form is sanitized: the instance keeps the
-			// caller's original values for programmatic reads.
-			errors: this.errors.map((field) => ({ path: field.path, message: field.message, value: serializedValidationValue(field.value) })),
+			// caller's original values for programmatic reads. Entries are read
+			// defensively too, so a later mutation of the public array (a non-
+			// object entry, a throwing getter) cannot break logging.
+			errors: this.errors.map((field) => {
+				const copied = copyValidationField(field);
+
+				return { path: copied.path, message: copied.message, value: serializedValidationValue(copied.value) };
+			}),
 			method: this.method,
 			url: this.url,
 		};
 	}
+}
+
+/** One entry as a defensive own copy; malformed entries and throwing accessors degrade instead of throwing. */
+function copyValidationField(entry: unknown): ValidationFieldError {
+	if (typeof entry !== "object" || entry === null) {
+		return { path: "", message: "Invalid validation error entry", value: entry };
+	}
+
+	let path = "";
+	try {
+		const candidate = (entry as { path?: unknown }).path;
+		if (typeof candidate === "string") path = candidate;
+	} catch {
+		// An unreadable path degrades to the root marker.
+	}
+
+	let message = "Invalid validation error entry";
+	try {
+		const candidate = (entry as { message?: unknown }).message;
+		if (typeof candidate === "string") message = candidate;
+	} catch {
+		// An unreadable message degrades to the placeholder.
+	}
+
+	let value: unknown;
+	try {
+		value = (entry as { value?: unknown }).value;
+	} catch {
+		value = undefined;
+	}
+
+	return { path, message, value };
+}
+
+function copyValidationFields(errors: readonly ValidationFieldError[]): ValidationFieldError[] {
+	if (!Array.isArray(errors)) return [];
+
+	const fields: ValidationFieldError[] = [];
+	for (let index = 0; index < errors.length; index += 1) {
+		let entry: unknown;
+		try {
+			entry = errors[index];
+		} catch {
+			entry = undefined;
+		}
+		fields.push(copyValidationField(entry));
+	}
+
+	return fields;
 }
 
 /**
@@ -392,14 +448,34 @@ function serializedErrorData(data: unknown): unknown {
 	}
 }
 
+/** Reads one property from a foreign payload; a throwing accessor is treated as absent. */
+function readField(owner: Record<string, unknown>, field: string): unknown {
+	try {
+		return owner[field];
+	} catch {
+		return undefined;
+	}
+}
+
 function getErrorMessage(statusText: string, data: unknown, status: number): string {
 	if (isRecord(data)) {
-		const message = data.detail ?? data.title;
+		const detail = readField(data, "detail");
+		const title = readField(data, "title");
+		const message = detail ?? title;
 		if (typeof message === "string" && message.length > 0) return message;
 
-		if (Array.isArray(data.errors) && data.errors.length > 0) {
-			const first: unknown = data.errors[0];
-			if (isRecord(first) && typeof first.detail === "string" && first.detail.length > 0) return first.detail;
+		const rawErrors = readField(data, "errors");
+		if (Array.isArray(rawErrors) && rawErrors.length > 0) {
+			let first: unknown;
+			try {
+				first = rawErrors[0];
+			} catch {
+				first = undefined;
+			}
+			if (isRecord(first)) {
+				const firstDetail = readField(first, "detail");
+				if (typeof firstDetail === "string" && firstDetail.length > 0) return firstDetail;
+			}
 
 			if (typeof first === "string") return first;
 		}
@@ -411,16 +487,28 @@ function getErrorMessage(statusText: string, data: unknown, status: number): str
 function getErrorCode(data: unknown): ErrorCode | undefined {
 	if (!isRecord(data)) return undefined;
 
-	if (typeof data.code === "string" && isErrorCode(data.code)) return data.code;
+	const code = readField(data, "code");
+	if (typeof code === "string" && isErrorCode(code)) return code;
 
 	return undefined;
 }
 
 function getErrorParams(data: unknown): Record<string, string | number | boolean | null> | undefined {
-	if (!(isRecord(data) && isRecord(data.params))) return undefined;
+	if (!isRecord(data)) return undefined;
+
+	const source = readField(data, "params");
+	if (!isRecord(source)) return undefined;
+
+	let keys: string[];
+	try {
+		keys = Object.keys(source);
+	} catch {
+		return undefined;
+	}
 
 	const params: Record<string, string | number | boolean | null> = {};
-	for (const [key, value] of Object.entries(data.params)) {
+	for (const key of keys) {
+		const value = readField(source, key);
 		if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value === null) params[key] = value;
 	}
 
@@ -430,16 +518,32 @@ function getErrorParams(data: unknown): Record<string, string | number | boolean
 const PROBLEM_ERROR_FIELDS = ["pointer", "parameter", "code", "detail"] as const;
 
 function getErrorErrors(data: unknown): readonly ApiProblemError[] | undefined {
-	if (!(isRecord(data) && Array.isArray(data.errors))) return undefined;
+	if (!isRecord(data)) return undefined;
+
+	const source = readField(data, "errors");
+	if (!Array.isArray(source)) return undefined;
+
+	let length: number;
+	try {
+		length = source.length;
+	} catch {
+		return undefined;
+	}
 
 	const errors: ApiProblemError[] = [];
-	for (const item of data.errors) {
+	for (let index = 0; index < length; index += 1) {
+		let item: unknown;
+		try {
+			item = source[index];
+		} catch {
+			continue;
+		}
 		if (!isRecord(item)) continue;
 
 		const parsed: ApiProblemError = {};
 		let usable = true;
 		for (const field of PROBLEM_ERROR_FIELDS) {
-			const value = item[field];
+			const value = readField(item, field);
 			if (value === undefined) continue;
 			if (field === "code") {
 				// An uncatalogued field code is dropped; the other members survive.

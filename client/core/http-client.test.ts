@@ -1228,6 +1228,58 @@ describe("client construction", () => {
 		}
 	});
 
+	test("a baseUrl carrying userinfo refuses as a baseUrl validation error, async and sync, without leaking credentials", async () => {
+		for (const baseUrl of [
+			"https://user:pass@reelvault.test",
+			"https://user@reelvault.test",
+			"https://:pass@reelvault.test",
+			() => "https://user:pass@reelvault.test",
+		]) {
+			let sends = 0;
+			const client = new ReelVaultClient({
+				baseUrl,
+				fetcher: () => {
+					sends += 1;
+
+					return Promise.resolve(ok());
+				},
+			});
+
+			const failure = await client.metadata.get("x").then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL" }]);
+			}
+			expect(() => client.images.getUrl("x")).toThrow(ReelVaultValidationError);
+			expect(() => client.events.getWebSocketUrl()).toThrow(ReelVaultValidationError);
+			expect(sends).toBe(0);
+		}
+	});
+
+	test("a functional baseUrl switching between origins uses each resolved address", async () => {
+		let current = "http://one.test";
+		const sent: string[] = [];
+		const client = new ReelVaultClient({
+			baseUrl: () => current,
+			fetcher: (url) => {
+				sent.push(String(url));
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		await client.metadata.get("x");
+		current = "http://two.test";
+		await client.metadata.get("x");
+
+		expect(sent).toEqual(["http://one.test/v1/metadata/x", "http://two.test/v1/metadata/x"]);
+		expect(client.images.getUrl("x")).toBe("http://two.test/v1/images/x");
+		expect(client.events.getWebSocketUrl()).toBe("ws://two.test/v1/events/ws?compact=1");
+	});
+
 	test("a baseUrl getter that throws its own error propagates that error unchanged, async and sync", async () => {
 		const boom = new Error("no server selected");
 		const client = new ReelVaultClient({
@@ -1502,6 +1554,131 @@ describe("error serialization", () => {
 		expect(error.toJSON()).toMatchObject({ name: "ReelVaultValidationError", url: undefined });
 		expect(error.errors[0]?.value).toBe(cyclic);
 		expect(error.errors[1]?.value).toBe(nestedBigInt);
+	});
+
+	test("ReelVaultValidationError accepts malformed entries and throwing accessors without throwing", () => {
+		const throwingPath = {
+			get path(): string {
+				throw new Error("path getter boom");
+			},
+			message: "bad message",
+			value: 1,
+		};
+		const throwingMessage = {
+			path: "field",
+			get message(): string {
+				throw new Error("message getter boom");
+			},
+			value: 2,
+		};
+		const throwingValue = {
+			path: "value",
+			message: "bad value",
+			get value(): unknown {
+				throw new Error("value getter boom");
+			},
+		};
+
+		let error: ReelVaultValidationError | undefined;
+		expect(() => {
+			error = new ReelVaultValidationError([null as never, throwingPath, throwingMessage, throwingValue]);
+		}).not.toThrow();
+		expect(error).toBeInstanceOf(ReelVaultValidationError);
+		if (!(error instanceof ReelVaultValidationError)) return;
+
+		expect(error.errors).toEqual([
+			{ path: "", message: "Invalid validation error entry", value: null },
+			{ path: "", message: "bad message", value: 1 },
+			{ path: "field", message: "Invalid validation error entry", value: 2 },
+			{ path: "value", message: "bad value", value: undefined },
+		]);
+		expect(() => JSON.stringify(error)).not.toThrow();
+		const logged = JSON.stringify(error);
+		expect(JSON.parse(logged).errors).toEqual([
+			{ path: "", message: "Invalid validation error entry", value: null },
+			{ path: "", message: "bad message", value: 1 },
+			{ path: "field", message: "Invalid validation error entry", value: 2 },
+			{ path: "value", message: "bad value" },
+		]);
+	});
+
+	test("ReelVaultValidationError keeps its own entries and toJSON survives later mutations of the array", () => {
+		const source = [{ path: "q", message: "bad query", value: 1 }];
+		const error = new ReelVaultValidationError(source);
+		source[0]!.path = "changed";
+		source[0]!.message = "changed";
+		expect(error.toJSON().errors).toEqual([{ path: "q", message: "bad query", value: 1 }]);
+
+		error.errors.push(null as never);
+		error.errors[0] = {
+			get path(): string {
+				throw new Error("mutated path boom");
+			},
+			message: "mutated",
+			value: 2,
+		};
+		expect(() => JSON.stringify(error)).not.toThrow();
+		expect(error.toJSON().errors).toEqual([
+			{ path: "", message: "mutated", value: 2 },
+			{ path: "", message: "Invalid validation error entry", value: null },
+		]);
+	});
+
+	test("ReelVaultError reads throwing data accessors defensively", () => {
+		const data = {
+			get code(): string {
+				throw new Error("code getter boom");
+			},
+			get detail(): string {
+				throw new Error("detail getter boom");
+			},
+			get title(): string {
+				throw new Error("title getter boom");
+			},
+			get params(): Record<string, string> {
+				throw new Error("params getter boom");
+			},
+			get errors(): unknown[] {
+				throw new Error("errors getter boom");
+			},
+		};
+
+		let error: ReelVaultError | undefined;
+		expect(() => {
+			error = new ReelVaultError(400, "Bad Request", data, `${ORIGIN}/v1/x`);
+		}).not.toThrow();
+		expect(error).toBeInstanceOf(ReelVaultError);
+		if (!(error instanceof ReelVaultError)) return;
+
+		expect(error.message).toBe("HTTP 400: Bad Request");
+		expect(error.code).toBeUndefined();
+		expect(error.params).toBeUndefined();
+		expect(error.errors).toBeUndefined();
+		expect(() => JSON.stringify(error)).not.toThrow();
+	});
+
+	test("ReelVaultError skips only the throwing members of params and errors", () => {
+		const params: Record<string, string> = { ok: "yes" };
+		Object.defineProperty(params, "bad", {
+			enumerable: true,
+			get() {
+				throw new Error("param getter boom");
+			},
+		});
+		const badField = {
+			pointer: "/title",
+			get detail(): string {
+				throw new Error("error field getter boom");
+			},
+		};
+		const data = { code: "auth.session_invalid", params, errors: [badField, { parameter: "page", code: "not_a_real_code" }] };
+
+		const error = new ReelVaultError(400, "Bad Request", data, `${ORIGIN}/v1/x`);
+
+		expect(error.code).toBe("auth.session_invalid");
+		expect(error.params).toEqual({ ok: "yes" });
+		expect(error.errors).toEqual([{ pointer: "/title" }, { parameter: "page" }]);
+		expect(() => JSON.stringify(error)).not.toThrow();
 	});
 });
 

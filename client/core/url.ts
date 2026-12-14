@@ -61,10 +61,14 @@ export function encodePathSegment(value: string | number): string {
 	}
 }
 
+/** Normalized bases kept by {@link normalizedBaseOf}; callers switch between a handful of servers at most. */
+const MAX_NORMALIZED_BASE_ENTRIES = 16;
+const normalizedBases = new Map<string, string>();
+
 /**
- * The resolved base address, without trailing slashes. A functional `baseUrl`
- * is only known here, so the resolved value is checked at every use: it must
- * be a non-empty string parseable as an absolute URL, the same rule the
+ * The normalized base address, without trailing slashes. A functional
+ * `baseUrl` is only known here, so the resolved value is checked at every use:
+ * it must be a non-empty string parseable as an absolute URL, the same rule the
  * synchronous builders always applied through `new URL`. Anything else —
  * an empty or relative text base, or a getter answering `undefined`, `null`
  * or a non-string — refuses with a `baseUrl` validation error instead of a
@@ -73,15 +77,18 @@ export function encodePathSegment(value: string | number): string {
  * The parser itself is the single source of truth: the padding is trimmed
  * once, then `new URL` normalizes the address (scheme and host case, default
  * ports, IDNA/punycode, percent-encoding and dot segments in a path prefix)
- * and the serialized result is what every builder concatenates onto. That
+ * and the serialized result is what every builder concatenates onto. The
+ * normalized result is cached by the resolved string, so a text base (or an
+ * unchanged getter result) parses once instead of on every request. That
  * keeps the synchronous URL builders and the request-string builder on the
  * same address even for inputs the parser rewrites instead of rejecting.
  * What survives parsing must still be an http(s) URL with no garbage:
  * characters the parser or IDNA would drop (controls, whitespace, zero-width
  * and bidi marks, non-BMP format characters) refuse before parsing; a
  * non-http(s) scheme, a backslash (read as a path separator on special
- * schemes), a query or a fragment (the `/v1` suffix would be swallowed into
- * it) refuse too.
+ * schemes), a query, a fragment (the `/v1` suffix would be swallowed into it)
+ * or userinfo (the URL carries no credentials; they would leak into every
+ * link, socket URL and error) refuse too.
  */
 function baseOf(baseUrl: string | (() => string)): string {
 	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
@@ -89,6 +96,13 @@ function baseOf(baseUrl: string | (() => string)): string {
 	if (typeof base !== "string") {
 		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
 	}
+
+	return normalizedBaseOf(base);
+}
+
+function normalizedBaseOf(base: string): string {
+	const cached = normalizedBases.get(base);
+	if (cached !== undefined) return cached;
 
 	const refuse = (): never => {
 		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
@@ -106,8 +120,16 @@ function baseOf(baseUrl: string | (() => string)): string {
 
 	if (!HTTP_SCHEMES.has(parsed.protocol) || trimmed.includes("\\")) refuse();
 	if (parsed.href.includes("?") || parsed.href.includes("#")) refuse();
+	if (parsed.username !== "" || parsed.password !== "") refuse();
 
-	return parsed.href.replace(TRAILING_SLASH_REGEX, "");
+	const normalized = parsed.href.replace(TRAILING_SLASH_REGEX, "");
+	if (normalizedBases.size >= MAX_NORMALIZED_BASE_ENTRIES) {
+		const oldest = normalizedBases.keys().next().value;
+		if (oldest !== undefined) normalizedBases.delete(oldest);
+	}
+	normalizedBases.set(base, normalized);
+
+	return normalized;
 }
 
 /**
@@ -119,9 +141,10 @@ export function buildUrl(baseUrl: string | (() => string), path: string): URL {
 }
 
 /**
- * String form of {@link buildUrl}. Parsing and serializing a URL on every
- * request cost ~12x the plain concatenation for requests without a query;
- * the query is serialized with `URLSearchParams`, so its encoding is unchanged.
+ * String form of {@link buildUrl}. The address is built by plain concatenation
+ * instead of round-tripping through the URL parser on every request; the
+ * normalized base is cached by {@link baseOf}, and the query is serialized
+ * with `URLSearchParams`, so its encoding is unchanged.
  */
 export function buildRequestUrl(
 	baseUrl: string | (() => string),

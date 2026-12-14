@@ -102,4 +102,23 @@ describe("service error serialization", () => {
 		expect(error.toJSON()).toEqual(expected);
 		expect(JSON.stringify(error)).toBe(JSON.stringify(expected));
 	});
+
+	test("a service error copies its params so mutations and unserializable values cannot break toJSON", () => {
+		const params: Record<string, string | number> = { id: "svc" };
+		const error = new PluginServiceError("plugin.service_missing", "missing svc", params);
+		const cyclic: Record<string, unknown> = {};
+		cyclic.self = cyclic;
+		(params as Record<string, unknown>).id = "changed";
+		(params as Record<string, unknown>).loop = cyclic;
+
+		expect(error.toJSON().params).toEqual({ id: "svc" });
+		expect(() => JSON.stringify(error)).not.toThrow();
+
+		const tricky = new PluginServiceError("plugin.service_missing", "missing svc", {
+			id: 10n as unknown as number,
+			loop: cyclic as unknown as number,
+		});
+		expect(() => JSON.stringify(tricky)).not.toThrow();
+		expect(tricky.toJSON().params).toEqual({ id: "10" });
+	});
 });

@@ -41,7 +41,7 @@ export class PluginServiceError extends Error {
 		if (code === "plugin.service_missing") this.category = "not_found";
 		else if (code === "plugin.service_duplicate") this.category = "conflict";
 		else this.category = "validation";
-		this.params = params;
+		this.params = copiedServiceParams(params);
 	}
 
 	toJSON(): Record<string, unknown> {
@@ -53,6 +53,38 @@ export class PluginServiceError extends Error {
 			params: this.params,
 		};
 	}
+}
+
+/**
+ * A JSON-safe own copy of a service error's params: string and number values
+ * stay, a bigint reads as its text, and anything else is dropped, so a caller
+ * mutating its object later or passing a cyclic value cannot break `toJSON`.
+ */
+function copiedServiceParams(
+	params: Readonly<Record<string, string | number>> | undefined,
+): Readonly<Record<string, string | number>> | undefined {
+	if (params === undefined || typeof params !== "object") return undefined;
+
+	let keys: string[];
+	try {
+		keys = Object.keys(params);
+	} catch {
+		return undefined;
+	}
+
+	const copy: Record<string, string | number> = {};
+	for (const key of keys) {
+		let value: unknown;
+		try {
+			value = (params as Record<string, unknown>)[key];
+		} catch {
+			continue;
+		}
+		if (typeof value === "string" || typeof value === "number") copy[key] = value;
+		else if (typeof value === "bigint") copy[key] = value.toString();
+	}
+
+	return Object.freeze(copy);
 }
 
 /**

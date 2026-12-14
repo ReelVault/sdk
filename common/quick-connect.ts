@@ -74,12 +74,69 @@ export function isCompleteQuickConnectCode(value: string): boolean {
 	return symbols.length === QUICK_CONNECT_CODE_LENGTH && symbols.every((symbol) => QUICK_CONNECT_ALPHABET.has(symbol));
 }
 
+/** Trims the URL parser's own padding set — C0 controls and space — from both ends. */
+function trimPadding(value: string): string {
+	let start = 0;
+	let end = value.length;
+	while (start < end && value.charCodeAt(start) <= 0x20) start += 1;
+	while (end > start && value.charCodeAt(end - 1) <= 0x20) end -= 1;
+
+	return value.slice(start, end);
+}
+
+/**
+ * The origin a built link sits on: an http(s) address and nothing else, with
+ * the same rules the parser enforces, so every link the builder produces parses
+ * back. Padding is trimmed and trailing slashes collapse, like a base URL.
+ */
+function quickConnectOrigin(origin: string): string {
+	const refuse = (): never => {
+		throw new ReelVaultValidationError([
+			{
+				path: "origin",
+				message: "A quick connect origin must be an http(s) origin without a path, query, fragment or credentials",
+				value: origin,
+			},
+		]);
+	};
+
+	if (typeof origin !== "string") refuse();
+	const trimmed = trimPadding(origin);
+	if (trimmed.includes("\\")) refuse();
+	const withoutTrailingSlashes = trimmed.replace(TRAILING_SLASH_PATTERN, "");
+	if (!(SERVER_LINK_PATTERN.test(withoutTrailingSlashes) && URL.canParse(withoutTrailingSlashes))) refuse();
+
+	const url = new URL(withoutTrailingSlashes);
+	if (!(HTTP_PROTOCOLS.has(url.protocol) && isServerOrigin(url))) refuse();
+
+	return url.origin;
+}
+
+/** The encoded `server` fragment parameter, validated to be an origin so the link parses back. */
+function encodedServerParam(server: string | undefined): string {
+	if (!server) return "";
+
+	const origin = serverOrigin(server);
+	if (origin === undefined) {
+		throw new ReelVaultValidationError([
+			{
+				path: "server",
+				message: "A quick connect server must be an http(s) origin without a path, query, fragment or credentials",
+				value: server,
+			},
+		]);
+	}
+
+	return `&server=${encodeURIComponent(origin)}`;
+}
+
 /**
  * The link a QR code encodes: `<origin>/quick-connect#code=XXXX-XXXX` to authorize a TV's code, or
- * `#redeem=XXXX-XXXX` to redeem one. A server, when given, is appended as an encoded `server` parameter.
+ * `#redeem=XXXX-XXXX` to redeem one. The origin and an optional server must be http(s) origins; a link
+ * that is not complete or names anything else refuses with `ReelVaultValidationError`.
  */
 export function buildQuickConnectUrl(origin: string, payload: QuickConnectPayload): string {
-	const base = origin.replace(TRAILING_SLASH_PATTERN, "");
+	const base = quickConnectOrigin(origin);
 	if (!isCompleteQuickConnectCode(payload.code)) {
 		throw new ReelVaultValidationError(
 			[
@@ -94,7 +151,7 @@ export function buildQuickConnectUrl(origin: string, payload: QuickConnectPayloa
 	}
 
 	const param = payload.kind === "pair" ? "code" : "redeem";
-	const server = payload.server ? `&server=${encodeURIComponent(payload.server)}` : "";
+	const server = encodedServerParam(payload.server);
 
 	return `${base}/${QUICK_CONNECT_PATH}#${param}=${formatQuickConnectCode(payload.code)}${server}`;
 }

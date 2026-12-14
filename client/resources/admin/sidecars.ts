@@ -161,34 +161,6 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	refreshMetadata(metadataId: string, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
-		return this._post("/admin/refresh-metadata", {
-			body: { metadataId },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	bulkRefreshMetadata(metadataIds: string[], requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
-		return this._post("/admin/refresh-metadata", {
-			body: { metadataIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Queues a refresh of every title (empty body on the same route). */
-	refreshAllMetadata(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
-		return this._post("/admin/refresh-metadata", {
-			body: {},
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
 	// ─── Sidecars ─────────────────────────────────────────────────────────────
 	listOrphanSidecars(query?: OrphanSidecarsQuery, requestOptions?: RequestOptions): Promise<Page<OrphanSidecar>> {
 		return this._get("/admin/sidecars/orphans", {

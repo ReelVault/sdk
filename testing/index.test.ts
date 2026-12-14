@@ -182,6 +182,25 @@ describe("testing host matches the production contract", () => {
 		expect(() => JSON.stringify(error)).not.toThrow();
 	});
 
+	test("PluginTestHostError copies its params so mutations and unserializable values cannot break toJSON", () => {
+		const params: Record<string, string | number> = { timeoutMs: 5 };
+		const error = new PluginTestHostError("internal", "plugin.timeout", "timed out", undefined, params);
+		const cyclic: Record<string, unknown> = {};
+		cyclic.self = cyclic;
+		(params as Record<string, unknown>).timeoutMs = 10;
+		(params as Record<string, unknown>).loop = cyclic;
+
+		expect(error.toJSON().params).toEqual({ timeoutMs: 5 });
+		expect(() => JSON.stringify(error)).not.toThrow();
+
+		const tricky = new PluginTestHostError("internal", "plugin.timeout", "timed out", undefined, {
+			timeoutMs: 10n as unknown as number,
+			loop: cyclic as unknown as number,
+		});
+		expect(() => JSON.stringify(tricky)).not.toThrow();
+		expect(tricky.toJSON().params).toEqual({ timeoutMs: "10" });
+	});
+
 	test("the host exposes its api version and declared capabilities", () => {
 		const declared = createPluginTestHost({ declaredCapabilities: ["storage", "mediaWrite"], apiVersion: 1 });
 		expect(declared.apiVersion).toBe(1);

@@ -45,6 +45,7 @@ describe("1.3.0 request contracts", () => {
 
 		expect(sent[0]?.body).toEqual({ olderThanDays: 7, dryRun: true });
 		expect(sent[0]?.method).toBe("POST");
+		expect(sent[0]?.url).toBe(`${BASE_URL}/admin/log-files/bulk-delete`);
 	});
 
 	test("the resource window is sent as the hours query", async () => {
@@ -105,6 +106,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 
 		await client.admin.settings.listUpdateHistory({ page: 2, limit: 5 });
 
+		expect(sent[0]?.url).toBe(`${BASE_URL}/admin/update/history?page=2&limit=5`);
 		expect(param(sent[0], "page")).toBe("2");
 		expect(param(sent[0], "limit")).toBe("5");
 	});

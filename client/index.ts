@@ -14,7 +14,6 @@ export type {
 } from "@sdk/common/admin-curation";
 export type { MetadataSplitBody } from "@sdk/common/admin-merge-split";
 export type { ProgressTransferCounts, SeriesProgressTransferBody as ProgressTransferBody } from "@sdk/common/admin-progress-transfer";
-export type { PluginLoginBody, PluginLoginProvider } from "@sdk/common/auth";
 export type { BulkItemResult as DownloadItemResult } from "@sdk/common/contract/bulk";
 export type { DiscoverCard, RandomPick, RandomPickQuery, Top10Window, UpcomingQuery } from "@sdk/common/discover.types";
 export type {

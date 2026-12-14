@@ -4,14 +4,14 @@ type ErrorCategory = "validation" | "not_found" | "forbidden" | "conflict" | "to
 export class PluginTestHostError extends Error {
 	readonly category: ErrorCategory;
 	readonly code: string;
-	readonly params?: Record<string, string | number> | undefined;
+	readonly params?: Readonly<Record<string, string | number>> | undefined;
 
 	constructor(category: ErrorCategory, code: string, message: string, cause?: Error, params?: Record<string, string | number>) {
 		super(message, cause === undefined ? undefined : { cause });
 		this.name = "PluginTestHostError";
 		this.category = category;
 		this.code = code;
-		this.params = params;
+		this.params = copiedErrorParams(params);
 	}
 
 	toJSON(): Record<string, unknown> {
@@ -24,6 +24,36 @@ export class PluginTestHostError extends Error {
 			cause: serializedCause(this),
 		};
 	}
+}
+
+/**
+ * A JSON-safe own copy of error params: string and number values stay, a bigint
+ * reads as its text, and anything else is dropped, so a caller mutating its
+ * object later or passing a cyclic value cannot break `toJSON`.
+ */
+function copiedErrorParams(params: Record<string, string | number> | undefined): Readonly<Record<string, string | number>> | undefined {
+	if (params === undefined || typeof params !== "object") return undefined;
+
+	let keys: string[];
+	try {
+		keys = Object.keys(params);
+	} catch {
+		return undefined;
+	}
+
+	const copy: Record<string, string | number> = {};
+	for (const key of keys) {
+		let value: unknown;
+		try {
+			value = (params as Record<string, unknown>)[key];
+		} catch {
+			continue;
+		}
+		if (typeof value === "string" || typeof value === "number") copy[key] = value;
+		else if (typeof value === "bigint") copy[key] = value.toString();
+	}
+
+	return Object.freeze(copy);
 }
 
 interface SerializableError extends Error {

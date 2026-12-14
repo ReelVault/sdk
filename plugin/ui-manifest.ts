@@ -128,19 +128,27 @@ export interface PluginTabContribution {
 
 /** A static image the host draws on an anchor. */
 export interface PluginImageDecoration {
-	/** Name of a boolean field of the plugin configuration; the server offers the decoration only while it is on. */
+	/**
+	 * Name of a boolean field of the plugin configuration; the server offers the decoration only while it is on.
+	 * Must match the plugin UI id pattern: start with a letter or digit, then letters, digits, `.`, `_` or `-`.
+	 */
 	setting?: string | undefined;
 	kind: "image";
 	/** Anchor that receives the image; `page` is the whole viewport. */
 	anchor: PluginDecorationAnchor;
-	/** Image file relative to the plugin directory, e.g. `./assets/christmas/hat.svg`. */
+	/**
+	 * Image file relative to the plugin directory, e.g. `./assets/christmas/hat.svg`. Must start with `./`
+	 * (subdirectories allowed) and end in `.svg`, `.png` or `.webp`.
+	 */
 	asset: string;
 	placement: PluginDecorationPlacement;
-	/** Size in CSS pixels. With `repeat` the width is one tile and the image spans the whole anchor. */
+	/** Size in CSS pixels, 1–2000. With `repeat` the width is one tile and the image spans the whole anchor. */
 	width: number;
+	/** Size in CSS pixels, 1–2000. */
 	height: number;
-	/** Shift from the placement in CSS pixels; positive moves towards the end and down. */
+	/** Shift from the placement in CSS pixels, −2000 to 2000; positive moves towards the end and down. */
 	offsetX?: number | undefined;
+	/** Shift from the placement in CSS pixels, −2000 to 2000; positive moves towards the end and down. */
 	offsetY?: number | undefined;
 	/** Tile the image horizontally across the anchor. */
 	repeat?: boolean | undefined;
@@ -151,14 +159,21 @@ export interface PluginImageDecoration {
  * reduced motion.
  */
 export interface PluginParticlesDecoration {
-	/** Name of a boolean field of the plugin configuration; the server offers the decoration only while it is on. */
+	/**
+	 * Name of a boolean field of the plugin configuration; the server offers the decoration only while it is on.
+	 * Must match the plugin UI id pattern: start with a letter or digit, then letters, digits, `.`, `_` or `-`.
+	 */
 	setting?: string | undefined;
 	kind: "particles";
 	anchor: "page";
+	/**
+	 * Image file relative to the plugin directory, e.g. `./assets/snow.svg`. Must start with `./`
+	 * (subdirectories allowed) and end in `.svg`, `.png` or `.webp`.
+	 */
 	asset: string;
 	/** Particles on screen at once, 1–80. */
 	count: number;
-	/** Largest particle edge in CSS pixels. */
+	/** Largest particle edge in CSS pixels, 1–64. */
 	size: number;
 }
 
@@ -166,12 +181,21 @@ export type PluginDecoration = PluginImageDecoration | PluginParticlesDecoration
 
 /** A holiday look that the server offers every year between two dates. */
 export interface PluginSeasonalEvent {
-	/** Stable identifier; the administrator switch is keyed by it. */
+	/**
+	 * Stable identifier; the administrator switch is keyed by it. Must match the plugin UI id pattern
+	 * (start with a letter or digit, then letters, digits, `.`, `_` or `-`) and be unique among events.
+	 */
 	id: string;
+	/** Display name; a non-empty string or a non-empty map of locale to non-empty string. */
 	name: PluginLocalizedText;
-	/** First and last day as `MM-DD` in server time, both included. `from` after `to` wraps over New Year. */
+	/**
+	 * First day as `MM-DD` in server time (month 01–12, day 01–31), included. `from` after `to` wraps over
+	 * New Year.
+	 */
 	from: string;
+	/** Last day as `MM-DD` in server time (month 01–12, day 01–31), included. */
 	to: string;
+	/** At most 32 decorations for one event. */
 	decorations: PluginDecoration[];
 }
 

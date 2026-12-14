@@ -99,8 +99,9 @@ export class PluginsClient extends BaseResource {
 
 		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
 
-		// Serializing runs caller code (cyclic or BigInt bodies throw); like every
-		// other request failure it must reject, never throw synchronously.
+		// Serializing runs caller code (cyclic or BigInt bodies refuse with a
+		// validation error); like every other request failure it must reject,
+		// never throw synchronously.
 		let body: BodyInit | undefined;
 		try {
 			body = options?.body === undefined ? undefined : serializeBody(options.body);

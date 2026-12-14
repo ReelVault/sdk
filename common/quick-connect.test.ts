@@ -96,6 +96,72 @@ describe("building a quick connect link", () => {
 		]);
 		expect(failure.url).toBe("https://reelvault.example/quick-connect");
 	});
+
+	test("an origin that is not a bare http(s) origin is refused instead of building a link the parser rejects", () => {
+		for (const origin of [
+			"https://host.test?x=1",
+			"https://host.test/#frag",
+			"https://host.test/prefix",
+			"not a url",
+			"ftp://host.test",
+			"https://host.test\\evil",
+			"https://user:pass@host.test",
+			"https://user@host.test",
+			"",
+		]) {
+			let failure: unknown;
+			try {
+				buildQuickConnectUrl(origin, { kind: "pair", code: "KMNPQRST" });
+			} catch (error) {
+				failure = error;
+			}
+
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path: "origin" }]);
+			}
+		}
+	});
+
+	test("an origin padded with whitespace is trimmed and still round-trips through the parser", () => {
+		const link = buildQuickConnectUrl(" https://reelvault.example ", { kind: "pair", code: "KMNPQRST" });
+
+		expect(link).toBe("https://reelvault.example/quick-connect#code=KMNP-QRST");
+		expect(parseQuickConnectPayload(link)).toEqual({ kind: "pair", code: "KMNP-QRST" });
+	});
+
+	test("a server that is not a bare http(s) origin is refused instead of building a link the parser rejects", () => {
+		for (const server of ["https://srv.test/prefix", "https://srv.test?x=1", "https://user:pass@srv.test", "ftp://srv.test"]) {
+			let failure: unknown;
+			try {
+				buildQuickConnectUrl("https://reelvault.example", { kind: "redeem", code: "KMNPQRST", server });
+			} catch (error) {
+				failure = error;
+			}
+
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path: "server" }]);
+			}
+		}
+	});
+
+	test("every accepted origin and server builds a link that parses back to the same payload", () => {
+		for (const origin of [
+			"https://reelvault.example",
+			"https://reelvault.example//",
+			"http://localhost:3000",
+			"HTTPS://ReelVault.Example",
+		]) {
+			const link = buildQuickConnectUrl(origin, { kind: "redeem", code: "KMNPQRST", server: "https://home.example:3030/" });
+
+			expect(parseQuickConnectPayload(link)).toEqual({
+				kind: "redeem",
+				code: "KMNP-QRST",
+				server: "https://home.example:3030",
+			});
+		}
+	});
 });
 
 describe("reading a scanned or typed quick connect value", () => {

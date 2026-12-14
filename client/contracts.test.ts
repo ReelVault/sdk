@@ -109,6 +109,14 @@ describe("bulk requests", () => {
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/watched-history/bulk-create`, body: { ids: ["media-1"] } }]);
 	});
 
+	test("watch state removal posts the files to the watched-history bulk-delete route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.me.bulkDeleteWatchedHistory(["media-1", "media-2"]);
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/watched-history/bulk-delete`, body: { ids: ["media-1", "media-2"] } }]);
+	});
+
 	test("a playback command is sent once through the session commands route", async () => {
 		const { client, sent } = recordingClient();
 
@@ -395,9 +403,30 @@ describe("plugin requests", () => {
 		const circular: Record<string, unknown> = { title: "loop" };
 		circular.self = circular;
 
-		await expect(client.plugins.call("org.example.plugin", "reports", { body: circular })).rejects.toThrow(TypeError);
-		await expect(client.plugins.call("org.example.plugin", "reports", { body: { count: 10n } })).rejects.toThrow(TypeError);
-		await expect(client.plugins.callRaw("org.example.plugin", "reports", { body: circular })).rejects.toThrow(TypeError);
+		await expect(client.plugins.call("org.example.plugin", "reports", { body: circular })).rejects.toThrow(ReelVaultValidationError);
+		await expect(client.plugins.call("org.example.plugin", "reports", { body: { count: 10n } })).rejects.toThrow(ReelVaultValidationError);
+		await expect(client.plugins.callRaw("org.example.plugin", "reports", { body: circular })).rejects.toThrow(ReelVaultValidationError);
+		expect(sent).toEqual([]);
+
+		const circularMetadata = { title: "x", type: "movie" as const, releaseDate: "2020-01-01", self: circular };
+		const bigIntPreferences: { theme?: "dark" | "light" | "system" } = { theme: "dark" };
+		Reflect.set(bigIntPreferences, "theme", 10n);
+		const circularDownload = { mediaFileId: "file-1", quality: "1080p" as const, extra: circular };
+
+		for (const attempt of [
+			() => client.metadata.create(circularMetadata),
+			() => client.profiles.updatePreferences("p1", bigIntPreferences),
+			() => client.downloads.create(circularDownload),
+		]) {
+			const failure = await attempt().then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path: "body", message: "Request body must be JSON-serializable" }]);
+			}
+		}
 		expect(sent).toEqual([]);
 	});
 });
