@@ -63,3 +63,48 @@ test("an omitted path remap is not sent", async () => {
 
 	expect(sent[0]?.body).toEqual({ fileName: "backup.sqlite", dryRun: false });
 });
+
+test("the database integrity and migration status are read from their routes", async () => {
+	const { client, sent } = recordingClient();
+
+	await client.admin.getDatabaseIntegrity();
+	await client.admin.getDatabaseMigrations();
+
+	expect(sent).toEqual([
+		{ method: "GET", url: `${BASE_URL}/admin/database/integrity`, body: undefined },
+		{ method: "GET", url: `${BASE_URL}/admin/database/migrations`, body: undefined },
+	]);
+});
+
+test("database optimization posts without a body", async () => {
+	const { client, sent } = recordingClient();
+
+	await client.admin.optimizeDatabase();
+
+	expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/database/optimize`, body: undefined }]);
+});
+
+test("a backup is deleted from its encoded route", async () => {
+	const { client, sent } = recordingClient();
+
+	await client.admin.deleteDatabaseBackup("backups/backup-1.sqlite");
+
+	expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/admin/database/backups/backups%2Fbackup-1.sqlite`, body: undefined }]);
+});
+
+test("a backup download uses the raw transport on its encoded route", async () => {
+	const { client, sent } = recordingClient();
+
+	const response = await client.admin.downloadDatabaseBackup("backups/backup-1.sqlite");
+
+	expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/database/backups/backups%2Fbackup-1.sqlite`, body: undefined }]);
+	expect(response).toBeInstanceOf(Response);
+});
+
+test("the backup targets are listed from their route", async () => {
+	const { client, sent } = recordingClient();
+
+	await client.admin.getBackupTargets();
+
+	expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/backup-targets`, body: undefined }]);
+});
