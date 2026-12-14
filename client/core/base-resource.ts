@@ -31,8 +31,12 @@ export abstract class BaseResource {
 	 * browser sends it automatically, while a cross-origin or native caller must attach the
 	 * `Cookie` (or `Authorization`) header itself when it opens the URL. Cast links are the
 	 * exception: the link in the path is the credential, so no cookie is needed there.
+	 * A path with a missing parameter (an empty id, one that cannot be encoded) throws
+	 * `ReelVaultValidationError` synchronously, like every other synchronous URL builder.
 	 */
 	protected apiUrl(path: string): URL {
+		assertValidPath(path);
+
 		return buildUrl(this.config.baseUrl, path);
 	}
 
@@ -164,12 +168,21 @@ export abstract class BaseResource {
 	/**
 	 * The one validated path: check the path, then send. The spec is built
 	 * only after validation, so serializing a write body cannot mask a path error.
+	 * Building the spec runs caller code (body serialization), so its failures
+	 * reject like every other request failure instead of throwing synchronously.
 	 */
 	private sendValidated<T>(method: string, path: string, spec: () => Omit<HttpRequestSpec, "method" | "path">): Promise<T> {
 		const error = this.rejectOnInvalid(path, method);
 		if (error !== undefined) return Promise.reject(error);
 
-		return this.http.request<T>({ method, path, ...spec() });
+		let built: Omit<HttpRequestSpec, "method" | "path">;
+		try {
+			built = spec();
+		} catch (specError) {
+			return Promise.reject(specError);
+		}
+
+		return this.http.request<T>({ method, path, ...built });
 	}
 
 	/**

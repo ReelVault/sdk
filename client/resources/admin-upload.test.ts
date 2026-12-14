@@ -417,7 +417,7 @@ describe("installPluginArchive errors", () => {
 		);
 	});
 
-	test("aborting the signal aborts the upload in flight", async () => {
+	test("aborting the signal aborts the upload in flight and rejects with the signal's reason", async () => {
 		await withFakeXhr(async (start, last) => {
 			const controller = new AbortController();
 			const pending = start({ signal: controller.signal });
@@ -426,7 +426,21 @@ describe("installPluginArchive errors", () => {
 			controller.abort();
 
 			expect(xhr.aborted).toBe(true);
-			await expect(pending).rejects.toBeInstanceOf(NetworkError);
+			await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+		});
+	});
+
+	test("aborting with a custom reason rejects with that reason, like the fetch transport", async () => {
+		await withFakeXhr(async (start, last) => {
+			const controller = new AbortController();
+			const reason = new Error("caller cancelled the upload");
+			const pending = start({ signal: controller.signal });
+			const xhr = last();
+
+			controller.abort(reason);
+
+			expect(xhr.aborted).toBe(true);
+			await expect(pending).rejects.toBe(reason);
 		});
 	});
 

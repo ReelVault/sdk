@@ -6,9 +6,18 @@ const TRAILING_SLASH_REGEX = /\/+$/;
 /**
  * Encodes one value as a single path segment. An id containing "/" must not
  * become two segments, and "?" or "#" must not start a query or fragment.
+ * A value with an unpaired surrogate cannot be encoded at all (`encodeURIComponent`
+ * throws a bare `URIError`); it reads as an empty segment instead, so request
+ * paths refuse it as a missing parameter (`ReelVaultValidationError` through the
+ * path guard, rejected rather than thrown) and synchronous URL builders refuse
+ * it the same way instead of linking to the wrong route.
  */
 export function encodePathSegment(value: string | number): string {
-	return encodeURIComponent(String(value));
+	try {
+		return encodeURIComponent(String(value));
+	} catch {
+		return "";
+	}
 }
 
 function baseOf(baseUrl: string | (() => string)): string {

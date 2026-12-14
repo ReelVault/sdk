@@ -48,6 +48,17 @@ describe("images URL builder", () => {
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/images/img-1`, body: undefined }]);
 	});
 
+	test("refuses an id that cannot be encoded as a validation error instead of throwing from the encoder", () => {
+		let failure: unknown;
+		try {
+			client.images.getUrlById("\uD800");
+		} catch (error) {
+			failure = error;
+		}
+
+		expect(failure).toBeInstanceOf(ReelVaultValidationError);
+	});
+
 	test("refuses a non-finite dimension as a validation error naming the parameter", () => {
 		for (const width of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
 			let failure: unknown;

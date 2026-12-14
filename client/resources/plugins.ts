@@ -88,9 +88,18 @@ export class PluginsClient extends BaseResource {
 
 		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
 
+		// Serializing runs caller code (cyclic or BigInt bodies throw); like every
+		// other request failure it must reject, never throw synchronously.
+		let body: BodyInit | undefined;
+		try {
+			body = options?.body === undefined ? undefined : serializeBody(options.body);
+		} catch (error) {
+			return Promise.reject(error);
+		}
+
 		return this._requestRaw(url, {
 			method: this.dispatchMethod(options),
-			body: options?.body === undefined ? undefined : serializeBody(options.body),
+			body,
 			query: options?.query,
 			signal: options?.signal,
 			timeout: options?.timeoutMs,
