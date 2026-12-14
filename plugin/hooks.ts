@@ -56,7 +56,11 @@ export interface UserRegistrationCandidate {
 	name: string;
 	/** Client address as the server resolved it; null when unknown. */
 	ip: string | null;
-	/** Request headers of the registration, keyed by lower-case name. Read-only context. */
+	/**
+	 * Request headers of the registration, keyed by lower-case name. The host withholds the
+	 * caller's `cookie` and `authorization` credentials, so neither is ever present here.
+	 * Read-only context.
+	 */
 	headers: Record<string, string>;
 }
 
