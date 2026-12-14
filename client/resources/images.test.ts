@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { BASE_URL, binaryClient } from "../../tests/helpers/recording-client";
 import { ReelVaultClient, ReelVaultValidationError } from "../index";
 
 // The URL builder serializes query values like every other client call: a
@@ -19,6 +20,16 @@ describe("images URL builder", () => {
 	test("omits absent dimensions", () => {
 		expect(client.images.getUrlById("img-1", { width: 256 })).toBe("https://reelvault.test/v1/images/img-1?width=256");
 		expect(client.images.getUrlById("img-1")).toBe("https://reelvault.test/v1/images/img-1");
+	});
+
+	test("getById reads the encoded image route with the resize query as a blob", async () => {
+		const { client, sent } = binaryClient(new TextEncoder().encode("png-bytes"), "image/png");
+
+		const result = await client.images.getById("img/1", { width: 256, height: 128, quality: 75 });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/images/img%2F1?width=256&height=128&quality=75`, body: undefined }]);
+		expect(result).toBeInstanceOf(Blob);
+		expect(await result.text()).toBe("png-bytes");
 	});
 
 	test("refuses a non-finite dimension as a validation error naming the parameter", () => {
