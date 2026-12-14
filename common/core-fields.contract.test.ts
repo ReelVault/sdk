@@ -19,7 +19,7 @@ const CORE_FIELDS = [
 	[
 		"Library",
 		LibrarySchema,
-		"actions,artworkPolicy,createdAt,downloadsPolicy,icon,id,imageId,metadataLanguage,metadataRefreshPolicy,metadataStorageMode,name,nfoCaseInsensitive,nfoLookupDepth,recognitionStrategy,scanIgnorePatterns,scanMaxDepth,sidecarFlavor,subtitleStorageMode,trickplayAutoOnRefresh,trickplayStorageMode,type,updatedAt",
+		"actions,artworkPolicy,createdAt,downloadsPolicy,icon,id,imageId,metadataLanguage,metadataRefreshPolicy,metadataStorageMode,name,nfoCaseInsensitive,nfoLookupDepth,recognitionStrategy,scanIgnorePatterns,scanMaxDepth,sidecarFlavor,sortOrder,subtitleStorageMode,trickplayAutoOnRefresh,trickplayStorageMode,type,updatedAt",
 	],
 	["Profile", ProfileSchema, "avatarUrl,createdAt,id,name,pin,policyId,updatedAt,userId"],
 	["Playlist", PlaylistSchema, "createdAt,description,id,itemCount,name,updatedAt"],
