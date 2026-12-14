@@ -76,11 +76,11 @@ export class AdminSettingsClient extends BaseResource {
 	}
 
 	importSystemSettings(
-		body: ImportSystemSettings & MaintenanceConfirmBody,
+		body: ImportSystemSettings & Omit<MaintenanceConfirmBody, "dryRun">,
 		requestOptions?: RequestOptions,
 	): Promise<SystemSettingsGrouped> {
 		return this._post("/admin/settings/import", {
-			body,
+			body: { ...body, dryRun: false },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -97,11 +97,11 @@ export class AdminSettingsClient extends BaseResource {
 	}
 
 	resetSystemSettings(
-		body?: ResetSystemSettings & Partial<MaintenanceConfirmBody>,
+		body?: ResetSystemSettings & Omit<Partial<MaintenanceConfirmBody>, "dryRun">,
 		requestOptions?: RequestOptions,
 	): Promise<SystemSettingsGrouped> {
 		return this._post("/admin/settings/reset", {
-			body,
+			body: { ...body, dryRun: false },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

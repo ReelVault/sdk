@@ -237,7 +237,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	importSystemSettings(
-		body: ImportSystemSettings & MaintenanceConfirmBody,
+		body: ImportSystemSettings & Omit<MaintenanceConfirmBody, "dryRun">,
 		requestOptions?: RequestOptions,
 	): Promise<SystemSettingsGrouped> {
 		return this.settings.importSystemSettings(body, requestOptions);
@@ -248,7 +248,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	resetSystemSettings(
-		body?: ResetSystemSettings & Partial<MaintenanceConfirmBody>,
+		body?: ResetSystemSettings & Omit<Partial<MaintenanceConfirmBody>, "dryRun">,
 		requestOptions?: RequestOptions,
 	): Promise<SystemSettingsGrouped> {
 		return this.settings.resetSystemSettings(body, requestOptions);
@@ -648,7 +648,7 @@ export class AdminClient extends BaseResource {
 		return this.logs.getLogFiles(requestOptions);
 	}
 
-	getLogs(query?: AdminLogsQuery, requestOptions?: RequestOptions): Promise<AdminLogsPage> {
+	getLogs<F extends string = string>(query?: AdminLogsQuery<F>, requestOptions?: RequestOptions): Promise<AdminLogsPage<F>> {
 		return this.logs.getLogs(query, requestOptions);
 	}
 
@@ -669,7 +669,7 @@ export class AdminClient extends BaseResource {
 		return this.logs.getAuditSummary(query, requestOptions);
 	}
 
-	getAudit(query?: AdminAuditQueryParams, requestOptions?: RequestOptions): Promise<AdminAuditPage> {
+	getAudit<F extends string = string>(query?: AdminAuditQueryParams<F>, requestOptions?: RequestOptions): Promise<AdminAuditPage<F>> {
 		return this.logs.getAudit(query, requestOptions);
 	}
 
@@ -1061,11 +1061,7 @@ export class AdminClient extends BaseResource {
 		return this.plugins.installPluginUpload(file, requestOptions);
 	}
 
-	getPlugin<F extends string>(
-		pluginId: string,
-		query?: PluginByIdQuery<F>,
-		requestOptions?: RequestOptions,
-	): Promise<SelectFields<PluginByIdResponse, F>> {
+	getPlugin(pluginId: string, query?: PluginByIdQuery, requestOptions?: RequestOptions): Promise<PluginByIdResponse> {
 		return this.plugins.getPlugin(pluginId, query, requestOptions);
 	}
 
@@ -1096,7 +1092,7 @@ export class AdminClient extends BaseResource {
 		return this.sidecars.exportOrphanSidecars(query, requestOptions);
 	}
 
-	rebuildSidecars(body: SidecarRebuildBody, requestOptions?: RequestOptions): Promise<SidecarRebuildResult> {
+	rebuildSidecars(body: Omit<SidecarRebuildBody, "dryRun">, requestOptions?: RequestOptions): Promise<SidecarRebuildResult> {
 		return this.sidecars.rebuildSidecars(body, requestOptions);
 	}
 
@@ -1187,7 +1183,11 @@ export class AdminClient extends BaseResource {
 	}
 
 	/** Splits one title into per-library or per-folder titles; the largest group keeps the original. */
-	splitMetadata(metadataId: string, body: MetadataSplitBody, requestOptions?: RequestOptions): Promise<MetadataSplitResult> {
+	splitMetadata(
+		metadataId: string,
+		body: Omit<MetadataSplitBody, "dryRun">,
+		requestOptions?: RequestOptions,
+	): Promise<MetadataSplitResult> {
 		return this.sidecars.splitMetadata(metadataId, body, requestOptions);
 	}
 }

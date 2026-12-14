@@ -265,7 +265,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/admin/settings/export`, body: undefined },
-			{ method: "POST", url: `${BASE_URL}/admin/settings/import`, body: file },
+			{ method: "POST", url: `${BASE_URL}/admin/settings/import`, body: { ...file, dryRun: false } },
 		]);
 	});
 
