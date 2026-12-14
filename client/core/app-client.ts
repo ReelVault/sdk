@@ -29,6 +29,7 @@ import { ServerClient } from "../resources/server";
 import { SetupClient } from "../resources/setup";
 import { SubtitlesClient } from "../resources/subtitles";
 import type { BaseResource } from "./base-resource";
+import { ReelVaultValidationError } from "./errors";
 import { normalizeHeaders } from "./headers";
 import { HttpClient, normalizeCount, normalizeTimeoutMs } from "./http-client";
 import type { ClientConfig, ResourceConfig } from "./types";
@@ -81,9 +82,9 @@ export class ReelVaultClient {
 	private readonly resourceConfig: ResourceConfig;
 	private readonly http: HttpClient;
 
-	constructor(config: ClientConfig) {
-		if (!config.baseUrl) {
-			throw new Error("baseUrl is required");
+	constructor(config: ClientConfig | undefined) {
+		if (!config?.baseUrl) {
+			throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl is required", value: config?.baseUrl }]);
 		}
 
 		this.resourceConfig = {

@@ -70,6 +70,30 @@ function manualMarker(): MediaMarker {
 }
 
 describe("testing host matches the production contract", () => {
+	test("PluginTestHostError serializes its message and cause for structured loggers, like the client errors", () => {
+		const error = new PluginTestHostError("internal", "plugin.timeout", "timed out", new Error("root cause"), { timeoutMs: 5 });
+
+		expect(error.toJSON()).toEqual({
+			name: "PluginTestHostError",
+			message: "timed out",
+			category: "internal",
+			code: "plugin.timeout",
+			params: { timeoutMs: 5 },
+			cause: { name: "Error", message: "root cause" },
+		});
+		expect(JSON.stringify(error)).toContain('"message":"timed out"');
+		expect(JSON.stringify(error)).toContain('"message":"root cause"');
+
+		const nested = new PluginTestHostError(
+			"validation",
+			"plugin.route_request_invalid",
+			"bad request",
+			new PluginTestHostError("internal", "plugin.timeout", "timed out"),
+		);
+		expect(nested.toJSON().cause).toMatchObject({ name: "PluginTestHostError", message: "timed out", code: "plugin.timeout" });
+		expect(JSON.stringify(nested)).toContain('"code":"plugin.timeout"');
+	});
+
 	test("markers are scoped to the plugin and emit media.markers.updated", async () => {
 		const host = hostWithMediaFile();
 		const events: Array<{ mediaFileId: string; markerCount: number }> = [];

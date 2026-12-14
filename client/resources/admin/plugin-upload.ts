@@ -79,9 +79,10 @@ export class AdminPluginUploadClient extends BaseResource {
 	): Promise<InstallCatalogPluginResponse> {
 		const requestedTimeoutMs = options?.timeoutMs;
 		if (typeof requestedTimeoutMs === "number" && requestedTimeoutMs < 0) {
-			throw new ReelVaultValidationError([
-				{ path: "timeoutMs", message: "Upload timeoutMs must not be negative", value: requestedTimeoutMs },
-			]);
+			throw new ReelVaultValidationError(
+				[{ path: "timeoutMs", message: "Upload timeoutMs must not be negative", value: requestedTimeoutMs }],
+				{ method: "POST", url: buildUrl(this.config.baseUrl, UPLOAD_PATH).toString() },
+			);
 		}
 		const defaultTimeoutMs = Math.max(normalizeTimeoutMs(this.config.timeout, 30_000), MIN_UPLOAD_TIMEOUT_MS);
 		const timeoutMs = options?.timeoutMs === undefined ? defaultTimeoutMs : normalizeTimeoutMs(options.timeoutMs, defaultTimeoutMs);

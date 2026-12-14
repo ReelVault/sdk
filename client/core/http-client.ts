@@ -1,6 +1,6 @@
 import { isStreamBody, shouldSetJsonContentType } from "./body";
 import { isEmptyResponse, isJsonContentType, isTextContentType, looksLikeJson } from "./content";
-import { NetworkError, NotModifiedError, ReelVaultError, TimeoutError } from "./errors";
+import { NetworkError, NotModifiedError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./errors";
 import { hasHeader, mergeHeaders, normalizeHeaders } from "./headers";
 import { createRequestKey, isReadMethod } from "./request-key";
 import { canRetry, getAbortReason, getRetryDelay, parseRetryAfter, sleep } from "./retry";
@@ -174,7 +174,12 @@ function createRequestDeadline(
 				if (hasTimedOut()) {
 					throw error instanceof TimeoutError
 						? error
-						: new TimeoutError(url, timeoutMs, error instanceof Error ? error : undefined, { method, attempt });
+						: new TimeoutError(
+								url,
+								timeoutMs,
+								error instanceof Error ? error : new Error(typeof error === "string" ? error : "Unknown error"),
+								{ method, attempt },
+							);
 				}
 				if (callerSignal && isAborted(callerSignal)) throw getAbortReason(callerSignal);
 
@@ -201,7 +206,10 @@ export class HttpClient {
 	private readonly maxRetries: number;
 	private readonly timeout: number;
 
-	constructor(config: ResourceConfig) {
+	constructor(config: ResourceConfig | undefined) {
+		if (!config?.baseUrl) {
+			throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl is required", value: config?.baseUrl }]);
+		}
 		this.config = config;
 		this.tokenManager = new TokenManager();
 		// Normalized here as well as in `ReelVaultClient`, so a transport built
@@ -271,9 +279,9 @@ export class HttpClient {
 		const tracked: { promise?: Promise<unknown> } = {};
 		const promise = (async () => {
 			try {
-				const { response, deadline, method, attempt } = await this.run(spec, options.path);
+				const { response, deadline, method, attempt, url } = await this.run(spec, options.path);
 				try {
-					return await this.parseResponse<T>(response, spec.url, deadline, method, attempt);
+					return await this.parseResponse<T>(response, url, deadline, method, attempt);
 				} finally {
 					deadline.dispose();
 				}
@@ -350,10 +358,13 @@ export class HttpClient {
 	}
 
 	private resolve(options: HttpRequestSpec): ResolvedSpec {
-		const url = buildRequestUrl(this.config.baseUrl, options.path, options.query);
+		// The method is normalized before the query serializes, so a query
+		// refusal names the method the request meant to send.
+		const method = (options.method ?? "GET").toUpperCase();
+		const url = buildRequestUrl(this.config.baseUrl, options.path, options.query, { method });
 
 		return {
-			method: (options.method ?? "GET").toUpperCase(),
+			method,
 			url,
 			headers: normalizeHeaders(options.headers),
 			body: options.body,
@@ -366,7 +377,7 @@ export class HttpClient {
 	private async run(
 		spec: ResolvedSpec,
 		path: string,
-	): Promise<{ response: Response; deadline: RequestDeadline; method: string; attempt: number }> {
+	): Promise<{ response: Response; deadline: RequestDeadline; method: string; attempt: number; url: string }> {
 		const maxRetries = spec.skipRetry ? 0 : this.maxRetries;
 		const timeoutMs = spec.timeout ?? this.timeout;
 		let refreshAttemptsLeft = this.maxTokenRefreshAttempts;
@@ -410,8 +421,12 @@ export class HttpClient {
 			// run, so the retry decision and the errors of this attempt report
 			// the method that was sent; until then it is the caller's method.
 			const attemptMethod: { method: string } = { method: spec.method };
+			// Holds the attempt's effective URL once the interceptors have run,
+			// so this attempt's HTTP errors report the address that was sent;
+			// until then it is the resolved spec URL.
+			const attemptUrl: { url: string } = { url: spec.url };
 			try {
-				const sent = await this.sendOnce(spec, timeoutMs, attemptSignal, attemptMethod, attempt);
+				const sent = await this.sendOnce(spec, timeoutMs, attemptSignal, attemptMethod, attemptUrl, attempt);
 				response = sent.response;
 				deadline = sent.deadline;
 				hasOwnAuthorization = sent.hasOwnAuthorization;
@@ -429,18 +444,21 @@ export class HttpClient {
 			let transferred = false;
 			try {
 				if (response.status === 304) {
-					throw new NotModifiedError(response.headers.get("etag") ?? undefined, spec.url, { method: attemptMethod.method, attempt });
+					throw new NotModifiedError(response.headers.get("etag") ?? undefined, attemptUrl.url, {
+						method: attemptMethod.method,
+						attempt,
+					});
 				}
 
 				if (response.ok) {
 					transferred = true;
 
-					return { response, deadline, method: attemptMethod.method, attempt };
+					return { response, deadline, method: attemptMethod.method, attempt, url: attemptUrl.url };
 				}
 
 				let error: ReelVaultError;
 				try {
-					error = await this.parseError(response, spec, attempt, deadline, attemptMethod.method);
+					error = await this.parseError(response, attemptUrl.url, attempt, deadline, attemptMethod.method);
 				} catch (bodyError) {
 					// Reading the error body ran past the deadline (or the caller aborted).
 					if (canResendBody && shouldRetry(bodyError, attempt, attemptSignal.signal, attemptMethod.method)) {
@@ -454,7 +472,7 @@ export class HttpClient {
 				if (response.status === 401) {
 					const retryWithFreshToken = await this.resolveUnauthorized(
 						error,
-						{ ...spec, signal: attemptSignal.signal },
+						{ ...spec, signal: attemptSignal.signal, url: attemptUrl.url },
 						path,
 						tokenSent,
 						hasOwnAuthorization,
@@ -485,6 +503,7 @@ export class HttpClient {
 		timeoutMs: number,
 		attemptSignal: { signal: AbortSignal | undefined },
 		attemptMethod: { method: string },
+		attemptUrl: { url: string },
 		attempt: number,
 	): Promise<{ response: Response; hasOwnAuthorization: boolean; deadline: RequestDeadline }> {
 		const requestHeaders = mergeHeaders(this.config.defaultHeaders, spec.headers);
@@ -508,6 +527,11 @@ export class HttpClient {
 			url = result.url;
 			options = result.options;
 		}
+
+		// From here the address in effect is this attempt's reported URL, like
+		// the signal and method below: `run` reads it for the HTTP errors and
+		// the refresh timeout of this attempt.
+		attemptUrl.url = url;
 
 		// An interceptor may also supply the authorization. Anything other than the
 		// configured token is the caller's own credential: refreshing the token
@@ -576,7 +600,12 @@ export class HttpClient {
 		} catch (error) {
 			deadline.dispose();
 			if (deadline.timedOut) {
-				throw new TimeoutError(url, timeoutMs, error instanceof Error ? error : undefined, { method, attempt });
+				throw new TimeoutError(
+					url,
+					timeoutMs,
+					error instanceof Error ? error : new Error(typeof error === "string" ? error : "Unknown error"),
+					{ method, attempt },
+				);
 			}
 
 			if (callerSignal?.aborted) throw getAbortReason(callerSignal);
@@ -644,7 +673,7 @@ export class HttpClient {
 
 	private async parseError(
 		response: Response,
-		spec: ResolvedSpec,
+		url: string,
 		attempt: number,
 		deadline: RequestDeadline,
 		method: string,
@@ -667,7 +696,7 @@ export class HttpClient {
 
 		const requestId = getRequestId(response);
 
-		return new ReelVaultError(response.status, response.statusText, data, spec.url, requestId, {
+		return new ReelVaultError(response.status, response.statusText, data, url, requestId, {
 			method,
 			attempt,
 		});

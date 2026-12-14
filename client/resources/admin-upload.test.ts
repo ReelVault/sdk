@@ -761,9 +761,14 @@ describe("installPluginArchive errors", () => {
 		});
 	});
 
-	test("a negative timeoutMs rejects as a validation error before any request is created; zero still means no timeout", async () => {
+	test("a negative timeoutMs rejects as a validation error naming the upload method and URL before any request is created; zero still means no timeout", async () => {
 		await withFakeXhr(async (start, last) => {
-			await expect(start({ timeoutMs: -5 })).rejects.toBeInstanceOf(ReelVaultValidationError);
+			const failure = await start({ timeoutMs: -5 }).then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			expect(failure).toMatchObject({ method: "POST", url: `${ORIGIN}/v1/admin/plugins/uploads` });
 			expect(FakeXhr.instances).toHaveLength(0);
 
 			const pending = start({ timeoutMs: 0 });

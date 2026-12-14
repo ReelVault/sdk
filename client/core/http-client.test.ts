@@ -529,6 +529,79 @@ describe("token refresh", () => {
 		expect(failure).toMatchObject({ status: 200, method: "GET", attempt: 0 });
 	});
 
+	test("an HTTP error reports the URL sent when an interceptor rewrote it, like the network errors", async () => {
+		const sentUrls: string[] = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url: url.replace("/v1/jobs", "/v1/rewritten"), options })],
+			fetcher: (url) => {
+				sentUrls.push(url);
+
+				return Promise.resolve(Response.json({ message: "bad job" }, { status: 422 }));
+			},
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentUrls).toEqual([`${ORIGIN}/v1/rewritten`]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 422, method: "POST", attempt: 0, url: `${ORIGIN}/v1/rewritten` });
+		expect((failure as ReelVaultError).message).toContain(`(POST ${ORIGIN}/v1/rewritten)`);
+		expect((failure as ReelVaultError).toJSON()).toMatchObject({ url: `${ORIGIN}/v1/rewritten` });
+	});
+
+	test("an invalid JSON body on a 200 reports the URL sent when an interceptor rewrote it", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url: url.replace("/v1/jobs", "/v1/rewritten"), options })],
+			fetcher: () => Promise.resolve(new Response("{bad json", { status: 200, headers: { "content-type": "application/json" } })),
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 200, method: "POST", attempt: 0, url: `${ORIGIN}/v1/rewritten` });
+	});
+
+	test("a 304 reports the URL sent when an interceptor rewrote it", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url: url.replace("/v1/me", "/v1/rewritten"), options })],
+			fetcher: () => Promise.resolve(new Response(null, { status: 304, headers: { etag: "v1" } })),
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(NotModifiedError);
+		expect(failure).toMatchObject({ method: "GET", attempt: 0, url: `${ORIGIN}/v1/rewritten` });
+	});
+
+	test("a network failure reports the URL sent when an interceptor rewrote it, like the HTTP errors", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			requestInterceptors: [(url, options) => ({ url: url.replace("/v1/jobs", "/v1/rewritten"), options })],
+			fetcher: () => Promise.reject(new TypeError("down")),
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(NetworkError);
+		expect(failure).toMatchObject({ method: "POST", attempt: 0, url: `${ORIGIN}/v1/rewritten` });
+	});
+
 	test("a lower-case put an interceptor substitutes is retried like PUT and reported as PUT", async () => {
 		const sentMethods: Array<string | undefined> = [];
 		const http = new HttpClient({
@@ -740,6 +813,68 @@ describe("token refresh", () => {
 		expect((failure as TimeoutError).toJSON()).toMatchObject({ method: "PUT", attempt: 2, timeout: 30 });
 	});
 
+	test("a timeout preserves a string rejection as its cause, like the network branch of the same send", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			fetcher: (_url, options) =>
+				new Promise<Response>((_resolve, reject) => {
+					options.signal?.addEventListener("abort", () => reject("down-string"));
+				}),
+		});
+
+		const failure = await http.request({ method: "PUT", path: "/jobs", body: JSON.stringify({ title: "t1" }), timeout: 30 }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(TimeoutError);
+		expect(failure).toMatchObject({ method: "PUT", attempt: 0, timeout: 30 });
+		const cause = (failure as TimeoutError).cause;
+		expect(cause).toBeInstanceOf(Error);
+		expect(cause instanceof Error ? cause.message : undefined).toBe("down-string");
+	});
+
+	test("a timeout preserves a non-string rejection as an Unknown error cause instead of dropping it", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			fetcher: (_url, options) =>
+				new Promise<Response>((_resolve, reject) => {
+					options.signal?.addEventListener("abort", () => reject({ code: "socket" }));
+				}),
+		});
+
+		const failure = await http.request({ method: "PUT", path: "/jobs", body: JSON.stringify({ title: "t1" }), timeout: 30 }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(TimeoutError);
+		const cause = (failure as TimeoutError).cause;
+		expect(cause).toBeInstanceOf(Error);
+		expect(cause instanceof Error ? cause.message : undefined).toBe("Unknown error");
+	});
+
+	test("a network failure preserves a string rejection as its cause, like the timeout branch", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			fetcher: () => Promise.reject("down-string"),
+		});
+
+		const failure = await http.request({ method: "PUT", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(NetworkError);
+		expect(failure).toMatchObject({ method: "PUT", attempt: 0 });
+		const cause = (failure as NetworkError).cause;
+		expect(cause).toBeInstanceOf(Error);
+		expect(cause instanceof Error ? cause.message : undefined).toBe("down-string");
+	});
+
 	test("a refresher that never settles fails at the request timeout and the next request refreshes again", async () => {
 		const sent: Array<string | null> = [];
 		let refreshes = 0;
@@ -786,6 +921,35 @@ describe("token refresh", () => {
 		await expect(http.request({ path: "/me", timeout: 30 })).resolves.toEqual({ statuses: [{ value: "Ended" }] });
 		expect(refreshes).toBe(2);
 		expect(sent).toEqual(["Bearer old", "Bearer old", "Bearer fresh"]);
+	});
+
+	test("a refresh timeout reports the URL sent when an interceptor rewrote it, on the 401 and its cause alike", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "old",
+			maxRetries: 0,
+			onTokenExpired: () =>
+				new Promise<string>(() => {
+					/* never settles: the refresh stays in flight until the request timeout abandons it */
+				}),
+			requestInterceptors: [(url, options) => ({ url: url.replace("/v1/me", "/v1/rewritten"), options })],
+			fetcher: () => Promise.resolve(unauthorized()),
+		});
+
+		const failure = await http.request({ path: "/me", timeout: 30 }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(401);
+		expect(failure.url).toBe(`${ORIGIN}/v1/rewritten`);
+		expect(failure.cause).toBeInstanceOf(TimeoutError);
+		if (failure.cause instanceof TimeoutError) {
+			expect(failure.cause.timeout).toBe(30);
+			expect(failure.cause.url).toBe(`${ORIGIN}/v1/rewritten`);
+		}
 	});
 
 	test("aborting the first caller fails every waiter sharing its refresh with the same cause", async () => {
@@ -835,6 +999,43 @@ describe("token refresh", () => {
 			expect(failure.status).toBe(401);
 			expect(failure.cause).toBe(reason);
 		}
+	});
+});
+
+describe("client construction", () => {
+	/** The failure `attempt` throws, or `undefined` when it (wrongly) succeeds. */
+	function capture(attempt: () => unknown): unknown {
+		try {
+			attempt();
+		} catch (error) {
+			return error;
+		}
+
+		return undefined;
+	}
+
+	test("a missing baseUrl is a validation error on ReelVaultClient, for an empty value and an absent config alike", () => {
+		const emptyFailure = capture(() => new ReelVaultClient({ baseUrl: "" }));
+		expect(emptyFailure).toBeInstanceOf(ReelVaultValidationError);
+		if (emptyFailure instanceof ReelVaultValidationError) {
+			expect(emptyFailure.errors).toEqual([{ path: "baseUrl", message: "baseUrl is required", value: "" }]);
+		}
+
+		const absentFailure = capture(() => new ReelVaultClient(undefined));
+		expect(absentFailure).toBeInstanceOf(ReelVaultValidationError);
+		if (absentFailure instanceof ReelVaultValidationError) {
+			expect(absentFailure.errors).toEqual([{ path: "baseUrl", message: "baseUrl is required", value: undefined }]);
+		}
+	});
+
+	test("a direct HttpClient without a baseUrl is refused by the same validation error from its constructor", () => {
+		const emptyFailure = capture(() => new HttpClient({ ...transportConfig(), baseUrl: "" }));
+		expect(emptyFailure).toBeInstanceOf(ReelVaultValidationError);
+		if (emptyFailure instanceof ReelVaultValidationError) {
+			expect(emptyFailure.errors).toMatchObject([{ path: "baseUrl" }]);
+		}
+
+		expect(() => new HttpClient(undefined)).toThrow(ReelVaultValidationError);
 	});
 });
 
@@ -1240,6 +1441,48 @@ describe("responses and URLs", () => {
 		);
 
 		expect(error).toBeInstanceOf(ReelVaultValidationError);
+		expect(sent).toEqual([]);
+	});
+
+	test("a missing path id refusal names the method and the URL it meant to send, and sends nothing", async () => {
+		const { client, sent } = scriptedClient([ok]);
+
+		const failure = await client.metadata.getById("").then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultValidationError);
+		expect(failure).toMatchObject({ method: "GET", url: `${ORIGIN}/v1/metadata/` });
+		expect(sent).toEqual([]);
+	});
+
+	test("a query refusal names the method and the URL without the query it could not serialize", async () => {
+		const sent: string[] = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: (url) => {
+				sent.push(url);
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		const failure = await http
+			.request({ method: "PUT", path: "/jobs", query: { from: new Date(Number.NaN) }, body: JSON.stringify({ title: "t1" }) })
+			.then(
+				() => null,
+				(error: unknown) => error,
+			);
+		const objectFailure = await http.request({ method: "PUT", path: "/jobs", query: { filter: { level: "error" } } }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultValidationError);
+		expect(failure).toMatchObject({ method: "PUT", url: `${ORIGIN}/v1/jobs` });
+		expect(objectFailure).toBeInstanceOf(ReelVaultValidationError);
+		expect(objectFailure).toMatchObject({ method: "PUT", url: `${ORIGIN}/v1/jobs` });
 		expect(sent).toEqual([]);
 	});
 

@@ -94,6 +94,7 @@ describe("building a quick connect link", () => {
 		expect(failure.errors).toEqual([
 			{ path: "code", message: "A quick connect code has 8 characters from the quick-connect alphabet", value: "KMNP-QRS" },
 		]);
+		expect(failure.url).toBe("https://reelvault.example/quick-connect");
 	});
 });
 

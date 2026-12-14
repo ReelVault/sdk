@@ -54,12 +54,17 @@ export function buildUrl(baseUrl: string | (() => string), path: string): URL {
  * request cost ~12x the plain concatenation for requests without a query;
  * the query is serialized with `URLSearchParams`, so its encoding is unchanged.
  */
-export function buildRequestUrl(baseUrl: string | (() => string), path: string, query?: QueryParams): string {
+export function buildRequestUrl(
+	baseUrl: string | (() => string),
+	path: string,
+	query?: QueryParams,
+	options: { method?: string | undefined } = {},
+): string {
 	const url = `${baseOf(baseUrl)}/v1${path}`;
 	if (query === undefined) return url;
 
 	const params = new URLSearchParams();
-	appendQueryParams(params, query);
+	appendQueryParams(params, query, { method: options.method, url });
 	const search = params.toString();
 	if (search === "") return url;
 
@@ -72,30 +77,36 @@ export function buildRequestUrl(baseUrl: string | (() => string), path: string, 
  * caller bug — refuse it as a validation error instead of sending the silent
  * garbage `String(value)` used to produce ("[object Object]").
  */
-function serializeQueryValue(key: string, value: unknown): string {
+function serializeQueryValue(key: string, value: unknown, options: { method?: string | undefined; url?: string | undefined } = {}): string {
 	if (value instanceof Date) {
 		// An invalid date has no ISO text (`toISOString` throws a bare RangeError); refuse it like every other bad value.
 		if (Number.isNaN(value.getTime())) {
-			throw new ReelVaultValidationError([
-				{
-					path: key,
-					message: `Query parameter "${key}" must be a valid date`,
-					value,
-				},
-			]);
+			throw new ReelVaultValidationError(
+				[
+					{
+						path: key,
+						message: `Query parameter "${key}" must be a valid date`,
+						value,
+					},
+				],
+				options,
+			);
 		}
 
 		return value.toISOString();
 	}
 	if (typeof value === "number") {
 		if (!Number.isFinite(value)) {
-			throw new ReelVaultValidationError([
-				{
-					path: key,
-					message: `Query parameter "${key}" must be a finite number`,
-					value,
-				},
-			]);
+			throw new ReelVaultValidationError(
+				[
+					{
+						path: key,
+						message: `Query parameter "${key}" must be a finite number`,
+						value,
+					},
+				],
+				options,
+			);
 		}
 
 		return String(value);
@@ -104,13 +115,16 @@ function serializeQueryValue(key: string, value: unknown): string {
 		return String(value);
 	}
 
-	throw new ReelVaultValidationError([
-		{
-			path: key,
-			message: `Query parameter "${key}" must be a primitive value, a date, or an array of them`,
-			value,
-		},
-	]);
+	throw new ReelVaultValidationError(
+		[
+			{
+				path: key,
+				message: `Query parameter "${key}" must be a primitive value, a date, or an array of them`,
+				value,
+			},
+		],
+		options,
+	);
 }
 
 /**
@@ -119,17 +133,21 @@ function serializeQueryValue(key: string, value: unknown): string {
  * (or any other unserialisable value) refuses with a `ReelVaultValidationError`
  * naming the parameter instead of reaching the wire as text.
  */
-export function appendQueryParams(params: URLSearchParams, query: QueryParams): void {
+export function appendQueryParams(
+	params: URLSearchParams,
+	query: QueryParams,
+	options: { method?: string | undefined; url?: string | undefined } = {},
+): void {
 	for (const [key, value] of Object.entries(query)) {
 		if (value === undefined || value === null) continue;
 
 		if (Array.isArray(value)) {
 			for (const item of value) {
 				if (item === undefined || item === null) continue;
-				params.append(key, serializeQueryValue(key, item));
+				params.append(key, serializeQueryValue(key, item, options));
 			}
 		} else {
-			params.set(key, serializeQueryValue(key, value));
+			params.set(key, serializeQueryValue(key, value, options));
 		}
 	}
 }

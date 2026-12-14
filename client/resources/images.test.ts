@@ -48,7 +48,7 @@ describe("images URL builder", () => {
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/images/img-1`, body: undefined }]);
 	});
 
-	test("refuses an id that cannot be encoded as a validation error instead of throwing from the encoder", () => {
+	test("refuses an id that cannot be encoded as a validation error naming the target URL instead of throwing from the encoder", () => {
 		let failure: unknown;
 		try {
 			client.images.getUrlById("\uD800");
@@ -57,6 +57,7 @@ describe("images URL builder", () => {
 		}
 
 		expect(failure).toBeInstanceOf(ReelVaultValidationError);
+		if (failure instanceof ReelVaultValidationError) expect(failure.url).toBe("https://reelvault.test/v1/images/");
 	});
 
 	test("refuses a non-finite dimension as a validation error naming the parameter", () => {
@@ -68,7 +69,10 @@ describe("images URL builder", () => {
 				failure = error;
 			}
 			expect(failure).toBeInstanceOf(ReelVaultValidationError);
-			if (failure instanceof ReelVaultValidationError) expect(failure.errors).toMatchObject([{ path: "width" }]);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path: "width" }]);
+				expect(failure.url).toBe("https://reelvault.test/v1/images/img-1");
+			}
 		}
 	});
 });

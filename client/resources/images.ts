@@ -21,7 +21,7 @@ export class ImagesClient extends BaseResource {
 	 */
 	getUrlById(imageId: string, query?: ImageQuery): string {
 		const url = this.apiUrl(`/images/${this.segment(imageId)}`);
-		if (query) appendQueryParams(url.searchParams, query);
+		if (query) appendQueryParams(url.searchParams, query, { url: url.toString() });
 
 		return url.toString();
 	}

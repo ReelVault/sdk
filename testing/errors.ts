@@ -13,6 +13,24 @@ export class PluginTestHostError extends Error {
 		this.code = code;
 		this.params = params;
 	}
+
+	toJSON(): Record<string, unknown> {
+		let cause: unknown;
+		if (this.cause instanceof PluginTestHostError) {
+			cause = this.cause.toJSON();
+		} else if (this.cause instanceof Error) {
+			cause = { name: this.cause.name, message: this.cause.message };
+		}
+
+		return {
+			name: this.name,
+			message: this.message,
+			category: this.category,
+			code: this.code,
+			params: this.params,
+			cause,
+		};
+	}
 }
 
 export function fail(

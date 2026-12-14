@@ -28,7 +28,10 @@ describe("events WebSocket URL", () => {
 				failure = error;
 			}
 			expect(failure).toBeInstanceOf(ReelVaultValidationError);
-			if (failure instanceof ReelVaultValidationError) expect(failure.errors).toMatchObject([{ path: "since" }]);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path: "since" }]);
+				expect(failure.url).toBe("wss://reelvault.test/v1/events/ws");
+			}
 		}
 	});
 

@@ -206,6 +206,40 @@ describe("path guard", () => {
 		expect(sent).toEqual([]);
 	});
 
+	test("a plugin path refusal names the dispatch method it meant to send, and sends nothing", async () => {
+		const { client, sent } = recordingClient();
+
+		const plain = await client.plugins.call("p-1", "..").then(
+			() => null,
+			(error: unknown) => error,
+		);
+		expect(plain).toBeInstanceOf(ReelVaultValidationError);
+		if (plain instanceof ReelVaultValidationError) expect(plain.method).toBe("GET");
+
+		const posted = await client.plugins.call("p-1", "..", { body: { title: "t1" } }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		expect(posted).toBeInstanceOf(ReelVaultValidationError);
+		if (posted instanceof ReelVaultValidationError) expect(posted.method).toBe("POST");
+
+		const explicit = await client.plugins.callRaw("p-1", "../config.json", { method: "PUT", body: { title: "t1" } }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+		expect(explicit).toBeInstanceOf(ReelVaultValidationError);
+		if (explicit instanceof ReelVaultValidationError) expect(explicit.method).toBe("PUT");
+
+		const asset = await client.plugins.getUiAsset("p-1", "../app.js").then(
+			() => null,
+			(error: unknown) => error,
+		);
+		expect(asset).toBeInstanceOf(ReelVaultValidationError);
+		if (asset instanceof ReelVaultValidationError) expect(asset.method).toBe("GET");
+
+		expect(sent).toEqual([]);
+	});
+
 	test("an id that cannot be encoded is refused as a validation error instead of throwing from the encoder", async () => {
 		const { client, sent } = recordingClient();
 

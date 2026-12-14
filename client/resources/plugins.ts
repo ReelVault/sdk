@@ -30,10 +30,11 @@ export class PluginsClient extends BaseResource {
 	}
 
 	call<TResponse = unknown>(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<TResponse> {
-		const cleanPath = safePluginCallPath(path);
+		const method = this.dispatchMethod(options);
+		const cleanPath = safePluginCallPath(path, method);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		return this.dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, this.dispatchMethod(options), options);
+		return this.dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, method, options);
 	}
 
 	/**
@@ -84,7 +85,8 @@ export class PluginsClient extends BaseResource {
 	 * an explicit method, a body infers `POST` and no body `GET`, like `call`.
 	 */
 	callRaw(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<Response> {
-		const cleanPath = safePluginCallPath(path);
+		const method = this.dispatchMethod(options);
+		const cleanPath = safePluginCallPath(path, method);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
@@ -99,7 +101,7 @@ export class PluginsClient extends BaseResource {
 		}
 
 		return this._requestRaw(url, {
-			method: this.dispatchMethod(options),
+			method,
 			body,
 			query: options?.query,
 			signal: options?.signal,
@@ -110,7 +112,7 @@ export class PluginsClient extends BaseResource {
 
 	/** Downloads a static asset of a plugin's UI bundle, keeping its content type, ETag and cache headers. */
 	getUiAsset(pluginId: string, path: string, requestOptions?: RequestOptions): Promise<Response> {
-		const cleanPath = safePluginCallPath(path);
+		const cleanPath = safePluginCallPath(path, "GET");
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
 		const url = `/plugins/ui/${this.segment(pluginId)}/${cleanPath}`;
@@ -154,9 +156,11 @@ function hasControlCharacters(value: string): boolean {
  * instead of reaching the wire as the replacement character; every refusal
  * of this guard is that one validation error.
  */
-function safePluginCallPath(path: string): string | Error {
+function safePluginCallPath(path: string, method: string): string | Error {
 	const refuse = (): ReelVaultValidationError =>
-		new ReelVaultValidationError([{ path: "path", message: "Plugin path must be relative to the plugin namespace", value: path }]);
+		new ReelVaultValidationError([{ path: "path", message: "Plugin path must be relative to the plugin namespace", value: path }], {
+			method,
+		});
 
 	const cleanPath = path.startsWith("/") ? path.slice(1) : path;
 	if (

@@ -3,7 +3,7 @@ import type { ReelVaultError } from "./errors";
 import { mergeHeaders, normalizeHeaders } from "./headers";
 import { HttpClient, type HttpRequestSpec } from "./http-client";
 import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
-import { buildUrl, encodePathSegment } from "./url";
+import { buildRequestUrl, buildUrl, encodePathSegment } from "./url";
 import { assertValidPath } from "./validation";
 
 /** Options of a request that may carry a body. */
@@ -35,9 +35,22 @@ export abstract class BaseResource {
 	 * `ReelVaultValidationError` synchronously, like every other synchronous URL builder.
 	 */
 	protected apiUrl(path: string): URL {
-		assertValidPath(path);
+		assertValidPath(path, { url: this.urlForValidation(path) });
 
 		return buildUrl(this.config.baseUrl, path);
+	}
+
+	/**
+	 * The address a refusal names: the request URL without its query (the same
+	 * string `resolve()` would build), or nothing when the configured base
+	 * cannot form one — a broken base must not mask the validation refusal.
+	 */
+	private urlForValidation(path: string): string | undefined {
+		try {
+			return buildRequestUrl(this.config.baseUrl, path);
+		} catch {
+			return undefined;
+		}
 	}
 
 	/**
@@ -86,7 +99,7 @@ export abstract class BaseResource {
 	 */
 	private rejectOnInvalid(path: string, method: string): Error | undefined {
 		try {
-			assertValidPath(path, { method });
+			assertValidPath(path, { method, url: this.urlForValidation(path) });
 		} catch (error) {
 			return error instanceof Error ? error : new Error(typeof error === "string" ? error : "Unknown error");
 		}

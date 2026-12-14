@@ -79,19 +79,22 @@ export function isCompleteQuickConnectCode(value: string): boolean {
  * `#redeem=XXXX-XXXX` to redeem one. A server, when given, is appended as an encoded `server` parameter.
  */
 export function buildQuickConnectUrl(origin: string, payload: QuickConnectPayload): string {
+	const base = origin.replace(TRAILING_SLASH_PATTERN, "");
 	if (!isCompleteQuickConnectCode(payload.code)) {
-		throw new ReelVaultValidationError([
-			{
-				path: "code",
-				message: `A quick connect code has ${QUICK_CONNECT_CODE_LENGTH} characters from the quick-connect alphabet`,
-				value: payload.code,
-			},
-		]);
+		throw new ReelVaultValidationError(
+			[
+				{
+					path: "code",
+					message: `A quick connect code has ${QUICK_CONNECT_CODE_LENGTH} characters from the quick-connect alphabet`,
+					value: payload.code,
+				},
+			],
+			{ url: `${base}/${QUICK_CONNECT_PATH}` },
+		);
 	}
 
 	const param = payload.kind === "pair" ? "code" : "redeem";
 	const server = payload.server ? `&server=${encodeURIComponent(payload.server)}` : "";
-	const base = origin.replace(TRAILING_SLASH_PATTERN, "");
 
 	return `${base}/${QUICK_CONNECT_PATH}#${param}=${formatQuickConnectCode(payload.code)}${server}`;
 }
