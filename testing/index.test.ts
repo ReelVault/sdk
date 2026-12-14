@@ -1683,6 +1683,63 @@ describe("testing host matches the production contract", () => {
 		expect(host.registeredAuthProviders).toHaveLength(1);
 	});
 
+	test("auth providers refuse invalid method descriptors with the production code", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["authProvider"] });
+		const authenticate = async () => null;
+		const begin = async () => null;
+		const complete = async () => null;
+
+		expect(() => host.authProviders?.register({ id: "empty-methods", displayName: "Empty", authenticate, getMethods: () => [] })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.auth_provider_methods_invalid" }),
+		);
+		expect(() =>
+			host.authProviders?.register({
+				id: "throwing-methods",
+				displayName: "Throwing",
+				authenticate,
+				getMethods: () => {
+					throw new Error("unreadable");
+				},
+			}),
+		).toThrow(expect.objectContaining({ category: "validation", code: "plugin.auth_provider_methods_invalid" }));
+		expect(() =>
+			host.authProviders?.register({
+				id: "password-method",
+				displayName: "Password Method",
+				begin,
+				complete,
+				getMethods: () => [{ id: "password", displayName: "Password", type: "password" }],
+			}),
+		).toThrow(expect.objectContaining({ category: "validation", code: "plugin.auth_provider_methods_invalid" }));
+		expect(() =>
+			host.authProviders?.register({
+				id: "duplicate-methods",
+				displayName: "Duplicate",
+				authenticate,
+				getMethods: () => [
+					{ id: "password", displayName: "Password", type: "password" },
+					{ id: "password", displayName: "Again", type: "password" },
+				],
+			}),
+		).toThrow(expect.objectContaining({ category: "validation", code: "plugin.auth_provider_methods_invalid" }));
+		expect(host.registeredAuthProviders).toEqual([]);
+
+		await host.authProviders?.register({
+			id: "custom",
+			displayName: "Custom",
+			authenticate,
+			getMethods: () => [{ id: "password", displayName: "Password", type: "password" }],
+		});
+		await host.authProviders?.register({
+			id: "external",
+			displayName: "External",
+			begin,
+			complete,
+			getMethods: () => [{ id: "sso", displayName: "SSO", type: "redirect" }],
+		});
+		expect(host.registeredAuthProviders.map((provider) => provider.id)).toEqual(["custom", "external"]);
+	});
+
 	test("notification channels refuse a duplicate id and deliver to every channel despite failures", async () => {
 		const host = createPluginTestHost();
 		const received: string[] = [];
@@ -1725,6 +1782,53 @@ describe("testing host matches the production contract", () => {
 		expect(received).toEqual(["first:Mutated", "second:Hello", "third:Hello"]);
 		expect(notification.title).toBe("Hello");
 		expect(host.registeredChannels.map((channel) => channel.id)).toEqual(["first", "second", "third"]);
+	});
+
+	test("notification channels are still attempted when a channel throws synchronously or cloning fails", async () => {
+		const host = createPluginTestHost();
+		const received: string[] = [];
+
+		host.notificationChannels.register({
+			id: "sync-first",
+			deliver: () => {
+				throw new Error("sync down");
+			},
+		});
+		host.notificationChannels.register({
+			id: "second",
+			deliver: (notification) => {
+				received.push(notification.title);
+
+				return Promise.resolve();
+			},
+		});
+
+		await expect(host.deliverToChannels({ id: "n-1", userId: "u-1", type: "info", title: "Hello" })).rejects.toThrow("sync down");
+		expect(received).toEqual(["Hello"]);
+
+		const cloneHost = createPluginTestHost();
+		const clonedReceived: string[] = [];
+		cloneHost.notificationChannels.register({
+			id: "first",
+			deliver: (notification) => {
+				clonedReceived.push(notification.title);
+
+				return Promise.resolve();
+			},
+		});
+		cloneHost.notificationChannels.register({
+			id: "second",
+			deliver: (notification) => {
+				clonedReceived.push(notification.title);
+
+				return Promise.resolve();
+			},
+		});
+
+		await expect(
+			cloneHost.deliverToChannels({ id: "n-2", userId: "u-1", type: "info", title: "Hello", data: { callback: () => 1 } }),
+		).rejects.toThrow("can not be cloned");
+		expect(clonedReceived).toEqual([]);
 	});
 
 	test("unseeded media reads and ffmpeg analysis keep their permissive defaults", async () => {

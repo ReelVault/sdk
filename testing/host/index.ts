@@ -502,7 +502,9 @@ export class PluginTestHost implements PluginHost {
 	 * channel stays visible to the test.
 	 */
 	async deliverToChannels(notification: OutgoingNotification): Promise<void> {
-		const results = await Promise.allSettled(this.registeredChannels.map((channel) => channel.deliver(structuredClone(notification))));
+		const results = await Promise.allSettled(
+			this.registeredChannels.map(async (channel) => channel.deliver(structuredClone(notification))),
+		);
 		const failure = results.find((result) => result.status === "rejected");
 		if (failure) throw failure.reason;
 	}
