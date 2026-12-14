@@ -223,6 +223,16 @@ export const ReassignMediaFileSchema = t.Object(
 
 export type ReassignMediaFile = typeof ReassignMediaFileSchema.static;
 
+/** Body of `POST /media-files/:id/verify`: how long the integrity decode may run, in seconds. */
+export const MediaFileScanBodySchema = t.Object(
+	{
+		durationSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 1, maximum: 3_600 }))),
+	},
+	{ $id: "MediaFileScanBody" },
+);
+
+export type MediaFileScanBody = typeof MediaFileScanBodySchema.static;
+
 export const MediaFileFiltersSchema = t.Object(
 	{
 		libraryId: t.Optional(t.String()),

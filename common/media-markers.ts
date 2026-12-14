@@ -38,6 +38,20 @@ export const MediaMarkerFiltersSchema = t.Object(
 
 export type MediaMarkerFilters = typeof MediaMarkerFiltersSchema.static;
 
+/** Query of the admin `GET /markers` list: the marker filters plus offset paging (`page` from 1, `limit` 1–1000). */
+export const MediaMarkerListQuerySchema = t.Composite(
+	[
+		MediaMarkerFiltersSchema,
+		t.Object({
+			page: t.Optional(t.Integer({ minimum: 1 })),
+			limit: t.Optional(t.Integer({ minimum: 1, maximum: 1000 })),
+		}),
+	],
+	{ $id: "MediaMarkerListQuery" },
+);
+
+export type MediaMarkerListQuery = typeof MediaMarkerListQuerySchema.static;
+
 export const CreateMediaMarkerSchema = t.Object(
 	{
 		type: t.Union([t.Literal("intro"), t.Literal("credits"), t.Literal("recap"), t.Literal("chapter"), t.Literal("highlight")]),

@@ -1,23 +1,17 @@
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { RefreshScope } from "@sdk/common/catalog-refresh";
-import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
-import type {
-	EpisodeByIdQuery,
-	EpisodeByIdResponse,
-	EpisodeFilters,
-	EpisodeSorting,
-	EpisodeWithRelations,
-} from "@sdk/common/episode.types";
+import type { SelectFields } from "@sdk/common/contract/fields";
+import type { PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { EpisodeByIdQuery, EpisodeByIdResponse, EpisodeListQuery, EpisodeWithRelations } from "@sdk/common/episode.types";
 import type { EpisodeNeighborsResponse } from "@sdk/common/episode-navigation";
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class EpisodesClient extends BaseResource {
 	getAll<F extends string>(
-		query?: CursorPaginationQuery & FieldsQuery<F> & EpisodeFilters & EpisodeSorting,
+		query?: EpisodeListQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<EpisodeWithRelations, F>>> {
+	): Promise<PaginatedResponse<SelectFields<EpisodeByIdResponse, F>>> {
 		return this._get("/episodes", {
 			query,
 			signal: requestOptions?.signal,
@@ -48,11 +42,7 @@ export class EpisodesClient extends BaseResource {
 		});
 	}
 
-	refresh<F extends string>(
-		episodeId: string,
-		scope: RefreshScope = "all",
-		requestOptions?: RequestOptions,
-	): Promise<SelectFields<EpisodeWithRelations, F>> {
+	refresh(episodeId: string, scope: RefreshScope = "all", requestOptions?: RequestOptions): Promise<EpisodeWithRelations> {
 		return this._post(`/episodes/${this.segment(episodeId)}/refresh`, {
 			body: { scope },
 			signal: requestOptions?.signal,
@@ -61,7 +51,7 @@ export class EpisodesClient extends BaseResource {
 		});
 	}
 
-	refreshImage<F extends string>(episodeId: string, requestOptions?: RequestOptions): Promise<SelectFields<EpisodeWithRelations, F>> {
+	refreshImage(episodeId: string, requestOptions?: RequestOptions): Promise<EpisodeWithRelations> {
 		return this.refresh(episodeId, "images", requestOptions);
 	}
 

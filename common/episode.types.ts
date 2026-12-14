@@ -1,6 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery } from "./contract/fields";
+import type { CursorPaginationQuery } from "./contract/pagination";
 import { ImageSchema } from "./image.types";
 import { MediaFileSchema } from "./media-file.types";
 import { t } from "./schema-t";
@@ -41,7 +42,7 @@ export const EpisodeWithRelationsSchema = t.Composite(
 
 export type EpisodeWithRelations = typeof EpisodeWithRelationsSchema.static;
 
-/** The `include` values `GET /episodes/:id` accepts; every fragment is off by default. */
+/** The `include` values `GET /episodes` and `GET /episodes/:id` accept; every fragment is off by default. */
 export type EpisodeInclude = "state" | "mediaFiles" | "images" | "actions";
 
 /** The active profile's watch state of one episode, returned by `GET /episodes/:id` as `state` when `include=state`. */
@@ -83,6 +84,12 @@ export const EpisodeByIdResponseSchema = t.Composite(
 );
 
 export type EpisodeByIdResponse = typeof EpisodeByIdResponseSchema.static;
+
+/** Query of `GET /episodes`: cursor-capable paging, `fields` projection, filters, sorting and the opt-in `include` fragments. */
+export type EpisodeListQuery<F extends string = string> = CursorPaginationQuery &
+	FieldsQuery<F> &
+	EpisodeFilters &
+	EpisodeSorting & { include?: EpisodeInclude[] | undefined };
 
 export const EpisodeFiltersSchema = t.Object(
 	{

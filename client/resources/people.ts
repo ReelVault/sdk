@@ -32,11 +32,7 @@ export class PeopleClient extends BaseResource {
 		});
 	}
 
-	refresh<F extends string>(
-		personId: string,
-		scope: RefreshScope = "all",
-		requestOptions?: RequestOptions,
-	): Promise<SelectFields<PersonWithRelations, F>> {
+	refresh(personId: string, scope: RefreshScope = "all", requestOptions?: RequestOptions): Promise<PersonWithRelations> {
 		return this._post(`/people/${this.segment(personId)}/refresh`, {
 			body: { scope },
 			signal: requestOptions?.signal,
@@ -45,7 +41,7 @@ export class PeopleClient extends BaseResource {
 		});
 	}
 
-	refreshImage<F extends string>(personId: string, requestOptions?: RequestOptions): Promise<SelectFields<PersonWithRelations, F>> {
+	refreshImage(personId: string, requestOptions?: RequestOptions): Promise<PersonWithRelations> {
 		return this.refresh(personId, "images", requestOptions);
 	}
 

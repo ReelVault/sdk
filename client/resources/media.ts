@@ -8,6 +8,7 @@ import type {
 	MediaFileByIdResponse,
 	MediaFileListItem,
 	MediaFileListQuery,
+	MediaFileScanBody,
 	MediaFileWithRelation,
 	ReassignMediaFile,
 	UpdateMediaFile,
@@ -17,8 +18,7 @@ import type {
 	MarkerImportResult,
 	MediaMarker,
 	MediaMarkerFilters,
-	MediaMarkerSource,
-	MediaMarkerType,
+	MediaMarkerListQuery,
 } from "@sdk/common/media-markers";
 import type { MediaFileScanResult } from "@sdk/common/operation-results";
 import type { PlaybackArtifact } from "@sdk/common/playback-artifacts";
@@ -26,11 +26,8 @@ import type { OperationQueuedResponse } from "@sdk/common/workers";
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
-export interface MarkerExportQuery {
-	type?: MediaMarkerType | undefined;
-	source?: MediaMarkerSource | undefined;
-	q?: string | undefined;
-}
+/** Compatibility alias: the marker export filters are the shared {@link MediaMarkerFilters}. */
+export type MarkerExportQuery = MediaMarkerFilters;
 
 export class MediaFileClient extends BaseResource {
 	getAll<F extends string>(
@@ -90,7 +87,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	/** Downloads all matching markers as NDJSON; the raw response keeps the attachment headers. */
-	exportMarkers(query?: MarkerExportQuery, requestOptions?: RequestOptions): Promise<Response> {
+	exportMarkers(query?: MediaMarkerFilters, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw("/markers/export", {
 			query,
 			signal: requestOptions?.signal,
@@ -109,10 +106,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getAllMarkers(
-		query?: MediaMarkerFilters & { page?: number; limit?: number },
-		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<MediaMarker>> {
+	getAllMarkers(query?: MediaMarkerListQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<MediaMarker>> {
 		return this._get("/markers", {
 			query,
 			signal: requestOptions?.signal,
@@ -156,7 +150,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	scan(mediaFileId: string, options?: { durationSeconds?: number | null }, requestOptions?: RequestOptions): Promise<MediaFileScanResult> {
+	scan(mediaFileId: string, options?: MediaFileScanBody, requestOptions?: RequestOptions): Promise<MediaFileScanResult> {
 		return this._post(`/media-files/${this.segment(mediaFileId)}/verify`, {
 			body: options,
 			signal: requestOptions?.signal,
