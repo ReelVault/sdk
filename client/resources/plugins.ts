@@ -43,9 +43,9 @@ export class PluginsClient extends BaseResource {
 		return this.dispatchParsed(`/ext/${this.segment(pluginId)}`, this.dispatchMethod(options), options);
 	}
 
-	/** The one method inference for `call` and `dispatch`: an explicit method wins, else a body means `POST`. */
+	/** The one method inference for `call`, `dispatch` and `callRaw`: an explicit method wins, else a present body (even a falsy one) means `POST`. */
 	private dispatchMethod(options?: PluginDispatchOptions): NonNullable<PluginDispatchOptions["method"]> {
-		return options?.method ?? (options?.body ? "POST" : "GET");
+		return options?.method ?? (options?.body !== undefined ? "POST" : "GET");
 	}
 
 	/**
@@ -79,7 +79,8 @@ export class PluginsClient extends BaseResource {
 
 	/**
 	 * Dispatches a nested plugin route as a raw response. Plugin routes can serve
-	 * binary assets as well as JSON, so parsing here would corrupt them.
+	 * binary assets as well as JSON, so parsing here would corrupt them. Without
+	 * an explicit method, a body infers `POST` and no body `GET`, like `call`.
 	 */
 	callRaw(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<Response> {
 		const cleanPath = safePluginCallPath(path);
@@ -88,7 +89,7 @@ export class PluginsClient extends BaseResource {
 		const url = `/ext/${this.segment(pluginId)}/${cleanPath}`;
 
 		return this._requestRaw(url, {
-			method: options?.method,
+			method: this.dispatchMethod(options),
 			body: options?.body === undefined ? undefined : serializeBody(options.body),
 			query: options?.query,
 			signal: options?.signal,

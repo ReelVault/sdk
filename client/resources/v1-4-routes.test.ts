@@ -503,6 +503,38 @@ describe("auth and plugin routes", () => {
 		expect(sent[1]?.body).toBeUndefined();
 	});
 
+	test("call and dispatch infer POST from a falsy body, which is still a present body", async () => {
+		const sent: Array<{ method: string; body: BodyInit | undefined }> = [];
+		const fetcher: Fetcher = (_url, options) => {
+			sent.push({ method: options.method ?? "GET", body: options.body ?? undefined });
+
+			return Promise.resolve(Response.json({ ok: true }));
+		};
+		const client = new ReelVaultClient({ baseUrl: ORIGIN, fetcher });
+		const falsyBodies: Array<[unknown, string]> = [
+			[0, "0"],
+			[false, "false"],
+			["", ""],
+			[null, "null"],
+		];
+
+		for (const [body] of falsyBodies) {
+			await client.plugins.call("p-1", "things", { body });
+			await client.plugins.dispatch("p-1", { body });
+		}
+		await client.plugins.call("p-1", "things");
+		await client.plugins.dispatch("p-1");
+
+		expect(sent).toEqual([
+			...falsyBodies.flatMap(([, serialized]) => [
+				{ method: "POST", body: serialized },
+				{ method: "POST", body: serialized },
+			]),
+			{ method: "GET", body: undefined },
+			{ method: "GET", body: undefined },
+		]);
+	});
+
 	test("dispatch dispatches every method and defaults to GET", async () => {
 		const { client, sent } = recordingClient({ ok: true });
 
@@ -541,6 +573,28 @@ describe("auth and plugin routes", () => {
 		expect(seen[0]?.body).toBe(bytes);
 		expect(new Headers(seen[0]?.headers).get("x-plugin-token")).toBe("tok-1");
 		expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+	});
+
+	test("callRaw infers POST from a body and GET without one, like call and dispatch", async () => {
+		const bytes = new Uint8Array([137, 80, 78, 71]);
+		const sent: Array<{ method: string; body: BodyInit | undefined }> = [];
+		const fetcher: Fetcher = (_url, options) => {
+			sent.push({ method: options.method ?? "GET", body: options.body ?? undefined });
+
+			return Promise.resolve(new Response(bytes));
+		};
+		const client = new ReelVaultClient({ baseUrl: ORIGIN, fetcher });
+
+		await client.plugins.callRaw("p-1", "things", { body: bytes });
+		await client.plugins.callRaw("p-1", "things", { body: 0 });
+		await client.plugins.callRaw("p-1", "things");
+		await client.plugins.callRaw("p-1", "things", { method: "PUT", body: { name: "alpha" } });
+
+		expect(sent.map((request) => request.method)).toEqual(["POST", "POST", "GET", "PUT"]);
+		expect(sent[0]?.body).toBe(bytes);
+		expect(sent[1]?.body).toBe("0");
+		expect(sent[2]?.body).toBeUndefined();
+		expect(sent[3]?.body).toBe('{"name":"alpha"}');
 	});
 
 	test("dispatch options reach the transport: a pre-aborted signal sends nothing and timeoutMs bounds the call", async () => {
