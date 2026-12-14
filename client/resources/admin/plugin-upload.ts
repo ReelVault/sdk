@@ -58,7 +58,12 @@ export class AdminPluginUploadClient extends BaseResource {
 	 * this transport never produces. The timeout is `options.timeoutMs` or
 	 * the configured timeout, at least 120 seconds (a `timeoutMs` of 0 goes
 	 * to `XMLHttpRequest` as-is, where 0 means no timeout, unlike fetch);
-	 * aborting `options.signal` aborts the upload.
+	 * aborting `options.signal` aborts the upload and rejects with the
+	 * signal's reason, like the fetch transport. One platform limit: the
+	 * client's configured `credentials: "omit"` cannot cut same-origin
+	 * session cookies here — `XMLHttpRequest` sends them for a same-origin
+	 * target regardless of `withCredentials` — so `omit` is honored only
+	 * cross-origin on this transport.
 	 */
 	async installPluginArchive(
 		file: File,
@@ -163,7 +168,13 @@ export class AdminPluginUploadClient extends BaseResource {
 					reject(new NetworkError("Plugin install upload failed — check the server connection.", url, undefined, "POST")),
 				);
 				request.addEventListener("timeout", () => reject(new TimeoutError(url, timeoutMs)));
-				request.addEventListener("abort", () => reject(new NetworkError("Plugin install upload aborted.", url, undefined, "POST")));
+				// Mirroring the fetch transport: an abort is the caller's own
+				// cancellation, so it rejects with the signal's reason (a custom
+				// reason included) instead of a generic network failure. Only an
+				// abort with no caller signal is a plain aborted upload.
+				request.addEventListener("abort", () =>
+					reject(signal?.aborted ? getAbortReason(signal) : new NetworkError("Plugin install upload aborted.", url, undefined, "POST")),
+				);
 
 				// An interceptor may replace the form body with its own FormData;
 				// any other body cannot carry the archive upload, so the form stands.
