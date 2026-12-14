@@ -43,12 +43,8 @@ export class ProfilesClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(
-		id: string,
-		query?: ProfileByIdQuery<F>,
-		requestOptions?: RequestOptions,
-	): Promise<SelectFields<ProfileByIdResponse, F>> {
-		return this._get(`/me/profiles/${this.segment(id)}`, {
+	getById<F extends string>(id: string, query?: ProfileByIdQuery<F>, requestOptions?: RequestOptions): Promise<ProfileByIdResponse<F>> {
+		return this._get<ProfileByIdResponse<F>>(`/me/profiles/${this.segment(id)}`, {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,

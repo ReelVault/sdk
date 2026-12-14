@@ -1,6 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
-import type { FieldsQuery } from "./contract/fields";
-import { ProfilePreferencesSchema } from "./profile-preferences.types";
+import type { FieldsQuery, SelectFields } from "./contract/fields";
+import { type ProfilePreferences, ProfilePreferencesSchema } from "./profile-preferences.types";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
@@ -40,7 +40,14 @@ export const ProfileByIdResponseSchema = t.Composite(
 	{ $id: "ProfileByIdResponse" },
 );
 
-export type ProfileByIdResponse = typeof ProfileByIdResponseSchema.static;
+/**
+ * The by-id response under a field projection: `fields` projects only the core
+ * profile row while the `preferences` fragment rides in full (at the default
+ * `F = string` this is the schema's static type).
+ */
+export type ProfileByIdResponse<F extends string = string> = SelectFields<ProfileWithPin, F> & {
+	preferences?: ProfilePreferences | undefined;
+};
 
 /** `POST /profiles/:id/preferences/copy` — the profile takes over another profile's preference overrides. */
 export const CopyProfilePreferencesSchema = t.Object(
