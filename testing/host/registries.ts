@@ -464,8 +464,8 @@ function assertRouteRegistrable(route: PluginHttpRoute): void {
 	if (!PLUGIN_ROUTE_METHODS.has(route.method)) {
 		fail("validation", "plugin.route_method_unsupported", "Unsupported plugin HTTP method");
 	}
-	if (route.access !== undefined && !PLUGIN_ROUTE_ACCESS_LEVELS.has(route.access)) {
-		fail("validation", "plugin.route_access_invalid", "Plugin HTTP route access must be 'admin', 'public' or 'user'");
+	if (!PLUGIN_ROUTE_ACCESS_LEVELS.has(route.access)) {
+		fail("validation", "plugin.route_access_invalid", "Plugin HTTP route access must be declared as 'admin', 'public' or 'user'");
 	}
 	if (typeof route.handler !== "function") {
 		fail("validation", "plugin.route_handler_missing", "Plugin HTTP route handler is required");

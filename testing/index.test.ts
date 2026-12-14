@@ -547,8 +547,8 @@ describe("testing host matches the production contract", () => {
 		);
 
 		for (let index = 0; index < 64; index++)
-			await host.routes.register(route({ method: "GET", path: `/r/${index}`, handler: () => ok(null) }));
-		expect(() => host.routes.register(route({ method: "GET", path: "/r/64", handler: () => ok(null) }))).toThrow(
+			await host.routes.register(route({ method: "GET", path: `/r/${index}`, access: "user", handler: () => ok(null) }));
+		expect(() => host.routes.register(route({ method: "GET", path: "/r/64", access: "user", handler: () => ok(null) }))).toThrow(
 			expect.objectContaining({ code: "plugin.registration_limit.routes", params: { limit: 64 } }),
 		);
 	});
@@ -1022,6 +1022,7 @@ describe("testing host matches the production contract", () => {
 			route({
 				method: "POST",
 				path: "/items/:id",
+				access: "user",
 				params: t.Object({ id: t.String() }),
 				query: t.Object({ flag: t.Literal("yes") }),
 				body: t.Object({ count: t.Number() }),
@@ -1067,6 +1068,7 @@ describe("testing host matches the production contract", () => {
 			route({
 				method: "GET",
 				path: "/broken",
+				access: "user",
 				response: t.Object({ id: t.String() }),
 				handler: () => ok({ id: 7 }),
 			}),
@@ -1134,10 +1136,11 @@ describe("testing host matches the production contract", () => {
 			route({
 				method: "GET",
 				path: "/me",
+				access: "user",
 				handler: ({ headers }) => ok(headers ?? {}),
 			}),
 		);
-		// No user is invented: a default-access route refuses an anonymous call.
+		// No user is invented: a user-access route refuses an anonymous call.
 		await expect(host.callRoute("GET", "/me")).rejects.toMatchObject({
 			category: "forbidden",
 			code: "plugin.route_forbidden",
@@ -1163,10 +1166,10 @@ describe("testing host matches the production contract", () => {
 
 	test("registering a conflicting route is refused, whatever the parameter names", async () => {
 		const host = createPluginTestHost();
-		await host.routes.register(route({ method: "GET", path: "/items/:id", handler: () => ok(null) }));
+		await host.routes.register(route({ method: "GET", path: "/items/:id", access: "user", handler: () => ok(null) }));
 
 		// Same shape under a different parameter name is the same route.
-		expect(() => host.routes.register(route({ method: "GET", path: "/items/:name", handler: () => ok(null) }))).toThrow(
+		expect(() => host.routes.register(route({ method: "GET", path: "/items/:name", access: "user", handler: () => ok(null) }))).toThrow(
 			expect.objectContaining({
 				category: "validation",
 				code: "plugin.route_conflict",
@@ -1174,12 +1177,12 @@ describe("testing host matches the production contract", () => {
 			}),
 		);
 		// A literal under a parameter position would also match the same requests.
-		expect(() => host.routes.register(route({ method: "GET", path: "/items/new", handler: () => ok(null) }))).toThrow(
+		expect(() => host.routes.register(route({ method: "GET", path: "/items/new", access: "user", handler: () => ok(null) }))).toThrow(
 			expect.objectContaining({ code: "plugin.route_conflict" }),
 		);
 		// Another method or another depth can still be registered.
-		await host.routes.register(route({ method: "POST", path: "/items/:id", handler: () => ok(null) }));
-		await host.routes.register(route({ method: "GET", path: "/items/:id/extra", handler: () => ok(null) }));
+		await host.routes.register(route({ method: "POST", path: "/items/:id", access: "user", handler: () => ok(null) }));
+		await host.routes.register(route({ method: "GET", path: "/items/:id/extra", access: "user", handler: () => ok(null) }));
 		expect(host.registeredRoutes.map((registered) => `${registered.method} ${registered.path}`)).toEqual([
 			"GET /items/:id",
 			"POST /items/:id",
@@ -1191,30 +1194,35 @@ describe("testing host matches the production contract", () => {
 		const host = createPluginTestHost();
 		const handler = () => ok(null);
 
-		expect(() => host.routes.register({ method: "FETCH", path: "/items", handler } as unknown as PluginHttpRoute)).toThrow(
+		expect(() => host.routes.register({ method: "FETCH", path: "/items", access: "user", handler } as unknown as PluginHttpRoute)).toThrow(
 			expect.objectContaining({ category: "validation", code: "plugin.route_method_unsupported" }),
 		);
 		expect(() => host.routes.register({ method: "GET", path: "/items", access: "owner", handler } as unknown as PluginHttpRoute)).toThrow(
 			expect.objectContaining({ category: "validation", code: "plugin.route_access_invalid" }),
 		);
-		expect(() => host.routes.register({ method: "GET", path: "/items" } as unknown as PluginHttpRoute)).toThrow(
+		// A route without a declared access level registers nothing, like production.
+		expect(() => host.routes.register({ method: "GET", path: "/items", handler } as unknown as PluginHttpRoute)).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.route_access_invalid" }),
+		);
+		expect(host.registeredRoutes).toEqual([]);
+		expect(() => host.routes.register({ method: "GET", path: "/items", access: "user" } as unknown as PluginHttpRoute)).toThrow(
 			expect.objectContaining({ category: "validation", code: "plugin.route_handler_missing" }),
 		);
 
 		for (const path of ["items", "/items/", "/items/:", "/items/:id/:id", "/items/bad segment", "/items/:1bad"]) {
-			expect(() => host.routes.register(route({ method: "GET", path, handler }))).toThrow(
+			expect(() => host.routes.register(route({ method: "GET", path, access: "user", handler }))).toThrow(
 				expect.objectContaining({ category: "validation", code: "plugin.route_path_invalid" }),
 			);
 		}
 
 		// The root path is well-formed, as in production.
-		await host.routes.register(route({ method: "GET", path: "/", handler }));
+		await host.routes.register(route({ method: "GET", path: "/", access: "user", handler }));
 
 		// Validation runs before the conflict check, as in the production
 		// registry: "items" would conflict with the registered "/items"
 		// shape, but its missing slash refuses first.
-		await host.routes.register(route({ method: "GET", path: "/items", handler }));
-		expect(() => host.routes.register(route({ method: "GET", path: "items", handler }))).toThrow(
+		await host.routes.register(route({ method: "GET", path: "/items", access: "user", handler }));
+		expect(() => host.routes.register(route({ method: "GET", path: "items", access: "user", handler }))).toThrow(
 			expect.objectContaining({ code: "plugin.route_path_invalid" }),
 		);
 		expect(host.registeredRoutes.map((registered) => `${registered.method} ${registered.path}`)).toEqual(["GET /", "GET /items"]);
@@ -1226,6 +1234,7 @@ describe("testing host matches the production contract", () => {
 			route({
 				method: "GET",
 				path: "/hanging",
+				access: "user",
 				handler: () =>
 					new Promise<PluginHttpResponse>(() => {
 						/* never settles */
@@ -1942,6 +1951,7 @@ describe("testing host matches the production contract", () => {
 			route({
 				method: "GET",
 				path: "/bad-stream",
+				access: "user",
 				handler: () => ({ stream: 42 }) as unknown as PluginHttpResponse,
 			}),
 		);
@@ -1963,6 +1973,7 @@ describe("testing host matches the production contract", () => {
 			route({
 				method: "GET",
 				path: "/events",
+				access: "user",
 				handler: () => sse(events),
 			}),
 		);
@@ -1979,6 +1990,7 @@ describe("testing host matches the production contract", () => {
 			route({
 				method: "GET",
 				path: "/both",
+				access: "user",
 				handler: () => ({
 					status: 201,
 					body: { buffered: true },

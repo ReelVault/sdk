@@ -1,6 +1,6 @@
 import type { PluginOperationId, PluginOperationPhase } from "../common/plugin-operations";
 import type { PluginEventName } from "./events";
-import type { PluginHttpMethod } from "./http";
+import type { PluginHttpMethod, PluginRouteAccess } from "./http";
 import type { PluginCapabilityName, PluginCspDirectives } from "./vocabulary";
 
 export type { PluginOperationPhase } from "../common/plugin-operations";
@@ -28,7 +28,7 @@ export interface PluginProviderContribution {
 export interface PluginRouteContribution {
 	method: PluginHttpMethod;
 	path: string;
-	access: "public" | "user" | "admin";
+	access: PluginRouteAccess;
 }
 
 export interface PluginServiceContract {

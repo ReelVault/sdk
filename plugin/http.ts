@@ -15,6 +15,9 @@ export type PluginHttpMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
  * - `"user"`   — any authenticated user (the plugin scopes resources itself);
  * - `"public"` — no session required. Registering one needs the explicit
  *   `httpPublicRoute` capability, which an administrator must grant.
+ *
+ * Every route must declare exactly one level: the host refuses to register
+ * a route without one.
  */
 export type PluginRouteAccess = "admin" | "public" | "user";
 
@@ -65,8 +68,8 @@ export interface PluginHttpResponse {
 export interface PluginHttpRoute<TBody = unknown, TQuery = Readonly<Record<string, string>>, TParams = Readonly<Record<string, string>>> {
 	method: PluginHttpMethod;
 	path: string;
-	/** Defaults to `"user"`. */
-	access?: PluginRouteAccess | undefined;
+	/** Required authorization level (see {@link PluginRouteAccess}); the host refuses a route that does not declare one. */
+	access: PluginRouteAccess;
 	body?: TSchema | undefined;
 	query?: TSchema | undefined;
 	params?: TSchema | undefined;
@@ -96,7 +99,8 @@ export interface RouteDefinition<
 > {
 	method: PluginHttpMethod;
 	path: string;
-	access?: PluginRouteAccess | undefined;
+	/** Required authorization level (see {@link PluginRouteAccess}); the host refuses a route that does not declare one. */
+	access: PluginRouteAccess;
 	body?: TBody | undefined;
 	query?: (TQuery & StringValued<TQuery>) | undefined;
 	params?: (TParams & StringValued<TParams>) | undefined;

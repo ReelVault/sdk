@@ -101,6 +101,7 @@ describe("plugin HTTP helpers", () => {
 		const definition = route({
 			method: "GET",
 			path: "/items/:id",
+			access: "user",
 			params: t.Object({ id: t.String() }),
 			query: t.Object({ name: t.String(), nick: t.Optional(t.String()) }),
 			body: t.Object({ count: t.Number() }),
@@ -128,12 +129,32 @@ describe("plugin HTTP helpers", () => {
 	test("route refuses non-string params and query schemas the hosts could never check", () => {
 		// Hosts only Check params/query against the raw URL strings, so an
 		// integer field can never pass at runtime; the definition must not compile.
-		// @ts-expect-error an integer query field is not string-valued wire data
-		const badQuery = route({ method: "GET", path: "/bad-query", query: t.Object({ limit: t.Integer() }), handler: () => ok(null) });
-		// @ts-expect-error an integer path param is not string-valued wire data
-		const badParams = route({ method: "GET", path: "/bad-params/:id", params: t.Object({ id: t.Integer() }), handler: () => ok(null) });
+		const badQuery = route({
+			method: "GET",
+			path: "/bad-query",
+			access: "user",
+			// @ts-expect-error an integer query field is not string-valued wire data
+			query: t.Object({ limit: t.Integer() }),
+			handler: () => ok(null),
+		});
+		const badParams = route({
+			method: "GET",
+			path: "/bad-params/:id",
+			access: "user",
+			// @ts-expect-error an integer path param is not string-valued wire data
+			params: t.Object({ id: t.Integer() }),
+			handler: () => ok(null),
+		});
 
 		expect(badQuery.path).toBe("/bad-query");
 		expect(badParams.path).toBe("/bad-params/:id");
+	});
+
+	test("a route definition must declare its access level", () => {
+		// There is no default level: the host refuses a route without one, so the definition must not compile.
+		// @ts-expect-error access is required on every route definition
+		const undeclared = route({ method: "GET", path: "/undeclared", handler: () => ok(null) });
+
+		expect(undeclared.path).toBe("/undeclared");
 	});
 });

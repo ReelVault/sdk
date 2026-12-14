@@ -67,7 +67,7 @@ export async function callRoute(
 		fail("not_found", "plugin.route_not_found", `Plugin route ${method} ${path} is not registered`, { method, path });
 	}
 	const { route } = resolved;
-	const access = route.access ?? "user";
+	const access = route.access;
 	const isPublic = access === "public";
 	// Public routes do not see a caller identity even when a session is present.
 	// A missing user stays anonymous, so a non-public route refuses the call
