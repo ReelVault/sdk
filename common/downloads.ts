@@ -2,6 +2,7 @@ import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
 import { PaginationMetaSchema } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 
 /** Lifecycle of an offline download job. */
@@ -24,7 +25,7 @@ export const DownloadJobSchema = t.Object(
 		sizeBytes: t.Nullable(t.Number()),
 		fileName: t.Nullable(t.String()),
 		downloadUrl: t.Nullable(t.String()),
-		errorCode: t.Nullable(t.String()),
+		errorCode: t.Nullable(ErrorCodeSchema),
 		/** The calling profile's pin for this job; the list answers it only with `include=display`. */
 		pinned: t.Optional(t.Boolean()),
 		createdAt: t.String(),

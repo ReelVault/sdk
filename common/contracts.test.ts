@@ -123,8 +123,11 @@ describe("plugin validation issues", () => {
 	});
 
 	test("params are optional, and severity is error or warning only", () => {
-		expect(Value.Check(PluginValidationIssueSchema, { severity: "warning", code: "plugin.x", message: "x" })).toBe(true);
-		expect(Value.Check(PluginValidationIssueSchema, { severity: "fatal", code: "plugin.x", message: "x" })).toBe(false);
+		expect(Value.Check(PluginValidationIssueSchema, { severity: "warning", code: "plugin.catalog_entry_invalid", message: "x" })).toBe(
+			true,
+		);
+		expect(Value.Check(PluginValidationIssueSchema, { severity: "fatal", code: "plugin.catalog_entry_invalid", message: "x" })).toBe(false);
+		expect(Value.Check(PluginValidationIssueSchema, { severity: "warning", code: "plugin.x", message: "x" })).toBe(false);
 	});
 });
 

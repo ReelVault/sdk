@@ -2,6 +2,7 @@ import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery } from "./contract/fields";
 import type { PaginationQuery } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
 import { LibraryScanProgressSchema } from "./library-scan";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaFileSchema } from "./media-file.types";
@@ -179,7 +180,7 @@ export const LibraryPathHealthSchema = t.Object(
 		/** `unwatchable` means a fallback scan runs on the path instead of live file events. */
 		watchStatus: t.Union([t.Literal("watching"), t.Literal("unwatchable")]),
 		/** Stable code of why the watcher gave up on the path (e.g. `library.path_missing`); the reason's text is never sent. */
-		unwatchableCode: t.Optional(t.String()),
+		unwatchableCode: t.Optional(ErrorCodeSchema),
 		unwatchableSince: t.Optional(t.String({ format: "date-time" })),
 	},
 	{ $id: "LibraryPathHealth" },

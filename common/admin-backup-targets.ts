@@ -1,3 +1,4 @@
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 
 const TargetBase = {
@@ -46,7 +47,7 @@ export const BackupTargetStatusSchema = t.Object(
 	{
 		lastSuccessAt: t.Nullable(t.String()),
 		lastFailureAt: t.Nullable(t.String()),
-		lastErrorCode: t.Nullable(t.String()),
+		lastErrorCode: t.Nullable(ErrorCodeSchema),
 		ageMs: t.Nullable(t.Integer()),
 	},
 	{ $id: "BackupTargetStatus" },
@@ -76,7 +77,7 @@ export const BackupTargetResultSchema = t.Object(
 	{
 		id: t.String(),
 		ok: t.Boolean(),
-		code: t.Nullable(t.String()),
+		code: t.Nullable(ErrorCodeSchema),
 		fileName: t.Nullable(t.String()),
 	},
 	{ $id: "BackupTargetResult" },

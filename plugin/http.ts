@@ -1,4 +1,5 @@
 import type { Static, TSchema } from "@sinclair/typebox";
+import type { ErrorCode } from "../common/errors";
 
 /**
  * Host-provided outbound HTTP. Signature-compatible with `fetch`, but the host
@@ -150,11 +151,12 @@ export function created(body?: unknown): PluginHttpResponse {
  * `status` should be an error status: the envelope requires `statusCode`
  * between 400 and 599, so a call such as `fail(200, …)` produces a body that
  * does not satisfy `ApiErrorResponseSchema` (the `status` member itself
- * carries no range — `statusCode` is the gate).
+ * carries no range — `statusCode` is the gate). `code` must be a catalogued
+ * `ErrorCode` for the body to satisfy that schema.
  */
 export function fail(
 	status: number,
-	code: string,
+	code: ErrorCode,
 	params?: Readonly<Record<string, string | number | boolean | null | undefined>>,
 ): PluginHttpResponse {
 	const definedParams = params ? Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined)) : undefined;

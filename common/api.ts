@@ -1,5 +1,6 @@
 import type { Static, TSchema } from "@sinclair/typebox";
 import { PaginationMetaSchema } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 
 export type DeepPartial<T> = T extends Date
@@ -71,7 +72,7 @@ export const ApiProblemErrorSchema = t.Object(
 	{
 		pointer: t.Optional(t.String()),
 		parameter: t.Optional(t.String()),
-		code: t.Optional(t.String()),
+		code: t.Optional(ErrorCodeSchema),
 		detail: t.Optional(t.String()),
 	},
 	{ $id: "ApiProblemError" },
@@ -89,7 +90,7 @@ export type ApiProblemError = typeof ApiProblemErrorSchema.static;
 export const ApiErrorResponseSchema = t.Object(
 	{
 		statusCode: t.Optional(t.Integer({ minimum: 400, maximum: 599 })),
-		code: t.String(),
+		code: ErrorCodeSchema,
 		params: t.Optional(t.Record(t.String(), t.Union([t.String(), t.Number(), t.Boolean(), t.Null()]))),
 		requestId: t.Optional(t.String()),
 		details: t.Optional(t.Unknown()),

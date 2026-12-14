@@ -1,5 +1,6 @@
-import { MediaFileAuditReasonSchema } from "./media-file.types";
 import { PaginationQuerySchema } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
+import { MediaFileAuditReasonSchema } from "./media-file.types";
 import { MetadataProviderSearchResponseSchema } from "./metadata-providers";
 import { t } from "./schema-t";
 
@@ -196,7 +197,7 @@ export const CurationItemResultSchema = t.Object(
 	{
 		id: t.String(),
 		ok: t.Boolean(),
-		code: t.Optional(t.String()),
+		code: t.Optional(ErrorCodeSchema),
 		mediaFileId: t.Optional(t.Union([t.String(), t.Null()])),
 	},
 	{ $id: "CurationItemResult" },

@@ -31,6 +31,7 @@ export * from "./discovery";
 export * from "./downloads";
 export * from "./episode.types";
 export * from "./episode-navigation";
+export * from "./errors";
 export * from "./ffmpeg-capabilities";
 export * from "./fields";
 export * from "./genre.types";

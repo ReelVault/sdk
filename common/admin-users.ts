@@ -2,6 +2,7 @@ import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { SelectFields } from "./contract/fields";
 import { PaginationMetaSchema } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
 import { ProfilePinSchema } from "./profile.types";
 import { t } from "./schema-t";
 
@@ -99,7 +100,7 @@ export const RevokeUsersSessionsResultResultsItemSchema = t.Object(
 	{
 		id: t.String(),
 		status: t.Union([t.Literal("revoked"), t.Literal("would_revoke"), t.Literal("skipped")]),
-		errorCode: t.Optional(t.String()),
+		errorCode: t.Optional(ErrorCodeSchema),
 	},
 	{ $id: "RevokeUsersSessionsResultResultsItem" },
 );

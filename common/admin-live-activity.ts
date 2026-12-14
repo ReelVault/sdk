@@ -1,5 +1,6 @@
 import type { Static } from "@sinclair/typebox";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 import { PlaybackModeSchema, PlaybackReasonsSchema } from "./stream";
 
@@ -88,7 +89,7 @@ export type AdminActiveDeviceItem = Static<typeof AdminActiveDeviceItemSchema>;
 
 export const AdminLiveWarningSchema = t.Object(
 	{
-		code: t.String(),
+		code: ErrorCodeSchema,
 		params: t.Optional(t.Record(t.String(), t.Union([t.String(), t.Number(), t.Boolean(), t.Null()]))),
 	},
 	{ $id: "AdminLiveWarning" },
@@ -132,7 +133,7 @@ export const BulkTerminateSessionsResultResultsItemSchema = t.Object(
 		sessionId: t.String(),
 		success: t.Boolean(),
 		/** Stable code of the failure (e.g. `stream.session_not_found`); absent on success. */
-		errorCode: t.Optional(t.String()),
+		errorCode: t.Optional(ErrorCodeSchema),
 	},
 	{ $id: "BulkTerminateSessionsResultResultsItem" },
 );

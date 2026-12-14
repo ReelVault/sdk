@@ -1,4 +1,5 @@
 import { ResourceActionsSchema } from "./contract/actions";
+import { ErrorCodeSchema } from "./errors";
 import { PluginGrantViewSchema } from "./plugin-grants";
 import { t } from "./schema-t";
 
@@ -45,7 +46,7 @@ export const PluginRuntimeStatusSchema = t.Object(
 		subtitleProviders: t.Integer({ minimum: 0 }),
 		jobs: t.Integer({ minimum: 0 }),
 		/** Stable code of the failure (for example `plugin.manifest_invalid`); translate this, not a message. */
-		errorCode: t.Optional(t.String()),
+		errorCode: t.Optional(ErrorCodeSchema),
 		failurePhase: t.Optional(PluginLoadPhaseSchema),
 	},
 	{ $id: "PluginRuntimeStatus" },
@@ -61,7 +62,7 @@ export const PluginAdminStatusSchema = t.Object(
 		 * Stable code (`plugin.config_unreadable`) when the plugin's `config.json` exists but cannot be read.
 		 * The plugin then runs on its defaults, so an absent value here is not the same as a saved one.
 		 */
-		configReadError: t.Optional(t.String()),
+		configReadError: t.Optional(ErrorCodeSchema),
 		/** Capabilities the plugin's manifest declares; empty when the manifest cannot be read. */
 		capabilities: t.Array(t.String()),
 		/** Installer-managed plugins only: when the installed package was written. */
@@ -294,7 +295,7 @@ export const PluginBulkStateResultResultsItemSchema = t.Object(
 		pluginId: t.String(),
 		ok: t.Boolean(),
 		error: t.Optional(t.String()),
-		errorCode: t.Optional(t.String()),
+		errorCode: t.Optional(ErrorCodeSchema),
 	},
 	{ $id: "PluginBulkStateResultResultsItem" },
 );
