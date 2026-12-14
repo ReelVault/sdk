@@ -1,8 +1,8 @@
 import { PaginatedResponseSchema, ProjectedResponseSchema } from "./api";
 import { FieldsQuerySchema, IncludeQuerySchema } from "./contract/filters";
+import { PaginationQuerySchema } from "./contract/pagination";
 import { MetadataWithRelationSchema } from "./metadata.types";
 import { MetadataStateSchema } from "./metadata-state";
-import { PaginationQuerySchema } from "./contract/pagination";
 import { MAX_PLAYLIST_ITEMS } from "./playlists.constants";
 import { t } from "./schema-t";
 
@@ -59,10 +59,10 @@ export const PlaylistItemsResponseSchema = t.Object(
 	{ $id: "PlaylistItemsResponse" },
 );
 
-/** The `include` values `GET /me/playlists/:id/items` accepts; `metadata` adds each title's card, `state` its watch state. */
+/** The `include` values `GET /me/playlists/:id/items` accepts; `metadata` adds each title's card, and `state` together with `metadata` adds the profile's watch state to each card. */
 export type PlaylistItemInclude = "metadata" | "state";
 
-/** `GET /me/playlists/:id/items`: a page of items; `include=metadata` adds each title's card (`fields` projects it, `state` adds the profile's watch state). */
+/** `GET /me/playlists/:id/items`: a page of items; `include=metadata` adds each title's card (`fields` projects it; `state` together with `metadata` adds the profile's watch state to each card). */
 export const PlaylistItemsQuerySchema = t.Composite([PaginationQuerySchema, IncludeQuerySchema, FieldsQuerySchema], {
 	$id: "PlaylistItemsQuery",
 });

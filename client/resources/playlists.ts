@@ -17,9 +17,9 @@ import type {
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
-/** A playlist item whose `metadata` card holds exactly the fields asked for with `fields`. */
+/** A playlist item whose `metadata` card holds exactly the fields asked for with `fields`, plus the `id` the server always adds so the card can be matched to its item. */
 export type PlaylistItemWithCard<F extends string = string> = Omit<PlaylistItem, "metadata"> & {
-	metadata?: (SelectFields<MetadataWithRelation, F> & { state?: MetadataState }) | undefined;
+	metadata?: (SelectFields<MetadataWithRelation, F> & { id: string; state?: MetadataState }) | undefined;
 };
 
 /** One page of a playlist's items, each carrying the card `include=metadata` asked for. */
@@ -74,7 +74,7 @@ export class PlaylistsClient extends BaseResource {
 		});
 	}
 
-	/** One page of a playlist's items in playlist order, with the count the profile's policy hides. `include: ["metadata"]` adds each title's card. */
+	/** One page of a playlist's items in playlist order, with the count the profile's policy hides. `include: ["metadata"]` adds each title's card; together with `metadata`, `"state"` adds the profile's watch state to each card. */
 	listItems<F extends string>(
 		playlistId: string,
 		query?: Omit<PlaylistItemsQuery, "include"> & { include?: PlaylistItemInclude[] | undefined } & FieldsQuery<F>,
