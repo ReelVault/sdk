@@ -34,7 +34,7 @@ export class PluginsClient extends BaseResource {
 		const cleanPath = safePluginCallPath(path, method);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		return this.dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, method, options);
+		return this.#dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, method, options);
 	}
 
 	/**
@@ -42,7 +42,7 @@ export class PluginsClient extends BaseResource {
 	 * JSON body. Without an explicit method, a body infers `POST` and no body `GET`, like `call`.
 	 */
 	dispatch<TResponse = unknown>(pluginId: string, options?: PluginDispatchOptions): Promise<TResponse> {
-		return this.dispatchParsed(`/ext/${this.segment(pluginId)}`, this.dispatchMethod(options), options);
+		return this.#dispatchParsed(`/ext/${this.segment(pluginId)}`, this.dispatchMethod(options), options);
 	}
 
 	/** The one method inference for `call`, `dispatch` and `callRaw`: an explicit method wins, else a present body (even a falsy one) means `POST`. */
@@ -55,7 +55,7 @@ export class PluginsClient extends BaseResource {
 	 * serialize the body in `send`, so the raw body travels as given. `callRaw`
 	 * stays separate because `_requestRaw` needs a pre-serialized `BodyInit`.
 	 */
-	private dispatchParsed<TResponse>(
+	#dispatchParsed<TResponse>(
 		url: string,
 		method: NonNullable<PluginDispatchOptions["method"]>,
 		options?: PluginDispatchOptions,

@@ -14,7 +14,7 @@ export type AdminAuditQueryParams<F extends string = string> = AdminAuditQuery<F
 	};
 
 export class AdminLogsClient extends BaseResource {
-	getLogFiles(requestOptions?: RequestOptions): Promise<AdminLogFileInfo[]> {
+	listFiles(requestOptions?: RequestOptions): Promise<AdminLogFileInfo[]> {
 		return this._get("/admin/log-files", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -22,7 +22,7 @@ export class AdminLogsClient extends BaseResource {
 		});
 	}
 
-	getLogs<F extends string = string>(query?: AdminLogsQuery<F>, requestOptions?: RequestOptions): Promise<AdminLogsPage<F>> {
+	list<F extends string = string>(query?: AdminLogsQuery<F>, requestOptions?: RequestOptions): Promise<AdminLogsPage<F>> {
 		return this._get<AdminLogsPage<F>>("/admin/logs", {
 			query,
 			signal: requestOptions?.signal,
@@ -53,7 +53,7 @@ export class AdminLogsClient extends BaseResource {
 		});
 	}
 
-	getAudit<F extends string = string>(query?: AdminAuditQueryParams<F>, requestOptions?: RequestOptions): Promise<AdminAuditPage<F>> {
+	listAudit<F extends string = string>(query?: AdminAuditQueryParams<F>, requestOptions?: RequestOptions): Promise<AdminAuditPage<F>> {
 		return this._get<AdminAuditPage<F>>("/admin/audit", {
 			query,
 			signal: requestOptions?.signal,
@@ -70,7 +70,7 @@ export class AdminLogsClient extends BaseResource {
 		});
 	}
 
-	deleteLogFile(fileId: string, requestOptions?: RequestOptions): Promise<void> {
+	deleteFile(fileId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/admin/log-files/${this.segment(fileId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -79,7 +79,7 @@ export class AdminLogsClient extends BaseResource {
 	}
 
 	/** With `dryRun` the call only counts the log files that would be removed. */
-	cleanupLogs(
+	bulkDeleteFiles(
 		retentionDays?: number,
 		options: { dryRun?: boolean | undefined } = {},
 		requestOptions?: RequestOptions,
@@ -126,6 +126,15 @@ export class AdminLogsClient extends BaseResource {
 	}
 
 	// ─── Logs and live sessions ───────────────────────────────────────────────
+	/**
+	 * Link to a session's log archive (ZIP). The URL carries no credentials; the browser opens it
+	 * with the session cookie, as it does for the log bundle, and a native caller must attach
+	 * the `Cookie` (or `Authorization`) header itself.
+	 */
+	getLiveSessionLogUrl(sessionId: string): string {
+		return this.apiUrl(`/admin/live-activity/${this.segment(sessionId)}/log`).toString();
+	}
+
 	/** Downloads the FFmpeg log archive of a live or recently ended session. */
 	getLiveSessionLog(sessionId: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/admin/live-activity/${this.segment(sessionId)}/log`, {
@@ -135,7 +144,7 @@ export class AdminLogsClient extends BaseResource {
 		});
 	}
 
-	getLogsBundle(requestOptions?: RequestOptions): Promise<Response> {
+	downloadBundle(requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw("/admin/log-files/bundle", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -143,7 +152,7 @@ export class AdminLogsClient extends BaseResource {
 		});
 	}
 
-	downloadLog(fileId: string, requestOptions?: RequestOptions): Promise<Response> {
+	downloadFile(fileId: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/admin/log-files/${this.segment(fileId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,

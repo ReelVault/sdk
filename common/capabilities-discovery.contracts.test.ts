@@ -21,19 +21,24 @@ import { CastUrlResponseSchema } from "./playback-sessions";
 import {
 	AddPlaylistItemRequestSchema,
 	CreatePlaylistRequestSchema,
+	DefaultListBulkBodySchema,
 	MAX_PLAYLIST_ITEMS,
 	MAX_PLAYLISTS_PER_PROFILE,
 	PlaylistItemSchema,
+	PlaylistItemsQuerySchema,
 	PlaylistItemsResponseSchema,
 	PlaylistPageSchema,
 	PlaylistSchema,
 	RenamePlaylistRequestSchema,
 	ReorderPlaylistItemsRequestSchema,
+	UpdatePlaylistRequestSchema,
 } from "./playlists";
 
 /**
- * Contract checks for the shapes that 1.5.0 added. Each addition has a payload the server sends or accepts and a
- * payload that must be refused, and an optional field stays optional so that older servers still validate.
+ * Contract checks for capabilities, discovery, push devices, playlists and
+ * combined updates. Each shape has a payload the server sends or accepts and
+ * a payload that must be refused; fields the current contract always sends
+ * are required, so a response missing one is refused.
  */
 
 const ids = (count: number, prefix = "id") => Array.from({ length: count }, (_, index) => `${prefix}-${index}`);
@@ -41,9 +46,9 @@ const ids = (count: number, prefix = "id") => Array.from({ length: count }, (_, 
 const timestamp = "2026-12-04T10:00:00.000Z";
 
 describe("cast in server capabilities and stream links", () => {
-	test("the capabilities report cast and discovery, and a server that omits them still validates", () => {
+	test("the capabilities always report cast and discovery", () => {
 		expect(Value.Check(ServerCapabilitiesSchema, { trickplay: true, downloads: true, cast: true, discovery: false })).toBe(true);
-		expect(Value.Check(ServerCapabilitiesSchema, { trickplay: true, downloads: true })).toBe(true);
+		expect(Value.Check(ServerCapabilitiesSchema, { trickplay: true, downloads: true })).toBe(false);
 		expect(Value.Check(ServerCapabilitiesSchema, { trickplay: true, downloads: true, cast: "yes" })).toBe(false);
 		expect(Value.Check(ServerCapabilitiesSchema, { trickplay: true, downloads: true, discovery: 1 })).toBe(false);
 	});
@@ -64,7 +69,7 @@ describe("LAN discovery", () => {
 		expect(SERVER_DISCOVERY_DEFAULT_PORT).toBe(7878);
 	});
 
-	test("a reply carries the server id and address, and the older display fields stay optional", () => {
+	test("a reply carries the server id and address; announced display fields are informational", () => {
 		const reply = { id: "server-1", address: "http://192.168.1.20:3030" };
 
 		expect(Value.Check(ServerDiscoveryReplySchema, reply)).toBe(true);
@@ -72,8 +77,8 @@ describe("LAN discovery", () => {
 			Value.Check(ServerDiscoveryReplySchema, {
 				...reply,
 				name: "Living room",
-				version: "1.5.0",
-				apiContractVersion: "1.5.0",
+				version: "1.7.0",
+				apiContractVersion: "1.7.0",
 			}),
 		).toBe(true);
 		expect(Value.Check(ServerDiscoveryReplySchema, { ...reply, address: "" })).toBe(false);
@@ -87,7 +92,7 @@ describe("push devices", () => {
 	const device = {
 		id: "device-1",
 		platform: "android",
-		appVersion: "1.5.0",
+		appVersion: "1.7.0",
 		deviceName: "Pixel 8",
 		profileId: "profile-1",
 		createdAt: timestamp,
@@ -106,7 +111,7 @@ describe("push devices", () => {
 			Value.Check(RegisterPushDeviceRequestSchema, {
 				token: "ExpoPushToken[abc123XYZ]",
 				platform: "android",
-				appVersion: "1.5.0",
+				appVersion: "1.7.0",
 				deviceName: "Pixel 8",
 				profileId: "profile-1",
 			}),
@@ -141,17 +146,26 @@ describe("playlists", () => {
 	const playlist = {
 		id: "playlist-1",
 		name: "Weekend",
+		kind: "custom",
 		description: null,
 		itemCount: 2,
+		autoRemoveWatched: true,
 		createdAt: timestamp,
 		updatedAt: timestamp,
 	};
 
-	test("a playlist has a name of 1 to 200 characters and an item count up to the item limit", () => {
+	test("a playlist has a name of 1 to 200 characters, a kind code and the remove-after-watched toggle", () => {
 		expect(Value.Check(PlaylistSchema, playlist)).toBe(true);
 		expect(Value.Check(PlaylistSchema, { ...playlist, name: "" })).toBe(false);
 		expect(Value.Check(PlaylistSchema, { ...playlist, name: "x".repeat(201) })).toBe(false);
-		expect(Value.Check(PlaylistSchema, { ...playlist, itemCount: MAX_PLAYLIST_ITEMS + 1 })).toBe(false);
+		expect(Value.Check(PlaylistSchema, { ...playlist, kind: "smart" })).toBe(false);
+		expect(Value.Check(PlaylistSchema, { ...playlist, autoRemoveWatched: "yes" })).toBe(false);
+	});
+
+	test("the system default list carries the watchlist kind code, no name and no item cap", () => {
+		const defaultList = { ...playlist, name: null, kind: "watchlist", itemCount: MAX_PLAYLIST_ITEMS + 1 };
+
+		expect(Value.Check(PlaylistSchema, defaultList)).toBe(true);
 	});
 
 	test("an item is playable or unavailable, and it stays in order by its position", () => {
@@ -173,23 +187,61 @@ describe("playlists", () => {
 		expect(Value.Check(PlaylistPageSchema, withoutMore)).toBe(false);
 	});
 
-	test("a page of items carries hiddenCount, the number the profile's policy keeps out", () => {
+	test("a page of items carries hiddenCount and the per-type counts of the filtered items", () => {
 		const item = { id: "item-1", metadataId: "title-1", position: 0, status: "playable", addedAt: timestamp };
-		const page = { page: 1, limit: 50, total: 1, totalPages: 1, hasMore: false, data: [item], hiddenCount: 2 };
+		const page = {
+			page: 1,
+			limit: 50,
+			total: 1,
+			totalPages: 1,
+			hasMore: false,
+			data: [item],
+			hiddenCount: 2,
+			counts: { movie: 1, tv_show: 0 },
+		};
 
 		expect(Value.Check(PlaylistItemsResponseSchema, page)).toBe(true);
 		expect(Value.Check(PlaylistItemsResponseSchema, { ...page, hiddenCount: -1 })).toBe(false);
+		expect(Value.Check(PlaylistItemsResponseSchema, { ...page, counts: { movie: -1, tv_show: 0 } })).toBe(false);
 
 		const { hiddenCount: _omitted, ...withoutHidden } = page;
 		expect(Value.Check(PlaylistItemsResponseSchema, withoutHidden)).toBe(false);
+		const { counts: _alsoOmitted, ...withoutCounts } = page;
+		expect(Value.Check(PlaylistItemsResponseSchema, withoutCounts)).toBe(false);
 	});
 
 	test("a playlist is created with a name and an optional description, and renamed to a name of up to 200 characters", () => {
 		expect(Value.Check(CreatePlaylistRequestSchema, { name: "Weekend" })).toBe(true);
 		expect(Value.Check(CreatePlaylistRequestSchema, { name: "Weekend", description: null })).toBe(true);
+		expect(Value.Check(CreatePlaylistRequestSchema, { name: "Weekend", autoRemoveWatched: false })).toBe(true);
 		expect(Value.Check(CreatePlaylistRequestSchema, { name: "" })).toBe(false);
 		expect(Value.Check(RenamePlaylistRequestSchema, { name: "Sunday" })).toBe(true);
 		expect(Value.Check(RenamePlaylistRequestSchema, { name: "x".repeat(201) })).toBe(false);
+	});
+
+	test("a playlist is merge-patched by name, by the remove-after-watched toggle, or both", () => {
+		expect(Value.Check(UpdatePlaylistRequestSchema, { name: "Sunday" })).toBe(true);
+		expect(Value.Check(UpdatePlaylistRequestSchema, { autoRemoveWatched: false })).toBe(true);
+		expect(Value.Check(UpdatePlaylistRequestSchema, { name: null })).toBe(false);
+		expect(Value.Check(UpdatePlaylistRequestSchema, { autoRemoveWatched: "no" })).toBe(false);
+	});
+
+	test("playlist items take the catalog filters, and a default-list bulk body has no item cap", () => {
+		expect(
+			Value.Check(PlaylistItemsQuerySchema, {
+				q: "blade runner",
+				type: "movie",
+				libraryIds: "lib-1,lib-2",
+				genreIds: "18,80",
+				yearFrom: 1980,
+				yearTo: 1990,
+				watched: "false",
+			}),
+		).toBe(true);
+		expect(Value.Check(PlaylistItemsQuerySchema, { type: "documentary" })).toBe(false);
+		expect(Value.Check(PlaylistItemsQuerySchema, { q: "x".repeat(201) })).toBe(false);
+		expect(Value.Check(DefaultListBulkBodySchema, { metadataIds: ids(MAX_PLAYLIST_ITEMS + 1) })).toBe(true);
+		expect(Value.Check(DefaultListBulkBodySchema, { metadataIds: [] })).toBe(false);
 	});
 
 	test("an item is added by its title id", () => {
@@ -207,8 +259,9 @@ describe("playlists", () => {
 
 describe("combined server and web update", () => {
 	const status = {
-		serverVersion: "1.5.0",
-		webVersion: "1.5.0",
+		serverVersion: "1.7.0",
+		webVersion: "1.7.0",
+		contractCompatibility: "matching",
 		serverUpdateAvailable: false,
 		webUpdateAvailable: false,
 		webRequiresServerUpdate: false,
@@ -225,8 +278,10 @@ describe("combined server and web update", () => {
 		job: null,
 	};
 
-	test("an update status reports how the server and the web UI compare, and an older status without it still validates", () => {
+	test("an update status always reports how the server and the web UI compare", () => {
 		expect(Value.Check(AdminUpdateStatusSchema, status)).toBe(true);
+		const { contractCompatibility: _omitted, ...withoutCompatibility } = status;
+		expect(Value.Check(AdminUpdateStatusSchema, withoutCompatibility)).toBe(false);
 		expect(Value.Check(AdminUpdateStatusSchema, { ...status, contractCompatibility: "matching" })).toBe(true);
 		expect(Value.Check(AdminUpdateStatusSchema, { ...status, contractCompatibility: "server_newer" })).toBe(true);
 		expect(Value.Check(AdminUpdateStatusSchema, { ...status, contractCompatibility: "web_newer" })).toBe(true);
@@ -243,10 +298,10 @@ describe("combined server and web update", () => {
 
 	const plan = {
 		components: {
-			server: { fromVersion: "1.4.0", toVersion: "1.5.0" },
-			web: { fromVersion: null, toVersion: "1.5.0" },
+			server: { fromVersion: "1.6.0", toVersion: "1.7.0" },
+			web: { fromVersion: null, toVersion: "1.7.0" },
 		},
-		apiContractVersion: "1.5.0",
+		apiContractVersion: "1.7.0",
 		activeStreams: 0,
 		force: false,
 	};
@@ -271,8 +326,8 @@ describe("combined server and web update", () => {
 	});
 
 	test("a combined install reports whether it started and the version each component is installed at", () => {
-		expect(Value.Check(AdminUpdateInstallAllResponseSchema, { started: true, versions: { server: "1.5.0", web: "1.5.0" } })).toBe(true);
-		expect(Value.Check(AdminUpdateInstallAllResponseSchema, { started: true, versions: { server: "1.5.0" } })).toBe(false);
+		expect(Value.Check(AdminUpdateInstallAllResponseSchema, { started: true, versions: { server: "1.7.0", web: "1.7.0" } })).toBe(true);
+		expect(Value.Check(AdminUpdateInstallAllResponseSchema, { started: true, versions: { server: "1.7.0" } })).toBe(false);
 	});
 });
 

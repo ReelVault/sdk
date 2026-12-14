@@ -1,5 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import type { FieldsQuery } from "./contract/fields";
+import { RelationPageSchema } from "./contract/page";
+import type { CursorPaginationQuery } from "./contract/pagination";
 import { EpisodeWithRelationsSchema } from "./episode.types";
 import { ImageSchema } from "./image.types";
 import { t } from "./schema-t";
@@ -22,8 +24,27 @@ export const SeasonSchema = EntitySchema(
 
 export type Season = typeof SeasonSchema.static;
 
+/**
+ * The active profile's watch progress in one season: the completed episodes of
+ * the season's total, returned as `progress` only when `include=progress` was
+ * requested. `percent` is null when the season has no episodes.
+ */
+export const SeasonProgressSchema = t.Object(
+	{
+		watchedCount: t.Integer({ minimum: 0 }),
+		totalCount: t.Integer({ minimum: 0 }),
+		percent: t.Nullable(t.Number({ minimum: 0, maximum: 100 })),
+	},
+	{ $id: "SeasonProgress" },
+);
+
+export type SeasonProgress = typeof SeasonProgressSchema.static;
+
 /** The `include` values `GET /seasons/:id` accepts; every fragment is off by default. */
-export type SeasonInclude = "episodes" | "images";
+export type SeasonInclude = "episodes" | "images" | "progress";
+
+/** The `include` values `GET /seasons` accepts; every fragment is off by default. */
+export type SeasonListInclude = "progress";
 
 /** Query of `GET /seasons/:id`: `fields` projects the core row, `include` adds the named fragments. */
 export type SeasonByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: SeasonInclude[] | undefined };
@@ -31,18 +52,14 @@ export type SeasonByIdQuery<F extends string = string> = FieldsQuery<F> & { incl
 /**
  * `GET /seasons/:id` response: the frozen core row always, and each `include`
  * fragment — the season's episodes (one page of 20 with `hasMore`, exactly as
- * the episodes route returns them) or its images — only when requested.
+ * the episodes route returns them), its images or its watch progress — only
+ * when requested.
  */
 export const SeasonByIdResponseSchema = t.Composite(
 	[
 		SeasonSchema,
 		t.Object({
-			episodes: t.Optional(
-				t.Object({
-					data: t.Array(EpisodeWithRelationsSchema),
-					hasMore: t.Boolean(),
-				}),
-			),
+			episodes: t.Optional(RelationPageSchema(EpisodeWithRelationsSchema)),
 			images: t.Optional(
 				t.Array(
 					t.Object({
@@ -51,12 +68,35 @@ export const SeasonByIdResponseSchema = t.Composite(
 					}),
 				),
 			),
+			progress: t.Optional(SeasonProgressSchema),
 		}),
 	],
 	{ $id: "SeasonByIdResponse" },
 );
 
 export type SeasonByIdResponse = typeof SeasonByIdResponseSchema.static;
+
+/**
+ * `GET /seasons` row: the frozen core row always, and the active profile's
+ * watch progress (`progress`) only when `include=progress` was requested.
+ */
+export const SeasonListItemSchema = t.Composite(
+	[
+		SeasonSchema,
+		t.Object({
+			progress: t.Optional(SeasonProgressSchema),
+		}),
+	],
+	{ $id: "SeasonListItem" },
+);
+
+export type SeasonListItem = typeof SeasonListItemSchema.static;
+
+/** Query of `GET /seasons`: cursor-capable paging, `fields` projection, filters, sorting and the opt-in `include` fragments. */
+export type SeasonListQuery<F extends string = string> = CursorPaginationQuery &
+	FieldsQuery<F> &
+	SeasonFilters &
+	SeasonSorting & { include?: SeasonListInclude[] | undefined };
 
 export const SeasonFiltersSchema = t.Object(
 	{

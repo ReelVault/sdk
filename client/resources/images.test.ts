@@ -12,20 +12,20 @@ const client = new ReelVaultClient({
 
 describe("images URL builder", () => {
 	test("builds the absolute image URL with the given dimensions", () => {
-		expect(client.images.getUrlById("img-1", { width: 256, height: 128, quality: 75 })).toBe(
+		expect(client.images.getUrl("img-1", { width: 256, height: 128, quality: 75 })).toBe(
 			"https://reelvault.test/v1/images/img-1?width=256&height=128&quality=75",
 		);
 	});
 
 	test("omits absent dimensions", () => {
-		expect(client.images.getUrlById("img-1", { width: 256 })).toBe("https://reelvault.test/v1/images/img-1?width=256");
-		expect(client.images.getUrlById("img-1")).toBe("https://reelvault.test/v1/images/img-1");
+		expect(client.images.getUrl("img-1", { width: 256 })).toBe("https://reelvault.test/v1/images/img-1?width=256");
+		expect(client.images.getUrl("img-1")).toBe("https://reelvault.test/v1/images/img-1");
 	});
 
-	test("getById reads the encoded image route with the resize query as a blob", async () => {
+	test("get reads the encoded image route with the resize query as a blob", async () => {
 		const { client, sent } = binaryClient(new TextEncoder().encode("png-bytes"), "image/png");
 
-		const result = await client.images.getById("img/1", { width: 256, height: 128, quality: 75 });
+		const result = await client.images.get("img/1", { width: 256, height: 128, quality: 75 });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/images/img%2F1?width=256&height=128&quality=75`, body: undefined }]);
 		expect(result).toBeInstanceOf(Blob);
@@ -51,7 +51,7 @@ describe("images URL builder", () => {
 	test("refuses an id that cannot be encoded as a validation error naming the target URL instead of throwing from the encoder", () => {
 		let failure: unknown;
 		try {
-			client.images.getUrlById("\uD800");
+			client.images.getUrl("\uD800");
 		} catch (error) {
 			failure = error;
 		}
@@ -64,7 +64,7 @@ describe("images URL builder", () => {
 		for (const width of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
 			let failure: unknown;
 			try {
-				client.images.getUrlById("img-1", { width });
+				client.images.getUrl("img-1", { width });
 			} catch (error) {
 				failure = error;
 			}

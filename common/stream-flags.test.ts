@@ -8,12 +8,13 @@ import {
 	type MediaFileWithRelation,
 	MediaFileWithRelationSchema,
 } from "./media-file.types";
+import type { Metadata } from "./metadata.types";
 import { type SubtitleEntity, SubtitleEntitySchema } from "./subtitle-entity.types";
 import { type Subtitle, SubtitleSchema } from "./subtitles";
 
 /**
- * Audio-description and subtitle flags are additive: 1.4.0 responses always
- * carry them, while older servers omit them and must stay valid. The typed
+ * Audio-description and subtitle flags are part of the current contract:
+ * every track carries them, and a track without one is refused. The typed
  * assignments below compile only if the public schemas expose every field.
  */
 
@@ -43,7 +44,6 @@ const subtitleEntity = {
 	label: "English",
 	format: "pgs",
 	type: "embedded",
-	filePath: null,
 	streamIndex: 3,
 	isDefault: false,
 	isForced: false,
@@ -51,8 +51,8 @@ const subtitleEntity = {
 	machineTranslated: false,
 	foreignPartsOnly: true,
 	fps: 23.976,
-	createdAt: new Date("2026-01-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
 } satisfies SubtitleEntity;
 
 const { machineTranslated: _entityMachine, foreignPartsOnly: _entityForeign, fps: _entityFps, ...legacySubtitleEntity } = subtitleEntity;
@@ -105,7 +105,6 @@ const mediaFileBase = {
 	metadataId: "meta-1",
 	movieId: "movie-1",
 	episodeId: null,
-	filePath: "/media/movie.mkv",
 	fileName: "movie.mkv",
 	formatName: "matroska",
 	duration: 7200,
@@ -117,28 +116,42 @@ const mediaFileBase = {
 	qualityTag: "1080p",
 	isDefault: true,
 	isEnabled: true,
-	createdAt: new Date("2026-01-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
 	videoStreams: [],
 	library: {
 		id: "lib-1",
 		name: "Movies",
 		type: "movies" as const,
-		createdAt: new Date("2026-01-01T00:00:00.000Z"),
-		updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+		createdAt: "2026-01-01T00:00:00.000Z",
+		updatedAt: "2026-01-01T00:00:00.000Z",
 	},
 };
 
 const mediaFileWithFlags: MediaFileWithRelation = { ...mediaFileBase, audioStreams: [audioTrack], subtitles: [subtitleEntity] };
-const legacyMediaFile: MediaFileWithRelation = { ...mediaFileBase, audioStreams: [legacyAudioTrack], subtitles: [legacySubtitleEntity] };
 const typedSubtitleEntity: SubtitleEntity = subtitleEntity;
 const typedSubtitleDto: Subtitle = subtitleDto;
-const typedLegacySubtitleDto: Subtitle = legacySubtitleDto;
 const typedEmbeddedSubtitles: NonNullable<CreateMediaFile["subtitles"]> = [embeddedSubtitle];
+
+const metadataBase: Metadata = {
+	id: "meta-1",
+	title: "Interstellar",
+	originalTitle: null,
+	overview: null,
+	tagline: null,
+	type: "movie",
+	status: null,
+	contentRating: null,
+	releaseDate: "2014-11-07",
+	runtimeSeconds: null,
+	originCountry: "us",
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
+};
 
 const playbackViewWithFlags: PlaybackViewResponse = {
 	mediaFile: mediaFileWithFlags,
-	metadata: {},
+	metadata: metadataBase,
 	episode: null,
 	markers: [],
 	subtitles: [subtitleDto],
@@ -154,10 +167,9 @@ describe("audio description flag", () => {
 		expect(mediaFileWithFlags.audioStreams[0]?.isVisualImpaired).toBe(true);
 	});
 
-	test("legacy audio tracks without the flag stay valid", () => {
-		expect(Value.Check(MediaFileAudioStreamSchema, legacyAudioTrack)).toBe(true);
-		expect(Value.Check(MediaFileWithRelationSchema, legacyMediaFile)).toBe(true);
-		expect(legacyMediaFile.audioStreams[0]?.isVisualImpaired).toBeUndefined();
+	test("audio tracks without the flag are refused", () => {
+		expect(Value.Check(MediaFileAudioStreamSchema, legacyAudioTrack)).toBe(false);
+		expect(Value.Check(MediaFileWithRelationSchema, { ...mediaFileBase, audioStreams: [legacyAudioTrack] })).toBe(false);
 	});
 
 	test("the flag is a validated boolean", () => {
@@ -189,12 +201,11 @@ describe("subtitle track flags", () => {
 		expect(Value.Check(EmbeddedSubtitleSchema, { ...embeddedSubtitle, fps: null })).toBe(true);
 	});
 
-	test("legacy subtitle tracks without the flags stay valid", () => {
-		expect(Value.Check(SubtitleSchema, typedLegacySubtitleDto)).toBe(true);
-		expect(Value.Check(SubtitleEntitySchema, legacySubtitleEntity)).toBe(true);
-		expect(Value.Check(EmbeddedSubtitleSchema, legacyEmbeddedSubtitle)).toBe(true);
-		expect(Value.Check(MediaFileWithRelationSchema, legacyMediaFile)).toBe(true);
-		expect(typedLegacySubtitleDto.fps).toBeUndefined();
+	test("subtitle tracks without the flags are refused", () => {
+		expect(Value.Check(SubtitleSchema, legacySubtitleDto)).toBe(false);
+		expect(Value.Check(SubtitleEntitySchema, legacySubtitleEntity)).toBe(false);
+		expect(Value.Check(EmbeddedSubtitleSchema, legacyEmbeddedSubtitle)).toBe(false);
+		expect(Value.Check(MediaFileWithRelationSchema, { ...mediaFileBase, subtitles: [legacySubtitleEntity] })).toBe(false);
 	});
 
 	test("the flags are validated, not passed through", () => {

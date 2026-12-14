@@ -57,39 +57,39 @@ describe("plugin HTTP helpers", () => {
 	});
 
 	test("fail emits the full problem envelope the shared schema requires", () => {
-		const response = fail(404, "kitchensink.metadata_missing", { id: "m-1", count: 2, deleted: false, parent: null });
+		const response = fail(404, "media_file.not_found", { id: "m-1", count: 2, deleted: false, parent: null });
 
 		expect(response.status).toBe(404);
 		expect(response.body).toEqual({
 			type: "about:blank",
 			status: 404,
 			statusCode: 404,
-			code: "kitchensink.metadata_missing",
+			code: "media_file.not_found",
 			params: { id: "m-1", count: 2, deleted: false, parent: null },
 		});
 		expect(Value.Check(ApiErrorResponseSchema, response.body)).toBe(true);
 	});
 
 	test("fail drops undefined params so optional scalars stay in the envelope", () => {
-		const response = fail(502, "collection-gaps.tmdb_auth_failed", { status: undefined, id: "m-1" });
+		const response = fail(502, "server.unavailable", { status: undefined, id: "m-1" });
 
 		expect(response.body).toEqual({
 			type: "about:blank",
 			status: 502,
 			statusCode: 502,
-			code: "collection-gaps.tmdb_auth_failed",
+			code: "server.unavailable",
 			params: { id: "m-1" },
 		});
 		expect(Value.Check(ApiErrorResponseSchema, response.body)).toBe(true);
 	});
 
 	test("fail with only undefined params carries no params key, like a call without params", () => {
-		for (const response of [fail(502, "x.all_undefined", { status: undefined }), fail(502, "x.all_undefined", {})]) {
+		for (const response of [fail(502, "server.unavailable", { status: undefined }), fail(502, "server.unavailable", {})]) {
 			expect(response.body).toEqual({
 				type: "about:blank",
 				status: 502,
 				statusCode: 502,
-				code: "x.all_undefined",
+				code: "server.unavailable",
 			});
 			expect(response.body).not.toHaveProperty("params");
 			expect(Value.Check(ApiErrorResponseSchema, response.body)).toBe(true);
@@ -97,13 +97,13 @@ describe("plugin HTTP helpers", () => {
 	});
 
 	test("fail without params carries no params key and still satisfies the envelope", () => {
-		const response = fail(503, "kitchensink.playback_unavailable");
+		const response = fail(503, "playback.blocked");
 
 		expect(response.body).toEqual({
 			type: "about:blank",
 			status: 503,
 			statusCode: 503,
-			code: "kitchensink.playback_unavailable",
+			code: "playback.blocked",
 		});
 		expect(response.body).not.toHaveProperty("params");
 		expect(Value.Check(ApiErrorResponseSchema, response.body)).toBe(true);

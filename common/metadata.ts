@@ -23,10 +23,9 @@ export interface MetadataItem {
 	status?: string | undefined;
 	/**
 	 * Content/advisory rating (e.g. `TV-MA`); null when unknown. Writable
-	 * through `host.metadataWrite.update` when the host supports it; older
-	 * servers omit it.
+	 * through `host.metadataWrite.update` when the host supports it.
 	 */
-	contentRating?: string | null | undefined;
+	contentRating: string | null;
 	/**
 	 * Genres linked to this title, when the caller carries them. The plugin
 	 * test host's seeded items do, so `history.stats` can aggregate them into

@@ -1,11 +1,11 @@
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /** Keys accepted by the server-side sort of `GET /me/continue-watching`. */
-export const ContinueWatchingSortBySchema = t.Union(
-	[t.Literal("lastWatched"), t.Literal("title"), t.Literal("addedAt"), t.Literal("pinned")],
-	{ $id: "ContinueWatchingSortBy" },
-);
+export const ContinueWatchingSortBySchema = t.Union([t.Literal("lastWatched"), t.Literal("title"), t.Literal("addedAt")], {
+	$id: "ContinueWatchingSortBy",
+});
 
 export type ContinueWatchingSortBy = typeof ContinueWatchingSortBySchema.static;
 
@@ -29,7 +29,7 @@ export const ContinueWatchingQuerySchema = t.Composite(
 	[
 		ContinueWatchingSortingSchema,
 		t.Object({
-			limit: t.Optional(t.Integer({ minimum: 1, maximum: 50 })),
+			limit: t.Optional(t.IntegerString({ minimum: 1, maximum: 50 })),
 			includeDismissed: t.Optional(t.Boolean()),
 		}),
 	],
@@ -66,15 +66,13 @@ export const ContinueWatchingItemSchema = t.Object(
 		metadata: ContinueWatchingItemMetadataSchema,
 		backdropId: t.Nullable(t.String()),
 		/** Version of the backdrop image — feeds the client's image cache key. */
-		backdropUpdatedAt: t.Nullable(t.Date()),
+		backdropUpdatedAt: t.Nullable(WireTimestamp),
 		episode: t.Nullable(ContinueWatchingItemEpisodeSchema),
 		position: t.Number({ minimum: 0 }),
 		duration: t.Number({ minimum: 0 }),
 		progressPercent: t.Number({ minimum: 0, maximum: 100 }),
 		audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
 		subtitleId: t.Optional(t.Nullable(t.String())),
-		/** Pin state of the title for the active profile. */
-		pinned: t.Boolean(),
 		/** Set when the title is paused; present only for responses that include dismissed titles. */
 		dismissedAt: t.Optional(t.Nullable(t.String())),
 	},

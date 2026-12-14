@@ -49,6 +49,7 @@ Rules:
 | Path                             | What lives there                                                                                                                               |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `common/`                        | request/response schemas (`Static<typeof Schema>` contracts), errors, shared constants; `common/contract/` holds page/filter/action primitives |
+| `common/compat-details-view.ts`  | internal 1.6 details-view types behind the `@reelvault/sdk/compat` entry — not public contract, never imported by clients                      |
 | `client/`                        | `ReelVaultClient` and resource clients; follows operationIds, never hand-rolled shapes                                                         |
 | `plugin/`                        | `definePlugin`, `PluginHost`, manifest/operations/events vocabulary                                                                            |
 | `ui/`, `ui/schema`               | plugin UI kit and schema builders                                                                                                              |
@@ -60,7 +61,13 @@ Rules:
 
 - Entry points are the stable surface (`package.json` `exports`): `.`, `./client`,
   `./common`, `./common/images`, `./plugin`, `./ui`, `./ui/schema`, `./testing`,
-  plus deep `./<area>/*`. Adding/removing/renaming an entry point is Tier 3.
+  plus deep `./<area>/*`. The one exception is `./compat`: internal types for
+  the server's 1.6 compat layer, carrying no stability promise. Adding/removing/renaming an entry point is Tier 3.
+- Compatibility is the server's contract version, not field optionality: SDK N
+  supports server contract N, fields of the current contract are required
+  (nullable where a value can be absent), and capability differences are read
+  from `apiContractVersion`/`ServerCapabilities`, never coded around a
+  missing field. Older clients keep their older SDK releases.
 - Schemas are named (`$id`), exported under their type's name, and described so
   OpenAPI generation in the server can consume them. Clients never derive types
   via `ReturnType<typeof client.x>`.

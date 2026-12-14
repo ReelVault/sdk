@@ -1,6 +1,4 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
-import type { MetadataWithRelation } from "../../common/metadata.types";
-import type { Watchlist } from "../../common/watchlist.types";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 /**
@@ -8,7 +6,7 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
  * makes method, URL, query and body the observable result, so a route
  * regression fails here instead of at a consumer. The account, session,
  * two-factor, continue-watching, title-history and export methods, `rate`,
- * `setWatchStateBulk` and the preference writes are pinned in their own files.
+ * `bulkCreateWatchedHistory/bulkDeleteWatchedHistory` and the preference writes are pinned in their own files.
  */
 
 describe("me account and playback progress", () => {
@@ -79,91 +77,11 @@ describe("me account and playback progress", () => {
 	});
 });
 
-describe("me watchlist", () => {
-	test("getWatchlist without hydrate projects the row by fields", async () => {
-		const { client, sent } = recordingClient({ data: [], page: 2, limit: 48, total: 0, totalPages: 0, hasMore: false });
-
-		const page = await client.me.getWatchlist({ page: 2, limit: 48, fields: "id,metadataId" });
-
-		const url = new URL(sent[0]?.url ?? "");
-		expect(sent[0]?.method).toBe("GET");
-		expect(url.pathname).toBe("/v1/me/watchlist");
-		expect(url.searchParams.get("page")).toBe("2");
-		expect(url.searchParams.get("limit")).toBe("48");
-		expect(url.searchParams.get("fields")).toBe("id,metadataId");
-		expect(url.searchParams.has("hydrate")).toBe(false);
-		expectTypeOf(page.data).toEqualTypeOf<Array<{ id: string; metadataId: string }>>();
-	});
-
-	test("getWatchlist with hydrate projects only the card and keeps the row complete", async () => {
-		const { client, sent } = recordingClient({ data: [], page: 1, limit: 48, total: 0, totalPages: 0, hasMore: false });
-
-		const page = await client.me.getWatchlist({ hydrate: true, fields: "id,title", page: 1, limit: 48 });
-
-		const url = new URL(sent[0]?.url ?? "");
-		expect(sent[0]?.method).toBe("GET");
-		expect(url.pathname).toBe("/v1/me/watchlist");
-		expect(url.searchParams.get("hydrate")).toBe("true");
-		expect(url.searchParams.get("fields")).toBe("id,title");
-		expectTypeOf(page.data).toEqualTypeOf<Array<Watchlist & { metadata: { id: string; title: string } }>>();
-	});
-
-	test("getWatchlist with hydrate and no fields returns the full card", async () => {
-		const { client } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
-
-		const page = await client.me.getWatchlist({ hydrate: true });
-
-		expectTypeOf(page.data).toEqualTypeOf<Array<Watchlist & { metadata: MetadataWithRelation }>>();
-	});
-
-	test("addToWatchlist puts the encoded title id and removeFromWatchlist deletes it", async () => {
-		const { client, sent } = recordingClient();
-
-		await client.me.addToWatchlist("meta/1");
-		await client.me.removeFromWatchlist("meta/1");
-
-		expect(sent).toEqual([
-			{ method: "PUT", url: `${BASE_URL}/me/watchlist/meta%2F1`, body: undefined },
-			{ method: "DELETE", url: `${BASE_URL}/me/watchlist/meta%2F1`, body: undefined },
-		]);
-	});
-
-	test("bulkAddToWatchlist and bulkRemoveFromWatchlist post the ids to their own routes", async () => {
-		const { client, sent } = recordingClient({ success: true, added: 2, removed: 0 });
-
-		await client.me.bulkAddToWatchlist(["meta-1", "meta-2"]);
-		await client.me.bulkRemoveFromWatchlist(["meta-3"]);
-
-		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/me/watchlist/bulk-create`, body: { metadataIds: ["meta-1", "meta-2"] } },
-			{ method: "POST", url: `${BASE_URL}/me/watchlist/bulk-delete`, body: { metadataIds: ["meta-3"] } },
-		]);
-	});
-
-	test("clearWatchlist deletes the whole list and answers its removed count", async () => {
-		const { client, sent } = recordingClient({ success: true, removed: 3 });
-
-		const result = await client.me.clearWatchlist();
-
-		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/watchlist`, body: undefined }]);
-		expect(result.removed).toBe(3);
-	});
-
-	test("isInWatchlist reads the encoded title route", async () => {
-		const { client, sent } = recordingClient({ metadataId: "meta/1", inWatchlist: true });
-
-		const result = await client.me.isInWatchlist("meta/1");
-
-		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/me/watchlist/meta%2F1`, body: undefined }]);
-		expect(result.inWatchlist).toBe(true);
-	});
-});
-
 describe("me watched history, insights and wrapped", () => {
-	test("getWatchedHistory sends the cursor and repeats the include key", async () => {
+	test("listWatchedHistory sends the cursor and repeats the include key", async () => {
 		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
 
-		await client.me.getWatchedHistory({ cursor: "cur-1", limit: 20, include: ["metadata", "episode"] });
+		await client.me.listWatchedHistory({ cursor: "cur-1", limit: 20, include: ["metadata", "episode"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");
@@ -212,10 +130,10 @@ describe("me watched history, insights and wrapped", () => {
 });
 
 describe("me ratings, series and media-file preferences", () => {
-	test("getRatings sends paging, fields and include=metadata as query values", async () => {
+	test("listRatings sends paging, fields and include=metadata as query values", async () => {
 		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
 
-		await client.me.getRatings({ page: 1, limit: 20, fields: "id,title", include: ["metadata"] });
+		await client.me.listRatings({ page: 1, limit: 20, fields: "id,title", include: ["metadata"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");
@@ -259,11 +177,11 @@ describe("me ratings, series and media-file preferences", () => {
 		expect(result.audioLanguage).toBe("en");
 	});
 
-	test("setNextUpMaxAgeDays puts the days back, null removing the limit", async () => {
+	test("updateNextUpMaxAgeDays puts the days back, null removing the limit", async () => {
 		const { client, sent } = recordingClient({ maxAgeDays: null });
 
-		await client.me.setNextUpMaxAgeDays(30);
-		await client.me.setNextUpMaxAgeDays(null);
+		await client.me.updateNextUpMaxAgeDays(30);
+		await client.me.updateNextUpMaxAgeDays(null);
 
 		expect(sent).toEqual([
 			{ method: "PUT", url: `${BASE_URL}/me/next-up/rules`, body: { maxAgeDays: 30 } },

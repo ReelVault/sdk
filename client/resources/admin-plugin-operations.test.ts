@@ -9,7 +9,7 @@ const view: PluginOperationStatsView = {
 			operation: "search.query",
 			phase: "around",
 			failures: 2,
-			lastFailureAt: 1_700_000_000_000,
+			lastFailureAtMs: 1_700_000_000_000,
 			circuitState: "open",
 			skipped: 3,
 		},
@@ -20,8 +20,8 @@ const view: PluginOperationStatsView = {
 test("the stats method uses the call-stats endpoint with an optional plugin filter", async () => {
 	const { client, sent } = recordingClient(view);
 
-	expect(await client.admin.getPluginOperationStats()).toEqual(view);
-	await client.admin.getPluginOperationStats("org.example.search");
+	expect(await client.admin.plugins.getOperationStats()).toEqual(view);
+	await client.admin.plugins.getOperationStats("org.example.search");
 
 	expect(sent).toEqual([
 		{ method: "GET", url: `${BASE_URL}/admin/plugins/call-stats`, body: undefined },
@@ -32,8 +32,8 @@ test("the stats method uses the call-stats endpoint with an optional plugin filt
 test("the reset method deletes the plugin's call stats with an optional operation", async () => {
 	const { client, sent } = recordingClient(view);
 
-	await client.admin.resetPluginOperationCircuits("org.example.search");
-	await client.admin.resetPluginOperationCircuits("org.example.search", { operation: "search.query" });
+	await client.admin.plugins.resetOperationCircuits("org.example.search");
+	await client.admin.plugins.resetOperationCircuits("org.example.search", { operation: "search.query" });
 
 	expect(sent).toEqual([
 		{ method: "DELETE", url: `${BASE_URL}/admin/plugins/org.example.search/call-stats`, body: {} },

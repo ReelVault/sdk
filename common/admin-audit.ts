@@ -1,6 +1,8 @@
 import type { SelectFields } from "./contract/fields";
+import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const AdminAuditActionSchema = t.Union([t.Literal("create"), t.Literal("update"), t.Literal("delete")], { $id: "AdminAuditAction" });
 
@@ -18,7 +20,7 @@ export const AdminAuditEntrySchema = t.Object(
 		requestId: t.Nullable(t.String()),
 		ipAddress: t.Nullable(t.String()),
 		userAgent: t.Nullable(t.String()),
-		createdAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
 	},
 	{ $id: "AdminAuditEntry" },
 );
@@ -34,9 +36,7 @@ export const AdminAuditPageSchema = t.Object(
 );
 
 /** A `GET /admin/audit` page with the caller's field projection applied to each row. */
-export type AdminAuditPage<F extends string = string> = Omit<typeof AdminAuditPageSchema.static, "data"> & {
-	data: Array<SelectFields<AdminAuditEntry, F>>;
-};
+export type AdminAuditPage<F extends string = string> = Page<SelectFields<AdminAuditEntry, F>>;
 
 /** Activity of one administrator for the audit filters; `actorUserId` is null for entries without an actor. */
 export const AdminAuditActorSummarySchema = t.Object(
@@ -47,7 +47,7 @@ export const AdminAuditActorSummarySchema = t.Object(
 		creates: t.Integer({ minimum: 0 }),
 		updates: t.Integer({ minimum: 0 }),
 		deletes: t.Integer({ minimum: 0 }),
-		lastAt: t.Nullable(t.String({ format: "date-time" })),
+		lastAt: t.Nullable(WireTimestamp),
 	},
 	{ $id: "AdminAuditActorSummary" },
 );

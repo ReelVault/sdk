@@ -15,6 +15,8 @@ export type {
 export type {
 	ConfiguredReelVaultPlugin,
 	PluginHost,
+	PluginHostBase,
+	PluginHostForManifest,
 	PluginLifecycleState,
 	PluginLoadPhase,
 	PluginModule,

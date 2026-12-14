@@ -1,11 +1,10 @@
 import type { MetadataMergeResult } from "@sdk/common/admin-merge-split";
 import type { SuccessResponse } from "@sdk/common/api";
-import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
-import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { FieldsQuery } from "@sdk/common/contract/fields";
 import type { FacetName, FacetQuery } from "@sdk/common/contract/filters";
-import type { FacetResults } from "@sdk/common/contract/page";
-import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { FacetResults, Page } from "@sdk/common/contract/page";
+import type { CursorPaginationQuery, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { DiscoverMetadata } from "@sdk/common/discover.types";
 import type { UpNextResponse } from "@sdk/common/episode-navigation";
 import type {
@@ -31,7 +30,7 @@ export type UpNextEntry = UpNextResponse["data"][number];
 
 export class MetadataClient extends BaseResource {
 	/** The core row by default, projected by `fields`; each `include` value adds only its own fragment (`state`, `actions`, `images`, `genres` or `rating`). Facet counts are `getFacets`. */
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: CursorPaginationQuery &
 			FieldsQuery<F> &
 			MetadataFilters &
@@ -39,7 +38,7 @@ export class MetadataClient extends BaseResource {
 			MetadataGrouping &
 			MetadataImageTypesQuery & { include?: MetadataListInclude[] | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<MetadataListItem<F>>> {
+	): Promise<Page<MetadataListItem<F>>> {
 		return this._get("/metadata", {
 			query,
 			signal: requestOptions?.signal,
@@ -49,10 +48,10 @@ export class MetadataClient extends BaseResource {
 	}
 
 	/** Facet counts for the supplied filters; each facet ignores its own filter. */
-	getFacets<F extends FacetName>(query: MetadataFilters & FacetQuery<F>, requestOptions?: RequestOptions): Promise<FacetResults>;
-	/** Unknown names are dropped by the server, so older callers can still send dynamic facets. */
-	getFacets(query: MetadataFilters & FacetQuery, requestOptions?: RequestOptions): Promise<FacetResults>;
-	getFacets(query: MetadataFilters & FacetQuery, requestOptions?: RequestOptions): Promise<FacetResults> {
+	getFacets<F extends FacetName = FacetName>(
+		query: MetadataFilters & FacetQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<FacetResults> {
 		return this._get("/metadata/facets", {
 			query,
 			signal: requestOptions?.signal,
@@ -62,7 +61,7 @@ export class MetadataClient extends BaseResource {
 	}
 
 	/** The core row always, projected by `fields`; each `include` fragment and the new-content call-outs ride in full. */
-	getById<F extends string>(
+	get<F extends string>(
 		metadataId: string,
 		query?: MetadataByIdQuery<F>,
 		requestOptions?: RequestOptions,
@@ -132,7 +131,7 @@ export class MetadataClient extends BaseResource {
 		});
 	}
 
-	getImageCandidates(metadataId: string, requestOptions?: RequestOptions): Promise<MetadataImageOption[]> {
+	listImageCandidates(metadataId: string, requestOptions?: RequestOptions): Promise<MetadataImageOption[]> {
 		return this._get(`/metadata/${this.segment(metadataId)}/image-candidates`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -173,33 +172,10 @@ export class MetadataClient extends BaseResource {
 		});
 	}
 
-	refreshImages(metadataId: string, body?: { force?: boolean }, requestOptions?: RequestOptions): Promise<SuccessResponse> {
-		return this._post(`/metadata/${this.segment(metadataId)}/refresh-images`, {
-			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
 	/** Removes several titles in turn; a delete held back by active streams needs `force`. */
-	bulkDelete(
-		metadataIds: string[],
-		options: { force?: boolean | undefined } = {},
-		requestOptions?: RequestOptions,
-	): Promise<BulkDeleteResult> {
+	bulkDelete(metadataIds: string[], options: { force?: boolean | undefined } = {}, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/metadata/bulk-delete", {
 			body: { ids: metadataIds, force: options.force },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Force-refreshes the artwork of several titles in turn; the outcome of each id comes back in `results`. */
-	bulkRefreshImages(metadataIds: string[], requestOptions?: RequestOptions): Promise<BulkRefreshResult> {
-		return this._post("/metadata/bulk-refresh-images", {
-			body: { ids: metadataIds },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -224,11 +200,11 @@ export class MetadataClient extends BaseResource {
 		});
 	}
 
-	getSimilar<F extends string>(
+	listSimilar<F extends string>(
 		metadataId: string,
 		query?: PaginationQuery & FieldsQuery<F> & MetadataImageTypesQuery & { include?: Array<"state"> | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<DiscoverMetadata<F> & { state?: MetadataState }>> {
+	): Promise<Page<DiscoverMetadata<F> & { state?: MetadataState }>> {
 		return this._get(`/metadata/${this.segment(metadataId)}/similar`, {
 			query,
 			signal: requestOptions?.signal,

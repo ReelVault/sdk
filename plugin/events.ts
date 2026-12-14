@@ -102,7 +102,7 @@ export interface PluginEventDataMap {
 	"playback.seeked": { sessionId: string; position: number };
 	"download.completed": { downloadId: string; profileId: string; mediaFileId: string };
 	"download.failed": { downloadId: string; profileId: string; mediaFileId: string; reason: string };
-	"watchlist.changed": { profileId: string; metadataIds: string[]; action: "added" | "removed" | "cleared" };
+	"playlist.changed": { profileId: string; playlistId: string; metadataIds: string[]; action: "added" | "removed" | "cleared" };
 	"rating.changed": { profileId: string; metadataId: string; rating: number | null };
 	"library.created": { libraryId: string };
 	"library.deleted": { libraryId: string };
@@ -157,7 +157,7 @@ export const PLUGIN_EVENT_NAMES = [
 	"playback.seeked",
 	"download.completed",
 	"download.failed",
-	"watchlist.changed",
+	"playlist.changed",
 	"rating.changed",
 	"library.created",
 	"library.deleted",

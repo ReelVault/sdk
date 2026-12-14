@@ -1,3 +1,4 @@
+import type { PluginGrantView } from "../common/plugin-grants";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import type { PluginManifest } from "./manifest";
 
@@ -41,6 +42,8 @@ const _manifestProbes: [
 	IsAssignable<{ id: "catalog"; version: "1" }, ServiceContract>,
 	IsAssignable<{ id: "catalog" }, ServiceContract>,
 	IsAssignable<{ id: "catalog"; version: "1" }, NonNullable<PluginManifest["requires"]>[number]>,
+	IsAssignable<ApiVersion, PluginGrantView["apiVersion"]>,
+	IsAssignable<PluginGrantView["apiVersion"], ApiVersion>,
 ] = [
 	true,
 	true,
@@ -67,5 +70,7 @@ const _manifestProbes: [
 	false,
 	true,
 	false,
+	true,
+	true,
 	true,
 ];

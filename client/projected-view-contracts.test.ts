@@ -76,7 +76,7 @@ describe("discover list projection", () => {
 	test("sends the window, include, fields and limit of the top 10 as query values", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.discover.getTop10({ window: "week", limit: 10, include: ["images"], fields: "id,title" });
+		await client.discover.listTop10({ window: "week", limit: 10, include: ["images"], fields: "id,title" });
 
 		const url = new URL(sent[0] ?? "");
 		expect(url.pathname).toBe("/v1/discover/popular");
@@ -89,7 +89,7 @@ describe("discover list projection", () => {
 	test("infers selected fields in the top 10 cards", async () => {
 		const { client } = recordingClient();
 
-		const top10 = await client.discover.getTop10({ fields: "id,title" });
+		const top10 = await client.discover.listTop10({ fields: "id,title" });
 
 		expectTypeOf(top10.items?.[0]?.metadata).toEqualTypeOf<{ id: string; title: string } | undefined>();
 	});
@@ -97,7 +97,7 @@ describe("discover list projection", () => {
 	test("returns full top 10 cards when no projection is requested", async () => {
 		const { client } = recordingClient();
 
-		const top10 = await client.discover.getTop10();
+		const top10 = await client.discover.listTop10();
 
 		expectTypeOf(top10.items?.[0]?.metadata).toEqualTypeOf<MetadataListItem | undefined>();
 	});

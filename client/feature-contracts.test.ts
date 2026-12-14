@@ -9,12 +9,12 @@ import { ReelVaultClient } from "./index";
  */
 
 describe("1.3.0 request contracts", () => {
-	test("dismissing a continue-watching title sends a DELETE for that title", async () => {
+	test("dismissing a continue-watching title sends a PATCH with dismissed true for that title", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.me.dismissContinueWatching("title-1");
+		await client.me.updateContinueWatchingState("title-1", { dismissed: true });
 
-		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/title-1`, body: undefined }]);
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/me/continue-watching/title-1`, body: { dismissed: true } }]);
 	});
 
 	test("the catalog filter options and the two-factor state are read from their routes", async () => {
@@ -41,7 +41,7 @@ describe("1.3.0 request contracts", () => {
 	test("a log cleanup dry run posts the flag and the age in the body", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.cleanupLogs(7, { dryRun: true });
+		await client.admin.logs.bulkDeleteFiles(7, { dryRun: true });
 
 		expect(sent[0]?.body).toEqual({ olderThanDays: 7, dryRun: true });
 		expect(sent[0]?.method).toBe("POST");
@@ -50,7 +50,7 @@ describe("1.3.0 request contracts", () => {
 	test("the resource window is sent as the hours query", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getResources({ hours: 6 });
+		await client.admin.settings.getResources({ hours: 6 });
 
 		expect(new URL(sent[0]?.url ?? "").searchParams.get("hours")).toBe("6");
 		expect(sent[0]?.method).toBe("GET");
@@ -95,7 +95,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("cancelling an update sends the target it cancels", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.cancelUpdate("web");
+		await client.admin.settings.cancelUpdate("web");
 
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/update/cancel`, body: { target: "web" } }]);
 	});
@@ -103,7 +103,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("the update history is paged", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getUpdateHistory({ page: 2, limit: 5 });
+		await client.admin.settings.listUpdateHistory({ page: 2, limit: 5 });
 
 		expect(param(sent[0], "page")).toBe("2");
 		expect(param(sent[0], "limit")).toBe("5");
@@ -112,7 +112,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("a worker's scheduled runs are switched with a PATCH that carries the flag", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.updateWorker("check-updates", { enabled: false });
+		await client.admin.workers.update("check-updates", { enabled: false });
 
 		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/admin/workers/check-updates`, body: { enabled: false } }]);
 	});
@@ -120,9 +120,9 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("registration invites are issued, listed and withdrawn through their routes", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.createRegistrationInvite();
-		await client.admin.listRegistrationInvites();
-		await client.admin.revokeRegistrationInvite("invite-1");
+		await client.admin.users.createRegistrationInvite();
+		await client.admin.users.listRegistrationInvites();
+		await client.admin.users.revokeRegistrationInvite("invite-1");
 
 		expect(sent.map((request) => `${request.method} ${new URL(request.url).pathname}`)).toEqual([
 			"POST /v1/admin/registration-invites",
@@ -134,7 +134,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("a failed worker job is retried through its job route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.retryWorkerJob("job-1");
+		await client.admin.workers.retryJob("job-1");
 
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/jobs/job-1/retry`, body: undefined }]);
 	});
@@ -142,8 +142,8 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("the worker job list and the active operations are filtered by status on the server", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getWorkerJobs({ status: "failed", limit: 10 });
-		await client.admin.getWorkerOperations({ status: "active" });
+		await client.admin.workers.listJobs({ status: "failed", limit: 10 });
+		await client.admin.workers.listOperations({ status: "active" });
 
 		expect(sent[0]?.url.startsWith(`${BASE_URL}/admin/jobs?`)).toBe(true);
 		expect(param(sent[0], "status")).toBe("failed");
@@ -153,7 +153,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("a user's sessions are paged under that user", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getUserSessions("user-1", { page: 1, limit: 10 });
+		await client.admin.users.listSessions("user-1", { page: 1, limit: 10 });
 
 		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/admin/sessions");
 		expect(param(sent[0], "userId")).toBe("user-1");
@@ -163,7 +163,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("a plugin's content-security-policy choice is a PATCH of the cspEnabled flag", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.setPluginCsp("org.example.plugin", false);
+		await client.admin.plugins.updateCsp("org.example.plugin", false);
 
 		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/admin/plugins/org.example.plugin`, body: { cspEnabled: false } }]);
 	});
@@ -177,9 +177,9 @@ describe("1.3.0 admin and resource request contracts", () => {
 			values: { region: "eu" },
 		};
 
-		await client.admin.exportPluginConfig("org.example.plugin");
-		await client.admin.importPluginConfig("org.example.plugin", exported);
-		await client.admin.resetPluginConfig("org.example.plugin", { keys: ["region"] });
+		await client.admin.plugins.exportConfig("org.example.plugin");
+		await client.admin.plugins.importConfig("org.example.plugin", exported);
+		await client.admin.plugins.resetConfig("org.example.plugin", { keys: ["region"] });
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`GET ${BASE_URL}/admin/plugins/org.example.plugin/config/export`,
@@ -193,9 +193,9 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("the plugin interface switches are read, saved and reset on the plugin's ui route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getPluginUiSettings("org.example.plugin");
-		await client.admin.updatePluginUiSettings("org.example.plugin", { enabled: false, disabledKeys: ["button.refresh"] });
-		await client.admin.resetPluginUiSettings("org.example.plugin");
+		await client.admin.plugins.getUiSettings("org.example.plugin");
+		await client.admin.plugins.updateUiSettings("org.example.plugin", { enabled: false, disabledKeys: ["button.refresh"] });
+		await client.admin.plugins.resetUiSettings("org.example.plugin");
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/admin/plugins/org.example.plugin/ui`, body: undefined },
@@ -211,7 +211,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("the log query carries its level, module, dates and text", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getLogs({ level: "error", module: "scanner", from: "2026-10-01", to: "2026-10-10", q: "timeout" });
+		await client.admin.logs.list({ level: "error", module: "scanner", from: "2026-10-01", to: "2026-10-10", q: "timeout" });
 
 		expect(param(sent[0], "level")).toBe("error");
 		expect(param(sent[0], "module")).toBe("scanner");
@@ -223,7 +223,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("the audit query carries its action, resource type, administrator and text", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getAudit({ action: "update", resourceType: "api_key", actorUserId: "user-1", q: "rotate" });
+		await client.admin.logs.listAudit({ action: "update", resourceType: "api_key", actorUserId: "user-1", q: "rotate" });
 
 		expect(param(sent[0], "action")).toBe("update");
 		expect(param(sent[0], "resourceType")).toBe("api_key");
@@ -234,8 +234,8 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("an API key is rotated with a POST and edited with a PATCH", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.rotateApiKey("key-1");
-		await client.admin.updateApiKey("key-1", { name: "renamed" });
+		await client.admin.apiKeys.rotateApiKey("key-1");
+		await client.admin.apiKeys.update("key-1", { name: "renamed" });
 
 		expect(sent).toEqual([
 			{ method: "POST", url: `${BASE_URL}/admin/api-keys/key-1/rotate`, body: undefined },
@@ -246,7 +246,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("plugin contributions are read from the admin route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getPluginContributions("org.example.plugin");
+		await client.admin.plugins.getContributions("org.example.plugin");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/plugins/org.example.plugin/contributions`, body: undefined }]);
 	});
@@ -260,8 +260,8 @@ describe("1.3.0 admin and resource request contracts", () => {
 			confirmToken: "token",
 		};
 
-		await client.admin.exportSystemSettings();
-		await client.admin.importSystemSettings(file);
+		await client.admin.settings.exportSystemSettings();
+		await client.admin.settings.importSystemSettings(file);
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/admin/settings/export`, body: undefined },
@@ -272,7 +272,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("the ended live sessions are read with their limit", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getEndedLiveSessions({ limit: 20 });
+		await client.admin.users.listEndedLiveSessions({ limit: 20 });
 
 		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/admin/live-activity/history");
 		expect(param(sent[0], "limit")).toBe("20");
@@ -281,7 +281,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("the notification page is filtered by read state and type on the server", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.notifications.getPage({ unreadOnly: true, type: "security", page: 1, limit: 10 });
+		await client.notifications.list({ unreadOnly: true, type: "security", page: 1, limit: 10 });
 
 		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/me/notifications");
 		expect(param(sent[0], "type")).toBe("security");
@@ -302,7 +302,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 		const { client, sent } = recordingClient();
 
 		await client.notifications.delete("n-1");
-		await client.notifications.deleteMany(["n-2", "n-3"]);
+		await client.notifications.bulkDelete(["n-2", "n-3"]);
 
 		expect(sent).toEqual([
 			{ method: "DELETE", url: `${BASE_URL}/me/notifications/n-1`, body: undefined },
@@ -323,7 +323,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("a library's scans are cancelled through the library's scan route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.libraries.cancelScans("lib-1");
+		await client.libraries.cancelScan("lib-1");
 
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/libraries/lib-1/scan`, body: undefined }]);
 	});
@@ -343,7 +343,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("the worker watchdog state is read from its route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getWorkerWatchdog();
+		await client.admin.workers.getWatchdog();
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/workers/watchdog`, body: undefined }]);
 	});
@@ -351,7 +351,7 @@ describe("1.3.0 admin and resource request contracts", () => {
 	test("a database backup is sent as a form to the merged backups route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.uploadDatabaseBackup(new Blob(["sqlite"]));
+		await client.admin.database.uploadBackup(new Blob(["sqlite"]));
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("POST");

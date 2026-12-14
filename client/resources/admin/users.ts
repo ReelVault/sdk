@@ -13,18 +13,14 @@ import type {
 	RevokeUsersSessions,
 	RevokeUsersSessionsResult,
 } from "@sdk/common/admin";
-import type {
-	AdminEndedLiveSessionsResponse,
-	AdminLiveActivityResponse,
-	BulkTerminateSessions,
-	BulkTerminateSessionsResult,
-} from "@sdk/common/admin-live-activity";
+import type { AdminEndedLiveSessionsResponse, AdminLiveActivityResponse, BulkTerminateSessions } from "@sdk/common/admin-live-activity";
 import type {
 	SeriesProgressTransferBody,
 	SeriesProgressTransferPreview,
 	SeriesProgressTransferResult,
 } from "@sdk/common/admin-progress-transfer";
 import type { AdminUsersQuery } from "@sdk/common/admin-queries";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { DeleteProfilePolicyResponse } from "@sdk/common/operation-results";
 import type {
 	ContentRatingCatalog,
@@ -40,7 +36,7 @@ import { BaseResource } from "../../core/base-resource";
 import type { RequestOptions } from "../../core/types";
 
 export class AdminUsersClient extends BaseResource {
-	getUsers<F extends string = string>(query?: AdminUsersQuery<F>, requestOptions?: RequestOptions): Promise<AdminUsersPage<F>> {
+	list<F extends string = string>(query?: AdminUsersQuery<F>, requestOptions?: RequestOptions): Promise<AdminUsersPage<F>> {
 		return this._get<AdminUsersPage<F>>("/admin/users", {
 			query,
 			signal: requestOptions?.signal,
@@ -50,11 +46,7 @@ export class AdminUsersClient extends BaseResource {
 	}
 
 	/** A user's sessions that have not expired, newest first; tokens are never included. */
-	getUserSessions(
-		userId: string,
-		query?: { page?: number; limit?: number },
-		requestOptions?: RequestOptions,
-	): Promise<AdminUserSessionsPage> {
+	listSessions(userId: string, query?: { page?: number; limit?: number }, requestOptions?: RequestOptions): Promise<AdminUserSessionsPage> {
 		return this._get("/admin/sessions", {
 			query: { ...query, userId },
 			signal: requestOptions?.signal,
@@ -63,7 +55,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	revokeUserSession(sessionId: string, requestOptions?: RequestOptions): Promise<void> {
+	revokeSession(sessionId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/admin/sessions/${this.segment(sessionId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -98,7 +90,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	revokeUsersSessions(body: RevokeUsersSessions, requestOptions?: RequestOptions): Promise<RevokeUsersSessionsResult> {
+	bulkRevokeSessions(body: RevokeUsersSessions, requestOptions?: RequestOptions): Promise<RevokeUsersSessionsResult> {
 		return this._post("/admin/sessions/bulk-revoke", {
 			body,
 			signal: requestOptions?.signal,
@@ -107,7 +99,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	getUser(userId: string, query?: UserByIdQuery, requestOptions?: RequestOptions): Promise<UserByIdResponse> {
+	get(userId: string, query?: UserByIdQuery, requestOptions?: RequestOptions): Promise<UserByIdResponse> {
 		return this._get<UserByIdResponse>(`/admin/users/${this.segment(userId)}`, {
 			query,
 			signal: requestOptions?.signal,
@@ -116,7 +108,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	createUser(body: AdminCreateUser, requestOptions?: RequestOptions): Promise<AdminUser> {
+	create(body: AdminCreateUser, requestOptions?: RequestOptions): Promise<AdminUser> {
 		return this._post(`/admin/users`, {
 			body,
 			signal: requestOptions?.signal,
@@ -125,7 +117,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	updateUser(userId: string, body: AdminUpdateUser, requestOptions?: RequestOptions): Promise<AdminUser> {
+	update(userId: string, body: AdminUpdateUser, requestOptions?: RequestOptions): Promise<AdminUser> {
 		return this._patch(`/admin/users/${this.segment(userId)}`, {
 			body,
 			signal: requestOptions?.signal,
@@ -134,7 +126,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	setUserPassword(userId: string, body: AdminSetUserPassword, requestOptions?: RequestOptions): Promise<void> {
+	updatePassword(userId: string, body: AdminSetUserPassword, requestOptions?: RequestOptions): Promise<void> {
 		return this._put<void>(`/admin/users/${this.segment(userId)}/password`, {
 			body,
 			signal: requestOptions?.signal,
@@ -143,7 +135,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	deleteUser(userId: string, requestOptions?: RequestOptions): Promise<void> {
+	delete(userId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/admin/users/${this.segment(userId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -151,7 +143,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	getUserProfiles(userId: string, requestOptions?: RequestOptions): Promise<AdminUserProfile[]> {
+	listProfiles(userId: string, requestOptions?: RequestOptions): Promise<AdminUserProfile[]> {
 		return this._get(`/admin/users/${this.segment(userId)}/profiles`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -196,7 +188,7 @@ export class AdminUsersClient extends BaseResource {
 	}
 
 	/** Every rule a policy can set, from core and enabled plugins; render the policy editor from these. */
-	getProfilePolicyRules(requestOptions?: RequestOptions): Promise<ProfilePolicyRuleDefinition[]> {
+	listProfilePolicyRules(requestOptions?: RequestOptions): Promise<ProfilePolicyRuleDefinition[]> {
 		return this._get("/profile-policies/rules", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -204,7 +196,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	getProfilePolicyTemplates(requestOptions?: RequestOptions): Promise<ProfilePolicyTemplate[]> {
+	listProfilePolicyTemplates(requestOptions?: RequestOptions): Promise<ProfilePolicyTemplate[]> {
 		return this._get("/profile-policies/templates", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -220,7 +212,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	createUserProfile(userId: string, body: AdminCreateUserProfile, requestOptions?: RequestOptions): Promise<AdminUserProfile> {
+	createProfile(userId: string, body: AdminCreateUserProfile, requestOptions?: RequestOptions): Promise<AdminUserProfile> {
 		return this._post(`/admin/users/${this.segment(userId)}/profiles`, {
 			body,
 			signal: requestOptions?.signal,
@@ -229,7 +221,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	updateUserProfile(
+	updateProfile(
 		userId: string,
 		profileId: string,
 		body: AdminUpdateUserProfile,
@@ -243,7 +235,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	deleteUserProfile(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<void> {
+	deleteProfile(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -251,7 +243,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	getUserProfilePreferences(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
+	getProfilePreferences(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
 		return this._get(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}/preferences`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -259,7 +251,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	updateUserProfilePreferences(
+	updateProfilePreferences(
 		userId: string,
 		profileId: string,
 		body: UpdateProfilePreferences,
@@ -273,7 +265,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	resetUserProfilePreferences(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
+	resetProfilePreferences(userId: string, profileId: string, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
 		return this._delete(`/admin/users/${this.segment(userId)}/profiles/${this.segment(profileId)}/preferences`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -281,17 +273,8 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	/**
-	 * Link to a session's log archive (ZIP). The URL carries no credentials; the browser opens it
-	 * with the session cookie, as it does for the log bundle, and a native caller must attach
-	 * the `Cookie` (or `Authorization`) header itself.
-	 */
-	getLiveSessionLogUrl(sessionId: string): string {
-		return this.apiUrl(`/admin/live-activity/${this.segment(sessionId)}/log`).toString();
-	}
-
 	/** The most recently ended playback sessions, newest first; `limit` caps how many come back. */
-	getEndedLiveSessions(options: { limit?: number } = {}, requestOptions?: RequestOptions): Promise<AdminEndedLiveSessionsResponse> {
+	listEndedLiveSessions(options: { limit?: number } = {}, requestOptions?: RequestOptions): Promise<AdminEndedLiveSessionsResponse> {
 		return this._get("/admin/live-activity/history", {
 			query: options.limit === undefined ? undefined : { limit: String(options.limit) },
 			signal: requestOptions?.signal,
@@ -308,7 +291,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	terminateLiveStreams(body: BulkTerminateSessions, requestOptions?: RequestOptions): Promise<BulkTerminateSessionsResult> {
+	terminateLiveStreams(body: BulkTerminateSessions, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/admin/live-activity/terminate", {
 			body,
 			signal: requestOptions?.signal,

@@ -4,7 +4,7 @@ import type { FieldsQuery } from "./contract/fields";
 import { ImageSchema } from "./image.types";
 import { ProviderSchema } from "./provider-entity.types";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 
 export const CollectionSortModeSchema = t.Union(
 	[
@@ -72,7 +72,7 @@ export const CollectionWithRelationsSchema = t.Composite(
 			providers: t.Array(ProviderSchema),
 			metadataCount: t.Number(),
 			/** Ranked collage posters with their image version for cache busting. */
-			posterImages: t.Array(t.Object({ imageId: t.String(), updatedAt: t.Date() })),
+			posterImages: t.Array(t.Object({ imageId: t.String(), updatedAt: WireTimestamp })),
 		}),
 	],
 	{ $id: "CollectionWithRelations" },

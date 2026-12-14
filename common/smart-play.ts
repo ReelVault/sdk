@@ -21,8 +21,8 @@ export type SmartPlaySuggestion = typeof SmartPlaySuggestionSchema.static;
 export const SmartPlayResponseSchema = t.Object(
 	{
 		suggestion: t.Nullable(SmartPlaySuggestionSchema),
-		/** Number of specials of the title; older servers omit it. */
-		specialsCount: t.Optional(t.Integer()),
+		/** Number of specials of the title. */
+		specialsCount: t.Integer(),
 	},
 	{ $id: "SmartPlayResponse" },
 );
@@ -30,7 +30,6 @@ export const BatchSmartPlayResponseSuggestionsItemSchema = t.Object(
 	{
 		metadataId: t.String(),
 		suggestion: t.Nullable(SmartPlaySuggestionSchema),
-		inWatchlist: t.Boolean(),
 	},
 	{ $id: "BatchSmartPlayResponseSuggestionsItem" },
 );

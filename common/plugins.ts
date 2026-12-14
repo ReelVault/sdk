@@ -1,6 +1,9 @@
 import { ResourceActionsSchema } from "./contract/actions";
+import { type BulkItemResult, BulkItemResultSchemaWith, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
+import { ErrorCodeSchema } from "./errors";
 import { PluginGrantViewSchema } from "./plugin-grants";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const PluginLifecycleStateSchema = t.Union(
 	[
@@ -45,7 +48,7 @@ export const PluginRuntimeStatusSchema = t.Object(
 		subtitleProviders: t.Integer({ minimum: 0 }),
 		jobs: t.Integer({ minimum: 0 }),
 		/** Stable code of the failure (for example `plugin.manifest_invalid`); translate this, not a message. */
-		errorCode: t.Optional(t.String()),
+		errorCode: t.Optional(ErrorCodeSchema),
 		failurePhase: t.Optional(PluginLoadPhaseSchema),
 	},
 	{ $id: "PluginRuntimeStatus" },
@@ -61,11 +64,11 @@ export const PluginAdminStatusSchema = t.Object(
 		 * Stable code (`plugin.config_unreadable`) when the plugin's `config.json` exists but cannot be read.
 		 * The plugin then runs on its defaults, so an absent value here is not the same as a saved one.
 		 */
-		configReadError: t.Optional(t.String()),
+		configReadError: t.Optional(ErrorCodeSchema),
 		/** Capabilities the plugin's manifest declares; empty when the manifest cannot be read. */
 		capabilities: t.Array(t.String()),
 		/** Installer-managed plugins only: when the installed package was written. */
-		installedAt: t.Optional(t.String()),
+		installedAt: t.Optional(WireTimestamp),
 		/** Installer-managed plugins only: where the package came from (`upload` or a catalog reference). */
 		source: t.Optional(t.String()),
 		/**
@@ -282,34 +285,22 @@ export const UpdatePluginConfigBodySchema = t.Record(t.String(), t.Unknown(), { 
 /** Enables or disables several plugins in one request. */
 export const PluginBulkStateBodySchema = t.Object(
 	{
-		enabled: t.Boolean(),
-		pluginIds: t.Array(t.String({ maxLength: 128 }), { minItems: 1, maxItems: 100 }),
+		ids: t.Array(t.String({ maxLength: 128 }), { minItems: 1, maxItems: 100 }),
+		patch: t.Object({ enabled: t.Boolean() }, { $id: "PluginBulkStatePatch" }),
 	},
 	{ $id: "PluginBulkStateBody" },
 );
 
 export type PluginBulkStateBody = typeof PluginBulkStateBodySchema.static;
-export const PluginBulkStateResultResultsItemSchema = t.Object(
-	{
-		pluginId: t.String(),
-		ok: t.Boolean(),
-		error: t.Optional(t.String()),
-		errorCode: t.Optional(t.String()),
-	},
-	{ $id: "PluginBulkStateResultResultsItem" },
-);
+/** One plugin's bulk outcome; `error` carries the failure message alongside the stable `code`. */
+export const PluginBulkStateItemSchema = BulkItemResultSchemaWith({ error: t.Optional(t.String()) }, "PluginBulkStateItem");
 
-export type PluginBulkStateResultResultsItem = typeof PluginBulkStateResultResultsItemSchema.static;
+export type PluginBulkStateItem = BulkItemResult & { error?: string };
 
 /** One outcome per requested plugin, in request order. A failure does not stop the others. */
-export const PluginBulkStateResultSchema = t.Object(
-	{
-		results: t.Array(PluginBulkStateResultResultsItemSchema),
-	},
-	{ $id: "PluginBulkStateResult" },
-);
+export const PluginBulkStateResultSchema = BulkResultSchemaWith(PluginBulkStateItemSchema, {}, "PluginBulkStateResult");
 
-export type PluginBulkStateResult = typeof PluginBulkStateResultSchema.static;
+export type PluginBulkStateResult = Omit<BulkResult, "results"> & { results: PluginBulkStateItem[] };
 
 /** Partial update of one plugin: any combination of the three settings, at least one. */
 export const UpdatePluginBodySchema = t.Object(

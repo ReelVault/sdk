@@ -30,8 +30,8 @@ import {
 } from "./user-ratings.types";
 
 /**
- * Additive 1.4.0 catalog contracts. New payloads validate and type-check, while
- * responses from older servers (without any of the new fields) stay valid.
+ * Catalog contracts: payloads validate and type-check against the current
+ * shapes, and a payload missing a declared field is refused.
  */
 
 const catalogFacetNames: FacetName[] = [
@@ -53,11 +53,7 @@ const newFacetNames: readonly FacetName[] = ["resolution", "audioLanguage", "sub
 
 const metadataRow = {
 	id: "meta-1",
-	stableKey: "movie:meta-1",
-	primaryProviderId: null,
 	title: "Blade Runner",
-	sortTitle: null,
-	numberingMode: null,
 	originalTitle: null,
 	overview: null,
 	tagline: null,
@@ -65,15 +61,10 @@ const metadataRow = {
 	status: null,
 	contentRating: "R",
 	releaseDate: "1982-06-25",
-	originCountry: null,
-	budget: null,
-	revenue: null,
-	popularity: 12.5,
-	matchScore: null,
 	runtimeSeconds: null,
-	hasMissingTranslation: false,
-	createdAt: new Date("2026-01-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+	originCountry: null,
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
 const { contentRating: _rating, ...legacyMetadataRow } = metadataRow;
@@ -86,11 +77,12 @@ const itemWithRating: MetadataItem = {
 	contentRating: "R",
 	externalIds: [],
 };
-const legacyItem: MetadataItem = {
+const unratedItem: MetadataItem = {
 	id: "meta-2",
 	type: "tv_show",
-	title: "Legacy Show",
+	title: "Unrated Show",
 	releaseDate: "1990-01-01",
+	contentRating: null,
 	externalIds: [],
 };
 const nullRating: MetadataItem["contentRating"] = null;
@@ -100,8 +92,8 @@ const ratedRow: UserRating = {
 	profileId: "profile-1",
 	metadataId: "meta-1",
 	rating: 2,
-	createdAt: new Date("2026-01-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
 const metadataProgress = {
@@ -169,7 +161,7 @@ describe("metadata grouping query and page groups", () => {
 		expect(groupBy).toBe("genre");
 	});
 
-	test("a page literal carries whole-result groups and legacy pages stay valid", () => {
+	test("a page literal carries whole-result groups when grouped, and stays valid without them", () => {
 		const pageSchema = PageResponseSchema(t.Object({ id: t.String() }));
 		expect(Value.Check(pageSchema, groupedPage)).toBe(true);
 		expect(Value.Check(pageSchema, legacyPage)).toBe(true);
@@ -180,11 +172,11 @@ describe("metadata grouping query and page groups", () => {
 });
 
 describe("content rating in metadata DTOs", () => {
-	test("the entity and plugin item accept a rating or null, and omit it for older servers", () => {
+	test("the entity and plugin item always carry a rating or null", () => {
 		expect(Value.Check(MetadataSchema, metadataRow)).toBe(true);
-		expect(Value.Check(MetadataSchema, legacyMetadataRow)).toBe(true);
+		expect(Value.Check(MetadataSchema, legacyMetadataRow)).toBe(false);
 		expect(itemWithRating.contentRating).toBe("R");
-		expect(legacyItem.contentRating).toBeUndefined();
+		expect(unratedItem.contentRating).toBeNull();
 		expect(nullRating).toBeNull();
 	});
 });

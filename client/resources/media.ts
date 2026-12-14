@@ -1,7 +1,6 @@
-import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
-import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
 import type { MediaChapter } from "@sdk/common/media-chapters";
 import type {
 	MediaFileByIdQuery,
@@ -30,10 +29,10 @@ import type { RequestOptions } from "../core/types";
 export type MarkerExportQuery = MediaMarkerFilters;
 
 export class MediaFileClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: MediaFileListQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<MediaFileListItem, F>>> {
+	): Promise<Page<SelectFields<MediaFileListItem, F>>> {
 		return this._get("/media-files", {
 			query,
 			signal: requestOptions?.signal,
@@ -42,7 +41,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(
+	get<F extends string>(
 		mediaFileId: string,
 		query?: MediaFileByIdQuery<F>,
 		requestOptions?: RequestOptions,
@@ -55,7 +54,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getArtifacts(mediaFileId: string, requestOptions?: RequestOptions): Promise<PlaybackArtifact[]> {
+	listArtifacts(mediaFileId: string, requestOptions?: RequestOptions): Promise<PlaybackArtifact[]> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/artifacts`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -78,7 +77,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	/** Container chapters in playback order, separate from intro/credits markers. */
-	getChapters(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaChapter[]> {
+	listChapters(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaChapter[]> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/chapters`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -106,7 +105,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getAllMarkers(query?: MediaMarkerListQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<MediaMarker>> {
+	listMarkers(query?: MediaMarkerListQuery, requestOptions?: RequestOptions): Promise<Page<MediaMarker>> {
 		return this._get("/markers", {
 			query,
 			signal: requestOptions?.signal,
@@ -115,7 +114,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getMarkers(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaMarker[]> {
+	listMarkersForMediaFile(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaMarker[]> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/markers`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -123,7 +122,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	setMarkers(mediaFileId: string, markers: readonly CreateMediaMarker[], requestOptions?: RequestOptions): Promise<MediaMarker[]> {
+	updateMarkers(mediaFileId: string, markers: readonly CreateMediaMarker[], requestOptions?: RequestOptions): Promise<MediaMarker[]> {
 		// Marker ranges are the server's call — an end that is not after its start answers with the server's problem details.
 		return this._post(`/media-files/${this.segment(mediaFileId)}/markers`, {
 			body: { markers },
@@ -159,7 +158,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	refreshAll(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+	bulkRefreshAll(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post("/media-files/bulk-refresh", {
 			body: { all: true },
 			signal: requestOptions?.signal,
@@ -169,11 +168,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	/** Removes several media file records in turn; a delete held back by active streams needs `force`. */
-	bulkDelete(
-		mediaFileIds: string[],
-		options: { force?: boolean | undefined } = {},
-		requestOptions?: RequestOptions,
-	): Promise<BulkDeleteResult> {
+	bulkDelete(mediaFileIds: string[], options: { force?: boolean | undefined } = {}, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/media-files/bulk-delete", {
 			body: { ids: mediaFileIds, force: options.force },
 			signal: requestOptions?.signal,
@@ -183,7 +178,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	/** Queues a technical refresh for several media files in turn; the outcome of each id comes back in `results`. */
-	bulkRefresh(mediaFileIds: string[], requestOptions?: RequestOptions): Promise<BulkRefreshResult> {
+	bulkRefresh(mediaFileIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/media-files/bulk-refresh", {
 			body: { ids: mediaFileIds },
 			signal: requestOptions?.signal,

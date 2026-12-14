@@ -51,35 +51,37 @@ describe("download routes", () => {
 		]);
 	});
 
-	test("prepare posts the media file and quality", async () => {
+	test("create posts the media file and quality", async () => {
 		const { client, sent } = recordingClient({ id: "job-1" });
 
-		await client.downloads.prepare({ mediaFileId: "file-1", quality: "1080p" });
+		await client.downloads.create({ mediaFileId: "file-1", quality: "1080p" });
 
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/downloads`, body: { mediaFileId: "file-1", quality: "1080p" } }]);
 	});
 
-	test("getStatus encodes the job id and sends fields with include=display; the display fields are typed", async () => {
+	test("getDownloadStatus encodes the job id and sends fields with include=display; the projected id field is typed", async () => {
 		const { client, sent } = recordingClient({ id: "job/1", title: "Solaris" });
 
-		const result = await client.downloads.getStatus("job/1", { fields: "id,title", include: ["display"] });
+		const result = await client.downloads.getDownloadStatus("job/1", { fields: "id,title", include: ["display"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");
 		expect(url.pathname).toBe("/v1/me/downloads/job%2F1");
 		expect(url.searchParams.get("fields")).toBe("id,title");
 		expect(url.searchParams.get("include")).toBe("display");
-		expectTypeOf(result?.id).toEqualTypeOf<string | undefined>();
-		expectTypeOf(result?.title).toEqualTypeOf<string | undefined>();
+		expectTypeOf(result.id).toEqualTypeOf<string>();
 	});
 
-	test("getStatus resolves null on a 404 and rejects on a 500", async () => {
+	test("getDownloadStatus rejects on a 404 and on a 500", async () => {
 		const missing = recordingClient({ statusCode: 404, code: "download.not_found" }, 404);
 
-		await expect(missing.client.downloads.getStatus("job-1")).resolves.toBeNull();
+		const missingPending = missing.client.downloads.getDownloadStatus("job-1");
+
+		await expect(missingPending).rejects.toBeInstanceOf(ReelVaultError);
+		await expect(missingPending).rejects.toMatchObject({ status: 404, code: "download.not_found" });
 
 		const failing = recordingClient({ statusCode: 500, code: "download.failed" }, 500);
-		const pending = failing.client.downloads.getStatus("job-1");
+		const pending = failing.client.downloads.getDownloadStatus("job-1");
 
 		await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
 		await expect(pending).rejects.toMatchObject({ status: 500, code: "download.failed" });
@@ -91,10 +93,10 @@ describe("download routes", () => {
 		expect(client.downloads.getFileUrl("job/1")).toBe(`${BASE_URL}/me/downloads/job%2F1/file`);
 	});
 
-	test("remove sends a DELETE for the encoded job id", async () => {
+	test("delete sends a DELETE for the encoded job id", async () => {
 		const { client, sent } = recordingClient({});
 
-		await client.downloads.remove("job/1");
+		await client.downloads.delete("job/1");
 
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/downloads/job%2F1`, body: undefined }]);
 	});
@@ -113,15 +115,21 @@ describe("download routes", () => {
 		]);
 	});
 
-	test("bulk retry and delete post to their own routes", async () => {
-		const { client, sent } = recordingClient({ results: [{ id: "job-1", ok: true }] });
+	test("bulk cancel, retry and delete post to their own routes", async () => {
+		const { client, sent } = recordingClient({
+			dryRun: false,
+			summary: { ok: 1, failed: 0, skipped: 0 },
+			results: [{ id: "job-1", status: "ok" }],
+		});
 
-		await client.downloads.bulk({ action: "retry", jobIds: ["job-1"] });
-		await client.downloads.bulk({ action: "delete", jobIds: ["job-2"] });
+		await client.downloads.bulkCancel(["job-0"]);
+		await client.downloads.bulkRetry(["job-1"]);
+		await client.downloads.bulkDelete(["job-2"]);
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-retry`, body: { jobIds: ["job-1"] } },
-			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-delete`, body: { jobIds: ["job-2"] } },
+			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-cancel`, body: { ids: ["job-0"] } },
+			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-retry`, body: { ids: ["job-1"] } },
+			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-delete`, body: { ids: ["job-2"] } },
 		]);
 	});
 

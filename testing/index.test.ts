@@ -94,6 +94,16 @@ describe("testing host matches the production contract", () => {
 		expect(JSON.stringify(nested)).toContain('"code":"plugin.timeout"');
 	});
 
+	test("the host exposes its api version and declared capabilities", () => {
+		const declared = createPluginTestHost({ declaredCapabilities: ["storage", "mediaWrite"], apiVersion: 1 });
+		expect(declared.apiVersion).toBe(1);
+		expect(declared.capabilities).toEqual(["storage", "mediaWrite"]);
+
+		const permissive = createPluginTestHost();
+		expect(permissive.apiVersion).toBe(2);
+		expect(permissive.capabilities).toContain("mediaWrite");
+	});
+
 	test("markers are scoped to the plugin and emit media.markers.updated", async () => {
 		const host = hostWithMediaFile();
 		const events: Array<{ mediaFileId: string; markerCount: number }> = [];
@@ -976,8 +986,8 @@ describe("testing host matches the production contract", () => {
 
 	test("metadata.list pages titles and requires metadataRead", async () => {
 		const host = createPluginTestHost({ declaredCapabilities: ["metadataRead"] });
-		host.setMetadataItem({ id: "md-1", type: "movie", title: "One", releaseDate: "2020-01-01", externalIds: [] });
-		host.setMetadataItem({ id: "md-2", type: "movie", title: "Two", releaseDate: "2021-01-01", externalIds: [] });
+		host.setMetadataItem({ id: "md-1", type: "movie", title: "One", releaseDate: "2020-01-01", contentRating: null, externalIds: [] });
+		host.setMetadataItem({ id: "md-2", type: "movie", title: "Two", releaseDate: "2021-01-01", contentRating: null, externalIds: [] });
 
 		expect((await host.metadata.list({ limit: 1, offset: 1 })).map((item) => item.id)).toEqual(["md-2"]);
 
@@ -2352,6 +2362,7 @@ describe("testing host matches the production contract", () => {
 			type: "movie",
 			title: "One",
 			releaseDate: "2020-01-01",
+			contentRating: null,
 			externalIds: [],
 			genres: [{ name: "Drama" }, { name: "Comedy" }],
 		});
@@ -2360,6 +2371,7 @@ describe("testing host matches the production contract", () => {
 			type: "movie",
 			title: "Two",
 			releaseDate: "2021-01-01",
+			contentRating: null,
 			externalIds: [],
 			genres: [{ name: "Drama" }],
 		});
@@ -2552,7 +2564,7 @@ describe("testing host matches the production contract", () => {
 	});
 });
 
-describe("extension points added in 1.6", () => {
+describe("extension points", () => {
 	const viewer = { userId: "user-9", email: "viewer@example.test", ip: null };
 
 	test("a registration hook may normalize the name, and a refusal keeps the production code", async () => {

@@ -1,4 +1,5 @@
 import { ServerCapabilitiesSchema } from "../capabilities";
+import { ErrorCodeSchema } from "../errors";
 import { t } from "../schema-t";
 
 /** Permissions come from the server; the server still enforces them on every route. */
@@ -17,19 +18,23 @@ export const PermissionSchema = t.Union(
 		t.Literal("audit.read"),
 		t.Literal("download.manage"),
 		t.Literal("playback.play"),
-		t.Literal("watchlist.manage.own"),
+		t.Literal("playlists.manage.own"),
 	],
 	{ $id: "Permission" },
 );
 
 export type Permission = typeof PermissionSchema.static;
 
-/** A refused action carries a stable reason the client can translate. */
-export const ActionDecisionSchema = t.Object(
-	{
-		allowed: t.Boolean(),
-		reason: t.Optional(t.String()),
-	},
+/** A refused action carries a stable error code (and its interpolation values) the client can translate. */
+export const ActionDecisionSchema = t.Union(
+	[
+		t.Object({ allowed: t.Literal(true) }),
+		t.Object({
+			allowed: t.Literal(false),
+			code: ErrorCodeSchema,
+			params: t.Optional(t.Record(t.String(), t.Union([t.String(), t.Number()]))),
+		}),
+	],
 	{ $id: "ActionDecision" },
 );
 

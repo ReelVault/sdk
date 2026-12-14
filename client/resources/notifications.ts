@@ -1,5 +1,6 @@
 import type { SuccessResponse } from "@sdk/common/api";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	Notification,
 	NotificationTypesResponse,
@@ -13,10 +14,10 @@ import type { RequestOptions } from "../core/types";
 
 export class NotificationsClient extends BaseResource {
 	/** One page of the caller's notifications, newest first. `unreadOnly` sends `read=false`. */
-	getPage(
+	list(
 		query: PaginationQuery & { unreadOnly?: boolean; type?: string } = {},
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<Notification>> {
+	): Promise<Page<Notification>> {
 		const { unreadOnly, ...rest } = query;
 
 		return this._get("/me/notifications", {
@@ -28,7 +29,7 @@ export class NotificationsClient extends BaseResource {
 	}
 
 	/** The distinct types among the caller's notifications, sorted — one read instead of paging the list to dedupe. */
-	getTypes(requestOptions?: RequestOptions): Promise<NotificationTypesResponse> {
+	listTypes(requestOptions?: RequestOptions): Promise<NotificationTypesResponse> {
 		return this._get("/me/notifications/types", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -38,9 +39,10 @@ export class NotificationsClient extends BaseResource {
 
 	/** The number of unread notifications: the `total` of an unread page of one. */
 	async getUnreadCount(requestOptions?: RequestOptions): Promise<UnreadNotificationCount> {
-		const page = await this.getPage({ page: 1, limit: 1, unreadOnly: true }, requestOptions);
+		const page = await this.list({ page: 1, limit: 1, unreadOnly: true }, requestOptions);
 
-		return { count: page.total };
+		// No cursor is sent, so the offset page always carries its total.
+		return { count: page.total ?? 0 };
 	}
 
 	markRead(id: string, requestOptions?: RequestOptions): Promise<void> {
@@ -72,7 +74,7 @@ export class NotificationsClient extends BaseResource {
 	}
 
 	/** Removes up to 200 notifications from the caller's list in one request. */
-	deleteMany(ids: string[], requestOptions?: RequestOptions): Promise<DeletedCountResponse> {
+	bulkDelete(ids: string[], requestOptions?: RequestOptions): Promise<DeletedCountResponse> {
 		return this._post("/me/notifications/bulk-delete", {
 			body: { ids },
 			signal: requestOptions?.signal,
@@ -92,7 +94,7 @@ export class NotificationsClient extends BaseResource {
 	}
 
 	/** Removes one registered push device, so it stops receiving pushes. */
-	unregisterDevice(deviceId: string, requestOptions?: RequestOptions): Promise<void> {
+	deleteDevice(deviceId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/push-devices/${this.segment(deviceId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,

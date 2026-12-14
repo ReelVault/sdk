@@ -1,14 +1,15 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { CursorPaginationQuery } from "@sdk/common/contract/pagination";
 import type { Genre, GenreFilters, GenreSorting } from "@sdk/common/genre.types";
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class GenresClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: CursorPaginationQuery & FieldsQuery<F> & GenreFilters & GenreSorting,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<Genre, F>>> {
+	): Promise<Page<SelectFields<Genre, F>>> {
 		return this._get("/genres", {
 			query,
 			signal: requestOptions?.signal,
@@ -17,7 +18,7 @@ export class GenresClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(genreId: string, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<SelectFields<Genre, F>> {
+	get<F extends string>(genreId: string, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<SelectFields<Genre, F>> {
 		return this._get(`/genres/${this.segment(genreId)}`, {
 			query,
 			signal: requestOptions?.signal,

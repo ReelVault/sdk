@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const mediaMarkerTypes = ["intro", "credits", "recap", "chapter", "highlight"] as const;
 
@@ -18,8 +19,8 @@ export const MediaMarkerSchema = t.Object(
 		label: t.Nullable(t.String()),
 		source: t.Union([t.Literal("automatic"), t.Literal("manual"), t.Literal("plugin")]),
 		pluginId: t.Nullable(t.String()),
-		createdAt: t.String(),
-		updatedAt: t.String(),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "MediaMarker" },
 );
@@ -43,8 +44,8 @@ export const MediaMarkerListQuerySchema = t.Composite(
 	[
 		MediaMarkerFiltersSchema,
 		t.Object({
-			page: t.Optional(t.Integer({ minimum: 1 })),
-			limit: t.Optional(t.Integer({ minimum: 1, maximum: 1000 })),
+			page: t.Optional(t.IntegerString({ minimum: 1 })),
+			limit: t.Optional(t.IntegerString({ minimum: 1, maximum: 1000 })),
 		}),
 	],
 	{ $id: "MediaMarkerListQuery" },

@@ -1,6 +1,8 @@
 import type { Static } from "@sinclair/typebox";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 import { PlaybackModeSchema, PlaybackReasonsSchema } from "./stream";
 
 export const AdminLiveStreamItemSchema = t.Object(
@@ -22,7 +24,7 @@ export const AdminLiveStreamItemSchema = t.Object(
 		episodeTitle: t.Nullable(t.String()),
 		posterUrl: t.Nullable(t.String()),
 		/** Version of the poster image — feeds the client's image cache key. */
-		posterUpdatedAt: t.Nullable(t.Date()),
+		posterUpdatedAt: t.Nullable(WireTimestamp),
 		backdropUrl: t.Nullable(t.String()),
 		currentTime: t.Number(),
 		duration: t.Number(),
@@ -60,8 +62,8 @@ export const AdminLiveStreamItemSchema = t.Object(
 		browser: t.Nullable(t.String()),
 		os: t.Nullable(t.String()),
 		ipAddress: t.Nullable(t.String()),
-		startedAt: t.String(),
-		lastActivityAt: t.String(),
+		startedAt: WireTimestamp,
+		lastActivityAt: WireTimestamp,
 	},
 	{ $id: "AdminLiveStreamItem" },
 );
@@ -79,7 +81,7 @@ export const AdminActiveDeviceItemSchema = t.Object(
 		clientName: t.String(),
 		browser: t.String(),
 		os: t.String(),
-		lastSeenAt: t.String(),
+		lastSeenAt: WireTimestamp,
 	},
 	{ $id: "AdminActiveDeviceItem" },
 );
@@ -88,7 +90,7 @@ export type AdminActiveDeviceItem = Static<typeof AdminActiveDeviceItemSchema>;
 
 export const AdminLiveWarningSchema = t.Object(
 	{
-		code: t.String(),
+		code: ErrorCodeSchema,
 		params: t.Optional(t.Record(t.String(), t.Union([t.String(), t.Number(), t.Boolean(), t.Null()]))),
 	},
 	{ $id: "AdminLiveWarning" },
@@ -118,7 +120,7 @@ export type AdminLiveActivityResponse = Static<typeof AdminLiveActivityResponseS
 /** `POST /admin/live-activity/terminate` — sessions to stop, with the reason shown to their clients and kept in the audit log. */
 export const BulkTerminateSessionsSchema = t.Object(
 	{
-		sessionIds: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 100 }),
+		ids: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 100 }),
 		reason: t.Optional(t.String({ maxLength: 200 })),
 		/** Preview the affected sessions without terminating them. */
 		dryRun: t.Optional(t.Boolean()),
@@ -127,31 +129,6 @@ export const BulkTerminateSessionsSchema = t.Object(
 );
 
 export type BulkTerminateSessions = Static<typeof BulkTerminateSessionsSchema>;
-export const BulkTerminateSessionsResultResultsItemSchema = t.Object(
-	{
-		sessionId: t.String(),
-		success: t.Boolean(),
-		/** Stable code of the failure (e.g. `stream.session_not_found`); absent on success. */
-		errorCode: t.Optional(t.String()),
-	},
-	{ $id: "BulkTerminateSessionsResultResultsItem" },
-);
-
-export type BulkTerminateSessionsResultResultsItem = typeof BulkTerminateSessionsResultResultsItemSchema.static;
-
-export const BulkTerminateSessionsResultSchema = t.Object(
-	{
-		dryRun: t.Boolean(),
-		/** Present on a dry run. */
-		wouldTerminate: t.Optional(t.Integer({ minimum: 0 })),
-		terminated: t.Integer({ minimum: 0 }),
-		failed: t.Integer({ minimum: 0 }),
-		results: t.Array(BulkTerminateSessionsResultResultsItemSchema),
-	},
-	{ $id: "BulkTerminateSessionsResult" },
-);
-
-export type BulkTerminateSessionsResult = Static<typeof BulkTerminateSessionsResultSchema>;
 
 /** One ended playback session: who watched what, when, and why it ended as the server recorded it. */
 export const AdminEndedLiveSessionItemSchema = t.Object(
@@ -162,8 +139,8 @@ export const AdminEndedLiveSessionItemSchema = t.Object(
 		profileId: t.String(),
 		profileName: t.Nullable(t.String()),
 		reason: t.String(),
-		startedAt: t.String(),
-		endedAt: t.String(),
+		startedAt: WireTimestamp,
+		endedAt: WireTimestamp,
 		durationSeconds: t.Integer({ minimum: 0 }),
 	},
 	{ $id: "AdminEndedLiveSessionItem" },

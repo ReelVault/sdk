@@ -1,9 +1,11 @@
-import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";
+import { BulkItemResultSchema, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
 import type { SelectFields } from "./contract/fields";
+import { type Page, PageResponseSchema } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { ProfilePinSchema } from "./profile.types";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const AdminUserSchema = t.Object(
 	{
@@ -13,17 +15,17 @@ export const AdminUserSchema = t.Object(
 		role: t.Union([t.Literal("admin"), t.Literal("user")]),
 		banned: t.Boolean(),
 		banReason: t.Nullable(t.String()),
-		banExpires: t.Nullable(t.String({ format: "date-time" })),
+		banExpires: t.Nullable(WireTimestamp),
 		twoFactorEnabled: t.Boolean(),
 		/** Per-user session limits; null means inherit the server lifetime and no idle timeout. */
 		sessionLifetimeSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
 		sessionIdleSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
 		/** When the user's most recent session was last used; null when the user has no session. */
-		lastActiveAt: t.Nullable(t.String({ format: "date-time" })),
+		lastActiveAt: t.Nullable(WireTimestamp),
 		/** Sessions of the user that have not expired yet. */
 		activeSessionCount: t.Integer({ minimum: 0 }),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 		/** Server-owned policy for what the administrator may do to this user. */
 		actions: t.Optional(ResourceActionsSchema),
 	},
@@ -41,8 +43,8 @@ export const AdminUserProfileSchema = t.Object(
 		hasPin: t.Boolean(),
 		/** The profile policy that restricts this profile; `null` means unrestricted. */
 		policyId: t.Optional(t.Nullable(t.String())),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "AdminUserProfile" },
 );
@@ -58,9 +60,7 @@ export const AdminUsersPageSchema = t.Object(
 );
 
 /** A `GET /admin/users` page with the caller's field projection applied to each row. */
-export type AdminUsersPage<F extends string = string> = Omit<typeof AdminUsersPageSchema.static, "data"> & {
-	data: Array<SelectFields<AdminUser, F>>;
-};
+export type AdminUsersPage<F extends string = string> = Page<SelectFields<AdminUser, F>>;
 
 /** One signed-in session of a user, as the admin session preview shows it (never the token). */
 export const AdminUserSessionSchema = t.Object(
@@ -68,26 +68,26 @@ export const AdminUserSessionSchema = t.Object(
 		id: t.String(),
 		ipAddress: t.Nullable(t.String()),
 		userAgent: t.Nullable(t.String()),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
-		expiresAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
+		expiresAt: WireTimestamp,
 	},
 	{ $id: "AdminUserSession" },
 );
 
 export type AdminUserSession = typeof AdminUserSessionSchema.static;
 
-export const AdminUserSessionsPageSchema = PaginatedResponseSchema(AdminUserSessionSchema);
+export const AdminUserSessionsPageSchema = PageResponseSchema(AdminUserSessionSchema);
 
 export type AdminUserSessionsPage = typeof AdminUserSessionsPageSchema.static;
 
 /** `POST /admin/sessions/bulk-revoke` — explicit ids and/or a resolved scope; dry run changes nothing. */
 export const RevokeUsersSessionsSchema = t.Object(
 	{
-		userIds: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 64 }), { minItems: 1, maxItems: 100 })),
+		ids: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 64 }), { minItems: 1, maxItems: 100 })),
 		role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
 		banned: t.Optional(t.Boolean()),
-		inactiveDays: t.Optional(t.Integer({ minimum: 1, maximum: 3650 })),
+		inactiveDays: t.Optional(t.IntegerString({ minimum: 1, maximum: 3650 })),
 		excludeSelf: t.Optional(t.Boolean()),
 		dryRun: t.Optional(t.Boolean()),
 	},
@@ -95,27 +95,17 @@ export const RevokeUsersSessionsSchema = t.Object(
 );
 
 export type RevokeUsersSessions = typeof RevokeUsersSessionsSchema.static;
-export const RevokeUsersSessionsResultResultsItemSchema = t.Object(
-	{
-		id: t.String(),
-		status: t.Union([t.Literal("revoked"), t.Literal("would_revoke"), t.Literal("skipped")]),
-		errorCode: t.Optional(t.String()),
-	},
-	{ $id: "RevokeUsersSessionsResultResultsItem" },
-);
-
-export type RevokeUsersSessionsResultResultsItem = typeof RevokeUsersSessionsResultResultsItemSchema.static;
-
-export const RevokeUsersSessionsResultSchema = t.Object(
+/** The bulk envelope plus the scope totals: `matched` users were resolved, `affected` had their sessions revoked. */
+export const RevokeUsersSessionsResultSchema = BulkResultSchemaWith(
+	BulkItemResultSchema,
 	{
 		matched: t.Integer({ minimum: 0 }),
 		affected: t.Integer({ minimum: 0 }),
-		results: t.Array(RevokeUsersSessionsResultResultsItemSchema),
 	},
-	{ $id: "RevokeUsersSessionsResult" },
+	"RevokeUsersSessionsResult",
 );
 
-export type RevokeUsersSessionsResult = typeof RevokeUsersSessionsResultSchema.static;
+export type RevokeUsersSessionsResult = BulkResult & { matched: number; affected: number };
 
 export const AdminCreateUserSchema = t.Object(
 	{
@@ -135,8 +125,8 @@ export const AdminUpdateUserSchema = t.Object(
 		role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
 		banned: t.Optional(t.Boolean()),
 		banReason: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
-		sessionLifetimeSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
-		sessionIdleSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
+		sessionLifetimeSeconds: t.Optional(t.Nullable(t.IntegerString({ minimum: 60 }))),
+		sessionIdleSeconds: t.Optional(t.Nullable(t.IntegerString({ minimum: 60 }))),
 	},
 	{ $id: "AdminUpdateUser" },
 );
@@ -175,7 +165,7 @@ export const RegistrationInviteSchema = t.Object(
 		id: t.String(),
 		token: t.String({ description: "The single-use token to hand to the invited person. It cannot be read again." }),
 		expiresInHours: t.Integer({ minimum: 1 }),
-		expiresAt: t.String({ format: "date-time" }),
+		expiresAt: WireTimestamp,
 	},
 	{ $id: "RegistrationInvite" },
 );
@@ -187,14 +177,14 @@ export const RegistrationInviteSummarySchema = t.Object(
 	{
 		id: t.String(),
 		createdByUserId: t.Nullable(t.String()),
-		createdAt: t.String({ format: "date-time" }),
-		expiresAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		expiresAt: WireTimestamp,
 	},
 	{ $id: "RegistrationInviteSummary" },
 );
 
 export type RegistrationInviteSummary = typeof RegistrationInviteSummarySchema.static;
 
-export const RegistrationInvitesPageSchema = PaginatedResponseSchema(RegistrationInviteSummarySchema);
+export const RegistrationInvitesPageSchema = PageResponseSchema(RegistrationInviteSummarySchema);
 
 export type RegistrationInvitesPage = typeof RegistrationInvitesPageSchema.static;

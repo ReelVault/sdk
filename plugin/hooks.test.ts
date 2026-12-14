@@ -42,8 +42,8 @@ const _hookProbes: [
 	IsAssignable<"beforeWhatever", keyof PluginHooks>,
 	IsAssignable<{ userId: string; method: "plugin" }, PluginEventInput<"user.logged-in">>,
 	IsAssignable<{ userId: string; method: "sso" }, PluginEventInput<"user.logged-in">>,
-	IsAssignable<{ profileId: string; metadataIds: string[]; action: "cleared" }, PluginEventInput<"watchlist.changed">>,
-	IsAssignable<{ profileId: string; metadataIds: string[]; action: "moved" }, PluginEventInput<"watchlist.changed">>,
+	IsAssignable<{ profileId: string; playlistId: string; metadataIds: string[]; action: "cleared" }, PluginEventInput<"playlist.changed">>,
+	IsAssignable<{ profileId: string; playlistId: string; metadataIds: string[]; action: "moved" }, PluginEventInput<"playlist.changed">>,
 	IsAssignable<{ mediaFileId: string; fromMetadataId: null; toMetadataId: string }, PluginEventInput<"media.file.reassigned">>,
 	IsAssignable<{ userId: string; resource: "download"; action: "download" }, PluginAccessContext>,
 	IsAssignable<{ userId: string; resource: "subtitle"; action: "read" }, PluginAccessContext>,
@@ -67,8 +67,8 @@ const _hookProbes: [
 	false, // unknown hook name
 	true, // user.logged-in with plugin method
 	false, // user.logged-in with unknown method
-	true, // watchlist cleared
-	false, // watchlist moved is not an action
+	true, // playlist cleared
+	false, // playlist moved is not an action
 	true, // reassigned file with no previous title
 	true, // download access
 	true, // subtitle read access
@@ -76,7 +76,7 @@ const _hookProbes: [
 ];
 
 describe("plugin event names for the new extension points", () => {
-	test("the exact-name list includes the user, profile, playback, download, watchlist, library and media events", () => {
+	test("the exact-name list includes the user, profile, playback, download, playlist, library and media events", () => {
 		const added: PluginEventName[] = [
 			"user.registered",
 			"user.logged-in",
@@ -96,7 +96,7 @@ describe("plugin event names for the new extension points", () => {
 			"playback.completed",
 			"download.completed",
 			"download.failed",
-			"watchlist.changed",
+			"playlist.changed",
 			"rating.changed",
 			"library.created",
 			"library.deleted",

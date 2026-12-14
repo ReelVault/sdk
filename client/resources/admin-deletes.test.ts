@@ -21,30 +21,30 @@ function noContentClient(): { client: ReelVaultClient; sent: SentRequest[] } {
 }
 
 describe("admin deletes answered 204", () => {
-	test("deleteUser resolves with nothing and sends DELETE to the user route", async () => {
+	test("delete resolves with nothing and sends DELETE to the user route", async () => {
 		const { client, sent } = noContentClient();
 
-		const result = await client.admin.deleteUser("user-1");
+		const result = await client.admin.users.delete("user-1");
 
 		expectTypeOf(result).toEqualTypeOf<void>();
 		expect(result).toBeUndefined();
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/admin/users/user-1`, body: undefined }]);
 	});
 
-	test("deleteUserProfile resolves with nothing and sends DELETE to the profile route", async () => {
+	test("deleteProfile resolves with nothing and sends DELETE to the profile route", async () => {
 		const { client, sent } = noContentClient();
 
-		const result = await client.admin.deleteUserProfile("user-1", "profile-7");
+		const result = await client.admin.users.deleteProfile("user-1", "profile-7");
 
 		expectTypeOf(result).toEqualTypeOf<void>();
 		expect(result).toBeUndefined();
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/admin/users/user-1/profiles/profile-7`, body: undefined }]);
 	});
 
-	test("deleteLogFile resolves with nothing and sends DELETE to the log-file route", async () => {
+	test("deleteFile resolves with nothing and sends DELETE to the log-file route", async () => {
 		const { client, sent } = noContentClient();
 
-		const result = await client.admin.deleteLogFile("app.log");
+		const result = await client.admin.logs.deleteFile("app.log");
 
 		expectTypeOf(result).toEqualTypeOf<void>();
 		expect(result).toBeUndefined();

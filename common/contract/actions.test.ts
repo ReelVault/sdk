@@ -26,7 +26,7 @@ const allPermissions = [
 	"audit.read",
 	"download.manage",
 	"playback.play",
-	"watchlist.manage.own",
+	"playlists.manage.own",
 ];
 
 describe("permissions", () => {
@@ -36,18 +36,22 @@ describe("permissions", () => {
 
 	test("an unknown or newly invented permission is refused", () => {
 		expect(Value.Check(PermissionSchema, "admin.all")).toBe(false);
-		expect(Value.Check(PermissionSchema, "watchlist.manage")).toBe(false);
+		expect(Value.Check(PermissionSchema, "watchlist.manage.own")).toBe(false);
 	});
 });
 
 describe("action decisions", () => {
-	test("a decision carries a boolean and an optional reason", () => {
+	test("an allowed decision carries only the verdict; a refused one carries a code", () => {
 		expect(Value.Check(ActionDecisionSchema, { allowed: true })).toBe(true);
-		expect(Value.Check(ActionDecisionSchema, { allowed: false, reason: "playback.blocked" })).toBe(true);
+		expect(Value.Check(ActionDecisionSchema, { allowed: false, code: "playback.blocked" })).toBe(true);
+		expect(Value.Check(ActionDecisionSchema, { allowed: false, code: "playback.blocked", params: { streamId: "s-1" } })).toBe(true);
+		// The code field is the ErrorCode wire schema: a newer server's uncatalogued code still validates.
+		expect(Value.Check(ActionDecisionSchema, { allowed: false, code: "playback.unknown" })).toBe(true);
 	});
 
-	test("a missing verdict or a string verdict is refused", () => {
-		expect(Value.Check(ActionDecisionSchema, { reason: "playback.blocked" })).toBe(false);
+	test("a missing verdict or a refusal without a code is refused", () => {
+		expect(Value.Check(ActionDecisionSchema, { code: "playback.blocked" })).toBe(false);
+		expect(Value.Check(ActionDecisionSchema, { allowed: false })).toBe(false);
 		expect(Value.Check(ActionDecisionSchema, { allowed: "false" })).toBe(false);
 	});
 });
@@ -55,15 +59,15 @@ describe("action decisions", () => {
 describe("resource actions", () => {
 	test("every offered action is a decision and unoffered actions are omitted", () => {
 		const actions = {
-			play: { allowed: false, reason: "playback.blocked" },
+			play: { allowed: false, code: "playback.blocked" },
 			download: { allowed: true },
 			edit: { allowed: true },
-			delete: { allowed: false },
+			delete: { allowed: false, code: "metadata.active_streams" },
 			refresh: { allowed: true },
 			identify: { allowed: true },
 			manage: { allowed: true },
 			install: { allowed: true },
-			cancel: { allowed: false },
+			cancel: { allowed: false, code: "playback.blocked" },
 			rollback: { allowed: true },
 		};
 
@@ -81,7 +85,9 @@ describe("server state resources", () => {
 		const { apiContractVersion: _omitted, ...withoutVersion } = server;
 
 		expect(Value.Check(ServerInfoSchema, server)).toBe(true);
-		expect(Value.Check(ServerInfoSchema, { ...server, capabilities: { downloads: true, trickplay: false } })).toBe(true);
+		expect(
+			Value.Check(ServerInfoSchema, { ...server, capabilities: { downloads: true, trickplay: false, cast: false, discovery: true } }),
+		).toBe(true);
 		expect(Value.Check(ServerInfoSchema, withoutVersion)).toBe(false);
 	});
 

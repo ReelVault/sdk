@@ -7,10 +7,10 @@ import { BASE_URL, binaryClient, recordingClient } from "../../tests/helpers/rec
  */
 
 describe("subtitle list and lookup", () => {
-	test("getAll reads the paged subtitles route with the filters as query", async () => {
+	test("list reads the paged subtitles route with the filters as query", async () => {
 		const { client, sent } = recordingClient({ data: [{ id: "sub-1" }], total: 1, page: 1, limit: 10, hasMore: false });
 
-		const result = await client.subtitles.getAll({ limit: 10, mediaFileId: "file-1", language: "en" });
+		const result = await client.subtitles.list({ limit: 10, mediaFileId: "file-1", language: "en" });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/subtitles?limit=10&mediaFileId=file-1&language=en`, body: undefined }]);
 		expect(result.data[0]?.id).toBe("sub-1");
@@ -37,10 +37,10 @@ describe("subtitle create, read, update and delete", () => {
 		expect(result.id).toBe("sub-1");
 	});
 
-	test("getById reads the encoded subtitle route", async () => {
+	test("get reads the encoded subtitle route", async () => {
 		const { client, sent } = recordingClient({ id: "sub-1" });
 
-		const result = await client.subtitles.getById("sub/1");
+		const result = await client.subtitles.get("sub/1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/subtitles/sub%2F1`, body: undefined }]);
 		expect(result.id).toBe("sub-1");
@@ -75,10 +75,10 @@ describe("subtitle providers and content", () => {
 		expect(result[0]?.id).toBe("opensubtitles");
 	});
 
-	test("setProviderEnabled patches the encoded provider route with the enabled flag", async () => {
+	test("updateProviderEnabled patches the encoded provider route with the enabled flag", async () => {
 		const { client, sent } = recordingClient({ id: "provider/1", enabled: false });
 
-		await client.subtitles.setProviderEnabled("provider/1", false);
+		await client.subtitles.updateProviderEnabled("provider/1", false);
 
 		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/subtitle-providers/provider%2F1`, body: { enabled: false } }]);
 	});

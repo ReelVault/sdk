@@ -66,7 +66,7 @@ describe("retries", () => {
 	test("a POST without an idempotency key is never sent twice, so a job is not queued twice", async () => {
 		const { client, sent } = scriptedClient([unavailable, ok]);
 
-		const outcome = await client.admin.regenerateTrickplay({ scope: "titles", ids: ["t1"], force: false }).then(
+		const outcome = await client.admin.sidecars.bulkRegenerateTrickplay({ scope: "titles", ids: ["t1"], force: false }).then(
 			() => "resolved",
 			(error: unknown) => (error instanceof ReelVaultError ? error.status : "other"),
 		);
@@ -210,7 +210,7 @@ describe("token refresh", () => {
 			},
 		});
 
-		await Promise.all([client.catalog.getFilterOptions(), client.metadata.getAll({ limit: 1 })]);
+		await Promise.all([client.catalog.getFilterOptions(), client.metadata.list({ limit: 1 })]);
 
 		expect(refreshes).toBe(1);
 		expect(sent.slice(2).map((request) => request.authorization)).toEqual(["Bearer new", "Bearer new"]);
@@ -1447,7 +1447,7 @@ describe("responses and URLs", () => {
 	test("a missing path id refusal names the method and the URL it meant to send, and sends nothing", async () => {
 		const { client, sent } = scriptedClient([ok]);
 
-		const failure = await client.metadata.getById("").then(
+		const failure = await client.metadata.get("").then(
 			() => null,
 			(error: unknown) => error,
 		);
@@ -1856,7 +1856,7 @@ describe("problem details", () => {
 		const expected = [
 			{ pointer: "/title", parameter: "title", code: "too_long", detail: "Must be at most 200 characters" },
 			{ detail: "Only a detail" },
-		];
+		] as const;
 		expect(failure.errors).toEqual(expected);
 		expect(failure.toJSON().errors).toEqual(expected);
 		expect(failure.data).toEqual(body);

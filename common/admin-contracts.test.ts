@@ -159,8 +159,8 @@ describe("merge and split contracts", () => {
 		collectionsSkipped: 0,
 		providerRatingsMoved: 1,
 		providerRatingsSkipped: 0,
-		watchlistMoved: 1,
-		watchlistSkipped: 0,
+		playlistItemsMoved: 1,
+		playlistItemsSkipped: 0,
 		userRatingsMoved: 1,
 		userRatingsSkipped: 0,
 		progressMoved: 1,
@@ -225,7 +225,7 @@ describe("merge and split contracts", () => {
 					moviesCreated: 1,
 					collectionsCopied: 0,
 					providerRatingsCopied: 0,
-					watchlistCopied: 0,
+					playlistItemsCopied: 0,
 					userRatingsCopied: 0,
 					progressMoved: 1,
 					historyMoved: 1,
@@ -327,7 +327,9 @@ describe("curation contracts", () => {
 		expect(
 			Value.Check(CurationMatchResultSchema, {
 				metadataId: "meta-1",
-				results: [{ id: "/media/a.mkv", ok: false, code: "curation.already_imported", mediaFileId: null }],
+				dryRun: false,
+				summary: { ok: 0, failed: 1, skipped: 0 },
+				results: [{ id: "/media/a.mkv", status: "error", code: "curation.already_imported", mediaFileId: null }],
 			}),
 		).toBe(true);
 	});

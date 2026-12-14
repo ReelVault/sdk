@@ -1,13 +1,20 @@
 import { describe, expect, test } from "bun:test";
+import { readdir, readFile } from "node:fs/promises";
+import { join, relative } from "node:path";
 import { PLUGIN_STORAGE_KEY_PATTERN } from "../common/plugin-runtime-limits";
 import contract from "../generated/plugin-contract.json";
 import { PLUGIN_EVENT_NAMES } from "../plugin/events";
 import type { PluginOperationId } from "../plugin/operations";
 import { PLUGIN_OPERATION_CAPABILITIES, PLUGIN_OPERATION_PHASES } from "../plugin/operations";
+import { PLUGIN_UI_PROTOCOL_VERSION, PLUGIN_UI_PROTOCOL_VERSION_RECORD } from "../plugin/ui-host";
 import {
 	PLUGIN_CAPABILITIES,
 	PLUGIN_CSP_DIRECTIVES,
 	PLUGIN_DIALOG_SIZES,
+	PLUGIN_MANIFEST_API_VERSION_RECORDS,
+	PLUGIN_MANIFEST_API_VERSIONS,
+	PLUGIN_PROVIDER_KIND_RECORDS,
+	PLUGIN_PROVIDER_KINDS,
 	PLUGIN_SCHEMA_ACTION_TYPES,
 	PLUGIN_SCHEMA_CONDITION_OPS,
 	PLUGIN_SCHEMA_FIELD_INPUTS,
@@ -18,6 +25,31 @@ import {
 import { formatContractJson } from "./lib/format-contract-json";
 
 const TIMESTAMP_KEY = /timestamp|generatedAt|createdAt/i;
+
+/**
+ * Literal spellings of the manifest version set in a manifest context; the
+ * records in `plugin/vocabulary.ts` are the only allowed source. Manifest-only
+ * patterns, so unrelated unions such as a grid column count stay out of it.
+ */
+const MANIFEST_VERSION_LITERAL_PATTERNS = [
+	/\[\s*1\s*,\s*2\s*\]/,
+	/apiVersion[^;\n]{0,60}\b1\s*\|\s*2\b/,
+	/ApiVersion\s*=\s*[^;\n]{0,30}\b1\s*\|\s*2\b/,
+	/apiVersion[^;\n]{0,80}t\.Literal\(\s*1\s*\)[\s\S]{0,40}t\.Literal\(\s*2\s*\)/,
+];
+
+async function collectTypeScriptFiles(directory: string): Promise<string[]> {
+	const entries = await readdir(directory, { withFileTypes: true });
+	const files: string[] = [];
+
+	for (const entry of entries) {
+		const path = join(directory, entry.name);
+		if (entry.isDirectory()) files.push(...(await collectTypeScriptFiles(path)));
+		else if (entry.name.endsWith(".ts")) files.push(path);
+	}
+
+	return files;
+}
 
 describe("generated plugin contract", () => {
 	test("mirrors the runtime event, capability and operation registries", () => {
@@ -45,6 +77,45 @@ describe("generated plugin contract", () => {
 		expect(contract.schemaConditionOps).toEqual([...PLUGIN_SCHEMA_CONDITION_OPS]);
 		expect(contract.schemaActionTypes).toEqual([...PLUGIN_SCHEMA_ACTION_TYPES]);
 		expect(contract.limits.storageKeyPattern).toBe(PLUGIN_STORAGE_KEY_PATTERN.source);
+	});
+
+	test("carries the version records, including the deprecated provider kinds", () => {
+		expect(contract.manifestApiVersions).toEqual([...PLUGIN_MANIFEST_API_VERSIONS]);
+		expect(contract.manifestApiVersionRecords).toEqual(PLUGIN_MANIFEST_API_VERSION_RECORDS.map((record) => ({ ...record })));
+		expect(contract.providerKinds).toEqual([...PLUGIN_PROVIDER_KINDS]);
+		expect(contract.providerKindRecords).toEqual(PLUGIN_PROVIDER_KIND_RECORDS.map((record) => ({ ...record })));
+		expect(contract.providerKindRecords.find((record) => record.value === "search")).toEqual({
+			value: "search",
+			since: "1.4.0",
+			deprecated: "1.7.0",
+			removedIn: "2.0.0",
+		});
+		expect(contract.providerKindRecords.find((record) => record.value === "discovery")).toEqual({
+			value: "discovery",
+			since: "1.4.0",
+			deprecated: "1.7.0",
+			removedIn: "2.0.0",
+		});
+		expect(contract.uiProtocolVersion).toBe(PLUGIN_UI_PROTOCOL_VERSION);
+		expect(contract.uiProtocolVersionRecord).toEqual({ ...PLUGIN_UI_PROTOCOL_VERSION_RECORD });
+	});
+
+	test("manifest api versions have a single literal source in the vocabulary", async () => {
+		const projectRoot = join(import.meta.dir, "..");
+		const vocabularyPath = join(projectRoot, "plugin/vocabulary.ts");
+		const scanned = [
+			...(await collectTypeScriptFiles(join(projectRoot, "plugin"))),
+			join(projectRoot, "common/plugin-grants.ts"),
+			join(projectRoot, "scripts/generate-plugin-contract.ts"),
+		].filter((path) => path !== vocabularyPath && !path.endsWith(".test.ts"));
+		const offenders: string[] = [];
+
+		for (const path of scanned) {
+			const source = await readFile(path, "utf8");
+			if (MANIFEST_VERSION_LITERAL_PATTERNS.some((pattern) => pattern.test(source))) offenders.push(relative(projectRoot, path));
+		}
+
+		expect(offenders).toEqual([]);
 	});
 
 	test("has stable formatting, no timestamps and no sdk version", async () => {

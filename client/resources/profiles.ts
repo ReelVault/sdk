@@ -1,13 +1,14 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type { ProfileAvatarResponse, SwitchProfileResponse } from "@sdk/common/operation-results";
 import type {
 	CreateProfile,
+	Profile,
 	ProfileByIdQuery,
 	ProfileByIdResponse,
 	ProfileFilters,
 	ProfileSorting,
-	ProfileWithPin,
 	SwitchProfile,
 	UpdateProfile,
 } from "@sdk/common/profile.types";
@@ -17,10 +18,10 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class ProfilesClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: PaginationQuery & FieldsQuery<F> & ProfileFilters & ProfileSorting,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<ProfileWithPin, F>>> {
+	): Promise<Page<SelectFields<Profile, F>>> {
 		return this._get("/me/profiles", {
 			query,
 			signal: requestOptions?.signal,
@@ -33,7 +34,7 @@ export class ProfilesClient extends BaseResource {
 		body: CreateProfile,
 		query?: FieldsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<ProfileWithPin, F>> {
+	): Promise<SelectFields<Profile, F>> {
 		return this._post("/me/profiles", {
 			body,
 			query,
@@ -43,7 +44,7 @@ export class ProfilesClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(id: string, query?: ProfileByIdQuery<F>, requestOptions?: RequestOptions): Promise<ProfileByIdResponse<F>> {
+	get<F extends string>(id: string, query?: ProfileByIdQuery<F>, requestOptions?: RequestOptions): Promise<ProfileByIdResponse<F>> {
 		return this._get<ProfileByIdResponse<F>>(`/me/profiles/${this.segment(id)}`, {
 			query,
 			signal: requestOptions?.signal,
@@ -57,7 +58,7 @@ export class ProfilesClient extends BaseResource {
 		body: UpdateProfile,
 		query?: FieldsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<ProfileWithPin, F>> {
+	): Promise<SelectFields<Profile, F>> {
 		return this._patch(`/me/profiles/${this.segment(id)}`, {
 			body,
 			query,

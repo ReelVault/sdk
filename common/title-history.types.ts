@@ -1,5 +1,7 @@
-import { PageResponseSchema } from "./contract/page";
+import type { TSchema } from "@sinclair/typebox";
+import { type FacetResults, type Page, PageResponseSchema } from "./contract/page";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /**
  * A viewing on the title page; `season`/`episode` are null unless episodes are requested.
@@ -9,7 +11,7 @@ export const TitleHistoryEntrySchema = t.Object(
 	{
 		id: t.String(),
 		source: t.Union([t.Literal("history"), t.Literal("event")]),
-		watchedAt: t.String({ format: "date-time" }),
+		watchedAt: WireTimestamp,
 		position: t.Nullable(t.Integer({ minimum: 0 })),
 		duration: t.Nullable(t.Integer({ minimum: 0 })),
 		completed: t.Boolean(),
@@ -21,26 +23,38 @@ export const TitleHistoryEntrySchema = t.Object(
 
 export type TitleHistoryEntry = typeof TitleHistoryEntrySchema.static;
 
-/** One bounded page of viewings with the title's play counters. */
-export const TitleHistoryResponseSchema = t.Composite(
+export type TitleHistoryResponse = Page<TitleHistoryEntry, FacetResults> & {
+	playCount: number;
+	firstPlayedAt: string | null;
+	lastPlayedAt: string | null;
+};
+
+/** `t.Composite` cannot derive the page static type from `PageResponseSchema`'s asserted schema; reclaim it here. */
+function assertTitleHistoryResponseSchema(_schema: TSchema): asserts _schema is TSchema & { static: TitleHistoryResponse } {
+	// Type-level narrowing of the runtime-composed page schema.
+}
+
+const titleHistoryResponseSchema = t.Composite(
 	[
 		PageResponseSchema(TitleHistoryEntrySchema),
 		t.Object({
 			playCount: t.Integer({ minimum: 0 }),
-			firstPlayedAt: t.Nullable(t.String({ format: "date-time" })),
-			lastPlayedAt: t.Nullable(t.String({ format: "date-time" })),
+			firstPlayedAt: t.Nullable(WireTimestamp),
+			lastPlayedAt: t.Nullable(WireTimestamp),
 		}),
 	],
 	{ $id: "TitleHistoryResponse" },
 );
+assertTitleHistoryResponseSchema(titleHistoryResponseSchema);
 
-export type TitleHistoryResponse = typeof TitleHistoryResponseSchema.static;
+/** One bounded page of viewings with the title's play counters. */
+export const TitleHistoryResponseSchema = titleHistoryResponseSchema;
 
 /** `from`/`to` are inclusive ISO date bounds; episodes are folded into the title unless requested. The server clamps `page`/`limit` to its own caps instead of refusing larger values. */
 export const TitleHistoryQuerySchema = t.Object(
 	{
-		page: t.Optional(t.Integer({ minimum: 1 })),
-		limit: t.Optional(t.Integer({ minimum: 1 })),
+		page: t.Optional(t.IntegerString({ minimum: 1 })),
+		limit: t.Optional(t.IntegerString({ minimum: 1 })),
 		from: t.Optional(t.String({ maxLength: 64 })),
 		to: t.Optional(t.String({ maxLength: 64 })),
 		includeEpisodes: t.Optional(t.Boolean()),

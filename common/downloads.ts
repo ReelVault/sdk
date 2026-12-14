@@ -1,8 +1,11 @@
-import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { ResourceActionsSchema } from "./contract/actions";
+import { BulkItemResultSchema, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
+import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /** Lifecycle of an offline download job. */
 export const DownloadStatusSchema = t.Union(
@@ -24,11 +27,11 @@ export const DownloadJobSchema = t.Object(
 		sizeBytes: t.Nullable(t.Number()),
 		fileName: t.Nullable(t.String()),
 		downloadUrl: t.Nullable(t.String()),
-		errorCode: t.Nullable(t.String()),
+		errorCode: t.Nullable(ErrorCodeSchema),
 		/** The calling profile's pin for this job; the list answers it only with `include=display`. */
 		pinned: t.Optional(t.Boolean()),
-		createdAt: t.String(),
-		updatedAt: t.String(),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 		/** Server-owned policy for this job; `status` already carries the lifecycle state. */
 		actions: t.Optional(ResourceActionsSchema),
 	},
@@ -80,8 +83,8 @@ export type DownloadsListItem = typeof DownloadsListItemSchema.static;
 
 export const DownloadsListQuerySchema = t.Object(
 	{
-		page: t.Optional(t.Integer({ minimum: 1 })),
-		limit: t.Optional(t.Integer({ minimum: 1 })),
+		page: t.Optional(t.IntegerString({ minimum: 1 })),
+		limit: t.Optional(t.IntegerString({ minimum: 1 })),
 		status: t.Optional(DownloadStatusSchema),
 		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("series")])),
 		/** `fileName` is kept as an alias for the downloads manager's name-sort key. */
@@ -102,7 +105,7 @@ export const DownloadsListResponseSchema = t.Object(
 	{
 		page: t.Integer({ minimum: 1 }),
 		limit: t.Integer({ minimum: 1, maximum: 100 }),
-		total: t.Integer({ minimum: 0 }),
+		total: t.Nullable(t.Integer({ minimum: 0 })),
 		totalPages: t.Integer({ minimum: 0 }),
 		hasMore: t.Boolean(),
 		data: t.Array(DownloadsListItemSchema),
@@ -114,9 +117,7 @@ export const DownloadsListResponseSchema = t.Object(
 export type DownloadsListResponse = typeof DownloadsListResponseSchema.static;
 
 /** A `GET /me/downloads` page with the caller's field projection applied to each row. */
-export type DownloadsListPage<F extends string = string> = Omit<DownloadsListResponse, "data"> & {
-	data: Array<SelectFields<DownloadsListItem, F>>;
-};
+export type DownloadsListPage<F extends string = string> = Page<SelectFields<DownloadsListItem, F>> & { quota: DownloadQuota };
 
 export const AutoDeletePreviewSchema = t.Object(
 	{
@@ -131,16 +132,12 @@ export type AutoDeletePreview = typeof AutoDeletePreviewSchema.static;
 /** `POST /me/downloads/bulk-cancel`, `bulk-retry` and `bulk-delete` — one bounded action over up to 50 of the profile's jobs. */
 export const BulkDownloadsBodySchema = t.Object(
 	{
-		jobIds: t.Array(t.String({ minLength: 1, maxLength: 64 })),
+		ids: t.Array(t.String({ minLength: 1, maxLength: 64 })),
 	},
 	{ $id: "BulkDownloadsBody" },
 );
 
 export type BulkDownloadsBody = typeof BulkDownloadsBodySchema.static;
-
-export const BulkDownloadsResponseSchema = t.Object({ results: t.Array(BulkRefreshItemSchema) }, { $id: "BulkDownloadsResponse" });
-
-export type BulkDownloadsResponse = typeof BulkDownloadsResponseSchema.static;
 
 export const PinDownloadBodySchema = t.Object({ pinned: t.Boolean() }, { $id: "PinDownloadBody" });
 
@@ -176,15 +173,13 @@ export const SmartDownloadPlanSchema = t.Object(
 
 export type SmartDownloadPlan = typeof SmartDownloadPlanSchema.static;
 
-export const SmartDownloadQueueResponseSchema = t.Object(
-	{
-		plan: SmartDownloadPlanSchema,
-		results: t.Array(BulkRefreshItemSchema),
-	},
-	{ $id: "SmartDownloadQueueResponse" },
+export const SmartDownloadQueueResponseSchema = BulkResultSchemaWith(
+	BulkItemResultSchema,
+	{ plan: SmartDownloadPlanSchema },
+	"SmartDownloadQueueResponse",
 );
 
-export type SmartDownloadQueueResponse = typeof SmartDownloadQueueResponseSchema.static;
+export type SmartDownloadQueueResponse = BulkResult & { plan: SmartDownloadPlan };
 
 /** `POST /me/downloads/bulk-create` with `scope: "next-episodes"` — a bounded window of a series' remaining episodes; `dryRun` returns the plan instead of queueing. */
 export const SmartDownloadBodySchema = t.Object(
@@ -193,7 +188,7 @@ export const SmartDownloadBodySchema = t.Object(
 		dryRun: t.Optional(t.Boolean({ description: "Return the smart-download plan without queueing anything." })),
 		metadataId: t.String({ minLength: 1, maxLength: 64 }),
 		quality: t.Optional(t.String()),
-		limit: t.Optional(t.Integer({ minimum: 1, maximum: 20 })),
+		limit: t.Optional(t.IntegerString({ minimum: 1, maximum: 20 })),
 	},
 	{ $id: "SmartDownloadBody" },
 );
@@ -204,7 +199,7 @@ export type SmartDownloadBody = typeof SmartDownloadBodySchema.static;
 export const DownloadPlanQuerySchema = t.Object(
 	{
 		metadataId: t.String({ minLength: 1, maxLength: 64 }),
-		count: t.Optional(t.Integer({ minimum: 1, maximum: 20 })),
+		count: t.Optional(t.IntegerString({ minimum: 1, maximum: 20 })),
 	},
 	{ $id: "DownloadPlanQuery" },
 );
@@ -240,16 +235,6 @@ export const BulkCreateDownloadsBodySchema = t.Union([QueueSeasonDownloadSchema,
 });
 
 export type BulkCreateDownloadsBody = typeof BulkCreateDownloadsBodySchema.static;
-
-/** One outcome per episode of the season: `id` is the episode id, `code` is set only when that episode was not queued. */
-export const DownloadSeasonQueueResultSchema = t.Object(
-	{
-		results: t.Array(BulkRefreshItemSchema),
-	},
-	{ $id: "DownloadSeasonQueueResult" },
-);
-
-export type DownloadSeasonQueueResult = typeof DownloadSeasonQueueResultSchema.static;
 
 export const AdminDownloadJobSchema = t.Composite(
 	[
@@ -287,6 +272,6 @@ export const AdminDownloadsResponseSchema = t.Object(
 );
 
 /** An admin downloads page with the caller's field projection applied to each row; the status counts always ride in full. */
-export type AdminDownloadsResponse<F extends string = string> = Omit<typeof AdminDownloadsResponseSchema.static, "data"> & {
-	data: Array<SelectFields<AdminDownloadJob, F>>;
+export type AdminDownloadsResponse<F extends string = string> = Page<SelectFields<AdminDownloadJob, F>> & {
+	counts: AdminDownloadStatusCounts;
 };

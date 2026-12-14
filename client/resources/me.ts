@@ -13,18 +13,17 @@ import type {
 } from "@sdk/common/auth";
 import type { MeNavigation, MePermissions } from "@sdk/common/contract/actions";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type { SeriesProgressResponse, UpNextQuery, UpNextResponse } from "@sdk/common/episode-navigation";
 import type { HistoryExportQuery } from "@sdk/common/history-export";
 import type { MediaFilePreferences, UpdateMediaFilePreferencesBody } from "@sdk/common/media-chapters";
 import type { MetadataWithRelation } from "@sdk/common/metadata.types";
 import type { NextUpMaxAgeBody, NextUpMaxAgeResult, NextUpRules } from "@sdk/common/next-up";
-import type { WatchlistMembership } from "@sdk/common/operation-results";
 import type {
 	MetadataPlaybackProgressItem,
 	MetadataPlaybackProgressQuery,
 	UpdatePlaybackProgress,
-	WatchStateBulk,
 	WatchStateBulkResult,
 	WatchStateScope,
 } from "@sdk/common/playback-progress.types";
@@ -39,14 +38,6 @@ import type {
 	UserRatingSorting,
 } from "@sdk/common/user-ratings.types";
 import type { CreateWatchedHistory, WatchedHistoryListItem, WatchedHistoryListQuery } from "@sdk/common/watched-history.types";
-import type {
-	HydratedWatchlistPage,
-	WatchlistBulkResponse,
-	WatchlistClearResponse,
-	WatchlistFilters,
-	WatchlistPage,
-	WatchlistSorting,
-} from "@sdk/common/watchlist.types";
 import { BaseResource } from "../core/base-resource";
 import { parseDownloadFilename } from "../core/content";
 import type { RequestOptions } from "../core/types";
@@ -167,7 +158,7 @@ export class MeClient extends BaseResource {
 
 	// Playback & Progress
 	/** Sorting and paused-title visibility are resolved by the server; an omitted `limit` asks for the server's default page size. */
-	getContinueWatching(query?: ContinueWatchingQuery, requestOptions?: RequestOptions): Promise<ContinueWatchingResponse> {
+	listContinueWatching(query?: ContinueWatchingQuery, requestOptions?: RequestOptions): Promise<ContinueWatchingResponse> {
 		return this._get("/me/continue-watching", {
 			query,
 			signal: requestOptions?.signal,
@@ -176,27 +167,10 @@ export class MeClient extends BaseResource {
 		});
 	}
 
-	/** Pins a title to the top of Continue Watching for the active profile. */
-	pinContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._put<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Removes a title from the active profile's Continue Watching pins. */
-	unpinContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Removes a title from Continue Watching; resume positions are kept and playing the title again brings it back. */
-	dismissContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}`, {
+	/** Hides (`dismissed: true`) or restores (`dismissed: false`) a title in Continue Watching; resume positions are kept and playing the title again brings a hidden title back. */
+	updateContinueWatchingState(metadataId: string, state: { dismissed?: boolean }, requestOptions?: RequestOptions): Promise<void> {
+		return this._patch<void>(`/me/continue-watching/${this.segment(metadataId)}`, {
+			body: state,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -238,11 +212,20 @@ export class MeClient extends BaseResource {
 		});
 	}
 
-	setWatchStateBulk(body: WatchStateBulk, requestOptions?: RequestOptions): Promise<WatchStateBulkResult> {
-		const path = body.watched ? "/me/watched-history/bulk-create" : "/me/watched-history/bulk-delete";
+	/** Marks several media files watched for the active profile; each file reports its own outcome. */
+	bulkCreateWatchedHistory(ids: string[], requestOptions?: RequestOptions): Promise<WatchStateBulkResult> {
+		return this._post("/me/watched-history/bulk-create", {
+			body: { ids },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
+	}
 
-		return this._post(path, {
-			body: { mediaFileIds: body.mediaFileIds },
+	/** Removes several media files from the active profile's watched history; each file reports its own outcome. */
+	bulkDeleteWatchedHistory(ids: string[], requestOptions?: RequestOptions): Promise<WatchStateBulkResult> {
+		return this._post("/me/watched-history/bulk-delete", {
+			body: { ids },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -257,7 +240,7 @@ export class MeClient extends BaseResource {
 		});
 	}
 
-	/** Batch smart-play suggestions + watchlist flags for card grids (up to 500 ids; a longer list is a 400). */
+	/** Batch smart-play suggestions for card grids (up to 500 ids; a longer list is a 400). */
 	getPlaybackSuggestionsBatch(metadataIds: string[], requestOptions?: RequestOptions): Promise<BatchSmartPlayResponse> {
 		return this._get("/me/playback-suggestions", {
 			query: { metadataIds: metadataIds.join(",") },
@@ -267,82 +250,8 @@ export class MeClient extends BaseResource {
 		});
 	}
 
-	// Watchlist
-	getWatchlist<F extends string = string>(
-		query?: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting,
-		requestOptions?: RequestOptions,
-	): Promise<WatchlistPage<F>>;
-	getWatchlist<F extends string = string>(
-		query: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate: true },
-		requestOptions?: RequestOptions,
-	): Promise<HydratedWatchlistPage<F>>;
-	getWatchlist<F extends string = string>(
-		query?: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate?: boolean },
-		requestOptions?: RequestOptions,
-	): Promise<WatchlistPage<F> | HydratedWatchlistPage<F>> {
-		return this._get("/me/watchlist", {
-			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	addToWatchlist(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._put<void>(`/me/watchlist/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	removeFromWatchlist(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._delete<void>(`/me/watchlist/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Puts up to 500 titles on the watchlist; an unknown title rejects the whole request. */
-	bulkAddToWatchlist(metadataIds: string[], requestOptions?: RequestOptions): Promise<WatchlistBulkResponse> {
-		return this._post("/me/watchlist/bulk-create", {
-			body: { metadataIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Takes up to 500 titles off the watchlist. */
-	bulkRemoveFromWatchlist(metadataIds: string[], requestOptions?: RequestOptions): Promise<WatchlistBulkResponse> {
-		return this._post("/me/watchlist/bulk-delete", {
-			body: { metadataIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Removes every title from the watchlist of the active profile. */
-	clearWatchlist(requestOptions?: RequestOptions): Promise<WatchlistClearResponse> {
-		return this._delete("/me/watchlist", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	isInWatchlist(metadataId: string, requestOptions?: RequestOptions): Promise<WatchlistMembership> {
-		return this._get(`/me/watchlist/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
 	/** Viewings of one title for the active profile, newest first, with its play counters. */
-	getTitleHistory(metadataId: string, query?: TitleHistoryQuery, requestOptions?: RequestOptions): Promise<TitleHistoryResponse> {
+	listTitleHistory(metadataId: string, query?: TitleHistoryQuery, requestOptions?: RequestOptions): Promise<TitleHistoryResponse> {
 		return this._get(`/me/title-history/${this.segment(metadataId)}`, {
 			query,
 			signal: requestOptions?.signal,
@@ -362,10 +271,10 @@ export class MeClient extends BaseResource {
 	}
 
 	// Watched History
-	getWatchedHistory<F extends string = string>(
+	listWatchedHistory<F extends string = string>(
 		query?: WatchedHistoryListQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<WatchedHistoryListItem, F>>> {
+	): Promise<Page<SelectFields<WatchedHistoryListItem, F>>> {
 		return this._get("/me/watched-history", {
 			query,
 			signal: requestOptions?.signal,
@@ -436,10 +345,10 @@ export class MeClient extends BaseResource {
 	}
 
 	// User Ratings
-	getRatings<F extends string = string>(
+	listRatings<F extends string = string>(
 		query?: PaginationQuery & FieldsQuery<F> & UserRatingFilters & UserRatingSorting & { include?: UserRatingInclude[] | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<UserRating, F> & { metadata?: SelectFields<MetadataWithRelation, F> }>> {
+	): Promise<Page<SelectFields<UserRating, F> & { metadata?: SelectFields<MetadataWithRelation, F> }>> {
 		return this._get("/me/ratings", {
 			query,
 			signal: requestOptions?.signal,
@@ -540,7 +449,7 @@ export class MeClient extends BaseResource {
 	}
 
 	/** `null` removes the days-back limit on saved progress. */
-	setNextUpMaxAgeDays(maxAgeDays: NextUpMaxAgeBody["maxAgeDays"], requestOptions?: RequestOptions): Promise<NextUpMaxAgeResult> {
+	updateNextUpMaxAgeDays(maxAgeDays: NextUpMaxAgeBody["maxAgeDays"], requestOptions?: RequestOptions): Promise<NextUpMaxAgeResult> {
 		return this._put("/me/next-up/rules", {
 			body: { maxAgeDays },
 			signal: requestOptions?.signal,

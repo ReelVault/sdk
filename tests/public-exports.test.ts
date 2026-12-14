@@ -44,7 +44,7 @@ test("the client entry exposes its extension points and retry helpers", () => {
 test("the common entry exposes the schema helpers", () => {
 	const entity = EntitySchema(t.Object({ id: t.String() }));
 
-	expect(Value.Check(entity, { id: "a", createdAt: new Date(), updatedAt: new Date() })).toBe(true);
+	expect(Value.Check(entity, { id: "a", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" })).toBe(true);
 	expect(Value.Check(entity, { id: "a" })).toBe(false);
 	expect(Value.Check(BoundedInteger(1, 5, 3), 3)).toBe(true);
 	expect(Value.Check(BoundedInteger(1, 5, 3), 9)).toBe(false);

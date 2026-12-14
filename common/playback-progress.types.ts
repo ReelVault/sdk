@@ -1,5 +1,6 @@
 import type { FieldsQuery } from "./contract/fields";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const PlaybackProgressItemSchema = t.Object(
 	{
@@ -9,7 +10,7 @@ export const PlaybackProgressItemSchema = t.Object(
 		completed: t.Boolean(),
 		audioStreamIndex: t.Optional(t.Union([t.Nullable(t.Integer({ minimum: 0 })), t.Undefined()])),
 		subtitleId: t.Optional(t.Union([t.Nullable(t.String()), t.Undefined()])),
-		updatedAt: t.String({ format: "date-time" }),
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "PlaybackProgressItem" },
 );
@@ -83,7 +84,7 @@ export const UpdatePlaybackProgressSchema = t.Object(
 		// Server normalizes missing/null/non-finite positions to 0 and clamps to
 		// the file duration — clients send the raw playback position.
 		position: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
-		audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
+		audioStreamIndex: t.Optional(t.Nullable(t.IntegerString({ minimum: 0 }))),
 		subtitleId: t.Optional(t.Nullable(t.String())),
 		// Language-level choices carried over to the whole title/series.
 		audioLanguage: t.Optional(t.Nullable(t.String())),
@@ -105,15 +106,12 @@ export type WatchStateScope = typeof WatchStateScopeSchema.static;
 /** Request body of `POST /me/watched-history/bulk-create` (mark watched) and `/bulk-delete` (mark unwatched). */
 export const WatchStateBulkIdsSchema = t.Object(
 	{
-		mediaFileIds: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 500 }),
+		ids: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 500 }),
 	},
 	{ $id: "WatchStateBulkIds" },
 );
 
 export type WatchStateBulkIds = typeof WatchStateBulkIdsSchema.static;
-
-/** Input of `setWatchStateBulk`: the ids plus the direction of the change. */
-export type WatchStateBulk = WatchStateBulkIds & { watched: boolean };
 
 export const WatchStateBulkResultSchema = t.Object(
 	{

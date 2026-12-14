@@ -1,11 +1,10 @@
 import type { SuccessResponse } from "@sdk/common/api";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { SelectFields } from "@sdk/common/contract/fields";
 import type {
 	AutoDeletePreview,
-	BulkDownloadsResponse,
 	DownloadJob,
 	DownloadJobQuery,
-	DownloadSeasonQueueResult,
 	DownloadsListItem,
 	DownloadsListPage,
 	DownloadsListQuery,
@@ -17,10 +16,7 @@ import type {
 	SmartDownloadQueueResponse,
 } from "@sdk/common/downloads";
 import { BaseResource } from "../core/base-resource";
-import { ReelVaultError } from "../core/errors";
 import type { RequestOptions } from "../core/types";
-
-export type DownloadBulkAction = "cancel" | "retry" | "delete";
 
 export class DownloadsClient extends BaseResource {
 	list<F extends string>(query?: DownloadsListQuery<F>, requestOptions?: RequestOptions): Promise<DownloadsListPage<F>> {
@@ -32,7 +28,7 @@ export class DownloadsClient extends BaseResource {
 		});
 	}
 
-	prepare(body: PrepareDownload, requestOptions?: RequestOptions): Promise<DownloadJob> {
+	create(body: PrepareDownload, requestOptions?: RequestOptions): Promise<DownloadJob> {
 		return this._post("/me/downloads", {
 			body,
 			signal: requestOptions?.signal,
@@ -42,7 +38,7 @@ export class DownloadsClient extends BaseResource {
 	}
 
 	/** Queues every episode of a season; the outcome of each episode comes back in `results`. */
-	queueSeason(body: Omit<QueueSeasonDownload, "scope">, requestOptions?: RequestOptions): Promise<DownloadSeasonQueueResult> {
+	queueSeason(body: Omit<QueueSeasonDownload, "scope">, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/me/downloads/bulk-create", {
 			body: { ...body, scope: "season" },
 			signal: requestOptions?.signal,
@@ -51,23 +47,18 @@ export class DownloadsClient extends BaseResource {
 		});
 	}
 
-	/** The job, or `null` when it is missing or belongs to another profile (the server answers `404`); `include: ["display"]` adds its title and episode fields. */
-	async getStatus<F extends string>(
+	/** The job; a missing job or one belonging to another profile rejects with the server's `404`. `include: ["display"]` adds its title and episode fields. */
+	getDownloadStatus<F extends string>(
 		jobId: string,
 		query?: DownloadJobQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<DownloadsListItem, F> | null> {
-		try {
-			return await this._get<SelectFields<DownloadsListItem, F>>(`/me/downloads/${this.segment(jobId)}`, {
-				query,
-				signal: requestOptions?.signal,
-				timeout: requestOptions?.timeoutMs,
-				headers: requestOptions?.headers,
-			});
-		} catch (error) {
-			if (error instanceof ReelVaultError && error.status === 404) return null;
-			throw error;
-		}
+	): Promise<SelectFields<DownloadsListItem, F>> {
+		return this._get<SelectFields<DownloadsListItem, F>>(`/me/downloads/${this.segment(jobId)}`, {
+			query,
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
 	}
 
 	/** Absolute download URL. It carries no credentials — opening it requires the session cookie (see `apiUrl`). */
@@ -102,7 +93,7 @@ export class DownloadsClient extends BaseResource {
 		});
 	}
 
-	remove(jobId: string, requestOptions?: RequestOptions): Promise<void> {
+	delete(jobId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/downloads/${this.segment(jobId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -110,26 +101,30 @@ export class DownloadsClient extends BaseResource {
 		});
 	}
 
-	/** Applies one action to up to 50 of the active profile's jobs; each job reports its own outcome. */
-	bulk(body: { action: DownloadBulkAction; jobIds: string[] }, requestOptions?: RequestOptions): Promise<BulkDownloadsResponse> {
-		const payload = { jobIds: body.jobIds };
-		if (body.action === "cancel")
-			return this._post("/me/downloads/bulk-cancel", {
-				body: payload,
-				signal: requestOptions?.signal,
-				timeout: requestOptions?.timeoutMs,
-				headers: requestOptions?.headers,
-			});
-		if (body.action === "retry")
-			return this._post("/me/downloads/bulk-retry", {
-				body: payload,
-				signal: requestOptions?.signal,
-				timeout: requestOptions?.timeoutMs,
-				headers: requestOptions?.headers,
-			});
+	/** Cancels up to 50 of the active profile's jobs; each job reports its own outcome. */
+	bulkCancel(ids: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
+		return this._post("/me/downloads/bulk-cancel", {
+			body: { ids },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
+	}
 
+	/** Retries up to 50 of the active profile's jobs; each job reports its own outcome. */
+	bulkRetry(ids: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
+		return this._post("/me/downloads/bulk-retry", {
+			body: { ids },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
+	}
+
+	/** Deletes up to 50 of the active profile's jobs; each job reports its own outcome. */
+	bulkDelete(ids: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/me/downloads/bulk-delete", {
-			body: payload,
+			body: { ids },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

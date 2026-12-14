@@ -8,7 +8,7 @@ import { MediaChapterListSchema } from "./media-chapters";
 import { MetadataStateSchema } from "./metadata-state";
 import { PlaybackArtifactSchema } from "./playback-artifacts";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 import { SubtitleEntitySchema, SubtitleTrackFlagProperties } from "./subtitle-entity.types";
 
 export const EmbeddedSubtitleSchema = t.Object(
@@ -22,14 +22,19 @@ export const EmbeddedSubtitleSchema = t.Object(
 	{ $id: "EmbeddedSubtitle" },
 );
 
-export const MediaFileSchema = EntitySchema(
-	t.Object({
+/**
+ * The media-file core every signed-in client may read: the public ids, the
+ * display name and technical counters a file row shows. The absolute server
+ * path is administrator configuration (`MediaFileConfiguration`), never core —
+ * the same rule `PluginMediaFile` already states for plugins.
+ */
+export const MediaFileSchema = t.Object(
+	{
 		id: t.String(),
 		libraryId: t.String(),
 		metadataId: t.String(),
 		movieId: t.Nullable(t.String()),
 		episodeId: t.Nullable(t.String()),
-		filePath: t.String(),
 		fileName: t.String(),
 		formatName: t.Nullable(t.String()),
 		duration: t.Nullable(t.Integer({ minimum: 0 })),
@@ -41,11 +46,18 @@ export const MediaFileSchema = EntitySchema(
 		qualityTag: t.Nullable(t.String()),
 		isDefault: t.Boolean(),
 		isEnabled: t.Boolean(),
-	}),
-	"MediaFile",
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
+	},
+	{ $id: "MediaFile" },
 );
 
 export type MediaFile = typeof MediaFileSchema.static;
+
+/** Administrator-only fragment of a media file (`include=configuration`): the absolute path on the server. */
+export const MediaFileConfigurationSchema = t.Object({ filePath: t.String() }, { $id: "MediaFileConfiguration" });
+
+export type MediaFileConfiguration = typeof MediaFileConfigurationSchema.static;
 
 export const MediaFileVideoStreamSchema = t.Object(
 	{
@@ -61,8 +73,8 @@ export const MediaFileVideoStreamSchema = t.Object(
 		colorTransfer: t.Nullable(t.String()),
 		colorPrimaries: t.Nullable(t.String()),
 		colorSpace: t.Nullable(t.String()),
-		/** Probed color range (e.g. `tv`/`pc`); older servers omit it. */
-		colorRange: t.Optional(t.Nullable(t.String())),
+		/** Probed color range (e.g. `tv`/`pc`); null when it could not be probed. */
+		colorRange: t.Nullable(t.String()),
 		/** Dolby Vision profile from the DOVI configuration record; NULL when not DV. */
 		doviProfile: t.Nullable(t.Integer({ minimum: 0 })),
 		frameRate: t.Nullable(t.String()),
@@ -90,8 +102,8 @@ export const MediaFileAudioStreamSchema = t.Object(
 		isDefault: t.Boolean(),
 		isForced: t.Boolean(),
 		isCommentary: t.Boolean(),
-		/** Audio description track for visually impaired viewers; older servers omit it. */
-		isVisualImpaired: t.Optional(t.Boolean()),
+		/** Audio description track for visually impaired viewers. */
+		isVisualImpaired: t.Boolean(),
 	},
 	{ $id: "MediaFileAudioStream" },
 );
@@ -118,8 +130,8 @@ export const MediaFileWithRelationSchema = t.Composite(
 
 export type MediaFileWithRelation = typeof MediaFileWithRelationSchema.static;
 
-/** The `include` values `GET /media-files/:id` accepts; every fragment is off by default. */
-export type MediaFileInclude = "state" | "actions" | "streams" | "artifacts" | "chapters";
+/** The `include` values `GET /media-files/:id` accepts; every fragment is off by default. `configuration` (the server path) is administrator-only. */
+export type MediaFileInclude = "state" | "actions" | "streams" | "artifacts" | "chapters" | "configuration";
 
 /** Query of `GET /media-files/:id`: `fields` projects the core row, `include` adds the named fragments. */
 export type MediaFileByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: MediaFileInclude[] | undefined };
@@ -129,7 +141,8 @@ export type MediaFileByIdQuery<F extends string = string> = FieldsQuery<F> & { i
  * `include` fragment only when its value was requested — the profile's title
  * state (`state`), the actions the caller may run (`actions`), the file's
  * video, audio and subtitle tracks (`streams`), its generated artifacts
- * (`artifacts`) or its container chapters (`chapters`).
+ * (`artifacts`), its container chapters (`chapters`) or, for administrators,
+ * its absolute server path (`configuration`).
  */
 export const MediaFileByIdResponseSchema = t.Composite(
 	[
@@ -144,6 +157,7 @@ export const MediaFileByIdResponseSchema = t.Composite(
 			subtitleCount: MediaFileWithRelationSchema.properties.subtitleCount,
 			artifacts: t.Optional(t.Array(PlaybackArtifactSchema)),
 			chapters: t.Optional(MediaChapterListSchema),
+			configuration: t.Optional(MediaFileConfigurationSchema),
 		}),
 	],
 	{ $id: "MediaFileByIdResponse" },
@@ -167,6 +181,7 @@ export const MediaFileListItemSchema = t.Composite(
 			subtitles: t.Optional(MediaFileWithRelationSchema.properties.subtitles),
 			artifacts: t.Optional(t.Array(PlaybackArtifactSchema)),
 			chapters: t.Optional(MediaChapterListSchema),
+			configuration: t.Optional(MediaFileConfigurationSchema),
 			audioStreamCount: MediaFileWithRelationSchema.properties.audioStreamCount,
 			subtitleCount: MediaFileWithRelationSchema.properties.subtitleCount,
 		}),
@@ -184,7 +199,10 @@ export type MediaFileListQuery<F extends string = string> = PaginationQuery &
 
 export const CreateMediaFileSchema = t.Composite(
 	[
-		t.Composite([t.Omit(MediaFileSchema, ["id", "createdAt", "updatedAt", "isDefault"]), t.Object({ isDefault: t.Optional(t.Boolean()) })]),
+		t.Composite([
+			t.Omit(MediaFileSchema, ["id", "createdAt", "updatedAt", "isDefault"]),
+			t.Object({ isDefault: t.Optional(t.Boolean()), filePath: t.String() }),
+		]),
 		t.Object({
 			subtitles: t.Optional(t.Array(EmbeddedSubtitleSchema)),
 			videoStreams: t.Array(t.Omit(MediaFileVideoStreamSchema, ["mediaFileId"])),
@@ -215,8 +233,8 @@ export const ReassignMediaFileSchema = t.Object(
 		episodeId: t.Optional(t.String()),
 		providerId: t.Optional(t.String()),
 		externalId: t.Optional(t.String()),
-		seasonNumber: t.Optional(t.Integer({ minimum: 0 })),
-		episodeNumber: t.Optional(t.Integer({ minimum: 0 })),
+		seasonNumber: t.Optional(t.IntegerString({ minimum: 0 })),
+		episodeNumber: t.Optional(t.IntegerString({ minimum: 0 })),
 	},
 	{ $id: "ReassignMediaFile" },
 );
@@ -226,7 +244,7 @@ export type ReassignMediaFile = typeof ReassignMediaFileSchema.static;
 /** Body of `POST /media-files/:id/verify`: how long the integrity decode may run, in seconds. */
 export const MediaFileScanBodySchema = t.Object(
 	{
-		durationSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 1, maximum: 3_600 }))),
+		durationSeconds: t.Optional(t.Nullable(t.IntegerString({ minimum: 1, maximum: 3_600 }))),
 	},
 	{ $id: "MediaFileScanBody" },
 );
@@ -255,8 +273,8 @@ export const MediaFileFiltersSchema = t.Object(
 		formatName: t.Optional(t.String()),
 		isDefault: t.Optional(BooleanFilterSchema),
 		isEnabled: t.Optional(BooleanFilterSchema),
-		addedFrom: t.Optional(t.String({ format: "date-time" })),
-		addedTo: t.Optional(t.String({ format: "date-time" })),
+		addedFrom: t.Optional(WireTimestamp),
+		addedTo: t.Optional(WireTimestamp),
 		resolution: t.Optional(t.String()),
 		hdr: t.Optional(t.String()),
 		videoCodec: t.Optional(t.String()),

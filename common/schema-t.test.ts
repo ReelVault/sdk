@@ -4,9 +4,9 @@ import { SubtitleDelayMsSchema } from "./media-chapters";
 import { MaxAgeDaysSchema } from "./next-up";
 import { t } from "./schema-t";
 
-describe("t.Integer", () => {
+describe("t.IntegerString", () => {
 	test("keeps the $id on the outer schema only", () => {
-		const schema = t.Integer({ minimum: 0, maximum: 10, $id: "BoundedId" });
+		const schema = t.IntegerString({ minimum: 0, maximum: 10, $id: "BoundedId" });
 		expect(schema.$id).toBe("BoundedId");
 		const nestedIds: unknown[] = [];
 		const walk = (node: unknown): void => {
@@ -18,6 +18,10 @@ describe("t.Integer", () => {
 		};
 		walk({ ...schema, $id: undefined });
 		expect(nestedIds).toEqual([]);
+	});
+
+	test("t.Integer is the plain wire integer, not a transform", () => {
+		expect(t.Integer({ minimum: 0 })).toMatchObject({ type: "integer", minimum: 0 });
 	});
 
 	test("compiles to a check that terminates and still enforces the bounds", () => {

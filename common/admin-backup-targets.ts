@@ -1,4 +1,6 @@
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 const TargetBase = {
 	id: t.String({ minLength: 1, maxLength: 64 }),
@@ -44,9 +46,9 @@ export type BackupTarget = typeof BackupTargetSchema.static;
 
 export const BackupTargetStatusSchema = t.Object(
 	{
-		lastSuccessAt: t.Nullable(t.String()),
-		lastFailureAt: t.Nullable(t.String()),
-		lastErrorCode: t.Nullable(t.String()),
+		lastSuccessAt: t.Nullable(WireTimestamp),
+		lastFailureAt: t.Nullable(WireTimestamp),
+		lastErrorCode: t.Nullable(ErrorCodeSchema),
 		ageMs: t.Nullable(t.Integer()),
 	},
 	{ $id: "BackupTargetStatus" },
@@ -76,7 +78,7 @@ export const BackupTargetResultSchema = t.Object(
 	{
 		id: t.String(),
 		ok: t.Boolean(),
-		code: t.Nullable(t.String()),
+		code: t.Nullable(ErrorCodeSchema),
 		fileName: t.Nullable(t.String()),
 	},
 	{ $id: "BackupTargetResult" },

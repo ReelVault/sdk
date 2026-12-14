@@ -2,12 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { AdminUpdateStatusSchema, AdminUserSchema } from "./admin";
 import { CollectionSchema, type CollectionWithRelations, CollectionWithRelationsSchema } from "./collection.types";
-import {
-	type MetadataDetailsViewResponse,
-	MetadataDetailsViewResponseSchema,
-	type PlaybackViewResponse,
-	PlaybackViewResponseSchema,
-} from "./composite-views";
+import { type MetadataDetailsViewResponse, MetadataDetailsViewResponseSchema } from "./compat-details-view";
+import { type PlaybackViewResponse, PlaybackViewResponseSchema } from "./composite-views";
 import { type ResourceActions, ResourceActionsSchema } from "./contract/actions";
 import { DownloadJobSchema } from "./downloads";
 import { LibrarySchema, type LibraryWithRelations, LibraryWithRelationsSchema } from "./library.types";
@@ -21,42 +17,34 @@ import { PluginAdminStatusSchema } from "./plugins";
  */
 
 const iso = "2026-01-01T00:00:00.000Z";
-const timestamp = new Date(iso);
+const timestamp = iso;
 
 const fullActions = {
 	play: { allowed: true },
-	download: { allowed: false, reason: "download.quota_exceeded" },
+	download: { allowed: false, code: "download.quota_exceeded" },
 	edit: { allowed: true },
-	delete: { allowed: false, reason: "metadata.active_streams" },
+	delete: { allowed: false, code: "metadata.active_streams" },
 	refresh: { allowed: true },
 	identify: { allowed: true },
 	manage: { allowed: true },
-	install: { allowed: false, reason: "plugin.incompatible" },
+	install: { allowed: false, code: "plugin.incompatible" },
 	cancel: { allowed: true },
-	rollback: { allowed: false, reason: "update.no_rollback" },
+	rollback: { allowed: false, code: "update.no_rollback" },
 } satisfies ResourceActions;
 
 /** Literal fixtures — a schema that drops a field cannot silently reshape them. */
 const metadataBase: MetadataWithRelation = {
 	id: "meta-1",
-	stableKey: "meta-1",
-	primaryProviderId: null,
 	title: "Interstellar",
-	sortTitle: null,
-	numberingMode: null,
 	originalTitle: null,
 	overview: null,
 	tagline: null,
 	type: "movie",
 	status: null,
+	contentRating: null,
 	releaseDate: "2014-11-07",
 	runtimeSeconds: null,
 	originCountry: "us",
-	budget: null,
-	revenue: null,
-	popularity: 0,
-	matchScore: null,
-	hasMissingTranslation: false,
 	createdAt: timestamp,
 	updatedAt: timestamp,
 	collections: [],
@@ -77,7 +65,6 @@ const mediaFileBase: MediaFileWithRelation = {
 	metadataId: "meta-1",
 	movieId: "meta-1",
 	episodeId: null,
-	filePath: "/library/interstellar.mkv",
 	fileName: "interstellar.mkv",
 	formatName: "matroska",
 	duration: 3600,
@@ -116,9 +103,6 @@ const libraryBase: LibraryWithRelations = {
 	sortOrder: 0,
 	imageId: null,
 	icon: null,
-	metadataStorageMode: "database",
-	sidecarFlavor: "reelvault",
-	metadataLanguage: null,
 	createdAt: timestamp,
 	updatedAt: timestamp,
 	paths: [
@@ -139,13 +123,13 @@ const metadataDetailsBase = {
 	metadata: metadataBase,
 	mediaFiles: [],
 	seasons: [],
-	userState: { inWatchlist: false, rating: null, isWatched: false, progress: null },
+	userState: { inDefaultList: false, rating: null, isWatched: false, progress: null },
 	smartPlay: null,
 } satisfies MetadataDetailsViewResponse;
 
 const playbackViewBase = {
 	mediaFile: mediaFileBase,
-	metadata: {},
+	metadata: metadataBase,
 	episode: null,
 	markers: [],
 	subtitles: [],
@@ -186,6 +170,7 @@ const adminUpdateStatusBase = {
 	serverLastErrorCode: null,
 	webLastErrorCode: null,
 	job: null,
+	contractCompatibility: "matching",
 };
 
 const pluginAdminStatusBase = {

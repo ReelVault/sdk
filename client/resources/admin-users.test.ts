@@ -4,16 +4,16 @@ import type { AdminUser, AdminUserProfile, AdminUserSessionsPage } from "../../c
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 /**
- * Transport pins for the admin user methods without a pin yet (`createUserProfile`,
- * `updateUserProfile`, `deleteUserProfile` are pinned in `contracts.test.ts`;
- * `getUserSessions` and the registration invites in `feature-contracts.test.ts`;
+ * Transport pins for the admin user methods without a pin yet (`createProfile`,
+ * `updateProfile`, `deleteProfile` are pinned in `contracts.test.ts`;
+ * `listSessions` and the registration invites in `feature-contracts.test.ts`;
  * the deletes in `admin-deletes.test.ts`): a recording fetcher makes method, URL,
  * query and body the observable result, so a route regression fails here instead
  * of at a consumer.
  */
 
 describe("admin users", () => {
-	test("getUsers sends its filters and projection as query values and types the rows by fields", async () => {
+	test("list sends its filters and projection as query values and types the rows by fields", async () => {
 		const { client, sent } = recordingClient({
 			data: [{ id: "u-1", email: "ann@example.com" }],
 			page: 1,
@@ -23,7 +23,7 @@ describe("admin users", () => {
 			hasMore: false,
 		});
 
-		const page = await client.admin.getUsers({ page: 1, limit: 20, q: "ann", role: "admin", fields: "id,email" });
+		const page = await client.admin.users.list({ page: 1, limit: 20, q: "ann", role: "admin", fields: "id,email" });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");
@@ -36,18 +36,18 @@ describe("admin users", () => {
 		expectTypeOf(page.data).toEqualTypeOf<Array<{ id: string; email: string }>>();
 	});
 
-	test("getUsers without a projection returns full user rows", async () => {
+	test("list without a projection returns full user rows", async () => {
 		const { client } = recordingClient();
 
-		const page = await client.admin.getUsers();
+		const page = await client.admin.users.list();
 
 		expectTypeOf(page.data).toEqualTypeOf<AdminUser[]>();
 	});
 
-	test("getUser asks for include fragments only and keeps them in the type", async () => {
+	test("get asks for include fragments only and keeps them in the type", async () => {
 		const { client, sent } = recordingClient({ id: "u-1", profiles: [], sessions: { data: [] } });
 
-		const result = await client.admin.getUser("u/1", { include: ["profiles", "sessions"] });
+		const result = await client.admin.users.get("u/1", { include: ["profiles", "sessions"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");
@@ -61,25 +61,31 @@ describe("admin users", () => {
 	test("a user session is revoked through its encoded session route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.revokeUserSession("s/1");
+		await client.admin.users.revokeSession("s/1");
 
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/admin/sessions/s%2F1`, body: undefined }]);
 	});
 
 	test("users sessions are revoked with the bulk body verbatim", async () => {
-		const { client, sent } = recordingClient({ matched: 2, affected: 2, results: [] });
+		const { client, sent } = recordingClient({
+			dryRun: false,
+			summary: { ok: 2, failed: 0, skipped: 0 },
+			matched: 2,
+			affected: 2,
+			results: [],
+		});
 
-		await client.admin.revokeUsersSessions({ userIds: ["u-1", "u-2"], excludeSelf: true });
+		await client.admin.users.bulkRevokeSessions({ ids: ["u-1", "u-2"], excludeSelf: true });
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/admin/sessions/bulk-revoke`, body: { userIds: ["u-1", "u-2"], excludeSelf: true } },
+			{ method: "POST", url: `${BASE_URL}/admin/sessions/bulk-revoke`, body: { ids: ["u-1", "u-2"], excludeSelf: true } },
 		]);
 	});
 
 	test("a user is created with the create body verbatim", async () => {
 		const { client, sent } = recordingClient({ id: "u-1" });
 
-		await client.admin.createUser({ name: "Ann", email: "ann@example.com", password: "password-1", role: "user" });
+		await client.admin.users.create({ name: "Ann", email: "ann@example.com", password: "password-1", role: "user" });
 
 		expect(sent).toEqual([
 			{
@@ -93,7 +99,7 @@ describe("admin users", () => {
 	test("a user update carries the session policy fields and null clears them", async () => {
 		const { client, sent } = recordingClient({ id: "u-1", sessionLifetimeSeconds: 3600, sessionIdleSeconds: null });
 
-		await client.admin.updateUser("u/1", { banned: true, banReason: null, sessionLifetimeSeconds: 3600, sessionIdleSeconds: null });
+		await client.admin.users.update("u/1", { banned: true, banReason: null, sessionLifetimeSeconds: 3600, sessionIdleSeconds: null });
 
 		expect(sent).toEqual([
 			{
@@ -107,7 +113,7 @@ describe("admin users", () => {
 	test("a user's password is set with a PUT to the password route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.setUserPassword("u/1", { newPassword: "new-password-1" });
+		await client.admin.users.updatePassword("u/1", { newPassword: "new-password-1" });
 
 		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/admin/users/u%2F1/password`, body: { newPassword: "new-password-1" } }]);
 	});
@@ -115,7 +121,7 @@ describe("admin users", () => {
 	test("a user's profiles are read from the encoded user route", async () => {
 		const { client, sent } = recordingClient([{ id: "p-1", userId: "u-1", name: "Kids" }]);
 
-		const profiles = await client.admin.getUserProfiles("u/1");
+		const profiles = await client.admin.users.listProfiles("u/1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/users/u%2F1/profiles`, body: undefined }]);
 		expect(profiles[0]?.id).toBe("p-1");
@@ -126,7 +132,7 @@ describe("admin user profile preferences", () => {
 	test("a profile's preferences are read from the encoded user and profile route", async () => {
 		const { client, sent } = recordingClient({ profileId: "p-1", theme: "dark" });
 
-		const preferences = await client.admin.getUserProfilePreferences("u/1", "p/2");
+		const preferences = await client.admin.users.getProfilePreferences("u/1", "p/2");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/users/u%2F1/profiles/p%2F2/preferences`, body: undefined }]);
 		expect(preferences.theme).toBe("dark");
@@ -135,7 +141,7 @@ describe("admin user profile preferences", () => {
 	test("a profile's preferences are updated with the patch body verbatim", async () => {
 		const { client, sent } = recordingClient({ profileId: "p-1", theme: "dark" });
 
-		await client.admin.updateUserProfilePreferences("u/1", "p/2", { theme: "dark", autoplay: false });
+		await client.admin.users.updateProfilePreferences("u/1", "p/2", { theme: "dark", autoplay: false });
 
 		expect(sent).toEqual([
 			{
@@ -149,7 +155,7 @@ describe("admin user profile preferences", () => {
 	test("a profile's preferences are reset with a DELETE of the preferences route", async () => {
 		const { client, sent } = recordingClient({ profileId: "p-1" });
 
-		await client.admin.resetUserProfilePreferences("u/1", "p/2");
+		await client.admin.users.resetProfilePreferences("u/1", "p/2");
 
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/admin/users/u%2F1/profiles/p%2F2/preferences`, body: undefined }]);
 	});
@@ -159,7 +165,7 @@ describe("admin live activity", () => {
 	test("the live activity is read from its route", async () => {
 		const { client, sent } = recordingClient({ sessions: [] });
 
-		await client.admin.getLiveActivity();
+		await client.admin.users.getLiveActivity();
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/live-activity`, body: undefined }]);
 	});
@@ -167,8 +173,8 @@ describe("admin live activity", () => {
 	test("a live stream is terminated by DELETE with its reason in the query and without one", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.terminateLiveStream("s/1", "maintenance");
-		await client.admin.terminateLiveStream("s/2");
+		await client.admin.users.terminateLiveStream("s/1", "maintenance");
+		await client.admin.users.terminateLiveStream("s/2");
 
 		expect(sent).toHaveLength(2);
 		const [first, second] = [new URL(sent[0]?.url ?? ""), new URL(sent[1]?.url ?? "")];
@@ -187,7 +193,7 @@ describe("admin progress transfer", () => {
 	test("a progress transfer preview forces dryRun true over the body", async () => {
 		const { client, sent } = recordingClient({ dryRun: true, counts: {} });
 
-		await client.admin.previewProgressTransfer("u/1", body);
+		await client.admin.users.previewProgressTransfer("u/1", body);
 
 		expect(sent).toEqual([
 			{
@@ -201,7 +207,7 @@ describe("admin progress transfer", () => {
 	test("a progress transfer applies with dryRun false forced and refuses a dryRun in its body type", async () => {
 		const { client, sent } = recordingClient({ applied: true, counts: {} });
 
-		const result = await client.admin.transferProgress("u/1", body);
+		const result = await client.admin.users.transferProgress("u/1", body);
 
 		expect(sent).toEqual([
 			{
@@ -211,6 +217,6 @@ describe("admin progress transfer", () => {
 			},
 		]);
 		expectTypeOf(result.applied).toEqualTypeOf<true>();
-		expectTypeOf<Parameters<typeof client.admin.transferProgress>[1]>().toEqualTypeOf<Omit<SeriesProgressTransferBody, "dryRun">>();
+		expectTypeOf<Parameters<typeof client.admin.users.transferProgress>[1]>().toEqualTypeOf<Omit<SeriesProgressTransferBody, "dryRun">>();
 	});
 });

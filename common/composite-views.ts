@@ -1,28 +1,13 @@
-import { EpisodeSchema, EpisodeWithRelationsSchema } from "@sdk/common/episode.types";
-import { MediaFileSchema, MediaFileWithRelationSchema } from "@sdk/common/media-file.types";
-import { MetadataSchema, type MetadataWithRelation, MetadataWithRelationSchema } from "@sdk/common/metadata.types";
-import { SeasonSchema } from "@sdk/common/season.types";
-import { ProjectedResponseSchema } from "./api";
-import type { CollectionWithRelations } from "./collection.types";
+import { EpisodeWithRelationsSchema } from "@sdk/common/episode.types";
+import { MediaFileWithRelationSchema } from "@sdk/common/media-file.types";
+import { MetadataSchema } from "@sdk/common/metadata.types";
 import { ResourceActionsSchema } from "./contract/actions";
-import type { SelectFields } from "./contract/fields";
 import { MediaChapterListSchema, SegmentDecisionSchema, SegmentModesSchema, SubtitleDelayMsSchema } from "./media-chapters";
 import { MediaMarkerSchema } from "./media-markers";
 import { t } from "./schema-t";
-import { MetadataPlaybackProgressSchema, PlaybackProgressItemSchema, SmartPlaySuggestionSchema } from "./stream";
+import { PlaybackProgressItemSchema, SmartPlaySuggestionSchema } from "./stream";
 import { SubtitleSchema } from "./subtitles";
 
-export const SeasonWithEpisodesSchema = t.Composite(
-	[
-		SeasonSchema,
-		t.Object({
-			episodes: t.Array(EpisodeWithRelationsSchema),
-		}),
-	],
-	{ $id: "SeasonWithEpisodes" },
-);
-
-export type SeasonWithEpisodes = typeof SeasonWithEpisodesSchema.static;
 export const PlaybackViewResponseEffectivePreferencesSchema = t.Object(
 	{
 		maxStreamingBitrateKbps: t.Nullable(t.Integer({ minimum: 0 })),
@@ -41,11 +26,11 @@ export type PlaybackViewResponseEffectivePreferences = typeof PlaybackViewRespon
  */
 export const PlaybackViewResponseSchema = t.Object(
 	{
-		// Full row, not a projection — the player UI works on the strict shape and
-		// the core always carries the complete file.
+		// Full rows, not projections — the player UI works on the strict shapes
+		// and the core always carries the complete file, title and episode.
 		mediaFile: MediaFileWithRelationSchema,
-		metadata: ProjectedResponseSchema(MetadataSchema),
-		episode: t.Optional(t.Nullable(ProjectedResponseSchema(EpisodeWithRelationsSchema))),
+		metadata: MetadataSchema,
+		episode: t.Optional(t.Nullable(EpisodeWithRelationsSchema)),
 		markers: t.Optional(t.Array(MediaMarkerSchema)),
 		subtitles: t.Optional(t.Array(SubtitleSchema)),
 		progress: t.Optional(t.Nullable(PlaybackProgressItemSchema)),
@@ -92,77 +77,3 @@ export type PlaybackViewSection =
 export interface PlaybackViewQuery {
 	include?: PlaybackViewSection[] | undefined;
 }
-export const MetadataDetailsViewResponseUserStateSchema = t.Object(
-	{
-		inWatchlist: t.Boolean(),
-		/** The profile's rating: 0 (disliked), 1 (liked) or 2 (loved); null when unrated. */
-		rating: t.Nullable(t.Number()),
-		isWatched: t.Boolean(),
-		progress: t.Nullable(MetadataPlaybackProgressSchema),
-	},
-	{ $id: "MetadataDetailsViewResponseUserState" },
-);
-
-export type MetadataDetailsViewResponseUserState = typeof MetadataDetailsViewResponseUserStateSchema.static;
-
-/** Composite view for the movie / TV show details screen. */
-// Full rows, not field projections — the details service always returns the
-// complete aggregate, so every field is required in the contract.
-export const MetadataDetailsViewResponseSchema = t.Object(
-	{
-		metadata: MetadataWithRelationSchema,
-		mediaFiles: t.Array(MediaFileSchema),
-		seasons: t.Array(SeasonWithEpisodesSchema),
-		userState: MetadataDetailsViewResponseUserStateSchema,
-		// Server-resolved smart play (resume/next episode) for this title.
-		smartPlay: t.Nullable(SmartPlaySuggestionSchema),
-		/** Server-owned policy for this title; `userState` already carries the facts, so state is not duplicated here. */
-		actions: t.Optional(ResourceActionsSchema),
-	},
-	{ $id: "MetadataDetailsViewResponse" },
-);
-
-export type MetadataDetailsViewResponse = typeof MetadataDetailsViewResponseSchema.static;
-
-/**
- * Optional sections of the details view. `similar` and `collection` are the new
- * related-title reads; the other four are the existing aggregate. `metadata`,
- * `specialsCount` and `actions` are always returned. Progress stays inside
- * `userState.progress`; there is no top-level history.
- */
-export type DetailsViewSection = "similar" | "collection" | "mediaFiles" | "seasons" | "smartPlay" | "userState";
-
-/**
- * Query of `GET /metadata/:id/details-view`. `fields` selects columns of
- * `metadata` and `similar` items only (comma-separated field paths). `include`
- * limits which sections are computed and returned; omitting it returns all of
- * them, as before.
- */
-export interface MetadataDetailsViewQuery<I extends DetailsViewSection = DetailsViewSection> {
-	fields?: string | undefined;
-	include?: I[] | undefined;
-}
-
-interface DetailsSectionValues<F extends string> {
-	similar: Array<SelectFields<MetadataWithRelation, F>>;
-	collection: CollectionWithRelations | null;
-	mediaFiles: MetadataDetailsViewResponse["mediaFiles"];
-	seasons: MetadataDetailsViewResponse["seasons"];
-	smartPlay: MetadataDetailsViewResponse["smartPlay"];
-	userState: MetadataDetailsViewResponse["userState"];
-}
-
-/**
- * Details view with projected metadata rows. Sections named in `include` are
- * present; every other section is optional because the server omits it. The
- * server always sends `specialsCount`. Without `fields`, `metadata` and
- * `similar` are full `MetadataWithRelation` rows.
- */
-export type MetadataDetailsView<F extends string = string, I extends DetailsViewSection = DetailsViewSection> = Pick<
-	MetadataDetailsViewResponse,
-	"actions"
-> & {
-	metadata: SelectFields<MetadataWithRelation, F>;
-	specialsCount: number;
-} & Pick<DetailsSectionValues<F>, I> &
-	Partial<Pick<DetailsSectionValues<F>, Exclude<DetailsViewSection, I>>>;

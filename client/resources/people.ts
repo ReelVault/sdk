@@ -1,16 +1,13 @@
-import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { RefreshScope } from "@sdk/common/catalog-refresh";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
 import type { PersonByIdQuery, PersonByIdResponse, PersonListQuery, PersonWithRelations } from "@sdk/common/people.types";
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class PeopleClient extends BaseResource {
-	getAll<F extends string>(
-		query?: PersonListQuery<F>,
-		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<PersonByIdResponse, F>>> {
+	list<F extends string>(query?: PersonListQuery<F>, requestOptions?: RequestOptions): Promise<Page<SelectFields<PersonByIdResponse, F>>> {
 		return this._get("/people", {
 			query,
 			signal: requestOptions?.signal,
@@ -19,7 +16,7 @@ export class PeopleClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(
+	get<F extends string>(
 		personId: string,
 		query?: PersonByIdQuery<F>,
 		requestOptions?: RequestOptions,
@@ -46,7 +43,7 @@ export class PeopleClient extends BaseResource {
 	}
 
 	/** Refreshes several people in turn; the outcome of each id comes back in `results`. */
-	bulkRefresh(personIds: string[], requestOptions?: RequestOptions): Promise<BulkRefreshResult> {
+	bulkRefresh(personIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/people/bulk-refresh", {
 			body: { ids: personIds },
 			signal: requestOptions?.signal,

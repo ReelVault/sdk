@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const ApiKeyScopeSchema = t.Union([t.Literal("read_only"), t.Literal("full")], { $id: "ApiKeyScope" });
 
@@ -11,9 +12,9 @@ export const ApiKeyCreatedSchema = t.Object(
 		name: t.String(),
 		keyPrefix: t.String(),
 		scope: ApiKeyScopeSchema,
-		expiresAt: t.Nullable(t.String({ format: "date-time" })),
-		lastUsedAt: t.Nullable(t.String({ format: "date-time" })),
-		createdAt: t.String({ format: "date-time" }),
+		expiresAt: t.Nullable(WireTimestamp),
+		lastUsedAt: t.Nullable(WireTimestamp),
+		createdAt: WireTimestamp,
 		key: t.String(),
 	},
 	{ $id: "ApiKeyCreated" },
@@ -34,7 +35,7 @@ export const CreateApiKeyRequestSchema = t.Object(
 	{
 		name: t.String({ minLength: 1, maxLength: 100 }),
 		scope: ApiKeyScopeSchema,
-		expiresAtDays: t.Optional(t.Integer({ minimum: 1, maximum: 3650 })),
+		expiresAtDays: t.Optional(t.IntegerString({ minimum: 1, maximum: 3650 })),
 	},
 	{ $id: "CreateApiKeyRequest" },
 );
@@ -46,7 +47,7 @@ export const UpdateApiKeyRequestSchema = t.Object(
 	{
 		name: t.Optional(t.String({ minLength: 1, maxLength: 100 })),
 		/** Days from now until the key expires; null removes the expiry. */
-		expiresAtDays: t.Optional(t.Union([t.Integer({ minimum: 1, maximum: 3650 }), t.Null()])),
+		expiresAtDays: t.Optional(t.Union([t.IntegerString({ minimum: 1, maximum: 3650 }), t.Null()])),
 	},
 	{ $id: "UpdateApiKeyRequest" },
 );

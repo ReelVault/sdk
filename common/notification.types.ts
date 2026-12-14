@@ -1,5 +1,5 @@
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 
 export const NotificationSchema = EntitySchema(
 	t.Object({
@@ -11,7 +11,7 @@ export const NotificationSchema = EntitySchema(
 		message: t.Nullable(t.String()),
 		data: t.Record(t.String(), t.Unknown()),
 		link: t.Nullable(t.String()),
-		readAt: t.Nullable(t.Date()),
+		readAt: t.Nullable(WireTimestamp),
 	}),
 	"Notification",
 );
@@ -55,8 +55,8 @@ export const PushDeviceSchema = t.Object(
 		deviceName: t.Nullable(t.String()),
 		/** The profile the device receives profile-scoped notifications for; null for account-level delivery. */
 		profileId: t.Nullable(t.String()),
-		createdAt: t.String({ format: "date-time" }),
-		lastSeenAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		lastSeenAt: WireTimestamp,
 	},
 	{ $id: "PushDevice" },
 );

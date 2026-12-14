@@ -8,7 +8,7 @@ import { PlaybackStatusSchema } from "./stream";
  */
 export const MetadataStateSchema = t.Object(
 	{
-		inWatchlist: t.Boolean(),
+		inDefaultList: t.Boolean(),
 		status: PlaybackStatusSchema,
 		progressPercent: t.Nullable(t.Integer({ minimum: 0, maximum: 100 })),
 	},

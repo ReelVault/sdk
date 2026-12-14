@@ -4,7 +4,7 @@ import type { PluginConfigDetails, PluginContributionsView } from "../../common/
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 /**
- * Transport pins for the admin plugin methods without a pin yet (`getPluginContributions`
+ * Transport pins for the admin plugin methods without a pin yet (`getContributions`
  * and the UI settings in `feature-contracts.test.ts`; the grant methods in
  * `admin-plugin-grants.test.ts`; the operation stats in `admin-plugin-operations.test.ts`;
  * the XHR archive install in `admin-upload.test.ts`): a recording fetcher makes method,
@@ -15,8 +15,8 @@ describe("admin plugin config and lifecycle", () => {
 	test("a plugin config is read and replaced on its encoded route with the body verbatim", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getPluginConfig("p/1");
-		await client.admin.updatePluginConfig("p/1", { apiKey: "secret", retries: 3 });
+		await client.admin.plugins.getConfig("p/1");
+		await client.admin.plugins.updateConfig("p/1", { apiKey: "secret", retries: 3 });
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/admin/plugins/p%2F1/config`, body: undefined },
@@ -27,9 +27,9 @@ describe("admin plugin config and lifecycle", () => {
 	test("a plugin is pinned, enabled and disabled through PATCH bodies on its route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.setPluginPinned("p/1", true);
-		await client.admin.enablePlugin("p/1");
-		await client.admin.disablePlugin("p/1");
+		await client.admin.plugins.updatePinned("p/1", true);
+		await client.admin.plugins.enable("p/1");
+		await client.admin.plugins.disable("p/1");
 
 		expect(sent).toEqual([
 			{ method: "PATCH", url: `${BASE_URL}/admin/plugins/p%2F1`, body: { pinned: true } },
@@ -41,9 +41,9 @@ describe("admin plugin config and lifecycle", () => {
 	test("plugins are listed, one is reloaded and every plugin is reloaded", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getPlugins();
-		await client.admin.reloadPlugin("p/1");
-		await client.admin.reloadPlugins();
+		await client.admin.plugins.list();
+		await client.admin.plugins.reload("p/1");
+		await client.admin.plugins.bulkReload();
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/admin/plugins`, body: undefined },
@@ -52,10 +52,10 @@ describe("admin plugin config and lifecycle", () => {
 		]);
 	});
 
-	test("getPlugin asks for include fragments only and keeps them in the type", async () => {
+	test("get asks for include fragments only and keeps them in the type", async () => {
 		const { client, sent } = recordingClient({ id: "p-1", contributions: {}, config: {}, grant: {} });
 
-		const result = await client.admin.getPlugin("p/1", { include: ["contributions", "config", "grant"] });
+		const result = await client.admin.plugins.get("p/1", { include: ["contributions", "config", "grant"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");
@@ -72,11 +72,11 @@ describe("admin plugin repositories and catalog", () => {
 	test("plugin repositories are listed, created, updated, refreshed and deleted on their routes", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getPluginRepositories();
-		await client.admin.createPluginRepository({ name: "Community", url: "https://plugins.example.test/index.json" });
-		await client.admin.updatePluginRepository("repo/1", { enabled: false, token: null });
-		await client.admin.refreshPluginRepository("repo/1");
-		await client.admin.deletePluginRepository("repo/1");
+		await client.admin.plugins.listRepositories();
+		await client.admin.plugins.createRepository({ name: "Community", url: "https://plugins.example.test/index.json" });
+		await client.admin.plugins.updateRepository("repo/1", { enabled: false, token: null });
+		await client.admin.plugins.refreshRepository("repo/1");
+		await client.admin.plugins.deleteRepository("repo/1");
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/admin/plugin-repositories`, body: undefined },
@@ -94,8 +94,8 @@ describe("admin plugin repositories and catalog", () => {
 	test("the plugin catalog is read and a catalog plugin is installed with the body verbatim", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getPluginCatalog();
-		await client.admin.installCatalogPlugin({ repositoryId: "repo-1", pluginId: "org.example.search", version: "1.2.0" });
+		await client.admin.plugins.getCatalog();
+		await client.admin.plugins.installFromCatalog({ repositoryId: "repo-1", pluginId: "org.example.search", version: "1.2.0" });
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/admin/plugin-catalog`, body: undefined },
@@ -110,8 +110,8 @@ describe("admin plugin repositories and catalog", () => {
 	test("an archive validation and a fetch upload post form data to their upload routes", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.validatePluginArchive(new File(["zip"], "plugin.zip"));
-		await client.admin.installPluginUpload(new Blob(["zip"]));
+		await client.admin.plugins.validatePluginArchive(new File(["zip"], "plugin.zip"));
+		await client.admin.plugins.installUpload(new Blob(["zip"]));
 
 		expect(sent).toHaveLength(2);
 		expect(sent[0]?.method).toBe("POST");
@@ -129,8 +129,8 @@ describe("admin plugin repositories and catalog", () => {
 	test("a plugin uninstall deletes its route with the options as body", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.uninstallPlugin("p/1");
-		await client.admin.uninstallPlugin("p/1", { dryRun: true });
+		await client.admin.plugins.uninstall("p/1");
+		await client.admin.plugins.uninstall("p/1", { dryRun: true });
 
 		expect(sent).toEqual([
 			{ method: "DELETE", url: `${BASE_URL}/admin/plugins/p%2F1`, body: {} },

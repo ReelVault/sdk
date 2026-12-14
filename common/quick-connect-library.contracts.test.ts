@@ -6,7 +6,7 @@ import { EnumFilterSchema } from "./contract/filters";
 import { CreateLibrarySchema, UpdateLibrarySchema } from "./library.types";
 import { type MediaFileWithRelation, MediaFileWithRelationSchema } from "./media-file.types";
 
-const timestamp = new Date("2026-01-01T00:00:00.000Z");
+const timestamp = "2026-01-01T00:00:00.000Z";
 
 /** Literal fixture: the expected shape does not come from the schema under test. */
 const movieFile: MediaFileWithRelation = {
@@ -15,7 +15,6 @@ const movieFile: MediaFileWithRelation = {
 	metadataId: "meta-1",
 	movieId: "meta-1",
 	episodeId: null,
-	filePath: "/library/movie.mkv",
 	fileName: "movie.mkv",
 	formatName: "matroska",
 	duration: 120,
@@ -76,8 +75,8 @@ describe("quick connect request", () => {
 		expect(Value.Check(QuickConnectRequestResponseSchema, response)).toBe(true);
 	});
 
-	test("keeps older responses without an initiator valid", () => {
-		expect(Value.Check(QuickConnectRequestResponseSchema, { code: "KMNP-QRST" })).toBe(true);
+	test("reads a request only with its initiating device", () => {
+		expect(Value.Check(QuickConnectRequestResponseSchema, { code: "KMNP-QRST" })).toBe(false);
 	});
 
 	test("allows an unknown user agent or address, but not a missing one", () => {

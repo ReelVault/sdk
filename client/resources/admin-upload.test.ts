@@ -75,7 +75,7 @@ function withFakeXhr(
 	const start = (options?: InstallPluginArchiveOptions): Promise<unknown> => {
 		created = new ReelVaultClient({ baseUrl: ORIGIN, ...config });
 
-		return created.admin.installPluginArchive(new File(["zip"], "plugin.zip"), undefined, options);
+		return created.admin.pluginUpload.installPluginArchive(new File(["zip"], "plugin.zip"), undefined, options);
 	};
 
 	return run(

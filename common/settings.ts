@@ -1,5 +1,6 @@
 import type { Static } from "@sinclair/typebox";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const SystemSettingGroupSchema = t.Union(
 	[
@@ -35,7 +36,7 @@ export const SystemSettingItemViewSchema = t.Object(
 		restartRequired: t.Optional(t.Boolean()),
 		isCustom: t.Boolean(),
 		/** When a custom value was last saved; absent for defaults. */
-		updatedAt: t.Optional(t.String({ format: "date-time" })),
+		updatedAt: t.Optional(WireTimestamp),
 		/** The administrator who saved the custom value (null when none is known). */
 		lastModifiedBy: t.Optional(t.Nullable(t.String())),
 	},
@@ -72,7 +73,7 @@ export const SystemSettingsExportSchema = t.Object(
 	{
 		format: t.Literal("reelvault.settings"),
 		formatVersion: t.Literal(1),
-		exportedAt: t.String({ format: "date-time" }),
+		exportedAt: WireTimestamp,
 		settings: t.Record(t.String(), t.Any()),
 	},
 	{ $id: "SystemSettingsExport" },

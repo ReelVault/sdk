@@ -26,7 +26,7 @@ import { BaseResource } from "../../core/base-resource";
 import type { RequestOptions } from "../../core/types";
 
 export class AdminPluginsClient extends BaseResource {
-	getPluginConfig(pluginId: string, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
+	getConfig(pluginId: string, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/config`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -34,7 +34,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	updatePluginConfig(pluginId: string, body: Record<string, unknown>, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
+	updateConfig(pluginId: string, body: Record<string, unknown>, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
 		return this._put(`/admin/plugins/${this.segment(pluginId)}/config`, {
 			body,
 			signal: requestOptions?.signal,
@@ -43,7 +43,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	setPluginsEnabled(body: PluginBulkStateBody, requestOptions?: RequestOptions): Promise<PluginBulkStateResult> {
+	bulkUpdate(body: PluginBulkStateBody, requestOptions?: RequestOptions): Promise<PluginBulkStateResult> {
 		return this._post("/admin/plugins/bulk-update", {
 			body,
 			signal: requestOptions?.signal,
@@ -52,7 +52,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	setPluginPinned(pluginId: string, pinned: boolean, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+	updatePinned(pluginId: string, pinned: boolean, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, {
 			body: { pinned },
 			signal: requestOptions?.signal,
@@ -61,7 +61,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	setPluginCsp(pluginId: string, enabled: boolean, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+	updateCsp(pluginId: string, enabled: boolean, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, {
 			body: { cspEnabled: enabled },
 			signal: requestOptions?.signal,
@@ -70,7 +70,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	resetPluginConfig(pluginId: string, body: ResetPluginConfigBody = {}, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
+	resetConfig(pluginId: string, body: ResetPluginConfigBody = {}, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
 		return this._delete(`/admin/plugins/${this.segment(pluginId)}/config`, {
 			body,
 			signal: requestOptions?.signal,
@@ -79,7 +79,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	exportPluginConfig(pluginId: string, requestOptions?: RequestOptions): Promise<PluginConfigExport> {
+	exportConfig(pluginId: string, requestOptions?: RequestOptions): Promise<PluginConfigExport> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/config/export`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -87,7 +87,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	importPluginConfig(pluginId: string, body: PluginConfigExport, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
+	importConfig(pluginId: string, body: PluginConfigExport, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
 		return this._post(`/admin/plugins/${this.segment(pluginId)}/config/import`, {
 			body,
 			signal: requestOptions?.signal,
@@ -97,7 +97,7 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	/** Declared vs runtime contributions and live quota use for one plugin. */
-	getPluginContributions(pluginId: string, requestOptions?: RequestOptions): Promise<PluginContributionsView> {
+	getContributions(pluginId: string, requestOptions?: RequestOptions): Promise<PluginContributionsView> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/contributions`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -105,7 +105,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	getPlugins(requestOptions?: RequestOptions): Promise<PluginAdminStatus[]> {
+	list(requestOptions?: RequestOptions): Promise<PluginAdminStatus[]> {
 		return this._get("/admin/plugins", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -113,7 +113,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	reloadPlugins(requestOptions?: RequestOptions): Promise<PluginAdminStatus[]> {
+	bulkReload(requestOptions?: RequestOptions): Promise<PluginAdminStatus[]> {
 		return this._post("/admin/plugins/bulk-reload", {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -122,7 +122,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	enablePlugin(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+	enable(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, {
 			body: { enabled: true },
 			signal: requestOptions?.signal,
@@ -131,7 +131,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	disablePlugin(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+	disable(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, {
 			body: { enabled: false },
 			signal: requestOptions?.signal,
@@ -141,7 +141,7 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	/** The manifest declarations, stored consent and the server's approve/revoke decisions. */
-	getPluginGrant(pluginId: string, requestOptions?: RequestOptions): Promise<PluginGrantView> {
+	getGrant(pluginId: string, requestOptions?: RequestOptions): Promise<PluginGrantView> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/grant`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -150,7 +150,7 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	/** Omitting `capabilities` grants every declared capability. */
-	approvePluginGrant(pluginId: string, body: ApprovePluginGrantBody = {}, requestOptions?: RequestOptions): Promise<PluginGrantView> {
+	approveGrant(pluginId: string, body: ApprovePluginGrantBody = {}, requestOptions?: RequestOptions): Promise<PluginGrantView> {
 		return this._put(`/admin/plugins/${this.segment(pluginId)}/grant`, {
 			body,
 			signal: requestOptions?.signal,
@@ -159,7 +159,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	revokePluginGrant(pluginId: string, requestOptions?: RequestOptions): Promise<PluginGrantView> {
+	revokeGrant(pluginId: string, requestOptions?: RequestOptions): Promise<PluginGrantView> {
 		return this._delete(`/admin/plugins/${this.segment(pluginId)}/grant`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -171,7 +171,7 @@ export class AdminPluginsClient extends BaseResource {
 	 * In-memory failure-isolation counters since boot (never persisted). A
 	 * `pluginId` narrows the snapshot to one plugin.
 	 */
-	getPluginOperationStats(pluginId?: string, requestOptions?: RequestOptions): Promise<PluginOperationStatsView> {
+	getOperationStats(pluginId?: string, requestOptions?: RequestOptions): Promise<PluginOperationStatsView> {
 		return this._get("/admin/plugins/call-stats", {
 			query: pluginId ? { pluginId } : undefined,
 			signal: requestOptions?.signal,
@@ -181,7 +181,7 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	/** Clears one operation's circuit, or every circuit of the plugin when `operation` is omitted. */
-	resetPluginOperationCircuits(
+	resetOperationCircuits(
 		pluginId: string,
 		body: ResetPluginOperationBody = {},
 		requestOptions?: RequestOptions,
@@ -194,7 +194,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	getPluginUiSettings(pluginId: string, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
+	getUiSettings(pluginId: string, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/ui`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -202,7 +202,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	updatePluginUiSettings(pluginId: string, body: UpdatePluginUiSettingsBody, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
+	updateUiSettings(pluginId: string, body: UpdatePluginUiSettingsBody, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
 		return this._put(`/admin/plugins/${this.segment(pluginId)}/ui`, {
 			body,
 			signal: requestOptions?.signal,
@@ -212,7 +212,7 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	/** Clears every switch so the plugin's whole UI is visible again. */
-	resetPluginUiSettings(pluginId: string, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
+	resetUiSettings(pluginId: string, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
 		return this._delete(`/admin/plugins/${this.segment(pluginId)}/ui`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -220,7 +220,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	reloadPlugin(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
+	reload(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._post(`/admin/plugins/${this.segment(pluginId)}/reload`, {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -230,7 +230,7 @@ export class AdminPluginsClient extends BaseResource {
 	}
 
 	// ─── Plugin catalog ───────────────────────────────────────────────────────
-	getPluginRepositories(requestOptions?: RequestOptions): Promise<PluginRepository[]> {
+	listRepositories(requestOptions?: RequestOptions): Promise<PluginRepository[]> {
 		return this._get("/admin/plugin-repositories", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -238,7 +238,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	createPluginRepository(body: { name: string; url: string; token?: string }, requestOptions?: RequestOptions): Promise<PluginRepository> {
+	createRepository(body: { name: string; url: string; token?: string }, requestOptions?: RequestOptions): Promise<PluginRepository> {
 		return this._post("/admin/plugin-repositories", {
 			body,
 			signal: requestOptions?.signal,
@@ -247,11 +247,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	updatePluginRepository(
-		repositoryId: string,
-		body: UpdatePluginRepositoryBody,
-		requestOptions?: RequestOptions,
-	): Promise<PluginRepository> {
+	updateRepository(repositoryId: string, body: UpdatePluginRepositoryBody, requestOptions?: RequestOptions): Promise<PluginRepository> {
 		return this._patch(`/admin/plugin-repositories/${this.segment(repositoryId)}`, {
 			body,
 			signal: requestOptions?.signal,
@@ -260,7 +256,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	deletePluginRepository(repositoryId: string, requestOptions?: RequestOptions): Promise<void> {
+	deleteRepository(repositoryId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/admin/plugin-repositories/${this.segment(repositoryId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -268,7 +264,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	refreshPluginRepository(repositoryId: string, requestOptions?: RequestOptions): Promise<PluginRepository> {
+	refreshRepository(repositoryId: string, requestOptions?: RequestOptions): Promise<PluginRepository> {
 		return this._post(`/admin/plugin-repositories/${this.segment(repositoryId)}/refresh`, {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -277,7 +273,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	getPluginCatalog(requestOptions?: RequestOptions): Promise<PluginCatalogResult> {
+	getCatalog(requestOptions?: RequestOptions): Promise<PluginCatalogResult> {
 		return this._get("/admin/plugin-catalog", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -285,7 +281,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	installCatalogPlugin(body: InstallCatalogPluginBody, requestOptions?: RequestOptions): Promise<InstallCatalogPluginResponse> {
+	installFromCatalog(body: InstallCatalogPluginBody, requestOptions?: RequestOptions): Promise<InstallCatalogPluginResponse> {
 		return this._post("/admin/plugins", {
 			body,
 			signal: requestOptions?.signal,
@@ -307,7 +303,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	uninstallPlugin(
+	uninstall(
 		pluginId: string,
 		options: { dryRun?: boolean; confirm?: string } = {},
 		requestOptions?: RequestOptions,
@@ -322,7 +318,7 @@ export class AdminPluginsClient extends BaseResource {
 
 	// ─── Plugins ──────────────────────────────────────────────────────────────
 	/** Uploads a plugin archive using fetch; use `installPluginArchive` for upload-progress events. */
-	installPluginUpload(file: Blob, requestOptions?: RequestOptions): Promise<InstallCatalogPluginResponse> {
+	installUpload(file: Blob, requestOptions?: RequestOptions): Promise<InstallCatalogPluginResponse> {
 		const body = new FormData();
 		body.set("file", file, "plugin.upload");
 
@@ -334,7 +330,7 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	getPlugin(pluginId: string, query?: PluginByIdQuery, requestOptions?: RequestOptions): Promise<PluginByIdResponse> {
+	get(pluginId: string, query?: PluginByIdQuery, requestOptions?: RequestOptions): Promise<PluginByIdResponse> {
 		return this._get<PluginByIdResponse>(`/admin/plugins/${this.segment(pluginId)}`, {
 			query,
 			signal: requestOptions?.signal,

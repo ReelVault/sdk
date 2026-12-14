@@ -1,4 +1,6 @@
 import type { Static, TSchema } from "@sinclair/typebox";
+import { t } from "../schema-t";
+import type { FieldsQuery } from "./fields";
 import {
 	type FacetQuery,
 	FacetQuerySchema,
@@ -8,8 +10,6 @@ import {
 	type SearchQuery,
 	SearchQuerySchema,
 } from "./filters";
-import type { FieldsQuery } from "./fields";
-import { t } from "../schema-t";
 
 /** Offset pagination query — `page`/`limit` only; cursor endpoints use `CursorPaginationQuery`. */
 export interface PaginationQuery {
@@ -41,28 +41,18 @@ export interface PaginationConfig {
 	offset: number;
 }
 
-/** Flat offset response envelope — meta first, then the page rows. */
-export interface PaginatedResponse<T> {
-	page: number;
-	limit: number;
-	total: number;
-	totalPages: number;
-	data: T[];
-	hasMore: boolean;
-	/** Opaque keyset cursor; absent on the last page. */
-	nextCursor?: string;
-}
-
 /**
- * Shared pagination meta object: flat list envelopes and flat admin page
- * envelopes both derive their counters, including the required `hasMore` flag,
- * from this definition.
+ * Internal pagination counters shared by every named page schema: they compose
+ * this fragment with their own `data` and extras, so the counters (including
+ * the required `hasMore` flag) are defined once. It is not itself an envelope —
+ * the single public paginated envelope is `Page` (`./page`); `total` is `null`
+ * in cursor mode, where no whole-result count is computed.
  */
 export const PaginationMetaSchema = t.Object(
 	{
 		page: t.Integer({ minimum: 1 }),
 		limit: t.Integer({ minimum: 1 }),
-		total: t.Integer({ minimum: 0 }),
+		total: t.Nullable(t.Integer({ minimum: 0 })),
 		totalPages: t.Integer({ minimum: 0 }),
 		hasMore: t.Boolean(),
 	},
@@ -79,8 +69,8 @@ export type PaginationMeta = typeof PaginationMetaSchema.static;
  */
 export const PaginationQuerySchema = t.Object(
 	{
-		page: t.Optional(t.Integer({ minimum: 1, maximum: 100_000 })),
-		limit: t.Optional(t.Integer({ minimum: 1, maximum: 500 })),
+		page: t.Optional(t.IntegerString({ minimum: 1, maximum: 100_000 })),
+		limit: t.Optional(t.IntegerString({ minimum: 1, maximum: 500 })),
 	},
 	{ $id: "PaginationQuery" },
 );

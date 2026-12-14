@@ -1,6 +1,7 @@
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { BulkResult } from "@sdk/common/contract/bulk";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
-	BulkSubtitleDeleteResult,
 	CreateSubtitleRequest,
 	Subtitle,
 	SubtitleFilters,
@@ -15,10 +16,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class SubtitlesClient extends BaseResource {
-	getAll(
-		query?: PaginationQuery & SubtitleFilters & SubtitleSorting,
-		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<Subtitle>> {
+	list(query?: PaginationQuery & SubtitleFilters & SubtitleSorting, requestOptions?: RequestOptions): Promise<Page<Subtitle>> {
 		return this._get(`/subtitles`, {
 			query,
 			signal: requestOptions?.signal,
@@ -55,7 +53,7 @@ export class SubtitlesClient extends BaseResource {
 		});
 	}
 
-	getById(id: string, requestOptions?: RequestOptions): Promise<Subtitle> {
+	get(id: string, requestOptions?: RequestOptions): Promise<Subtitle> {
 		return this._get(`/subtitles/${this.segment(id)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -81,7 +79,7 @@ export class SubtitlesClient extends BaseResource {
 	}
 
 	/** Removes several subtitles one after another; the outcome of each id comes back in `results`. */
-	bulkDelete(subtitleIds: string[], requestOptions?: RequestOptions): Promise<BulkSubtitleDeleteResult> {
+	bulkDelete(subtitleIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/subtitles/bulk-delete", {
 			body: { ids: subtitleIds },
 			signal: requestOptions?.signal,
@@ -99,7 +97,7 @@ export class SubtitlesClient extends BaseResource {
 	}
 
 	/** Turns a subtitle provider on or off (admin). */
-	setProviderEnabled(providerId: string, enabled: boolean, requestOptions?: RequestOptions): Promise<SubtitleProviderInfo> {
+	updateProviderEnabled(providerId: string, enabled: boolean, requestOptions?: RequestOptions): Promise<SubtitleProviderInfo> {
 		return this._patch(`/subtitle-providers/${this.segment(providerId)}`, {
 			body: { enabled },
 			signal: requestOptions?.signal,

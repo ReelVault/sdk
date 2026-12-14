@@ -1,4 +1,6 @@
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const PluginCatalogCategorySchema = t.Union(
 	[t.Literal("metadata"), t.Literal("subtitles"), t.Literal("automation"), t.Literal("integrations"), t.Literal("ui"), t.Literal("other")],
@@ -15,10 +17,10 @@ export const PluginRepositorySchema = t.Object(
 		url: t.String(),
 		enabled: t.Boolean(),
 		hasToken: t.Boolean(),
-		lastRefreshedAt: t.Nullable(t.String({ format: "date-time" })),
-		lastErrorCode: t.Nullable(t.String()),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		lastRefreshedAt: t.Nullable(WireTimestamp),
+		lastErrorCode: t.Nullable(ErrorCodeSchema),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "PluginRepository" },
 );
@@ -75,7 +77,7 @@ export const PluginCatalogUnavailableRepositorySchema = t.Object(
 		repositoryId: t.String(),
 		repositoryName: t.String(),
 		/** Stable code for why the repository could not be read (for example `plugin.repository_unavailable`). */
-		errorCode: t.String(),
+		errorCode: ErrorCodeSchema,
 	},
 	{ $id: "PluginCatalogUnavailableRepository" },
 );
@@ -151,7 +153,7 @@ export type PluginInstallState = typeof PluginInstallStateSchema.static;
 export const PluginValidationIssueSchema = t.Object(
 	{
 		severity: t.Union([t.Literal("error"), t.Literal("warning")]),
-		code: t.String(),
+		code: ErrorCodeSchema,
 		/** Values the translation of `code` interpolates, such as the invalid field. */
 		params: t.Optional(t.Record(t.String(), t.Union([t.String(), t.Number(), t.Boolean(), t.Null()]))),
 		/** Raw diagnostic from the validator, for the administrator reading the report. Translate `code`, not this. */
@@ -188,7 +190,7 @@ export const InstallCatalogPluginResponseSchema = t.Object(
 		/** Raw message of the load failure, when there was one. */
 		error: t.Optional(t.String()),
 		/** Stable code for `error`, the same one the plugin status reports. */
-		errorCode: t.Optional(t.String()),
+		errorCode: t.Optional(ErrorCodeSchema),
 	},
 	{ $id: "InstallCatalogPluginResponse" },
 );

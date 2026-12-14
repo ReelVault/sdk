@@ -2,16 +2,16 @@ import { describe, expect, test } from "bun:test";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 /**
- * Transport pins for the notification methods without a pin yet (`getPage`,
- * `markAllRead`, `delete`, `deleteMany` and the push-device methods are pinned
+ * Transport pins for the notification methods without a pin yet (`list`,
+ * `markAllRead`, `delete`, `bulkDelete` and the push-device methods are pinned
  * in their own files).
  */
 
 describe("notification reads and marks", () => {
-	test("getTypes reads the caller's distinct types route", async () => {
+	test("listTypes reads the caller's distinct types route", async () => {
 		const { client, sent } = recordingClient({ types: ["new_episode", "security"] });
 
-		const result = await client.notifications.getTypes();
+		const result = await client.notifications.listTypes();
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/me/notifications/types`, body: undefined }]);
 		expect(result.types).toEqual(["new_episode", "security"]);

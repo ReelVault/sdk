@@ -2,11 +2,12 @@ import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery } from "./contract/fields";
 import type { PaginationQuery } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
 import { LibraryScanProgressSchema } from "./library-scan";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaFileSchema } from "./media-file.types";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 
 export const MetadataStorageModeSchema = t.Union([t.Literal("database"), t.Literal("sidecar"), t.Literal("database_and_sidecar")], {
 	$id: "MetadataStorageMode",
@@ -94,8 +95,14 @@ const LibraryPolicyProperties = {
 	nfoCaseInsensitive: t.Optional(t.Union([t.Boolean(), t.Null()])),
 };
 
-export const LibrarySchema = EntitySchema(
-	t.Object({
+/**
+ * The library core every signed-in client may read: the name, type, icon and
+ * listing order a library row or picker shows. Scan, storage and provider
+ * policy is administrator configuration (`LibraryConfiguration`), never core —
+ * libraries are readable by any signed-in user while that policy is not.
+ */
+export const LibrarySchema = t.Object(
+	{
 		id: t.String(),
 		name: t.String(),
 		type: LibraryTypeSchema,
@@ -108,18 +115,29 @@ export const LibrarySchema = EntitySchema(
 		 * image served by GET /v1/libraries/:id/icon, null for the default icon of the library type.
 		 */
 		icon: t.Nullable(t.String()),
+		/** Server-owned policy; inherited by `LibraryWithRelationsSchema` through the composite. */
+		actions: t.Optional(ResourceActionsSchema),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
+	},
+	{ $id: "Library" },
+);
+
+export type Library = typeof LibrarySchema.static;
+
+/** Administrator-only configuration of a library (`include=configuration`): its scan, storage and provider policy. */
+export const LibraryConfigurationSchema = t.Object(
+	{
 		metadataStorageMode: MetadataStorageModeSchema,
 		sidecarFlavor: SidecarFlavorSchema,
 		...LibraryPolicyProperties,
 		/** Per-library metadata language override (ISO code); null = provider default. */
 		metadataLanguage: t.Union([t.String(), t.Null()]),
-		/** Server-owned policy; inherited by `LibraryWithRelationsSchema` through the composite. */
-		actions: t.Optional(ResourceActionsSchema),
-	}),
-	"Library",
+	},
+	{ $id: "LibraryConfiguration" },
 );
 
-export type Library = typeof LibrarySchema.static;
+export type LibraryConfiguration = typeof LibraryConfigurationSchema.static;
 
 export { type LibraryType, LibraryTypeSchema } from "./library-type";
 
@@ -162,6 +180,8 @@ export const LibraryWithRelationsSchema = t.Composite(
 			mediaFileCount: t.Optional(t.Integer()),
 			providerPriorities: t.Optional(t.Array(LibraryProviderPrioritySchema)),
 			scanTimeoutMinutes: t.Optional(ScanTimeoutMinutesSchema),
+			/** Administrator-only configuration, projected by the detail reads. */
+			configuration: t.Optional(LibraryConfigurationSchema),
 		}),
 	],
 	{ $id: "LibraryWithRelations" },
@@ -179,8 +199,8 @@ export const LibraryPathHealthSchema = t.Object(
 		/** `unwatchable` means a fallback scan runs on the path instead of live file events. */
 		watchStatus: t.Union([t.Literal("watching"), t.Literal("unwatchable")]),
 		/** Stable code of why the watcher gave up on the path (e.g. `library.path_missing`); the reason's text is never sent. */
-		unwatchableCode: t.Optional(t.String()),
-		unwatchableSince: t.Optional(t.String({ format: "date-time" })),
+		unwatchableCode: t.Optional(ErrorCodeSchema),
+		unwatchableSince: t.Optional(WireTimestamp),
 	},
 	{ $id: "LibraryPathHealth" },
 );
@@ -191,7 +211,7 @@ export const LibraryHealthSchema = t.Object(
 	{
 		libraryId: t.String(),
 		/** Finished scan of the library, or null when it was never scanned. */
-		lastScanAt: t.Union([t.String({ format: "date-time" }), t.Null()]),
+		lastScanAt: t.Union([WireTimestamp, t.Null()]),
 		paths: t.Array(LibraryPathHealthSchema),
 	},
 	{ $id: "LibraryHealth" },
@@ -208,8 +228,8 @@ export const LibraryHealthResponseSchema = t.Object(
 
 export type LibraryHealthResponse = typeof LibraryHealthResponseSchema.static;
 
-/** The `include` values `GET /libraries` and `GET /libraries/:id` accept; every fragment is off by default. */
-export type LibraryInclude = "actions" | "scan" | "health" | "paths";
+/** The `include` values `GET /libraries` and `GET /libraries/:id` accept; every fragment is off by default. `configuration` (scan/storage/provider policy) is administrator-only. */
+export type LibraryInclude = "actions" | "scan" | "health" | "paths" | "configuration";
 
 /**
  * Query of `GET /libraries/:id`: `fields` projects the core row, `include` adds the named fragments, and
@@ -224,8 +244,9 @@ export type LibraryByIdQuery<F extends string = string> = FieldsQuery<F> & {
  * `GET /libraries/:id` response: the frozen core row always (`actions` stays
  * the core schema's optional server-owned policy, present only when asked
  * for), and each `include` fragment — its paths, its current scan progress
- * (`scan`, null when no scan is queued or running) or its path health
- * (`health`) — only when its value was requested.
+ * (`scan`, null when no scan is queued or running), its path health
+ * (`health`) or, for administrators, its scan/storage/provider policy
+ * (`configuration`) — only when its value was requested.
  */
 export const LibraryByIdResponseSchema = t.Composite(
 	[
@@ -234,6 +255,7 @@ export const LibraryByIdResponseSchema = t.Composite(
 			paths: t.Optional(t.Array(LibraryPathWithStatsSchema)),
 			scan: t.Optional(t.Union([LibraryScanProgressSchema, t.Null()])),
 			health: t.Optional(LibraryHealthSchema),
+			configuration: t.Optional(LibraryConfigurationSchema),
 		}),
 	],
 	{ $id: "LibraryByIdResponse" },
@@ -252,6 +274,7 @@ export const LibraryListItemSchema = t.Composite(
 			paths: t.Optional(t.Array(LibraryPathWithStatsSchema)),
 			scan: t.Optional(t.Union([LibraryScanProgressSchema, t.Null()])),
 			health: t.Optional(LibraryHealthSchema),
+			configuration: t.Optional(LibraryConfigurationSchema),
 			// Projected row data: a `fields` projection that names one gets it.
 			mediaFiles: t.Optional(t.Array(MediaFileSchema)),
 			totalMediaFiles: t.Optional(t.Integer()),

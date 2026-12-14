@@ -265,11 +265,11 @@ describe("admin download jobs query", () => {
  * Compile-time query-shape probes. `bun run check-types` fails when a rejected
  * shape becomes assignable or a legacy inline query stops fitting a client method.
  */
-type UsersQueryParam = NonNullable<Parameters<AdminClient["getUsers"]>[0]>;
-type WorkerJobsQueryParam = NonNullable<Parameters<AdminClient["getWorkerJobs"]>[0]>;
-type LogsQueryParam = NonNullable<Parameters<AdminClient["getLogs"]>[0]>;
-type AuditQueryParam = NonNullable<Parameters<AdminClient["getAudit"]>[0]>;
-type DownloadJobsQueryParam = NonNullable<Parameters<AdminClient["getDownloadJobs"]>[0]>;
+type UsersQueryParam = NonNullable<Parameters<AdminClient["users"]["list"]>[0]>;
+type WorkerJobsQueryParam = NonNullable<Parameters<AdminClient["workers"]["listJobs"]>[0]>;
+type LogsQueryParam = NonNullable<Parameters<AdminClient["logs"]["list"]>[0]>;
+type AuditQueryParam = NonNullable<Parameters<AdminClient["logs"]["listAudit"]>[0]>;
+type DownloadJobsQueryParam = NonNullable<Parameters<AdminClient["workers"]["listDownloadJobs"]>[0]>;
 
 const _rejectedQueryProbes: [
 	Assert<Rejects<{ sortBy: "unknown" }, AdminUsersQuery>>,

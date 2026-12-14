@@ -7,33 +7,32 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
  * Transport and projection pins for the metadata methods without a pin yet
  * (`create` is pinned in metadata-create.test.ts, `getFacets` in
  * metadata-facets.test.ts, the image methods in metadata-images.test.ts,
- * `bulkDelete`/`bulkRefreshImages` in contracts.test.ts and `merge` in
- * v1-4-routes.test.ts).
+ * `bulkDelete` in contracts.test.ts and `merge` in resource-routes.contracts.test.ts).
  */
 describe("metadata write and read client", () => {
-	test("getAll projects the core row and keeps the state fragment typed", async () => {
+	test("list projects the core row and keeps the state fragment typed", async () => {
 		const { client, sent } = recordingClient({ data: [{ id: "m-1" }], total: 1, page: 1, limit: 10, hasMore: false });
 
-		const result = await client.metadata.getAll({ fields: "id", include: ["state"] });
+		const result = await client.metadata.list({ fields: "id", include: ["state"] });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/metadata?fields=id&include=state`, body: undefined }]);
 		expectTypeOf(result.data[0]?.id).toEqualTypeOf<string | undefined>();
 		expectTypeOf(result.data[0]?.state).toEqualTypeOf<MetadataState | undefined>();
 	});
 
-	test("getAll has no facets parameter, which belongs to getFacets", async () => {
+	test("list has no facets parameter, which belongs to getFacets", async () => {
 		const { client, sent } = recordingClient({ data: [] });
 
 		// @ts-expect-error facets are counted by getFacets; the list route never reads them
-		await client.metadata.getAll({ facets: ["genre"] });
+		await client.metadata.list({ facets: ["genre"] });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/metadata?facets=genre`, body: undefined }]);
 	});
 
-	test("getById projects the core row and keeps the include fragments typed", async () => {
+	test("get projects the core row and keeps the include fragments typed", async () => {
 		const { client, sent } = recordingClient({ id: "m-1", title: "Solaris" });
 
-		const result = await client.metadata.getById("meta/1", { fields: "id,title", include: ["genres", "state"] });
+		const result = await client.metadata.get("meta/1", { fields: "id,title", include: ["genres", "state"] });
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/metadata/meta%2F1?fields=id%2Ctitle&include=genres&include=state`, body: undefined },
@@ -43,8 +42,8 @@ describe("metadata write and read client", () => {
 		// The fragments and the new-content call-outs ride in full after the projection.
 		expectTypeOf(result.genres).toEqualTypeOf<MetadataWithRelation["genres"] | undefined>();
 		expectTypeOf(result.state).toEqualTypeOf<MetadataState | undefined>();
-		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null | undefined>();
-		expectTypeOf(result.latestMediaCreatedAt).toEqualTypeOf<string | null | undefined>();
+		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null>();
+		expectTypeOf(result.latestMediaCreatedAt).toEqualTypeOf<string | null>();
 	});
 
 	test("update PATCHes the encoded title route with the body and the fields query", async () => {
@@ -55,7 +54,7 @@ describe("metadata write and read client", () => {
 
 		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/metadata/meta%2F1?fields=id%2Ctitle`, body }]);
 		expect(result.title).toBe("Solaris");
-		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null | undefined>();
+		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null>();
 	});
 
 	test("rematch POSTs the encoded rematch route with the body and the fields query", async () => {
@@ -84,10 +83,10 @@ describe("metadata write and read client", () => {
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/metadata/meta%2F1`, body: undefined }]);
 	});
 
-	test("getSimilar sends fields, the state include and imageTypes, and keeps state and the call-outs typed", async () => {
+	test("listSimilar sends fields, the state include and imageTypes, and keeps state and the call-outs typed", async () => {
 		const { client, sent } = recordingClient({ data: [{ id: "m-2" }], total: 1, page: 1, limit: 10, hasMore: false });
 
-		const result = await client.metadata.getSimilar("meta/1", { fields: "id,title", include: ["state"], imageTypes: "poster,backdrop" });
+		const result = await client.metadata.listSimilar("meta/1", { fields: "id,title", include: ["state"], imageTypes: "poster,backdrop" });
 
 		expect(sent).toEqual([
 			{
@@ -101,11 +100,20 @@ describe("metadata write and read client", () => {
 		expectTypeOf(result.data[0]?.latestMediaCreatedAt).toEqualTypeOf<string | null | undefined>();
 	});
 
-	test("getSimilar accepts no include besides state", async () => {
+	test("the compat-only image refresh routes have no client method", () => {
+		const { client } = recordingClient();
+
+		// `refresh-images`/`bulk-refresh-images` exist only in the server's 1.6
+		// compat layer; `refresh(id, { scope: "images" })` is the 1.7 route.
+		expect("refreshImages" in client.metadata).toBe(false);
+		expect("bulkRefreshImages" in client.metadata).toBe(false);
+	});
+
+	test("listSimilar accepts no include besides state", async () => {
 		const { client, sent } = recordingClient({ data: [] });
 
 		// @ts-expect-error the similar route validates include against state alone
-		await client.metadata.getSimilar("meta-1", { include: ["genres"] });
+		await client.metadata.listSimilar("meta-1", { include: ["genres"] });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/metadata/meta-1/similar?include=genres`, body: undefined }]);
 	});

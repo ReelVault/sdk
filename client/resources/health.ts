@@ -22,7 +22,7 @@ export class HealthClient extends BaseResource {
 	 * probes live instead of answering from its cache.
 	 */
 	check(options?: HealthCheckOptions): Promise<HealthStatus> {
-		return this.probe("/health", options, options?.fresh ? { fresh: true } : undefined);
+		return this.#probe("/health", options, options?.fresh ? { fresh: true } : undefined);
 	}
 
 	/**
@@ -45,10 +45,10 @@ export class HealthClient extends BaseResource {
 	 * (no retries); only an unreachable or malformed answer rejects.
 	 */
 	ready(requestOptions?: RequestOptions): Promise<HealthStatus> {
-		return this.probe("/health/ready", requestOptions);
+		return this.#probe("/health/ready", requestOptions);
 	}
 
-	private async probe(path: string, requestOptions?: RequestOptions, query?: QueryParams): Promise<HealthStatus> {
+	async #probe(path: string, requestOptions?: RequestOptions, query?: QueryParams): Promise<HealthStatus> {
 		try {
 			return await this._get<HealthStatus>(path, {
 				query,
@@ -77,7 +77,7 @@ function isHealthStatus(value: unknown): value is HealthStatus {
 	)
 		return false;
 	if (typeof value.environment !== "string") return false;
-	if (value.apiContractVersion !== undefined && typeof value.apiContractVersion !== "string") return false;
+	if (typeof value.apiContractVersion !== "string") return false;
 	if (!Array.isArray(value.subsystems)) return false;
 
 	return value.subsystems.every((subsystem) => isSubsystemStatus(subsystem));

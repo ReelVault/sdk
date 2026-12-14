@@ -1,5 +1,6 @@
 import type { MaintenanceStatus } from "./admin-maintenance";
 import type { DownloadStatus } from "./downloads";
+import type { ErrorCode } from "./errors";
 import { t } from "./schema-t";
 import type { TranscodeProgressResponse } from "./stream";
 import type { WorkerOperationStatus } from "./workers";
@@ -95,7 +96,7 @@ export interface RealtimeEventMap {
 		jobId: string;
 		workerId: string;
 		type: string;
-		errorCode: string;
+		errorCode: ErrorCode;
 		[key: string]: unknown;
 	};
 	"worker:operation:created": {

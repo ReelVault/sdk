@@ -69,7 +69,7 @@ describe("title history read", () => {
 	test("serializes page, limit, date bounds and the episode flag", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.me.getTitleHistory("title-1", {
+		await client.me.listTitleHistory("title-1", {
 			page: 2,
 			limit: 10,
 			from: "2026-01-01T00:00:00.000Z",
@@ -91,7 +91,7 @@ describe("title history read", () => {
 	test("omits parameters the caller did not supply", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.me.getTitleHistory("title-1");
+		await client.me.listTitleHistory("title-1");
 
 		expect(sent).toEqual([{ method: "GET", url: HISTORY_URL, body: undefined, contentType: null }]);
 	});
@@ -119,7 +119,7 @@ describe("title history read", () => {
 	test("returns the server page and counters unchanged", async () => {
 		const { client } = recordingClient();
 
-		const result = await client.me.getTitleHistory("title-1");
+		const result = await client.me.listTitleHistory("title-1");
 
 		expect(result).toEqual(historyResponse);
 		expect(Value.Check(TitleHistoryResponseSchema, result)).toBe(true);
@@ -156,7 +156,7 @@ describe("title history writes", () => {
 	test("encodes metadata and viewing ids that contain path or query characters", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		await client.me.getTitleHistory("meta/1 ?#2");
+		await client.me.listTitleHistory("meta/1 ?#2");
 		await client.me.addTitleViewing("meta/1 ?#2", { episodeId: "e/1 ?#2" });
 		await client.me.deleteWatchedHistoryEntry("view/1 ?#2");
 

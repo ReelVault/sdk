@@ -1,14 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import type { Static } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
-import { PaginatedResponseSchema } from "../api";
 import { type MetadataFilters, MetadataFiltersSchema, type MetadataSorting, MetadataSortingSchema } from "../metadata.types";
 import { t } from "../schema-t";
-import { FacetBucketSchema, FacetResultSchema, FacetResultsSchema, type Page, PageResponseSchema } from "./page";
+import {
+	FacetBucketSchema,
+	FacetResultSchema,
+	FacetResultsSchema,
+	type Page,
+	PageResponseSchema,
+	type RelationPage,
+	RelationPageSchema,
+} from "./page";
 import { CursorQuerySchema, type ListQuery, ListQuerySchema, PaginationMetaSchema, PaginationQuerySchema } from "./pagination";
 import type { SortQuery } from "./sorting";
 
-/** Both 1.4.0 page envelopes share the required counters; the canonical one adds typed facets. */
+/** The single page envelope shares its required counters with every named page schema. */
 
 const item = t.Object({ id: t.String() });
 
@@ -30,6 +37,7 @@ describe("canonical page envelope", () => {
 
 		const { nextCursor: _omitted, ...withoutCursor } = page;
 		expect(Value.Check(PageSchema, withoutCursor)).toBe(true);
+		expect(Value.Check(PageSchema, { ...page, total: null })).toBe(true);
 		expect(Value.Check(PageSchema, { ...page, facets: { genre: { action: { value: "action", count: 5 } } } })).toBe(true);
 	});
 
@@ -42,7 +50,7 @@ describe("canonical page envelope", () => {
 		const { data: _data, ...withoutData } = page;
 		expect(Value.Check(PageSchema, withoutData)).toBe(false);
 		expect(Value.Check(PageSchema, { ...page, page: 0 })).toBe(false);
-		expect(Value.Check(PageSchema, { ...page, total: null })).toBe(false);
+		expect(Value.Check(PageSchema, { ...page, total: -1 })).toBe(false);
 	});
 
 	test("extras become required fields alongside the standard envelope", () => {
@@ -95,19 +103,31 @@ describe("typed facet results", () => {
 	});
 });
 
-describe("legacy paginated envelope", () => {
-	const legacyMeta = { page: 1, limit: 24, total: 1, totalPages: 1, hasMore: false };
+describe("relation page fragment", () => {
+	const fragmentSchema = RelationPageSchema(item);
+	const fragment: RelationPage<{ id: string }> = { data: [{ id: "title-1" }], hasMore: true };
 
-	test("the shared meta and paginated response require the hasMore flag", () => {
-		expect(Value.Check(PaginationMetaSchema, legacyMeta)).toBe(true);
-		expect(Value.Check(PaginatedResponseSchema(item), { ...legacyMeta, data: [{ id: "title-1" }] })).toBe(true);
+	test("a fragment carries only data and hasMore — no paging counters", () => {
+		expect(Value.Check(fragmentSchema, fragment)).toBe(true);
+		expect(Value.Check(fragmentSchema, { data: [{ id: "title-1" }] })).toBe(false);
+		expect(Object.keys(fragmentSchema.properties).toSorted()).toEqual(["data", "hasMore"]);
+	});
+});
+
+describe("pagination meta", () => {
+	const meta = { page: 1, limit: 24, total: 1, totalPages: 1, hasMore: false };
+
+	test("the shared meta requires the hasMore flag and allows a null total in cursor mode", () => {
+		const cursorPage: Page<{ id: string }> = { data: [], page: 1, limit: 24, total: null, totalPages: 0, hasMore: false };
+		expect(cursorPage.total).toBeNull();
+		expect(Value.Check(PaginationMetaSchema, meta)).toBe(true);
+		expect(Value.Check(PaginationMetaSchema, { ...meta, total: null })).toBe(true);
 	});
 
-	test("a page missing hasMore is rejected", () => {
-		const { hasMore: _omitted, ...withoutFlag } = legacyMeta;
+	test("meta missing hasMore is rejected", () => {
+		const { hasMore: _omitted, ...withoutFlag } = meta;
 
 		expect(Value.Check(PaginationMetaSchema, withoutFlag)).toBe(false);
-		expect(Value.Check(PaginatedResponseSchema(item), { ...withoutFlag, data: [{ id: "title-1" }] })).toBe(false);
 	});
 });
 

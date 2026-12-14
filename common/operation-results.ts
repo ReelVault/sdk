@@ -1,4 +1,5 @@
 import { SuccessResponseSchema } from "./api";
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 
 /** The number of unread notifications of the caller. */
@@ -105,9 +106,9 @@ export const ClosedCountResponseSchema = t.Object({ closed: t.Integer({ minimum:
 
 export type ClosedCountResponse = typeof ClosedCountResponseSchema.static;
 
-export const WatchlistMembershipSchema = t.Object({ inWatchlist: t.Boolean() }, { $id: "WatchlistMembership" });
+export const DefaultListMembershipSchema = t.Object({ inDefaultList: t.Boolean() }, { $id: "DefaultListMembership" });
 
-export type WatchlistMembership = typeof WatchlistMembershipSchema.static;
+export type DefaultListMembership = typeof DefaultListMembershipSchema.static;
 
 export const WatchedStateSchema = t.Object({ watched: t.Boolean() }, { $id: "WatchedState" });
 
@@ -130,9 +131,9 @@ export const MediaFileScanResultSchema = t.Object(
 		readable: t.Boolean(),
 		sizeBytes: t.Nullable(t.Number()),
 		probeSuccess: t.Boolean(),
-		probeErrorCode: t.Nullable(t.String()),
+		probeErrorCode: t.Nullable(ErrorCodeSchema),
 		decodeSuccess: t.Boolean(),
-		decodeErrorCode: t.Nullable(t.String()),
+		decodeErrorCode: t.Nullable(ErrorCodeSchema),
 		isEnabled: t.Boolean(),
 	},
 	{ $id: "MediaFileScanResult" },

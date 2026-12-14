@@ -10,6 +10,7 @@ const degraded: HealthStatus = {
 	uptime: 12,
 	environment: "production",
 	subsystems: [{ name: "database", status: "unavailable", message: "down" }],
+	apiContractVersion: "1.7.0",
 };
 
 function probeClient(respond: () => Response): { client: ReelVaultClient; calls: () => number; urls: string[] } {

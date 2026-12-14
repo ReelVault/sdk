@@ -8,16 +8,17 @@ import type {
 } from "@sdk/common/collection.types";
 
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { CursorPaginationQuery } from "@sdk/common/contract/pagination";
 import type { SortQuery } from "@sdk/common/contract/sorting";
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class CollectionsClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: CursorPaginationQuery & FieldsQuery<F> & CollectionFilters & SortQuery,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<CollectionWithRelations, F>>> {
+	): Promise<Page<SelectFields<CollectionWithRelations, F>>> {
 		return this._get("/collections", {
 			query,
 			signal: requestOptions?.signal,
@@ -26,7 +27,7 @@ export class CollectionsClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(
+	get<F extends string>(
 		collectionId: string,
 		query?: CollectionByIdQuery<F>,
 		requestOptions?: RequestOptions,

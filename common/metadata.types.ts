@@ -1,5 +1,4 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
-import type { TSchema } from "@sinclair/typebox";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { RefreshScopeSchema } from "./catalog-refresh";
 import { CollectionSchema, CollectionWithRelationsSchema } from "./collection.types";
@@ -7,6 +6,7 @@ import { CompanySchema } from "./companies.types";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
 import { BooleanFilterSchema, MetadataResolutionFilterSchema } from "./contract/filters";
+import { RelationPageSchema } from "./contract/page";
 import { GenreSchema } from "./genre.types";
 import { ImageSchema } from "./image.types";
 import { KeywordSchema } from "./keyword.types";
@@ -15,40 +15,56 @@ import { MetadataStateSchema } from "./metadata-state";
 import { PersonSchema } from "./people.types";
 import { ProviderSchema } from "./provider-entity.types";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { WireTimestamp } from "./schema-utils";
 import { SeasonSchema } from "./season.types";
 
-export const MetadataSchema = EntitySchema(
-	t.Object({
+/**
+ * The title core a card or row needs: the public id and the display fields.
+ * Provider identity, match bookkeeping and money figures are administrator
+ * configuration (`MetadataConfiguration`), never core.
+ */
+export const MetadataSchema = t.Object(
+	{
 		id: t.String(),
-		stableKey: t.String(),
-		primaryProviderId: t.Nullable(t.String()),
 		title: t.String(),
-		/** Manual sort override (admin only, never provider-written); NULL sorts by `title`. */
-		sortTitle: t.Nullable(t.String()),
-		/** Episode numbering display/order mode (admin only); NULL = seasonal. */
-		numberingMode: t.Nullable(t.Union([t.Literal("seasonal"), t.Literal("absolute")])),
 		originalTitle: t.Nullable(t.String()),
 		overview: t.Nullable(t.String()),
 		tagline: t.Nullable(t.String()),
 		type: CatalogMediaTypeSchema,
 		status: t.Nullable(t.String()),
-		/** Content/advisory rating (e.g. `TV-MA`); null when unknown. Older servers omit it. */
-		contentRating: t.Optional(t.Nullable(t.String())),
+		/** Content/advisory rating (e.g. `TV-MA`); null when unknown. */
+		contentRating: t.Nullable(t.String()),
 		releaseDate: t.String(),
 		/** Denormalized runtime of the title's media, in seconds; null until media is analyzed. */
 		runtimeSeconds: t.Nullable(t.Integer({ minimum: 0 })),
 		originCountry: t.Nullable(t.String()),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
+	},
+	{ $id: "Metadata" },
+);
+
+export type Metadata = typeof MetadataSchema.static;
+
+/** Administrator-only fragment of a title (`include=configuration`): provider identity, matching bookkeeping and money. */
+export const MetadataConfigurationSchema = t.Object(
+	{
+		stableKey: t.String(),
+		primaryProviderId: t.Nullable(t.String()),
+		/** Manual sort override (admin only, never provider-written); NULL sorts by `title`. */
+		sortTitle: t.Nullable(t.String()),
+		/** Episode numbering display/order mode (admin only); NULL = seasonal. */
+		numberingMode: t.Nullable(t.Union([t.Literal("seasonal"), t.Literal("absolute")])),
 		budget: t.Nullable(t.Integer()),
 		revenue: t.Nullable(t.Integer()),
 		popularity: t.Number({ minimum: 0 }),
 		matchScore: t.Nullable(t.Number({ minimum: 0, maximum: 1 })),
 		hasMissingTranslation: t.Boolean(),
-	}),
-	"Metadata",
+	},
+	{ $id: "MetadataConfiguration" },
 );
 
-export type Metadata = typeof MetadataSchema.static;
+export type MetadataConfiguration = typeof MetadataConfigurationSchema.static;
 
 export const MetadataTypeSchema = MetadataSchema.properties.type;
 
@@ -71,9 +87,9 @@ export const MetadataRatingSchema = t.Object(
 export const MetadataNewContentFieldsSchema = t.Object(
 	{
 		/** ISO timestamp of the newest media file; null when the title has no media. */
-		latestMediaCreatedAt: t.Optional(t.Nullable(t.String())),
+		latestMediaCreatedAt: t.Nullable(t.String()),
 		/** `"title"` for a newly added title, `"episodes"` for new media on an existing title. */
-		newContent: t.Optional(t.Union([t.Literal("title"), t.Literal("episodes"), t.Null()])),
+		newContent: t.Union([t.Literal("title"), t.Literal("episodes"), t.Null()]),
 	},
 	{ $id: "MetadataNewContentFields" },
 );
@@ -144,6 +160,7 @@ export const METADATA_INCLUDES = [
 	"mediaFiles",
 	"similar",
 	"externalIds",
+	"configuration",
 ] as const;
 
 export type MetadataInclude = (typeof METADATA_INCLUDES)[number];
@@ -151,14 +168,12 @@ export type MetadataInclude = (typeof METADATA_INCLUDES)[number];
 /** Query of `GET /metadata/:id`: `fields` projects the core row, `include` adds the named relations. */
 export type MetadataByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: MetadataInclude[] | undefined };
 
-/** A relation include that has its own route, limited to one page fragment of the first 20 items. */
-export const MetadataPageFragmentSchema = <Item extends TSchema>(item: Item) => t.Object({ data: t.Array(item), hasMore: t.Boolean() });
-
 /**
  * `GET /metadata/:id` response: the frozen core row always, and each `include`
  * fragment only when its value was requested. Attribute groups reuse the
  * `MetadataWithRelation` relation shapes; `collection`, `seasons`, `mediaFiles`
- * and `similar` reuse their owning route's item schema.
+ * and `similar` reuse their owning route's item schema. `configuration`
+ * (provider identity, matching bookkeeping and money) is administrator-only.
  */
 export const MetadataByIdResponseSchema = t.Composite(
 	[
@@ -176,10 +191,11 @@ export const MetadataByIdResponseSchema = t.Composite(
 			collection: t.Optional(t.Nullable(CollectionWithRelationsSchema)),
 			collections: t.Optional(MetadataWithRelationSchema.properties.collections),
 			rating: t.Optional(MetadataWithRelationSchema.properties.rating),
-			seasons: t.Optional(MetadataPageFragmentSchema(SeasonSchema)),
-			mediaFiles: t.Optional(MetadataPageFragmentSchema(MediaFileWithRelationSchema)),
-			similar: t.Optional(MetadataPageFragmentSchema(MetadataSimilarItemSchema)),
+			seasons: t.Optional(RelationPageSchema(SeasonSchema)),
+			mediaFiles: t.Optional(RelationPageSchema(MediaFileWithRelationSchema)),
+			similar: t.Optional(RelationPageSchema(MetadataSimilarItemSchema)),
 			externalIds: t.Optional(t.Array(ProviderSchema)),
+			configuration: t.Optional(MetadataConfigurationSchema),
 		}),
 	],
 	{ $id: "MetadataByIdResponse" },
@@ -303,14 +319,14 @@ export const MetadataFiltersSchema = t.Object(
 		// 1.4.0 catalog filters. Booleans use the shared query primitive so `false`
 		// survives parsing; dates are ISO 8601 and either range side may be open.
 		q: t.Optional(t.String({ maxLength: 200 })),
-		decade: t.Optional(t.Integer()),
-		releaseDateFrom: t.Optional(t.String({ format: "date-time" })),
-		releaseDateTo: t.Optional(t.String({ format: "date-time" })),
-		addedFrom: t.Optional(t.String({ format: "date-time" })),
-		addedTo: t.Optional(t.String({ format: "date-time" })),
+		decade: t.Optional(t.IntegerString()),
+		releaseDateFrom: t.Optional(WireTimestamp),
+		releaseDateTo: t.Optional(WireTimestamp),
+		addedFrom: t.Optional(WireTimestamp),
+		addedTo: t.Optional(WireTimestamp),
 		hasPoster: t.Optional(BooleanFilterSchema),
 		available: t.Optional(BooleanFilterSchema),
-		watchlist: t.Optional(BooleanFilterSchema),
+		inDefaultList: t.Optional(BooleanFilterSchema),
 		originCountry: t.Optional(t.String()),
 		statuses: t.Optional(t.String()),
 		genreMode: t.Optional(t.Union([t.Literal("any"), t.Literal("all")])),
@@ -319,8 +335,8 @@ export const MetadataFiltersSchema = t.Object(
 		ratingTo: t.Optional(t.Numeric()),
 		runtimeFrom: t.Optional(t.Numeric()),
 		runtimeTo: t.Optional(t.Numeric()),
-		lastWatchedFrom: t.Optional(t.String({ format: "date-time" })),
-		lastWatchedTo: t.Optional(t.String({ format: "date-time" })),
+		lastWatchedFrom: t.Optional(WireTimestamp),
+		lastWatchedTo: t.Optional(WireTimestamp),
 
 		// Stream-derived facet selections, echoed back as catalog filters.
 		resolution: t.Optional(MetadataResolutionFilterSchema),
