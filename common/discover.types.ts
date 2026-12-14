@@ -1,6 +1,6 @@
-import { PaginatedResponseSchema } from "./api";
 import type { SelectFields } from "./contract/fields";
 import { FieldsQuerySchema } from "./contract/filters";
+import { PageResponseSchema } from "./contract/page";
 import {
 	type MetadataListInclude,
 	type MetadataListItem,
@@ -242,7 +242,7 @@ export const UpcomingQuerySchema = t.Object(
 
 export type UpcomingQuery = typeof UpcomingQuerySchema.static;
 
-export const UpcomingPageSchema = PaginatedResponseSchema(DiscoverCardSchema);
+export const UpcomingPageSchema = PageResponseSchema(DiscoverCardSchema);
 
 export type UpcomingPage = typeof UpcomingPageSchema.static;
 

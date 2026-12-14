@@ -1,4 +1,5 @@
 import type { SelectFields } from "./contract/fields";
+import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 
@@ -34,9 +35,7 @@ export const AdminAuditPageSchema = t.Object(
 );
 
 /** A `GET /admin/audit` page with the caller's field projection applied to each row. */
-export type AdminAuditPage<F extends string = string> = Omit<typeof AdminAuditPageSchema.static, "data"> & {
-	data: Array<SelectFields<AdminAuditEntry, F>>;
-};
+export type AdminAuditPage<F extends string = string> = Page<SelectFields<AdminAuditEntry, F>>;
 
 /** Activity of one administrator for the audit filters; `actorUserId` is null for entries without an actor. */
 export const AdminAuditActorSummarySchema = t.Object(

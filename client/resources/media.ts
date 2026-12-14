@@ -1,7 +1,7 @@
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
 import type { MediaChapter } from "@sdk/common/media-chapters";
 import type {
 	MediaFileByIdQuery,
@@ -33,7 +33,7 @@ export class MediaFileClient extends BaseResource {
 	getAll<F extends string>(
 		query?: MediaFileListQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<MediaFileListItem, F>>> {
+	): Promise<Page<SelectFields<MediaFileListItem, F>>> {
 		return this._get("/media-files", {
 			query,
 			signal: requestOptions?.signal,
@@ -106,7 +106,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getAllMarkers(query?: MediaMarkerListQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<MediaMarker>> {
+	getAllMarkers(query?: MediaMarkerListQuery, requestOptions?: RequestOptions): Promise<Page<MediaMarker>> {
 		return this._get("/markers", {
 			query,
 			signal: requestOptions?.signal,

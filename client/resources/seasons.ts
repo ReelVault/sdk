@@ -1,5 +1,6 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { CursorPaginationQuery, PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { CursorPaginationQuery } from "@sdk/common/contract/pagination";
 import type { Season, SeasonByIdQuery, SeasonByIdResponse, SeasonFilters, SeasonSorting } from "@sdk/common/season.types";
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
@@ -8,7 +9,7 @@ export class SeasonsClient extends BaseResource {
 	getAll<F extends string>(
 		query?: CursorPaginationQuery & FieldsQuery<F> & SeasonFilters & SeasonSorting,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<Season, F>>> {
+	): Promise<Page<SelectFields<Season, F>>> {
 		return this._get("/seasons", {
 			query,
 			signal: requestOptions?.signal,

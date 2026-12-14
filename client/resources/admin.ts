@@ -99,7 +99,8 @@ import type { AdminUpdateAnnouncement, Announcement } from "@sdk/common/announce
 import type { SuccessResponse } from "@sdk/common/api";
 import type { ApiKey, ApiKeyCreated, CreateApiKeyRequest, UpdateApiKeyRequest } from "@sdk/common/api-keys";
 import type { SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type { AdminDownloadsResponse, AutoDeletePreview } from "@sdk/common/downloads";
 import type { AdminFfmpegCapabilities } from "@sdk/common/ffmpeg-capabilities";
 import type { MetadataProviderConfiguration } from "@sdk/common/metadata-providers";
@@ -367,7 +368,7 @@ export class AdminClient extends BaseResource {
 	getWorkerJobs<F extends string = string>(
 		query?: AdminWorkerJobsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<WorkerJob, F>>> {
+	): Promise<Page<SelectFields<WorkerJob, F>>> {
 		return this.workers.getWorkerJobs(query, requestOptions);
 	}
 
@@ -387,7 +388,7 @@ export class AdminClient extends BaseResource {
 	getWorkerOperations(
 		query?: PaginationQuery & { status?: WorkerStatusFilter | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<WorkerOperation>> {
+	): Promise<Page<WorkerOperation>> {
 		return this.workers.getWorkerOperations(query, requestOptions);
 	}
 
@@ -1066,7 +1067,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	// ─── Sidecars ─────────────────────────────────────────────────────────────
-	getOrphanSidecars(query?: OrphanSidecarsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<OrphanSidecar>> {
+	getOrphanSidecars(query?: OrphanSidecarsQuery, requestOptions?: RequestOptions): Promise<Page<OrphanSidecar>> {
 		return this.sidecars.getOrphanSidecars(query, requestOptions);
 	}
 
@@ -1128,7 +1129,7 @@ export class AdminClient extends BaseResource {
 		return this.users.transferProgress(userId, body, requestOptions);
 	}
 
-	getCurationFindings(query?: CurationFindingsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<CurationFinding>> {
+	getCurationFindings(query?: CurationFindingsQuery, requestOptions?: RequestOptions): Promise<Page<CurationFinding>> {
 		return this.sidecars.getCurationFindings(query, requestOptions);
 	}
 

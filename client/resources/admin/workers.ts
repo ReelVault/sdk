@@ -1,7 +1,8 @@
 import type { AdminDownloadJobsQuery, AdminWorkerJobsQuery } from "@sdk/common/admin-queries";
 import type { SuccessResponse } from "@sdk/common/api";
 import type { SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type { AdminDownloadsResponse, AutoDeletePreview } from "@sdk/common/downloads";
 import type {
 	CancelAllResponse,
@@ -106,8 +107,8 @@ export class AdminWorkersClient extends BaseResource {
 	getWorkerJobs<F extends string = string>(
 		query?: AdminWorkerJobsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<WorkerJob, F>>> {
-		return this._get<PaginatedResponse<SelectFields<WorkerJob, F>>>("/admin/jobs", {
+	): Promise<Page<SelectFields<WorkerJob, F>>> {
+		return this._get<Page<SelectFields<WorkerJob, F>>>("/admin/jobs", {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -145,7 +146,7 @@ export class AdminWorkersClient extends BaseResource {
 	getWorkerOperations(
 		query?: PaginationQuery & { status?: WorkerStatusFilter | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<WorkerOperation>> {
+	): Promise<Page<WorkerOperation>> {
 		return this._get("/admin/operations", {
 			query,
 			signal: requestOptions?.signal,

@@ -26,7 +26,7 @@ import { WatchlistSchema } from "./watchlist.types";
  * Every exported entity schema carries a `$id` equal to its type's name, so
  * the server's OpenAPI generation deduplicates each entity behind one `$ref`.
  * Parameterized generic factories (`PageResponseSchema`,
- * `PaginatedResponseSchema`, `ProjectedResponseSchema` and kin) are excluded:
+ * `RelationPageSchema`, `ProjectedResponseSchema` and kin) are excluded:
  * each call builds a schema for a concrete item type, so there is no single
  * type name for one `$id` to carry. The one internal `EntitySchema` — the
  * library embedded in a media file — is not exported; it carries its own
@@ -91,21 +91,20 @@ describe("entity schema $id", () => {
 const excludedSchemas = new Map<string, string>([
 	// Parameterized factories (functions).
 	["PageResponseSchema", "factory function: one instance per item type"],
-	["PaginatedResponseSchema", "factory function: one instance per item type"],
+	["RelationPageSchema", "factory function: one instance per item type"],
 	["ProjectedResponseSchema", "factory function: one instance per item type"],
-	["MetadataPageFragmentSchema", "factory function: one instance per item type"],
 	["EnumFilterSchema", "factory function: one union per value list"],
 	["EnumListSchema", "factory function: one union per value list"],
 	["ExcludeQuerySchema", "factory function: one instance per excluded key set"],
 	["ListQuerySchema", "factory function: one instance per filter/sort combination"],
 	["EntitySchema", "factory function: one instance per entity shape"],
 	// Factory instances (paging envelopes and enum filters).
-	["ActiveSessionsResponseSchema", "PaginatedResponseSchema instance"],
-	["AdminUserSessionsPageSchema", "PaginatedResponseSchema instance"],
-	["PlaylistPageSchema", "PaginatedResponseSchema instance"],
-	["RegistrationInvitesPageSchema", "PaginatedResponseSchema instance"],
+	["ActiveSessionsResponseSchema", "PageResponseSchema instance"],
+	["AdminUserSessionsPageSchema", "PageResponseSchema instance"],
+	["PlaylistPageSchema", "PageResponseSchema instance"],
+	["RegistrationInvitesPageSchema", "PageResponseSchema instance"],
 	["UniversalSearchResponseSchema", "PageResponseSchema instance"],
-	["UpcomingPageSchema", "PaginatedResponseSchema instance"],
+	["UpcomingPageSchema", "PageResponseSchema instance"],
 	["FacetNameSchema", "EnumFilterSchema instance"],
 	["FacetNameListSchema", "EnumListSchema instance"],
 	["MetadataResolutionFilterSchema", "EnumFilterSchema instance"],

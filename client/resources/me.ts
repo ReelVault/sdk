@@ -13,7 +13,8 @@ import type {
 } from "@sdk/common/auth";
 import type { MeNavigation, MePermissions } from "@sdk/common/contract/actions";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type { SeriesProgressResponse, UpNextQuery, UpNextResponse } from "@sdk/common/episode-navigation";
 import type { HistoryExportQuery } from "@sdk/common/history-export";
 import type { MediaFilePreferences, UpdateMediaFilePreferencesBody } from "@sdk/common/media-chapters";
@@ -365,7 +366,7 @@ export class MeClient extends BaseResource {
 	getWatchedHistory<F extends string = string>(
 		query?: WatchedHistoryListQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<WatchedHistoryListItem, F>>> {
+	): Promise<Page<SelectFields<WatchedHistoryListItem, F>>> {
 		return this._get("/me/watched-history", {
 			query,
 			signal: requestOptions?.signal,
@@ -439,7 +440,7 @@ export class MeClient extends BaseResource {
 	getRatings<F extends string = string>(
 		query?: PaginationQuery & FieldsQuery<F> & UserRatingFilters & UserRatingSorting & { include?: UserRatingInclude[] | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<UserRating, F> & { metadata?: SelectFields<MetadataWithRelation, F> }>> {
+	): Promise<Page<SelectFields<UserRating, F> & { metadata?: SelectFields<MetadataWithRelation, F> }>> {
 		return this._get("/me/ratings", {
 			query,
 			signal: requestOptions?.signal,

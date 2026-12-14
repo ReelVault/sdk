@@ -1,6 +1,5 @@
-import { PaginatedResponseSchema } from "./api";
 import { AuthUserSchema } from "./auth-user";
-import type { PaginatedResponse } from "./contract/pagination";
+import { PageResponseSchema } from "./contract/page";
 import { EffectiveProfilePolicySchema } from "./profile-policy.types";
 import { t } from "./schema-t";
 
@@ -66,9 +65,9 @@ export const ActiveSessionSchema = t.Object(
 
 export type ActiveSession = typeof ActiveSessionSchema.static;
 
-export const ActiveSessionsResponseSchema = PaginatedResponseSchema(ActiveSessionSchema);
+export const ActiveSessionsResponseSchema = PageResponseSchema(ActiveSessionSchema);
 
-export type ActiveSessionsResponse = PaginatedResponse<ActiveSession>;
+export type ActiveSessionsResponse = typeof ActiveSessionsResponseSchema.static;
 
 export const AuthProfileSchema = t.Object(
 	{

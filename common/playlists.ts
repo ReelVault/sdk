@@ -1,5 +1,6 @@
-import { PaginatedResponseSchema, ProjectedResponseSchema } from "./api";
+import { ProjectedResponseSchema } from "./api";
 import { FieldsQuerySchema, IncludeQuerySchema } from "./contract/filters";
+import { PageResponseSchema } from "./contract/page";
 import { PaginationQuerySchema } from "./contract/pagination";
 import { MetadataWithRelationSchema } from "./metadata.types";
 import { MetadataStateSchema } from "./metadata-state";
@@ -46,14 +47,14 @@ export const PlaylistItemSchema = t.Object(
 
 export type PlaylistItem = typeof PlaylistItemSchema.static;
 
-export const PlaylistPageSchema = PaginatedResponseSchema(PlaylistSchema);
+export const PlaylistPageSchema = PageResponseSchema(PlaylistSchema);
 
 export type PlaylistPage = typeof PlaylistPageSchema.static;
 
 /** One page of a playlist's items. `hiddenCount` is how many of the playlist's items the profile's policy keeps out of the list. */
 export const PlaylistItemsResponseSchema = t.Object(
 	{
-		...PaginatedResponseSchema(PlaylistItemSchema).properties,
+		...PageResponseSchema(PlaylistItemSchema).properties,
 		hiddenCount: t.Integer({ minimum: 0 }),
 	},
 	{ $id: "PlaylistItemsResponse" },

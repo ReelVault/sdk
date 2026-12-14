@@ -4,8 +4,8 @@ import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { FacetName, FacetQuery, IncludeQuery } from "@sdk/common/contract/filters";
-import type { FacetResults } from "@sdk/common/contract/page";
-import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { FacetResults, Page } from "@sdk/common/contract/page";
+import type { CursorPaginationQuery, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { UpNextResponse } from "@sdk/common/episode-navigation";
 import type {
 	CreateMetadata,
@@ -40,7 +40,7 @@ export class MetadataClient extends BaseResource {
 			MetadataImageTypesQuery &
 			FacetQuery & { include?: MetadataListInclude[] | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<MetadataListItem, F>>> {
+	): Promise<Page<SelectFields<MetadataListItem, F>>> {
 		return this._get("/metadata", {
 			query,
 			signal: requestOptions?.signal,
@@ -233,7 +233,7 @@ export class MetadataClient extends BaseResource {
 		metadataId: string,
 		query?: PaginationQuery & FieldsQuery<F> & IncludeQuery,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }>> {
+	): Promise<Page<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }>> {
 		return this._get(`/metadata/${this.segment(metadataId)}/similar`, {
 			query,
 			signal: requestOptions?.signal,

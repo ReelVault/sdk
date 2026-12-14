@@ -1,4 +1,5 @@
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	BulkSubtitleDeleteResult,
 	CreateSubtitleRequest,
@@ -15,10 +16,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class SubtitlesClient extends BaseResource {
-	getAll(
-		query?: PaginationQuery & SubtitleFilters & SubtitleSorting,
-		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<Subtitle>> {
+	getAll(query?: PaginationQuery & SubtitleFilters & SubtitleSorting, requestOptions?: RequestOptions): Promise<Page<Subtitle>> {
 		return this._get(`/subtitles`, {
 			query,
 			signal: requestOptions?.signal,

@@ -1,7 +1,7 @@
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { RefreshScope } from "@sdk/common/catalog-refresh";
 import type { SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
 import type { EpisodeByIdQuery, EpisodeByIdResponse, EpisodeListQuery, EpisodeWithRelations } from "@sdk/common/episode.types";
 import type { EpisodeNeighborsResponse } from "@sdk/common/episode-navigation";
 import { BaseResource } from "../core/base-resource";
@@ -11,7 +11,7 @@ export class EpisodesClient extends BaseResource {
 	getAll<F extends string>(
 		query?: EpisodeListQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<EpisodeByIdResponse, F>>> {
+	): Promise<Page<SelectFields<EpisodeByIdResponse, F>>> {
 		return this._get("/episodes", {
 			query,
 			signal: requestOptions?.signal,
