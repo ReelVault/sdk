@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { TSchema } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { ERROR_CODES, type ErrorCode, ErrorCodeSchema, isErrorCode } from "./errors";
-import * as common from "./index";
+
+const common = await import("./index");
 
 /**
  * The `ErrorCode` catalog and the schemas that must use it. The sweep walks
@@ -22,11 +23,13 @@ const CONVERTED_CODE_OWNERS = new Set([
 	"ApiErrorResponse",
 	"ApiProblemError",
 	"BackupTargetResult",
-	"BulkRefreshItem",
+	"BulkItemResult",
+	"PluginBulkStateItem",
 	"CurationItemResult",
 	"FfmpegDecodeTest",
 	"FfmpegVerification",
 	"PluginValidationIssue",
+	"TrickplayStorageMigrationItem",
 	"WorkerFailureDetails",
 ]);
 
@@ -55,7 +58,6 @@ const NON_ERROR_CODE_OWNERS = new Set([
 	"QuickConnectRedeemRequest",
 	"QuickConnectRequestResponse",
 	"RemoteAccessCheck",
-	"TrickplayStorageMigrationResultItemsItem",
 	"TwoFactorConfirmRequest",
 	"TwoFactorVerifyRequest",
 	"WrappedInsightsViewerPersonality",

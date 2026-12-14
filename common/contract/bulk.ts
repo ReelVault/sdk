@@ -1,4 +1,5 @@
 import type { Static, TSchema } from "@sinclair/typebox";
+import { ErrorCodeSchema } from "../errors";
 import { t } from "../schema-t";
 
 /** One bulk request: the listed ids, or every record (`all: true`) where the route offers a full selection. */
@@ -45,7 +46,7 @@ export const BulkItemResultSchema = t.Object(
 	{
 		id: t.String(),
 		status: BulkStatusSchema,
-		code: t.Optional(t.String()),
+		code: t.Optional(ErrorCodeSchema),
 	},
 	{ $id: "BulkItemResult" },
 );
@@ -97,7 +98,7 @@ export function BulkItemResultSchemaWith<E extends Record<string, TSchema>>(extr
 		{
 			id: t.String(),
 			status: BulkStatusSchema,
-			code: t.Optional(t.String()),
+			code: t.Optional(ErrorCodeSchema),
 			...extras,
 		},
 		{ $id },

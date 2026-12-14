@@ -3,7 +3,6 @@ import { BulkItemResultSchema, type BulkResult, BulkResultSchemaWith } from "./c
 import type { SelectFields } from "./contract/fields";
 import { type Page, PageResponseSchema } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
-import { ErrorCodeSchema } from "./errors";
 import { ProfilePinSchema } from "./profile.types";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";

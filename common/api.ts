@@ -1,4 +1,3 @@
-import type { TSchema } from "@sinclair/typebox";
 import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 

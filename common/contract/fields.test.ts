@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { PlaybackViewResponseSchema } from "../composite-views";
-import * as common from "../index";
 import { PlaylistItemSchema, PlaylistMetadataCardSchema } from "../playlists";
 import { FieldsQuerySchema } from "./filters";
+
+const common = await import("../index");
 
 /**
  * Field projection lives in the query contract, not in the response model:

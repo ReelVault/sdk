@@ -32,7 +32,7 @@ describe("bulk result", () => {
 		summary: { ok: 1, failed: 1, skipped: 1 },
 		results: [
 			{ id: "title-1", status: "wouldApply" },
-			{ id: "title-2", status: "error", code: "metadata.not_found" },
+			{ id: "title-2", status: "error", code: "validation.failed" },
 			{ id: "title-3", status: "skipped" },
 		],
 	};
@@ -58,7 +58,7 @@ describe("bulk result", () => {
 	test("an item extension rides on the item inside the shared envelope", () => {
 		const ItemSchema = BulkItemResultSchemaWith({ detail: t.Optional(t.String()) }, "BulkTestItem");
 		const ResultSchema = BulkResultSchemaWith(ItemSchema, { label: t.String() }, "BulkTestResult");
-		const item: BulkItemResult & { detail?: string } = { id: "title-1", status: "error", code: "x.y", detail: "nope" };
+		const item: BulkItemResult & { detail?: string } = { id: "title-1", status: "error", code: "validation.failed", detail: "nope" };
 
 		expect(Value.Check(ResultSchema, { dryRun: false, summary: { ok: 0, failed: 1, skipped: 0 }, label: "L", results: [item] })).toBe(true);
 		expect(Value.Check(ResultSchema, { dryRun: false, summary: { ok: 0, failed: 1, skipped: 0 }, results: [item] })).toBe(false);
