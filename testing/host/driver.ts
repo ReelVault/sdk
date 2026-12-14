@@ -41,13 +41,46 @@ export function resolveRoute(
 /** Credentials that authenticate the caller; like production, a handler never sees them. */
 const CALLER_CREDENTIAL_HEADERS: ReadonlySet<string> = new Set(["authorization", "cookie", "x-api-key"]);
 
-/** Strips caller credentials and lower-cases the surviving names, like production; no headers read as an empty record. */
-function withoutCallerCredentials(headers: Readonly<Record<string, string>> | undefined): Readonly<Record<string, string>> {
-	return Object.fromEntries(
-		Object.entries(headers ?? {})
-			.filter(([name]) => !CALLER_CREDENTIAL_HEADERS.has(name.toLowerCase()))
-			.map(([name, value]) => [name.toLowerCase(), value] as const),
-	);
+/** Hop-by-hop / security-sensitive response headers the server never sends, mirroring its production list. */
+const FORBIDDEN_PLUGIN_RESPONSE_HEADERS: ReadonlySet<string> = new Set([
+	"set-cookie",
+	"set-cookie2",
+	"content-length",
+	"content-encoding",
+	"transfer-encoding",
+	"connection",
+	"keep-alive",
+	"upgrade",
+	"te",
+	"trailer",
+	"proxy-authenticate",
+	"proxy-authorization",
+	"host",
+]);
+
+/**
+ * Normalizes hand-built headers the way production's `Headers` does: names lower-cased, duplicate
+ * spellings merged into one comma-joined value, and the `withheld` names dropped. An invalid name
+ * refuses through `onInvalid` instead of surfacing the `Headers` constructor's own error.
+ */
+export function normalizePluginHeaders(
+	headers: Readonly<Record<string, string>> | undefined,
+	withheld: ReadonlySet<string>,
+	onInvalid: (cause: Error) => never,
+): Record<string, string> {
+	let normalized: Headers;
+	try {
+		normalized = new Headers(headers ?? {});
+	} catch (cause) {
+		return onInvalid(toError(cause));
+	}
+
+	return Object.fromEntries([...normalized.entries()].filter(([name]) => !withheld.has(name)));
+}
+
+/** Drops the response headers the server strips before sending, like production; surviving names keep their spelling. */
+function withoutForbiddenResponseHeaders(headers: Record<string, string> | undefined): Record<string, string> {
+	return Object.fromEntries(Object.entries(headers ?? {}).filter(([name]) => !FORBIDDEN_PLUGIN_RESPONSE_HEADERS.has(name.toLowerCase())));
 }
 
 function assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value: unknown): void {
@@ -103,7 +136,9 @@ export async function callRoute(
 				params,
 				query,
 				body,
-				headers: withoutCallerCredentials(request.headers),
+				headers: normalizePluginHeaders(request.headers, CALLER_CREDENTIAL_HEADERS, (cause) =>
+					fail("validation", "plugin.route_request_invalid", "Plugin HTTP headers did not match its schema", cause, { part: "headers" }),
+				),
 				rawBody: request.rawBody,
 				isPublic,
 				user,
@@ -120,7 +155,7 @@ export async function callRoute(
 
 	return {
 		status: response.status ?? 200,
-		headers: response.headers ?? {},
+		headers: withoutForbiddenResponseHeaders(response.headers),
 		body: response.body,
 		...(response.stream === undefined ? {} : { stream: response.stream }),
 	};

@@ -105,7 +105,7 @@ import type {
 } from "../types";
 import { checkPluginAccess } from "./access";
 import { deleteArtifactsByKind, writeArtifact } from "./artifacts";
-import { callRoute as callRouteDriver, runJob as runJobDriver, runTask as runTaskDriver } from "./driver";
+import { callRoute as callRouteDriver, normalizePluginHeaders, runJob as runJobDriver, runTask as runTaskDriver } from "./driver";
 import { type ErasedEventHandler, emitPluginEvent } from "./events";
 import {
 	assertFrameExtractionRequest,
@@ -163,6 +163,9 @@ import { wireCapabilities } from "./wiring";
 
 /** Default `runJob` budget, mirroring the production worker-pool default. */
 const JOB_TIMEOUT_MS = 5 * 60_000;
+
+/** Registration credentials the production hook never sees, mirroring the server's withheld set. */
+const WITHHELD_REGISTRATION_HEADERS: ReadonlySet<string> = new Set(["cookie", "authorization"]);
 
 export class PluginTestHost implements PluginHost {
 	/** Every `host.logger` call (including hook failures the host isolates), in order. */
@@ -875,7 +878,17 @@ export class PluginTestHost implements PluginHost {
 	}
 
 	runBeforeUserRegister(candidate: UserRegistrationCandidate): Promise<UserRegistrationCandidate> {
-		return this.runHook("beforeUserRegister", this.beforeUserRegisterHooks, candidate);
+		const normalized: UserRegistrationCandidate = {
+			...candidate,
+			headers: normalizePluginHeaders(candidate.headers, WITHHELD_REGISTRATION_HEADERS, (cause) =>
+				fail("validation", "plugin.hook_candidate_invalid", "The beforeUserRegister candidate carried an invalid header name", cause, {
+					hook: "beforeUserRegister",
+					field: "headers",
+				}),
+			),
+		};
+
+		return this.runHook("beforeUserRegister", this.beforeUserRegisterHooks, normalized);
 	}
 
 	runBeforeUserLogin(candidate: UserLoginCandidate): Promise<UserLoginCandidate> {
