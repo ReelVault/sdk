@@ -1,4 +1,5 @@
 import { EnumFilterSchema, EnumListSchema, FieldsQuerySchema } from "./contract/filters";
+import type { SelectFields } from "./contract/fields";
 import { PageResponseSchema } from "./contract/page";
 import { PaginationQuerySchema } from "./contract/pagination";
 import { t } from "./schema-t";
@@ -49,3 +50,8 @@ export type UniversalSearchFilters = typeof UniversalSearchFiltersSchema.static;
 export const UniversalSearchResponseSchema = PageResponseSchema(SearchResultSchema);
 
 export type UniversalSearchResponse = typeof UniversalSearchResponseSchema.static;
+
+/** A search page whose hits are projected to the fields the caller asked for. */
+export type SearchResponse<F extends string = string> = Omit<UniversalSearchResponse, "data"> & {
+	data: Array<SelectFields<SearchResult, F>>;
+};

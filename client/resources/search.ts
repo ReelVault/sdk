@@ -1,5 +1,5 @@
-import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { SearchResult, UniversalSearchFilters, UniversalSearchResponse } from "@sdk/common/search";
+import type { FieldsQuery } from "@sdk/common/contract/fields";
+import type { SearchResponse, UniversalSearchFilters } from "@sdk/common/search";
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
@@ -8,7 +8,7 @@ export class SearchClient extends BaseResource {
 	get<F extends string = string>(
 		query: Omit<UniversalSearchFilters, "fields"> & FieldsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<Omit<UniversalSearchResponse, "data"> & { data: Array<SelectFields<SearchResult, F>> }> {
+	): Promise<SearchResponse<F>> {
 		return this._get("/search", {
 			query,
 			signal: requestOptions?.signal,
