@@ -15,19 +15,18 @@ import { MetadataStateSchema } from "./metadata-state";
 import { PersonSchema } from "./people.types";
 import { ProviderSchema } from "./provider-entity.types";
 import { t } from "./schema-t";
-import { EntitySchema, WireTimestamp } from "./schema-utils";
+import { WireTimestamp } from "./schema-utils";
 import { SeasonSchema } from "./season.types";
 
-export const MetadataSchema = EntitySchema(
-	t.Object({
+/**
+ * The title core a card or row needs: the public id and the display fields.
+ * Provider identity, match bookkeeping and money figures are administrator
+ * configuration (`MetadataConfiguration`), never core.
+ */
+export const MetadataSchema = t.Object(
+	{
 		id: t.String(),
-		stableKey: t.String(),
-		primaryProviderId: t.Nullable(t.String()),
 		title: t.String(),
-		/** Manual sort override (admin only, never provider-written); NULL sorts by `title`. */
-		sortTitle: t.Nullable(t.String()),
-		/** Episode numbering display/order mode (admin only); NULL = seasonal. */
-		numberingMode: t.Nullable(t.Union([t.Literal("seasonal"), t.Literal("absolute")])),
 		originalTitle: t.Nullable(t.String()),
 		overview: t.Nullable(t.String()),
 		tagline: t.Nullable(t.String()),
@@ -39,16 +38,33 @@ export const MetadataSchema = EntitySchema(
 		/** Denormalized runtime of the title's media, in seconds; null until media is analyzed. */
 		runtimeSeconds: t.Nullable(t.Integer({ minimum: 0 })),
 		originCountry: t.Nullable(t.String()),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
+	},
+	{ $id: "Metadata" },
+);
+
+export type Metadata = typeof MetadataSchema.static;
+
+/** Administrator-only fragment of a title (`include=configuration`): provider identity, matching bookkeeping and money. */
+export const MetadataConfigurationSchema = t.Object(
+	{
+		stableKey: t.String(),
+		primaryProviderId: t.Nullable(t.String()),
+		/** Manual sort override (admin only, never provider-written); NULL sorts by `title`. */
+		sortTitle: t.Nullable(t.String()),
+		/** Episode numbering display/order mode (admin only); NULL = seasonal. */
+		numberingMode: t.Nullable(t.Union([t.Literal("seasonal"), t.Literal("absolute")])),
 		budget: t.Nullable(t.Integer()),
 		revenue: t.Nullable(t.Integer()),
 		popularity: t.Number({ minimum: 0 }),
 		matchScore: t.Nullable(t.Number({ minimum: 0, maximum: 1 })),
 		hasMissingTranslation: t.Boolean(),
-	}),
-	"Metadata",
+	},
+	{ $id: "MetadataConfiguration" },
 );
 
-export type Metadata = typeof MetadataSchema.static;
+export type MetadataConfiguration = typeof MetadataConfigurationSchema.static;
 
 export const MetadataTypeSchema = MetadataSchema.properties.type;
 
@@ -144,6 +160,7 @@ export const METADATA_INCLUDES = [
 	"mediaFiles",
 	"similar",
 	"externalIds",
+	"configuration",
 ] as const;
 
 export type MetadataInclude = (typeof METADATA_INCLUDES)[number];
@@ -155,7 +172,8 @@ export type MetadataByIdQuery<F extends string = string> = FieldsQuery<F> & { in
  * `GET /metadata/:id` response: the frozen core row always, and each `include`
  * fragment only when its value was requested. Attribute groups reuse the
  * `MetadataWithRelation` relation shapes; `collection`, `seasons`, `mediaFiles`
- * and `similar` reuse their owning route's item schema.
+ * and `similar` reuse their owning route's item schema. `configuration`
+ * (provider identity, matching bookkeeping and money) is administrator-only.
  */
 export const MetadataByIdResponseSchema = t.Composite(
 	[
@@ -177,6 +195,7 @@ export const MetadataByIdResponseSchema = t.Composite(
 			mediaFiles: t.Optional(RelationPageSchema(MediaFileWithRelationSchema)),
 			similar: t.Optional(RelationPageSchema(MetadataSimilarItemSchema)),
 			externalIds: t.Optional(t.Array(ProviderSchema)),
+			configuration: t.Optional(MetadataConfigurationSchema),
 		}),
 	],
 	{ $id: "MetadataByIdResponse" },

@@ -22,14 +22,19 @@ export const EmbeddedSubtitleSchema = t.Object(
 	{ $id: "EmbeddedSubtitle" },
 );
 
-export const MediaFileSchema = EntitySchema(
-	t.Object({
+/**
+ * The media-file core every signed-in client may read: the public ids, the
+ * display name and technical counters a file row shows. The absolute server
+ * path is administrator configuration (`MediaFileConfiguration`), never core —
+ * the same rule `PluginMediaFile` already states for plugins.
+ */
+export const MediaFileSchema = t.Object(
+	{
 		id: t.String(),
 		libraryId: t.String(),
 		metadataId: t.String(),
 		movieId: t.Nullable(t.String()),
 		episodeId: t.Nullable(t.String()),
-		filePath: t.String(),
 		fileName: t.String(),
 		formatName: t.Nullable(t.String()),
 		duration: t.Nullable(t.Integer({ minimum: 0 })),
@@ -41,11 +46,18 @@ export const MediaFileSchema = EntitySchema(
 		qualityTag: t.Nullable(t.String()),
 		isDefault: t.Boolean(),
 		isEnabled: t.Boolean(),
-	}),
-	"MediaFile",
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
+	},
+	{ $id: "MediaFile" },
 );
 
 export type MediaFile = typeof MediaFileSchema.static;
+
+/** Administrator-only fragment of a media file (`include=configuration`): the absolute path on the server. */
+export const MediaFileConfigurationSchema = t.Object({ filePath: t.String() }, { $id: "MediaFileConfiguration" });
+
+export type MediaFileConfiguration = typeof MediaFileConfigurationSchema.static;
 
 export const MediaFileVideoStreamSchema = t.Object(
 	{
@@ -118,8 +130,8 @@ export const MediaFileWithRelationSchema = t.Composite(
 
 export type MediaFileWithRelation = typeof MediaFileWithRelationSchema.static;
 
-/** The `include` values `GET /media-files/:id` accepts; every fragment is off by default. */
-export type MediaFileInclude = "state" | "actions" | "streams" | "artifacts" | "chapters";
+/** The `include` values `GET /media-files/:id` accepts; every fragment is off by default. `configuration` (the server path) is administrator-only. */
+export type MediaFileInclude = "state" | "actions" | "streams" | "artifacts" | "chapters" | "configuration";
 
 /** Query of `GET /media-files/:id`: `fields` projects the core row, `include` adds the named fragments. */
 export type MediaFileByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: MediaFileInclude[] | undefined };
@@ -129,7 +141,8 @@ export type MediaFileByIdQuery<F extends string = string> = FieldsQuery<F> & { i
  * `include` fragment only when its value was requested — the profile's title
  * state (`state`), the actions the caller may run (`actions`), the file's
  * video, audio and subtitle tracks (`streams`), its generated artifacts
- * (`artifacts`) or its container chapters (`chapters`).
+ * (`artifacts`), its container chapters (`chapters`) or, for administrators,
+ * its absolute server path (`configuration`).
  */
 export const MediaFileByIdResponseSchema = t.Composite(
 	[
@@ -144,6 +157,7 @@ export const MediaFileByIdResponseSchema = t.Composite(
 			subtitleCount: MediaFileWithRelationSchema.properties.subtitleCount,
 			artifacts: t.Optional(t.Array(PlaybackArtifactSchema)),
 			chapters: t.Optional(MediaChapterListSchema),
+			configuration: t.Optional(MediaFileConfigurationSchema),
 		}),
 	],
 	{ $id: "MediaFileByIdResponse" },
@@ -167,6 +181,7 @@ export const MediaFileListItemSchema = t.Composite(
 			subtitles: t.Optional(MediaFileWithRelationSchema.properties.subtitles),
 			artifacts: t.Optional(t.Array(PlaybackArtifactSchema)),
 			chapters: t.Optional(MediaChapterListSchema),
+			configuration: t.Optional(MediaFileConfigurationSchema),
 			audioStreamCount: MediaFileWithRelationSchema.properties.audioStreamCount,
 			subtitleCount: MediaFileWithRelationSchema.properties.subtitleCount,
 		}),
@@ -184,7 +199,10 @@ export type MediaFileListQuery<F extends string = string> = PaginationQuery &
 
 export const CreateMediaFileSchema = t.Composite(
 	[
-		t.Composite([t.Omit(MediaFileSchema, ["id", "createdAt", "updatedAt", "isDefault"]), t.Object({ isDefault: t.Optional(t.Boolean()) })]),
+		t.Composite([
+			t.Omit(MediaFileSchema, ["id", "createdAt", "updatedAt", "isDefault"]),
+			t.Object({ isDefault: t.Optional(t.Boolean()), filePath: t.String() }),
+		]),
 		t.Object({
 			subtitles: t.Optional(t.Array(EmbeddedSubtitleSchema)),
 			videoStreams: t.Array(t.Omit(MediaFileVideoStreamSchema, ["mediaFileId"])),

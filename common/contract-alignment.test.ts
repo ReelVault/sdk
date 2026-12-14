@@ -309,11 +309,7 @@ describe("smart play specials count", () => {
 describe("company title list", () => {
 	const title = {
 		id: "meta-1",
-		stableKey: "tmdb:123",
-		primaryProviderId: "tmdb",
 		title: "Solaris",
-		sortTitle: null,
-		numberingMode: null,
 		originalTitle: null,
 		overview: null,
 		tagline: null,
@@ -322,11 +318,6 @@ describe("company title list", () => {
 		releaseDate: "1972-05-14",
 		runtimeSeconds: null,
 		originCountry: null,
-		budget: null,
-		revenue: null,
-		popularity: 0,
-		matchScore: null,
-		hasMissingTranslation: false,
 		createdAt: "2026-11-29T00:00:00.000Z",
 		updatedAt: "2026-11-29T00:00:00.000Z",
 		latestMediaCreatedAt: null,

@@ -4,11 +4,11 @@ import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type { ProfileAvatarResponse, SwitchProfileResponse } from "@sdk/common/operation-results";
 import type {
 	CreateProfile,
+	Profile,
 	ProfileByIdQuery,
 	ProfileByIdResponse,
 	ProfileFilters,
 	ProfileSorting,
-	ProfileWithPin,
 	SwitchProfile,
 	UpdateProfile,
 } from "@sdk/common/profile.types";
@@ -21,7 +21,7 @@ export class ProfilesClient extends BaseResource {
 	list<F extends string>(
 		query?: PaginationQuery & FieldsQuery<F> & ProfileFilters & ProfileSorting,
 		requestOptions?: RequestOptions,
-	): Promise<Page<SelectFields<ProfileWithPin, F>>> {
+	): Promise<Page<SelectFields<Profile, F>>> {
 		return this._get("/me/profiles", {
 			query,
 			signal: requestOptions?.signal,
@@ -34,7 +34,7 @@ export class ProfilesClient extends BaseResource {
 		body: CreateProfile,
 		query?: FieldsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<ProfileWithPin, F>> {
+	): Promise<SelectFields<Profile, F>> {
 		return this._post("/me/profiles", {
 			body,
 			query,
@@ -58,7 +58,7 @@ export class ProfilesClient extends BaseResource {
 		body: UpdateProfile,
 		query?: FieldsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<ProfileWithPin, F>> {
+	): Promise<SelectFields<Profile, F>> {
 		return this._patch(`/me/profiles/${this.segment(id)}`, {
 			body,
 			query,

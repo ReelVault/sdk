@@ -15,7 +15,6 @@ const movieFile: MediaFileWithRelation = {
 	metadataId: "meta-1",
 	movieId: "meta-1",
 	episodeId: null,
-	filePath: "/library/movie.mkv",
 	fileName: "movie.mkv",
 	formatName: "matroska",
 	duration: 120,

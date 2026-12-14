@@ -2,27 +2,30 @@ import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
 import { type ProfilePreferences, ProfilePreferencesSchema } from "./profile-preferences.types";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { WireTimestamp } from "./schema-utils";
 
-export const ProfileSchema = EntitySchema(
-	t.Object({
+/**
+ * The profile core a client needs to draw a profile row and decide whether a
+ * switch asks for a PIN. The PIN itself exists only in the write bodies
+ * (`CreateProfile`, `UpdateProfile`, `SwitchProfile`); `hasPin` is its public
+ * stand-in, and `policyId` names the restricting policy without its rules.
+ */
+export const ProfileSchema = t.Object(
+	{
 		id: t.String(),
 		userId: t.String(),
 		name: t.String(),
 		avatarUrl: t.Nullable(t.String()),
-		pin: t.Nullable(t.String()),
+		hasPin: t.Boolean(),
 		/** The profile policy that restricts this profile; `null` means unrestricted. */
 		policyId: t.Optional(t.Nullable(t.String())),
-	}),
-	"Profile",
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
+	},
+	{ $id: "Profile" },
 );
 
 export type Profile = typeof ProfileSchema.static;
-
-/** A profile as the API returns it: the PIN is never sent, `hasPin` tells a client a switch will ask for one. */
-export const ProfileWithPinSchema = t.Composite([ProfileSchema, t.Object({ hasPin: t.Boolean() })], { $id: "ProfileWithPin" });
-
-export type ProfileWithPin = typeof ProfileWithPinSchema.static;
 
 /** The `include` values `GET /me/profiles/:id` accepts; every fragment is off by default. */
 export type ProfileInclude = "preferences";
@@ -35,17 +38,16 @@ export type ProfileByIdQuery<F extends string = string> = FieldsQuery<F> & { inc
  * preferences — exactly as the preferences route returns them — only when
  * `include=preferences` was requested.
  */
-export const ProfileByIdResponseSchema = t.Composite(
-	[ProfileWithPinSchema, t.Object({ preferences: t.Optional(ProfilePreferencesSchema) })],
-	{ $id: "ProfileByIdResponse" },
-);
+export const ProfileByIdResponseSchema = t.Composite([ProfileSchema, t.Object({ preferences: t.Optional(ProfilePreferencesSchema) })], {
+	$id: "ProfileByIdResponse",
+});
 
 /**
  * The by-id response under a field projection: `fields` projects only the core
  * profile row while the `preferences` fragment rides in full (at the default
  * `F = string` this is the schema's static type).
  */
-export type ProfileByIdResponse<F extends string = string> = SelectFields<ProfileWithPin, F> & {
+export type ProfileByIdResponse<F extends string = string> = SelectFields<Profile, F> & {
 	preferences?: ProfilePreferences | undefined;
 };
 

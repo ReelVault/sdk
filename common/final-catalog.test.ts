@@ -53,11 +53,7 @@ const newFacetNames: readonly FacetName[] = ["resolution", "audioLanguage", "sub
 
 const metadataRow = {
 	id: "meta-1",
-	stableKey: "movie:meta-1",
-	primaryProviderId: null,
 	title: "Blade Runner",
-	sortTitle: null,
-	numberingMode: null,
 	originalTitle: null,
 	overview: null,
 	tagline: null,
@@ -65,12 +61,8 @@ const metadataRow = {
 	status: null,
 	contentRating: "R",
 	releaseDate: "1982-06-25",
+	runtimeSeconds: null,
 	originCountry: null,
-	budget: null,
-	revenue: null,
-	popularity: 12.5,
-	matchScore: null,
-	hasMissingTranslation: false,
 	createdAt: "2026-01-01T00:00:00.000Z",
 	updatedAt: "2026-01-01T00:00:00.000Z",
 };

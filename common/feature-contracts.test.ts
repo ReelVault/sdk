@@ -11,7 +11,7 @@ import { LibraryHealthResponseSchema } from "./library.types";
 import { MediaMarkerFiltersSchema } from "./media-markers";
 import { PluginCatalogResultSchema } from "./plugin-catalog";
 import { PluginAdminStatusSchema, PluginConfigFieldSchema, PluginUiSettingsSchema } from "./plugins";
-import { ProfileWithPinSchema } from "./profile.types";
+import { ProfileSchema } from "./profile.types";
 import { ProfilePreferenceDefaultsSchema, ProfilePreferencesSchema, UpdateProfilePreferencesSchema } from "./profile-preferences.types";
 import { SystemSettingItemViewSchema } from "./settings";
 import { SubtitleFiltersSchema } from "./subtitles";
@@ -107,14 +107,13 @@ describe("catalog and profile lookups", () => {
 			userId: "u1",
 			name: "Ada",
 			avatarUrl: null,
-			pin: null,
 			hasPin: true,
 			createdAt: "1970-01-01T00:00:00.000Z",
 			updatedAt: "1970-01-01T00:00:00.000Z",
 		};
 
-		expect(Value.Check(ProfileWithPinSchema, profile)).toBe(true);
-		expect(Value.Check(ProfileWithPinSchema, { ...profile, hasPin: "yes" })).toBe(false);
+		expect(Value.Check(ProfileSchema, profile)).toBe(true);
+		expect(Value.Check(ProfileSchema, { ...profile, hasPin: "yes" })).toBe(false);
 	});
 
 	test("the server capabilities list trickplay and downloads", () => {
