@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { AdminUserProfile, AdminUserSessionsPage } from "../common/admin-users";
 import { BASE_URL, recordingClient } from "../tests/helpers/recording-client";
 import { ReelVaultValidationError } from "./index";
 
@@ -247,5 +248,18 @@ describe("path parameters", () => {
 		await client.admin.getUser("u/1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/users/u%2F1`, body: undefined }]);
+	});
+
+	test("an admin user read asks for its include fragments and keeps them in the type", async () => {
+		const { client, sent } = recordingClient({ id: "u-1", profiles: [], sessions: { data: [] } });
+
+		const result = await client.admin.getUser("u/1", { include: ["profiles", "sessions"] });
+
+		const url = new URL(sent[0]?.url ?? "");
+		expect(sent[0]?.method).toBe("GET");
+		expect(url.pathname).toBe("/v1/admin/users/u%2F1");
+		expect(url.searchParams.getAll("include")).toEqual(["profiles", "sessions"]);
+		expectTypeOf(result.profiles).toEqualTypeOf<AdminUserProfile[] | undefined>();
+		expectTypeOf(result.sessions).toEqualTypeOf<AdminUserSessionsPage | undefined>();
 	});
 });

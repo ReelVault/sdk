@@ -1,5 +1,4 @@
 import { AdminUserProfileSchema, AdminUserSchema, AdminUserSessionsPageSchema } from "./admin";
-import type { FieldsQuery } from "./contract/fields";
 import { t } from "./schema-t";
 import { EntitySchema } from "./schema-utils";
 
@@ -27,8 +26,10 @@ export type User = typeof UserSchema.static;
 /** The `include` values `GET /admin/users/:id` accepts; every fragment is off by default. */
 export type UserInclude = "profiles" | "sessions";
 
-/** Query of `GET /admin/users/:id`: `fields` projects the core row, `include` adds the named fragments. */
-export type UserByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: UserInclude[] | undefined };
+/** Query of `GET /admin/users/:id`: the core row always rides in full; `include` adds the named fragments. */
+export interface UserByIdQuery {
+	include?: UserInclude[] | undefined;
+}
 
 /**
  * `GET /admin/users/:id` response: the frozen admin core row always, and each

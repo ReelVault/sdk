@@ -19,6 +19,7 @@ import type {
 	AdminUpdateInstallResponse,
 	AdminUpdateStatus,
 	AdminUpdateTarget,
+	AdminUpdateUser,
 	AdminUpdateUserProfile,
 	AdminUser,
 	AdminUserProfile,
@@ -363,7 +364,10 @@ export class AdminClient extends BaseResource {
 	}
 
 	// ─── Worker Jobs ──────────────────────────────────────────────────────────
-	getWorkerJobs(query?: AdminWorkerJobsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<WorkerJob>> {
+	getWorkerJobs<F extends string = string>(
+		query?: AdminWorkerJobsQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<PaginatedResponse<SelectFields<WorkerJob, F>>> {
 		return this.workers.getWorkerJobs(query, requestOptions);
 	}
 
@@ -412,7 +416,7 @@ export class AdminClient extends BaseResource {
 		return this.settings.getProcesses(requestOptions);
 	}
 
-	getUsers(query?: AdminUsersQuery, requestOptions?: RequestOptions): Promise<AdminUsersPage> {
+	getUsers<F extends string = string>(query?: AdminUsersQuery<F>, requestOptions?: RequestOptions): Promise<AdminUsersPage<F>> {
 		return this.users.getUsers(query, requestOptions);
 	}
 
@@ -447,11 +451,7 @@ export class AdminClient extends BaseResource {
 		return this.users.revokeUsersSessions(body, requestOptions);
 	}
 
-	getUser<F extends string>(
-		userId: string,
-		query?: UserByIdQuery<F>,
-		requestOptions?: RequestOptions,
-	): Promise<SelectFields<UserByIdResponse, F>> {
+	getUser(userId: string, query?: UserByIdQuery, requestOptions?: RequestOptions): Promise<UserByIdResponse> {
 		return this.users.getUser(userId, query, requestOptions);
 	}
 
@@ -459,11 +459,7 @@ export class AdminClient extends BaseResource {
 		return this.users.createUser(body, requestOptions);
 	}
 
-	updateUser(
-		userId: string,
-		body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null },
-		requestOptions?: RequestOptions,
-	): Promise<AdminUser> {
+	updateUser(userId: string, body: AdminUpdateUser, requestOptions?: RequestOptions): Promise<AdminUser> {
 		return this.users.updateUser(userId, body, requestOptions);
 	}
 
@@ -964,7 +960,10 @@ export class AdminClient extends BaseResource {
 		return this.plugins.uninstallPlugin(pluginId, options, requestOptions);
 	}
 
-	getDownloadJobs(query?: AdminDownloadJobsQuery, requestOptions?: RequestOptions): Promise<AdminDownloadsResponse> {
+	getDownloadJobs<F extends string = string>(
+		query?: AdminDownloadJobsQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<AdminDownloadsResponse<F>> {
 		return this.workers.getDownloadJobs(query, requestOptions);
 	}
 
@@ -1127,7 +1126,7 @@ export class AdminClient extends BaseResource {
 
 	transferProgress(
 		userId: string,
-		body: SeriesProgressTransferBody,
+		body: Omit<SeriesProgressTransferBody, "dryRun">,
 		requestOptions?: RequestOptions,
 	): Promise<SeriesProgressTransferResult> {
 		return this.users.transferProgress(userId, body, requestOptions);

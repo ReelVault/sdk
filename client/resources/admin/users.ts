@@ -2,6 +2,7 @@ import type {
 	AdminCreateUser,
 	AdminCreateUserProfile,
 	AdminSetUserPassword,
+	AdminUpdateUser,
 	AdminUpdateUserProfile,
 	AdminUser,
 	AdminUserProfile,
@@ -24,7 +25,6 @@ import type {
 	SeriesProgressTransferResult,
 } from "@sdk/common/admin-progress-transfer";
 import type { AdminUsersQuery } from "@sdk/common/admin-queries";
-import type { SelectFields } from "@sdk/common/contract/fields";
 import type { DeleteProfilePolicyResponse } from "@sdk/common/operation-results";
 import type {
 	ContentRatingCatalog,
@@ -40,8 +40,8 @@ import { BaseResource } from "../../core/base-resource";
 import type { RequestOptions } from "../../core/types";
 
 export class AdminUsersClient extends BaseResource {
-	getUsers(query?: AdminUsersQuery, requestOptions?: RequestOptions): Promise<AdminUsersPage> {
-		return this._get("/admin/users", {
+	getUsers<F extends string = string>(query?: AdminUsersQuery<F>, requestOptions?: RequestOptions): Promise<AdminUsersPage<F>> {
+		return this._get<AdminUsersPage<F>>("/admin/users", {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -107,12 +107,8 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	getUser<F extends string>(
-		userId: string,
-		query?: UserByIdQuery<F>,
-		requestOptions?: RequestOptions,
-	): Promise<SelectFields<UserByIdResponse, F>> {
-		return this._get(`/admin/users/${this.segment(userId)}`, {
+	getUser(userId: string, query?: UserByIdQuery, requestOptions?: RequestOptions): Promise<UserByIdResponse> {
+		return this._get<UserByIdResponse>(`/admin/users/${this.segment(userId)}`, {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -129,11 +125,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	updateUser(
-		userId: string,
-		body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null },
-		requestOptions?: RequestOptions,
-	): Promise<AdminUser> {
+	updateUser(userId: string, body: AdminUpdateUser, requestOptions?: RequestOptions): Promise<AdminUser> {
 		return this._patch(`/admin/users/${this.segment(userId)}`, {
 			body,
 			signal: requestOptions?.signal,
@@ -349,11 +341,11 @@ export class AdminUsersClient extends BaseResource {
 
 	transferProgress(
 		userId: string,
-		body: SeriesProgressTransferBody,
+		body: Omit<SeriesProgressTransferBody, "dryRun">,
 		requestOptions?: RequestOptions,
 	): Promise<SeriesProgressTransferResult> {
 		return this._post(`/admin/users/${this.segment(userId)}/profiles/progress-transfer`, {
-			body,
+			body: { ...body, dryRun: false },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
