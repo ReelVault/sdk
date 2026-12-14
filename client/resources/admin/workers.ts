@@ -1,5 +1,6 @@
 import type { AdminDownloadJobsQuery, AdminWorkerJobsQuery } from "@sdk/common/admin-queries";
 import type { SuccessResponse } from "@sdk/common/api";
+import type { SelectFields } from "@sdk/common/contract/fields";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { AdminDownloadsResponse, AutoDeletePreview } from "@sdk/common/downloads";
 import type {
@@ -102,8 +103,11 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	// ─── Worker Jobs ──────────────────────────────────────────────────────────
-	getWorkerJobs(query?: AdminWorkerJobsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<WorkerJob>> {
-		return this._get("/admin/jobs", {
+	getWorkerJobs<F extends string = string>(
+		query?: AdminWorkerJobsQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<PaginatedResponse<SelectFields<WorkerJob, F>>> {
+		return this._get<PaginatedResponse<SelectFields<WorkerJob, F>>>("/admin/jobs", {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -189,8 +193,11 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	getDownloadJobs(query?: AdminDownloadJobsQuery, requestOptions?: RequestOptions): Promise<AdminDownloadsResponse> {
-		return this._get("/admin/downloads", {
+	getDownloadJobs<F extends string = string>(
+		query?: AdminDownloadJobsQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<AdminDownloadsResponse<F>> {
+		return this._get<AdminDownloadsResponse<F>>("/admin/downloads", {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,

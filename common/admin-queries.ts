@@ -1,7 +1,8 @@
+import type { FieldsQuery } from "./contract/fields";
 import { DateRangeSchema, EnumFilterSchema, FieldsQuerySchema, IdListSchema, NameListSchema, SearchQuerySchema } from "./contract/filters";
 import { PaginationQuerySchema } from "./contract/pagination";
-import { t } from "./schema-t";
 import { SortQuerySchema } from "./contract/sorting";
+import { t } from "./schema-t";
 
 /**
  * Query contracts for the admin list routes. Each exported type is derived
@@ -53,7 +54,7 @@ export const AdminUsersQuerySchema = t.Composite(
 	{ $id: "AdminUsersQuery" },
 );
 
-export type AdminUsersQuery = AdminQuery<typeof AdminUsersQuerySchema.static>;
+export type AdminUsersQuery<F extends string = string> = Omit<AdminQuery<typeof AdminUsersQuerySchema.static>, "fields"> & FieldsQuery<F>;
 
 /** `GET /admin/jobs` — job queue filters across all workers. */
 export const AdminWorkerJobsQuerySchema = t.Composite(
@@ -72,7 +73,8 @@ export const AdminWorkerJobsQuerySchema = t.Composite(
 	{ $id: "AdminWorkerJobsQuery" },
 );
 
-export type AdminWorkerJobsQuery = AdminQuery<typeof AdminWorkerJobsQuerySchema.static>;
+export type AdminWorkerJobsQuery<F extends string = string> = Omit<AdminQuery<typeof AdminWorkerJobsQuerySchema.static>, "fields"> &
+	FieldsQuery<F>;
 
 /** `GET /admin/audit` — audit trail filters; paging stays on this route's own query. */
 export const AdminAuditQuerySchema = t.Composite(
@@ -129,7 +131,8 @@ export const AdminDownloadJobsQuerySchema = t.Composite(
 	{ $id: "AdminDownloadJobsQuery" },
 );
 
-export type AdminDownloadJobsQuery = AdminQuery<typeof AdminDownloadJobsQuerySchema.static>;
+export type AdminDownloadJobsQuery<F extends string = string> = Omit<AdminQuery<typeof AdminDownloadJobsQuerySchema.static>, "fields"> &
+	FieldsQuery<F>;
 
 export type CreatedAtBounds = typeof CreatedAtBoundsSchema.static;
 

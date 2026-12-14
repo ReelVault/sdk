@@ -286,4 +286,7 @@ export const AdminDownloadsResponseSchema = t.Object(
 	{ $id: "AdminDownloadsResponse" },
 );
 
-export type AdminDownloadsResponse = typeof AdminDownloadsResponseSchema.static;
+/** An admin downloads page with the caller's field projection applied to each row; the status counts always ride in full. */
+export type AdminDownloadsResponse<F extends string = string> = Omit<typeof AdminDownloadsResponseSchema.static, "data"> & {
+	data: Array<SelectFields<AdminDownloadJob, F>>;
+};
