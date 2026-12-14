@@ -214,6 +214,42 @@ describe("path guard", () => {
 		expect(sent).toEqual([]);
 	});
 
+	test("a dot-segment id is refused before any request, raw or percent-encoded, in every resource and plugin dispatch", async () => {
+		const { client, sent } = recordingClient();
+
+		// `encodeURIComponent` leaves dots alone and the URL parser collapses a
+		// bare "."/`..` segment into the parent route: as an id it would read
+		// the collection (or escape `/ext/<pluginId>/`) instead of the resource.
+		for (const id of [".", "..", "%2e%2e", "%2E%2E", ".%2e", "%2e."]) {
+			await expect(client.metadata.getById(id)).rejects.toThrow(ReelVaultValidationError);
+			await expect(client.downloads.getStatus(id)).rejects.toThrow(ReelVaultValidationError);
+			await expect(client.plugins.call(id, "admin/users")).rejects.toThrow(ReelVaultValidationError);
+			await expect(client.plugins.callRaw(id, "admin/users")).rejects.toThrow(ReelVaultValidationError);
+			await expect(client.plugins.dispatch(id)).rejects.toThrow(ReelVaultValidationError);
+			await expect(client.plugins.getUiAsset(id, "app.js")).rejects.toThrow(ReelVaultValidationError);
+		}
+		expect(sent).toEqual([]);
+
+		// The synchronous builders refuse the same ids by throwing, like every
+		// other synchronous URL builder, instead of collapsing to `/v1/`.
+		for (const id of [".", "..", "%2e%2e"]) {
+			expect(() => client.images.getUrlById(id)).toThrow(ReelVaultValidationError);
+			expect(() => client.downloads.getFileUrl(id)).toThrow(ReelVaultValidationError);
+		}
+		expect(sent).toEqual([]);
+
+		// Dots inside a longer id are not dot segments and still address their route.
+		await client.metadata.getById("a.b");
+		await client.metadata.getById("...");
+		expect(client.images.getUrlById(".hidden")).toBe(`${BASE_URL}/images/.hidden`);
+		await client.plugins.call("org.example.plugin", "app.min.js");
+		expect(sent).toEqual([
+			{ method: "GET", url: `${BASE_URL}/metadata/a.b`, body: undefined },
+			{ method: "GET", url: `${BASE_URL}/metadata/...`, body: undefined },
+			{ method: "GET", url: `${BASE_URL}/ext/org.example.plugin/app.min.js`, body: undefined },
+		]);
+	});
+
 	test("an unencodable or escaping plugin path is refused as a validation error instead of reaching the network", async () => {
 		const { client, sent } = recordingClient();
 

@@ -6,6 +6,13 @@ const TRAILING_SLASH_REGEX = /\/+$/;
 /**
  * Encodes one value as a single path segment. An id containing "/" must not
  * become two segments, and "?" or "#" must not start a query or fragment.
+ * A bare `"."`/`".."` — raw or reached by decoding once (`%2e%2e`, `.%2e`) —
+ * must not ride as one either: `encodeURIComponent` leaves dots untouched and
+ * the URL parser collapses those segments into the parent route, so they read
+ * as an empty segment here and the path guard refuses them like every other
+ * missing parameter (`ReelVaultValidationError`, rejected or thrown by the
+ * synchronous builders). Dots inside a longer id (`a.b`, `.hidden`, `...`)
+ * are not dot segments and encode unchanged.
  * A value with an unpaired surrogate cannot be encoded at all (`encodeURIComponent`
  * throws a bare `URIError`); it reads as an empty segment instead, so request
  * paths refuse it as a missing parameter (`ReelVaultValidationError` through the
@@ -13,8 +20,16 @@ const TRAILING_SLASH_REGEX = /\/+$/;
  * it the same way instead of linking to the wrong route.
  */
 export function encodePathSegment(value: string | number): string {
+	const text = String(value);
 	try {
-		return encodeURIComponent(String(value));
+		const decoded = decodeURIComponent(text);
+		if (decoded === "." || decoded === "..") return "";
+	} catch {
+		// A malformed percent sequence still encodes the "%" literally below,
+		// as one segment; only an unencodable value fails there.
+	}
+	try {
+		return encodeURIComponent(text);
 	} catch {
 		return "";
 	}
