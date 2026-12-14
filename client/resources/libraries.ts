@@ -5,6 +5,7 @@ import type {
 	IgnoredSidecarAsset,
 	LibraryByIdQuery,
 	LibraryByIdResponse,
+	LibraryDetail,
 	LibraryImageResponse,
 	LibraryListItem,
 	LibraryListQuery,
@@ -44,6 +45,17 @@ export class LibrariesClient extends BaseResource {
 		});
 	}
 
+	/** With `siblings: true` the server answers the full detail, every other library included. */
+	getById<F extends string>(
+		libraryId: string,
+		query: LibraryByIdQuery<F> & { siblings: true },
+		requestOptions?: RequestOptions,
+	): Promise<SelectFields<LibraryDetail, F>>;
+	getById<F extends string>(
+		libraryId: string,
+		query?: LibraryByIdQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<SelectFields<LibraryByIdResponse, F>>;
 	getById<F extends string>(
 		libraryId: string,
 		query?: LibraryByIdQuery<F>,

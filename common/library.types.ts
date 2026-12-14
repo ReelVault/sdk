@@ -211,8 +211,14 @@ export type LibraryHealthResponse = typeof LibraryHealthResponseSchema.static;
 /** The `include` values `GET /libraries` and `GET /libraries/:id` accept; every fragment is off by default. */
 export type LibraryInclude = "actions" | "scan" | "health" | "paths";
 
-/** Query of `GET /libraries/:id`: `fields` projects the core row, `include` adds the named fragments. */
-export type LibraryByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: LibraryInclude[] | undefined };
+/**
+ * Query of `GET /libraries/:id`: `fields` projects the core row, `include` adds the named fragments, and
+ * `siblings: true` answers the full detail (`LibraryDetail`) with every other library in `siblings`.
+ */
+export type LibraryByIdQuery<F extends string = string> = FieldsQuery<F> & {
+	include?: LibraryInclude[] | undefined;
+	siblings?: boolean | undefined;
+};
 
 /**
  * `GET /libraries/:id` response: the frozen core row always (`actions` stays
