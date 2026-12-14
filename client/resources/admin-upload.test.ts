@@ -120,6 +120,7 @@ describe("installPluginArchive errors", () => {
 				url: `${ORIGIN}/v1/admin/plugins/uploads`,
 				requestId: "req-1",
 				method: "POST",
+				attempt: 0,
 			});
 			await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
 		});
@@ -147,6 +148,7 @@ describe("installPluginArchive errors", () => {
 			xhr.fire("load");
 
 			await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
+			await expect(pending).rejects.toMatchObject({ status: 200, method: "POST", attempt: 0 });
 		});
 	});
 
@@ -155,10 +157,11 @@ describe("installPluginArchive errors", () => {
 			const network = start();
 			last().fire("error");
 			await expect(network).rejects.toBeInstanceOf(NetworkError);
+			await expect(network).rejects.toMatchObject({ method: "POST", attempt: 0 });
 
 			const timeout = start();
 			last().fire("timeout");
-			await expect(timeout).rejects.toMatchObject({ timeout: 120_000 });
+			await expect(timeout).rejects.toMatchObject({ timeout: 120_000, method: "POST", attempt: 0 });
 			await expect(timeout).rejects.toBeInstanceOf(TimeoutError);
 		});
 	});
@@ -273,7 +276,7 @@ describe("installPluginArchive errors", () => {
 				second.responseText = JSON.stringify({ message: "still expired" });
 				second.fire("load");
 
-				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 401 });
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 401, method: "POST", attempt: 1 });
 				await new Promise((resolve) => {
 					setTimeout(resolve, 5);
 				});
@@ -652,6 +655,82 @@ describe("installPluginArchive errors", () => {
 			},
 			{
 				requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "PUT" } })],
+			},
+		);
+	});
+
+	test("an HTTP failure after a 401 resend reports attempt 1, like the fetch transport", async () => {
+		let refreshes = 0;
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				answer401(last());
+
+				await untilInstances(2);
+				const second = FakeXhr.instances[1] as FakeXhr;
+				second.status = 422;
+				second.statusText = "Unprocessable Entity";
+				second.responseText = JSON.stringify({ message: "bad archive" });
+				second.fire("load");
+
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 422, method: "POST", attempt: 1 });
+				expect(refreshes).toBe(1);
+				expect(FakeXhr.instances).toHaveLength(2);
+			},
+			{
+				accessToken: "old-token",
+				onTokenExpired: () => {
+					refreshes++;
+
+					return "new-token";
+				},
+			},
+		);
+	});
+
+	test("network and timeout failures after a 401 resend report attempt 1, like the fetch transport", async () => {
+		await withFakeXhr(
+			async (start, last) => {
+				const network = start();
+				answer401(last());
+
+				await untilInstances(2);
+				(FakeXhr.instances[1] as FakeXhr).fire("error");
+
+				await expect(network).rejects.toBeInstanceOf(NetworkError);
+				await expect(network).rejects.toMatchObject({ method: "POST", attempt: 1 });
+
+				const timeout = start();
+				await untilInstances(3);
+				answer401(last());
+
+				await untilInstances(4);
+				(FakeXhr.instances[3] as FakeXhr).fire("timeout");
+
+				await expect(timeout).rejects.toBeInstanceOf(TimeoutError);
+				await expect(timeout).rejects.toMatchObject({ method: "POST", attempt: 1, timeout: 120_000 });
+			},
+			{ accessToken: "old-token", onTokenExpired: () => "new-token" },
+		);
+	});
+
+	test("an empty method an interceptor substitutes opens and reports as the upload's POST", async () => {
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				await untilInstances(1);
+				const xhr = last();
+				expect(xhr.openedMethod).toBe("POST");
+
+				xhr.status = 422;
+				xhr.statusText = "Unprocessable Entity";
+				xhr.responseText = JSON.stringify({ message: "bad archive" });
+				xhr.fire("load");
+
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 422, method: "POST", attempt: 0 });
+			},
+			{
+				requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "" } })],
 			},
 		);
 	});

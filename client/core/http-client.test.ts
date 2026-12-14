@@ -468,7 +468,7 @@ describe("token refresh", () => {
 		);
 
 		expect(failure).toBeInstanceOf(NetworkError);
-		expect(failure).toMatchObject({ method: "PUT" });
+		expect(failure).toMatchObject({ method: "PUT", attempt: 0 });
 	});
 
 	test("a 304 reports the method sent when an interceptor substituted it", async () => {
@@ -588,7 +588,7 @@ describe("token refresh", () => {
 		);
 
 		expect(failure).toBeInstanceOf(NetworkError);
-		expect(failure).toMatchObject({ method: "PUT" });
+		expect(failure).toMatchObject({ method: "PUT", attempt: 0 });
 	});
 
 	test("a non-standard method an interceptor substitutes is reported as sent, not upper-cased", async () => {
@@ -611,6 +611,133 @@ describe("token refresh", () => {
 		expect(sentMethods).toEqual(["purge"]);
 		expect(failure).toBeInstanceOf(ReelVaultError);
 		expect(failure).toMatchObject({ status: 422, method: "purge" });
+	});
+
+	test("a method an interceptor omits is the spec's own on the wire, and the error reports it", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [
+				(url, options) => ({
+					url,
+					options: { headers: options.headers ?? {}, body: options.body ?? null, signal: options.signal ?? null },
+				}),
+			],
+			fetcher: (_url, options) => {
+				sentMethods.push(options.method);
+
+				return Promise.resolve(unavailable());
+			},
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["POST"]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 503, method: "POST", attempt: 0 });
+		expect((failure as ReelVaultError).message).toContain("(POST http://reelvault.test/v1/jobs)");
+	});
+
+	test("a network failure after an interceptor omits the method reports the spec's method on the wire, like the HTTP error", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [
+				(url, options) => ({
+					url,
+					options: { headers: options.headers ?? {}, body: options.body ?? null, signal: options.signal ?? null },
+				}),
+			],
+			fetcher: (_url, options) => {
+				sentMethods.push(options.method);
+
+				return Promise.reject(new TypeError("down"));
+			},
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["POST"]);
+		expect(failure).toBeInstanceOf(NetworkError);
+		expect(failure).toMatchObject({ method: "POST", attempt: 0 });
+		expect((failure as NetworkError).toJSON()).toMatchObject({ method: "POST", attempt: 0 });
+	});
+
+	test("an empty method an interceptor substitutes is the spec's own on the wire, not the platform's GET", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "" } })],
+			fetcher: (_url, options) => {
+				sentMethods.push(options.method);
+
+				return Promise.resolve(Response.json({ message: "bad job" }, { status: 422 }));
+			},
+		});
+
+		const failure = await http.request({ method: "PUT", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["PUT"]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 422, method: "PUT", attempt: 0 });
+	});
+
+	test("a network failure after retries reports the method sent and the last attempt", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 2,
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "PUT" } })],
+			fetcher: (_url, options) => {
+				sentMethods.push(options.method);
+
+				return Promise.reject(new TypeError("down"));
+			},
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["PUT", "PUT", "PUT"]);
+		expect(failure).toBeInstanceOf(NetworkError);
+		expect(failure).toMatchObject({ method: "PUT", attempt: 2 });
+		expect((failure as NetworkError).toJSON()).toMatchObject({ method: "PUT", attempt: 2 });
+	});
+
+	test("a timeout after retries reports the method sent and the last attempt", async () => {
+		let sends = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 2,
+			fetcher: (_url, options) => {
+				sends += 1;
+
+				return new Promise<Response>((_resolve, reject) => {
+					options.signal?.addEventListener("abort", () => reject(new Error("down")));
+				});
+			},
+		});
+
+		const failure = await http.request({ method: "PUT", path: "/jobs", body: JSON.stringify({ title: "t1" }), timeout: 30 }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sends).toBe(3);
+		expect(failure).toBeInstanceOf(TimeoutError);
+		expect(failure).toMatchObject({ method: "PUT", attempt: 2, timeout: 30 });
+		expect((failure as TimeoutError).toJSON()).toMatchObject({ method: "PUT", attempt: 2, timeout: 30 });
 	});
 
 	test("a refresher that never settles fails at the request timeout and the next request refreshes again", async () => {
@@ -645,7 +772,10 @@ describe("token refresh", () => {
 		if (!(failure instanceof ReelVaultError)) return;
 		expect(failure.status).toBe(401);
 		expect(failure.cause).toBeInstanceOf(TimeoutError);
-		if (failure.cause instanceof TimeoutError) expect(failure.cause.timeout).toBe(30);
+		if (failure.cause instanceof TimeoutError) {
+			expect(failure.cause.timeout).toBe(30);
+			expect(failure.cause).toMatchObject({ method: "GET", attempt: 0 });
+		}
 
 		// The abandoned refresher settles late: its token is ignored, not adopted.
 		releaseAbandoned("late-token");
@@ -1272,6 +1402,7 @@ describe("body deadline", () => {
 		);
 
 		expect(failure).toBeInstanceOf(TimeoutError);
+		expect(failure).toMatchObject({ method: "GET", attempt: 0 });
 	});
 
 	test("aborting while the body streams rejects with the caller's reason", async () => {

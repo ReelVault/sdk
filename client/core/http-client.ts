@@ -126,7 +126,13 @@ function isAborted(signal: AbortSignal | null | undefined): boolean {
 	return signal?.aborted === true;
 }
 
-function createRequestDeadline(callerSignal: AbortSignal | null | undefined, timeoutMs: number, url: string): RequestDeadline {
+function createRequestDeadline(
+	callerSignal: AbortSignal | null | undefined,
+	timeoutMs: number,
+	url: string,
+	method: string,
+	attempt: number,
+): RequestDeadline {
 	const controller = new AbortController();
 	// Wrapped in an object: the timer mutates it from a callback, which
 	// control-flow analysis cannot track through a plain local flag.
@@ -153,20 +159,22 @@ function createRequestDeadline(callerSignal: AbortSignal | null | undefined, tim
 			callerSignal?.removeEventListener("abort", abortFromCaller);
 		},
 		async consume<T>(work: () => Promise<T>): Promise<T> {
-			if (hasTimedOut()) throw new TimeoutError(url, timeoutMs);
+			if (hasTimedOut()) throw new TimeoutError(url, timeoutMs, undefined, { method, attempt });
 			if (callerSignal?.aborted) throw getAbortReason(callerSignal);
 
 			let rejectDeadline!: (error: unknown) => void;
 			const deadlinePromise = new Promise<never>((_resolve, reject) => {
 				rejectDeadline = reject;
 			});
-			const onAbort = () => rejectDeadline(new TimeoutError(url, timeoutMs));
+			const onAbort = () => rejectDeadline(new TimeoutError(url, timeoutMs, undefined, { method, attempt }));
 			controller.signal.addEventListener("abort", onAbort, { once: true });
 			try {
 				return await Promise.race([work(), deadlinePromise]);
 			} catch (error) {
 				if (hasTimedOut()) {
-					throw error instanceof TimeoutError ? error : new TimeoutError(url, timeoutMs, error instanceof Error ? error : undefined);
+					throw error instanceof TimeoutError
+						? error
+						: new TimeoutError(url, timeoutMs, error instanceof Error ? error : undefined, { method, attempt });
 				}
 				if (callerSignal && isAborted(callerSignal)) throw getAbortReason(callerSignal);
 
@@ -403,7 +411,7 @@ export class HttpClient {
 			// the method that was sent; until then it is the caller's method.
 			const attemptMethod: { method: string } = { method: spec.method };
 			try {
-				const sent = await this.sendOnce(spec, timeoutMs, attemptSignal, attemptMethod);
+				const sent = await this.sendOnce(spec, timeoutMs, attemptSignal, attemptMethod, attempt);
 				response = sent.response;
 				deadline = sent.deadline;
 				hasOwnAuthorization = sent.hasOwnAuthorization;
@@ -477,6 +485,7 @@ export class HttpClient {
 		timeoutMs: number,
 		attemptSignal: { signal: AbortSignal | undefined },
 		attemptMethod: { method: string },
+		attempt: number,
 	): Promise<{ response: Response; hasOwnAuthorization: boolean; deadline: RequestDeadline }> {
 		const requestHeaders = mergeHeaders(this.config.defaultHeaders, spec.headers);
 
@@ -516,14 +525,19 @@ export class HttpClient {
 		// A standard method supplied in lower case is upper-cased before the
 		// send, so the fetcher, the transport's own `NetworkError` and every
 		// later error report the form the platform puts on the wire; a
-		// non-standard method goes out as written.
-		if (options.method !== undefined) {
+		// non-standard method goes out as written. An omitted (or empty) method
+		// is the spec's own, set explicitly: left absent, the platform fetch
+		// would send its default GET instead of the method this request means,
+		// and the wire, the retry decision and the reports would part company.
+		if (!options.method) {
+			options = { ...options, method: spec.method };
+		} else {
 			const method = normalizeStandardMethod(options.method);
 			if (method !== options.method) options = { ...options, method };
 		}
 		attemptMethod.method = options.method ?? spec.method;
 
-		const sent = await this.fetchWithTimeout(url, options, timeoutMs);
+		const sent = await this.fetchWithTimeout(url, options, timeoutMs, attemptMethod.method, attempt);
 		let response = sent.response;
 		try {
 			for (const interceptor of this.config.responseInterceptors) {
@@ -541,6 +555,8 @@ export class HttpClient {
 		url: string,
 		options: RequestInit,
 		timeoutMs: number,
+		method: string,
+		attempt: number,
 	): Promise<{ response: Response; deadline: RequestDeadline }> {
 		const callerSignal = options.signal;
 
@@ -548,7 +564,7 @@ export class HttpClient {
 
 		// The deadline stays armed past the headers: whoever reads the body
 		// disposes it, and `consume` bounds every read by what remains of it.
-		const deadline = createRequestDeadline(callerSignal, timeoutMs, url);
+		const deadline = createRequestDeadline(callerSignal, timeoutMs, url, method, attempt);
 		try {
 			const response = await this.config.fetcher(url, {
 				...options,
@@ -560,7 +576,7 @@ export class HttpClient {
 		} catch (error) {
 			deadline.dispose();
 			if (deadline.timedOut) {
-				throw new TimeoutError(url, timeoutMs, error instanceof Error ? error : undefined);
+				throw new TimeoutError(url, timeoutMs, error instanceof Error ? error : undefined, { method, attempt });
 			}
 
 			if (callerSignal?.aborted) throw getAbortReason(callerSignal);
@@ -569,7 +585,8 @@ export class HttpClient {
 				"Network request failed",
 				url,
 				error instanceof Error ? error : new Error(typeof error === "string" ? error : "Unknown error"),
-				options.method,
+				method,
+				attempt,
 			);
 		}
 	}
@@ -691,7 +708,7 @@ export class HttpClient {
 		// Another request already refreshed the token this one was sent with: retry with the new one.
 		if (this.config.accessToken !== tokenSent) return true;
 
-		const refreshed = await this.tryRefreshToken(spec.signal, timeoutMs, spec.url);
+		const refreshed = await this.tryRefreshToken(spec.signal, timeoutMs, spec.url, error.method, error.attempt);
 		if (refreshed.token !== undefined) {
 			this.setAccessToken(refreshed.token);
 
@@ -719,6 +736,8 @@ export class HttpClient {
 		signal: AbortSignal | undefined,
 		timeoutMs: number,
 		url: string,
+		method: string | undefined,
+		attempt: number | undefined,
 	): Promise<{ token: string | undefined; error: unknown }> {
 		const refresher = this.config.onTokenExpired;
 		if (!refresher) return { token: undefined, error: undefined };
@@ -729,7 +748,7 @@ export class HttpClient {
 			// An abandoned refresh surfaces as this request's timeout, with the
 			// manager's abandonment kept as the cause underneath it.
 			if (error instanceof TokenRefreshTimeoutError) {
-				return { token: undefined, error: new TimeoutError(url, error.timeoutMs, error) };
+				return { token: undefined, error: new TimeoutError(url, error.timeoutMs, error, { method, attempt }) };
 			}
 
 			return { token: undefined, error };

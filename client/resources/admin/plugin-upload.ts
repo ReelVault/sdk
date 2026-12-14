@@ -91,8 +91,8 @@ export class AdminPluginUploadClient extends BaseResource {
 		// as resolveUnauthorized's gate; it does not count.
 		let refreshAttemptsLeft = normalizeCount(this.config.maxTokenRefreshAttempts, 1);
 
-		for (;;) {
-			const outcome = await this.sendArchiveOnce(file, onProgress, options, timeoutMs);
+		for (let attempt = 0; ; attempt++) {
+			const outcome = await this.sendArchiveOnce(file, onProgress, options, timeoutMs, attempt);
 			if (outcome.ok) return outcome.value;
 
 			const { error } = outcome;
@@ -118,6 +118,7 @@ export class AdminPluginUploadClient extends BaseResource {
 		onProgress: ((uploadedBytes: number, totalBytes: number) => void) | undefined,
 		options: InstallPluginArchiveOptions | undefined,
 		timeoutMs: number,
+		attempt: number,
 	): Promise<UploadAttempt> {
 		const signal = options?.signal;
 		// No aborted check on the caller's signal here: the interceptors run
@@ -129,6 +130,7 @@ export class AdminPluginUploadClient extends BaseResource {
 				buildUrl(this.config.baseUrl, UPLOAD_PATH).toString(),
 				undefined,
 				"POST",
+				attempt,
 			);
 		}
 
@@ -166,7 +168,8 @@ export class AdminPluginUploadClient extends BaseResource {
 		// governs every error this attempt reports, like on fetch, with a
 		// standard method upper-cased as the platform sends it and any other
 		// method as written.
-		const effectiveMethod = normalizeStandardMethod(requestOptions.method ?? "POST");
+		const requestedMethod = requestOptions.method ?? "POST";
+		const effectiveMethod = normalizeStandardMethod(requestedMethod === "" ? "POST" : requestedMethod);
 
 		if (effectiveSignal?.aborted) throw getAbortReason(effectiveSignal);
 
@@ -198,9 +201,13 @@ export class AdminPluginUploadClient extends BaseResource {
 						resolve({ status: request.status, statusText: request.statusText, responseText: request.responseText, requestId });
 					});
 					request.addEventListener("error", () =>
-						reject(new NetworkError("Plugin install upload failed — check the server connection.", url, undefined, effectiveMethod)),
+						reject(
+							new NetworkError("Plugin install upload failed — check the server connection.", url, undefined, effectiveMethod, attempt),
+						),
 					);
-					request.addEventListener("timeout", () => reject(new TimeoutError(url, timeoutMs)));
+					request.addEventListener("timeout", () =>
+						reject(new TimeoutError(url, timeoutMs, undefined, { method: effectiveMethod, attempt })),
+					);
 					// Mirroring the fetch transport: an abort follows the effective
 					// signal's own cancellation, so it rejects with that signal's
 					// reason (a custom reason included) instead of a generic network
@@ -210,7 +217,7 @@ export class AdminPluginUploadClient extends BaseResource {
 						reject(
 							effectiveSignal?.aborted
 								? getAbortReason(effectiveSignal)
-								: new NetworkError("Plugin install upload aborted.", url, undefined, effectiveMethod),
+								: new NetworkError("Plugin install upload aborted.", url, undefined, effectiveMethod, attempt),
 						),
 					);
 
@@ -224,6 +231,7 @@ export class AdminPluginUploadClient extends BaseResource {
 							url,
 							error instanceof Error ? error : new Error(typeof error === "string" ? error : "Unknown error"),
 							effectiveMethod,
+							attempt,
 						),
 					);
 				}
@@ -242,6 +250,7 @@ export class AdminPluginUploadClient extends BaseResource {
 				ok: false,
 				error: new ReelVaultError(raw.status, "Invalid plugin install response", body, url, raw.requestId, {
 					method: effectiveMethod,
+					attempt,
 				}),
 				method: effectiveMethod,
 				tokenSent,
@@ -252,7 +261,7 @@ export class AdminPluginUploadClient extends BaseResource {
 
 		return {
 			ok: false,
-			error: new ReelVaultError(raw.status, statusText, body, url, raw.requestId, { method: effectiveMethod }),
+			error: new ReelVaultError(raw.status, statusText, body, url, raw.requestId, { method: effectiveMethod, attempt }),
 			method: effectiveMethod,
 			tokenSent,
 			hasOwnAuthorization,

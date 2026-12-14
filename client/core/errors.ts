@@ -101,12 +101,14 @@ export class ReelVaultError extends Error {
 export class NetworkError extends Error {
 	public readonly url: string;
 	public readonly method?: string | undefined;
+	public readonly attempt?: number | undefined;
 
-	constructor(message: string, url: string, cause?: Error, method?: string) {
+	constructor(message: string, url: string, cause?: Error, method?: string, attempt?: number) {
 		super(message, cause !== undefined ? { cause } : undefined);
 		this.name = "NetworkError";
 		this.url = url;
 		this.method = method;
+		this.attempt = attempt;
 	}
 
 	override toString(): string {
@@ -114,7 +116,7 @@ export class NetworkError extends Error {
 	}
 
 	toJSON(): Record<string, unknown> {
-		return { name: this.name, message: this.message, url: this.url, method: this.method };
+		return { name: this.name, message: this.message, url: this.url, method: this.method, attempt: this.attempt };
 	}
 }
 
@@ -193,12 +195,16 @@ export class NotModifiedError extends ReelVaultError {
 export class TimeoutError extends Error {
 	public readonly url: string;
 	public readonly timeout: number;
+	public readonly method?: string | undefined;
+	public readonly attempt?: number | undefined;
 
-	constructor(url: string, timeout: number, cause?: Error) {
+	constructor(url: string, timeout: number, cause?: Error, options: { method?: string | undefined; attempt?: number | undefined } = {}) {
 		super(`Request timeout after ${timeout}ms`, cause === undefined ? undefined : { cause });
 		this.name = "TimeoutError";
 		this.url = url;
 		this.timeout = timeout;
+		this.method = options.method;
+		this.attempt = options.attempt;
 	}
 
 	override toString(): string {
@@ -206,7 +212,7 @@ export class TimeoutError extends Error {
 	}
 
 	toJSON(): Record<string, unknown> {
-		return { name: this.name, message: this.message, url: this.url, timeout: this.timeout };
+		return { name: this.name, message: this.message, url: this.url, timeout: this.timeout, method: this.method, attempt: this.attempt };
 	}
 }
 
