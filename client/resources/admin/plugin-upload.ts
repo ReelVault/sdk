@@ -110,7 +110,9 @@ export class AdminPluginUploadClient extends BaseResource {
 		timeoutMs: number,
 	): Promise<UploadAttempt> {
 		const signal = options?.signal;
-		if (signal?.aborted) throw getAbortReason(signal);
+		// No aborted check on the caller's signal here: the interceptors run
+		// first, and the signal in effect after them alone governs (below) —
+		// an interceptor may substitute a fresh one for a pre-aborted caller.
 		if (typeof XMLHttpRequest === "undefined") {
 			throw new NetworkError(
 				"Plugin install upload needs XMLHttpRequest, which this environment does not provide.",
@@ -156,7 +158,9 @@ export class AdminPluginUploadClient extends BaseResource {
 		const raw = await new Promise<{ status: number; statusText: string; responseText: string; requestId: string | undefined }>(
 			(resolve, reject) => {
 				const request = new XMLHttpRequest();
-				request.open("POST", url);
+				// The method in effect after the interceptors, like on fetch;
+				// the upload's own POST is only the default they start from.
+				request.open(requestOptions.method ?? "POST", url);
 				// Session auth is cookie-based (browsers carry no bearer token) — the
 				// cookie must be attached even when the API lives on another origin.
 				if (this.config.credentials === "include") request.withCredentials = true;

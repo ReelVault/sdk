@@ -460,6 +460,68 @@ describe("installPluginArchive errors", () => {
 		);
 	});
 
+	test("a pre-aborted caller signal does not stop the upload before a fresh signal substituted by an interceptor", async () => {
+		const caller = new AbortController();
+		caller.abort(new Error("caller cancelled before the upload"));
+		let interceptorRan = false;
+
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start({ signal: caller.signal });
+				await untilInstances(1);
+				expect(interceptorRan).toBe(true);
+				const xhr = last();
+				expect(xhr.aborted).toBe(false);
+
+				xhr.status = 200;
+				xhr.responseText = installSuccess;
+				xhr.fire("load");
+
+				await expect(pending).resolves.toMatchObject({ pluginId: "plugin-1" });
+			},
+			{
+				requestInterceptors: [
+					(url, options) => {
+						interceptorRan = true;
+
+						return { url, options: { ...options, signal: new AbortController().signal } };
+					},
+				],
+			},
+		);
+	});
+
+	test("a pre-aborted caller signal with no substitution still rejects with its reason before anything is sent", async () => {
+		const reason = new Error("caller cancelled before the upload");
+		const caller = new AbortController();
+		caller.abort(reason);
+
+		await withFakeXhr(async (start) => {
+			await expect(start({ signal: caller.signal })).rejects.toBe(reason);
+			expect(FakeXhr.instances).toHaveLength(0);
+		});
+	});
+
+	test("the method substituted by a request interceptor is the method the upload opens with", async () => {
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				await untilInstances(1);
+				const xhr = last();
+				expect(xhr.openedMethod).toBe("PUT");
+
+				xhr.status = 200;
+				xhr.responseText = installSuccess;
+				xhr.fire("load");
+
+				await expect(pending).resolves.toMatchObject({ pluginId: "plugin-1" });
+			},
+			{
+				requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "PUT" } })],
+			},
+		);
+	});
+
 	test("aborting a signal substituted by a request interceptor aborts the upload with its reason, and the caller's own signal no longer governs", async () => {
 		const caller = new AbortController();
 		const interceptorController = new AbortController();

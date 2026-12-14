@@ -349,14 +349,18 @@ export class HttpClient {
 		// like a per-call one. A key a request interceptor adds per attempt is
 		// not seen here: it does not promise the same key on the resend.
 		const retryHeaders = mergeHeaders(this.config.defaultHeaders, spec.headers);
-		const shouldRetry = (error: unknown, attempt: number): boolean =>
+		// The attempt's effective signal (after request interceptors) governs
+		// the retry decision, the backoff sleep and the refresh wait alike,
+		// like the in-flight send: a substituted signal replaces the caller's
+		// here too, not only on the wire.
+		const shouldRetry = (error: unknown, attempt: number, signal: AbortSignal | undefined): boolean =>
 			attempt < maxRetries &&
 			canRetry(error, {
 				enableRetry: this.config.enableRetry,
 				retriesLeft: maxRetries - attempt,
 				method: spec.method,
 				headers: retryHeaders,
-				signal: spec.signal,
+				signal,
 			});
 		// A stream body is consumed by the first send and cannot be rebuilt, so
 		// neither a retry nor a token refresh may resend it: the caller gets the
@@ -368,14 +372,18 @@ export class HttpClient {
 			let response: Response;
 			let deadline: RequestDeadline;
 			let hasOwnAuthorization = false;
+			// Holds the attempt's effective signal once the interceptors have
+			// run, so it also governs when the send itself throws; until then
+			// it falls back to the caller's signal.
+			const attemptSignal: { signal: AbortSignal | undefined } = { signal: spec.signal };
 			try {
-				const sent = await this.sendOnce(spec, timeoutMs);
+				const sent = await this.sendOnce(spec, timeoutMs, attemptSignal);
 				response = sent.response;
 				deadline = sent.deadline;
 				hasOwnAuthorization = sent.hasOwnAuthorization;
 			} catch (error) {
-				if (canResendBody && shouldRetry(error, attempt)) {
-					await sleep(getRetryDelay(attempt), spec.signal);
+				if (canResendBody && shouldRetry(error, attempt, attemptSignal.signal)) {
+					await sleep(getRetryDelay(attempt), attemptSignal.signal);
 					continue;
 				}
 
@@ -401,8 +409,8 @@ export class HttpClient {
 					error = await this.parseError(response, spec, attempt, deadline);
 				} catch (bodyError) {
 					// Reading the error body ran past the deadline (or the caller aborted).
-					if (canResendBody && shouldRetry(bodyError, attempt)) {
-						await sleep(getRetryDelay(attempt), spec.signal);
+					if (canResendBody && shouldRetry(bodyError, attempt, attemptSignal.signal)) {
+						await sleep(getRetryDelay(attempt), attemptSignal.signal);
 						continue;
 					}
 
@@ -412,7 +420,7 @@ export class HttpClient {
 				if (response.status === 401) {
 					const retryWithFreshToken = await this.resolveUnauthorized(
 						error,
-						spec,
+						{ ...spec, signal: attemptSignal.signal },
 						path,
 						tokenSent,
 						hasOwnAuthorization,
@@ -425,9 +433,9 @@ export class HttpClient {
 					}
 				}
 
-				if (canResendBody && shouldRetry(error, attempt)) {
+				if (canResendBody && shouldRetry(error, attempt, attemptSignal.signal)) {
 					const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
-					await sleep(getRetryDelay(attempt, retryAfterMs), spec.signal);
+					await sleep(getRetryDelay(attempt, retryAfterMs), attemptSignal.signal);
 					continue;
 				}
 
@@ -441,6 +449,7 @@ export class HttpClient {
 	private async sendOnce(
 		spec: ResolvedSpec,
 		timeoutMs: number,
+		attemptSignal: { signal: AbortSignal | undefined },
 	): Promise<{ response: Response; hasOwnAuthorization: boolean; deadline: RequestDeadline }> {
 		const requestHeaders = mergeHeaders(this.config.defaultHeaders, spec.headers);
 
@@ -470,6 +479,11 @@ export class HttpClient {
 		const sentAuthorization = normalizeHeaders(options.headers).authorization;
 		const configuredAuthorization = this.config.accessToken ? `Bearer ${this.config.accessToken}` : undefined;
 		const hasOwnAuthorization = callerAuthorization || (sentAuthorization !== undefined && sentAuthorization !== configuredAuthorization);
+
+		// From here the signal in effect governs the attempt past the send too:
+		// `run` reads it for the refresh wait and the retry backoff, including
+		// when the send below throws.
+		attemptSignal.signal = options.signal ?? undefined;
 
 		const sent = await this.fetchWithTimeout(url, options, timeoutMs);
 		let response = sent.response;
@@ -607,8 +621,10 @@ export class HttpClient {
 	 * should resend (the token changed under it, or a refresh succeeded);
 	 * throws the 401, with the refresh failure as its cause, when the refresh
 	 * itself failed. The refresh runs under the request's timeout budget and
-	 * the caller's signal, so a refresher that never settles fails the 401
-	 * with a `TimeoutError` cause instead of hanging the request.
+	 * the attempt's effective signal — the one in effect after the request
+	 * interceptors, which the XHR upload passes the same way — so a
+	 * refresher that never settles fails the 401 with a `TimeoutError` cause
+	 * instead of hanging the request.
 	 */
 	private async resolveUnauthorized(
 		error: ReelVaultError,

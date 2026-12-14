@@ -52,8 +52,8 @@ async function refreshWithDeadline(
  * the rest await the same shared promise. This prevents a refresh stampede and
  * repeated hits on the auth endpoint.
  *
- * The first caller's signal and timeout budget govern the shared refresh: a
- * waiter's abort does not cancel it for the others, but the first caller's
+ * The signal and timeout budget supplied with the first refresh govern it: a
+ * waiter's abort does not cancel it for the others, but that first caller's
  * abort or budget expiry rejects it for every waiter — each waiter surfaces
  * that rejection as the cause of its own 401. Abandoning a refresh clears the
  * shared promise (identity-checked), so the next 401 starts a fresh refresh

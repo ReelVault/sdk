@@ -316,6 +316,82 @@ describe("token refresh", () => {
 		expect(failure.cause).toBe(reason);
 	});
 
+	test("aborting a signal substituted by an interceptor while a 401 refresh waits abandons the refresh with its reason as the cause, and the caller's own signal no longer governs", async () => {
+		const caller = new AbortController();
+		const substituted = new AbortController();
+		const reason = new Error("interceptor cancelled the refresh wait");
+		let seenSignal: AbortSignal | undefined;
+		let announceRefresh!: () => void;
+		const refreshStarted = new Promise<void>((resolve) => {
+			announceRefresh = resolve;
+		});
+		const http = new HttpClient({
+			...transportConfig(),
+			accessToken: "old",
+			maxRetries: 0,
+			onTokenExpired: (signal) => {
+				seenSignal = signal;
+				announceRefresh();
+
+				return new Promise<string>(() => {
+					/* never settles: the refresh stays in flight until the substituted signal abandons it */
+				});
+			},
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, signal: substituted.signal } })],
+			fetcher: () => Promise.resolve(unauthorized()),
+		});
+
+		let settled = false;
+		const pending = http.request({ path: "/me", signal: caller.signal }).then(
+			() => {
+				settled = true;
+
+				return null;
+			},
+			(error: unknown) => {
+				settled = true;
+
+				return error;
+			},
+		);
+		await refreshStarted;
+		expect(seenSignal).toBe(substituted.signal);
+
+		caller.abort(new Error("caller cancellation the interceptor replaced"));
+		await new Promise((resolve) => {
+			setTimeout(resolve, 50);
+		});
+		expect(settled).toBe(false);
+
+		substituted.abort(reason);
+		const failure = await pending;
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (!(failure instanceof ReelVaultError)) return;
+		expect(failure.status).toBe(401);
+		expect(failure.cause).toBe(reason);
+	});
+
+	test("aborting a signal substituted by an interceptor while a retry backoff waits rejects with its reason instead of waiting it out", async () => {
+		const caller = new AbortController();
+		const substituted = new AbortController();
+		const reason = new Error("interceptor cancelled the retry wait");
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, signal: substituted.signal } })],
+			fetcher: () => Promise.resolve(new Response("slow down", { status: 503, headers: { "retry-after": "20" } })),
+		});
+
+		const started = Date.now();
+		const pending = http.request({ path: "/metadata/filter-options", signal: caller.signal }).then(
+			() => "resolved",
+			(error: unknown) => error,
+		);
+		setTimeout(() => substituted.abort(reason), 50);
+
+		expect(await pending).toBe(reason);
+		expect(Date.now() - started).toBeLessThan(2_000);
+	});
+
 	test("a refresher that never settles fails at the request timeout and the next request refreshes again", async () => {
 		const sent: Array<string | null> = [];
 		let refreshes = 0;
