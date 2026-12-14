@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
+import { BulkResultSchema } from "./contract/bulk";
 import {
 	AutoDeletePreviewSchema,
 	BulkDownloadsBodySchema,
-	BulkDownloadsResponseSchema,
 	DownloadsListItemSchema,
 	DownloadsListQuerySchema,
 	DownloadsListResponseSchema,
@@ -84,17 +84,19 @@ describe("downloads list contracts", () => {
 
 describe("download mutation contracts", () => {
 	test("bulk body and response carry one outcome per job", () => {
-		expect(Value.Check(BulkDownloadsBodySchema, { jobIds: ["job-1", "job-2"] })).toBe(true);
+		expect(Value.Check(BulkDownloadsBodySchema, { ids: ["job-1", "job-2"] })).toBe(true);
 		expect(
-			Value.Check(BulkDownloadsResponseSchema, {
+			Value.Check(BulkResultSchema, {
+				dryRun: false,
+				summary: { ok: 1, failed: 1, skipped: 0 },
 				results: [
-					{ id: "job-1", ok: true },
-					{ id: "job-2", ok: false, code: "download.not_found" },
+					{ id: "job-1", status: "ok" },
+					{ id: "job-2", status: "error", code: "download.not_found" },
 				],
 			}),
 		).toBe(true);
-		expect(Value.Check(BulkDownloadsBodySchema, { jobIds: "job-1" })).toBe(false);
-		expect(Value.Check(BulkDownloadsBodySchema, { jobIds: [""] })).toBe(false);
+		expect(Value.Check(BulkDownloadsBodySchema, { ids: "job-1" })).toBe(false);
+		expect(Value.Check(BulkDownloadsBodySchema, { ids: [""] })).toBe(false);
 	});
 
 	test("pin body and result keep the literal success flag", () => {
@@ -123,7 +125,14 @@ describe("smart download contracts", () => {
 
 	test("accepts a plan and a queued result from the server", () => {
 		expect(Value.Check(SmartDownloadPlanSchema, plan)).toBe(true);
-		expect(Value.Check(SmartDownloadQueueResponseSchema, { plan, results: [{ id: "ep-3", ok: true }] })).toBe(true);
+		expect(
+			Value.Check(SmartDownloadQueueResponseSchema, {
+				plan,
+				dryRun: false,
+				summary: { ok: 1, failed: 0, skipped: 0 },
+				results: [{ id: "ep-3", status: "ok" }],
+			}),
+		).toBe(true);
 	});
 
 	test("rejects a queue entry without its identifiers", () => {

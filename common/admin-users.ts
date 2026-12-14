@@ -1,4 +1,5 @@
 import { ResourceActionsSchema } from "./contract/actions";
+import { BulkItemResultSchema, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
 import type { SelectFields } from "./contract/fields";
 import { type Page, PageResponseSchema } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
@@ -84,7 +85,7 @@ export type AdminUserSessionsPage = typeof AdminUserSessionsPageSchema.static;
 /** `POST /admin/sessions/bulk-revoke` — explicit ids and/or a resolved scope; dry run changes nothing. */
 export const RevokeUsersSessionsSchema = t.Object(
 	{
-		userIds: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 64 }), { minItems: 1, maxItems: 100 })),
+		ids: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 64 }), { minItems: 1, maxItems: 100 })),
 		role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
 		banned: t.Optional(t.Boolean()),
 		inactiveDays: t.Optional(t.IntegerString({ minimum: 1, maximum: 3650 })),
@@ -95,27 +96,17 @@ export const RevokeUsersSessionsSchema = t.Object(
 );
 
 export type RevokeUsersSessions = typeof RevokeUsersSessionsSchema.static;
-export const RevokeUsersSessionsResultResultsItemSchema = t.Object(
-	{
-		id: t.String(),
-		status: t.Union([t.Literal("revoked"), t.Literal("would_revoke"), t.Literal("skipped")]),
-		errorCode: t.Optional(ErrorCodeSchema),
-	},
-	{ $id: "RevokeUsersSessionsResultResultsItem" },
-);
-
-export type RevokeUsersSessionsResultResultsItem = typeof RevokeUsersSessionsResultResultsItemSchema.static;
-
-export const RevokeUsersSessionsResultSchema = t.Object(
+/** The bulk envelope plus the scope totals: `matched` users were resolved, `affected` had their sessions revoked. */
+export const RevokeUsersSessionsResultSchema = BulkResultSchemaWith(
+	BulkItemResultSchema,
 	{
 		matched: t.Integer({ minimum: 0 }),
 		affected: t.Integer({ minimum: 0 }),
-		results: t.Array(RevokeUsersSessionsResultResultsItemSchema),
 	},
-	{ $id: "RevokeUsersSessionsResult" },
+	"RevokeUsersSessionsResult",
 );
 
-export type RevokeUsersSessionsResult = typeof RevokeUsersSessionsResultSchema.static;
+export type RevokeUsersSessionsResult = BulkResult & { matched: number; affected: number };
 
 export const AdminCreateUserSchema = t.Object(
 	{

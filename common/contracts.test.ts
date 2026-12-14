@@ -62,26 +62,26 @@ describe("bulk id lists", () => {
 	});
 
 	test("live stream termination takes up to 100 sessions and a reason of up to 200 characters", () => {
-		expect(Value.Check(BulkTerminateSessionsSchema, { sessionIds: ids(100, "session"), reason: "maintenance" })).toBe(true);
-		expect(Value.Check(BulkTerminateSessionsSchema, { sessionIds: ids(101, "session") })).toBe(false);
-		expect(Value.Check(BulkTerminateSessionsSchema, { sessionIds: ["s-1"], reason: "x".repeat(200) })).toBe(true);
-		expect(Value.Check(BulkTerminateSessionsSchema, { sessionIds: ["s-1"], reason: "x".repeat(201) })).toBe(false);
+		expect(Value.Check(BulkTerminateSessionsSchema, { ids: ids(100, "session"), reason: "maintenance" })).toBe(true);
+		expect(Value.Check(BulkTerminateSessionsSchema, { ids: ids(101, "session") })).toBe(false);
+		expect(Value.Check(BulkTerminateSessionsSchema, { ids: ["s-1"], reason: "x".repeat(200) })).toBe(true);
+		expect(Value.Check(BulkTerminateSessionsSchema, { ids: ["s-1"], reason: "x".repeat(201) })).toBe(false);
 	});
 
 	test("plugin enable and disable takes up to 100 plugins", () => {
-		expect(Value.Check(PluginBulkStateBodySchema, { enabled: true, pluginIds: ids(100, "plugin") })).toBe(true);
-		expect(Value.Check(PluginBulkStateBodySchema, { enabled: true, pluginIds: ids(101, "plugin") })).toBe(false);
+		expect(Value.Check(PluginBulkStateBodySchema, { ids: ids(100, "plugin"), patch: { enabled: true } })).toBe(true);
+		expect(Value.Check(PluginBulkStateBodySchema, { ids: ids(101, "plugin"), patch: { enabled: true } })).toBe(false);
 	});
 
 	test("watch state changes take up to 500 files", () => {
-		expect(Value.Check(WatchStateBulkIdsSchema, { mediaFileIds: ids(500, "file") })).toBe(true);
-		expect(Value.Check(WatchStateBulkIdsSchema, { mediaFileIds: ids(501, "file") })).toBe(false);
+		expect(Value.Check(WatchStateBulkIdsSchema, { ids: ids(500, "file") })).toBe(true);
+		expect(Value.Check(WatchStateBulkIdsSchema, { ids: ids(501, "file") })).toBe(false);
 	});
 
 	test("a watchlist bulk request takes 1 to 500 titles", () => {
-		expect(Value.Check(WatchlistBulkBodySchema, { metadataIds: ids(500) })).toBe(true);
-		expect(Value.Check(WatchlistBulkBodySchema, { metadataIds: ids(501) })).toBe(false);
-		expect(Value.Check(WatchlistBulkBodySchema, { metadataIds: [] })).toBe(false);
+		expect(Value.Check(WatchlistBulkBodySchema, { ids: ids(500) })).toBe(true);
+		expect(Value.Check(WatchlistBulkBodySchema, { ids: ids(501) })).toBe(false);
+		expect(Value.Check(WatchlistBulkBodySchema, { ids: [] })).toBe(false);
 	});
 });
 

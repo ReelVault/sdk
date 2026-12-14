@@ -1,5 +1,5 @@
-import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { RefreshScope } from "@sdk/common/catalog-refresh";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
 import type { EpisodeByIdQuery, EpisodeByIdResponse, EpisodeListQuery, EpisodeWithRelations } from "@sdk/common/episode.types";
@@ -56,7 +56,7 @@ export class EpisodesClient extends BaseResource {
 	}
 
 	/** Refreshes several episodes in turn; the outcome of each id comes back in `results`. */
-	bulkRefresh(episodeIds: string[], requestOptions?: RequestOptions): Promise<BulkRefreshResult> {
+	bulkRefresh(episodeIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/episodes/bulk-refresh", {
 			body: { ids: episodeIds },
 			signal: requestOptions?.signal,

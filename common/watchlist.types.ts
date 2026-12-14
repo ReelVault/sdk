@@ -46,7 +46,7 @@ export type CreateWatchlist = typeof CreateWatchlistSchema.static;
 /** `POST /me/watchlist/bulk-create` and `bulk-delete` — the titles to put on or take off the list (1 to 500). */
 export const WatchlistBulkBodySchema = t.Object(
 	{
-		metadataIds: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 500 }),
+		ids: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 500 }),
 	},
 	{ $id: "WatchlistBulkBody" },
 );

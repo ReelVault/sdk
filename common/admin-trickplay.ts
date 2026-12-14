@@ -1,3 +1,4 @@
+import { type BulkItemResult, BulkItemResultSchemaWith, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
 import { t } from "./schema-t";
 
 /** Coverage and storage usage of built-in (core) trickplay artifacts. */
@@ -53,30 +54,32 @@ export const TrickplayStorageMigrationRequestSchema = t.Object(
 );
 
 export type TrickplayStorageMigrationRequest = typeof TrickplayStorageMigrationRequestSchema.static;
-export const TrickplayStorageMigrationResultItemsItemSchema = t.Object(
+/** One media file's migration outcome; `from`/`to` name the storage it moved between and `reason` why it did not move. */
+export const TrickplayStorageMigrationItemSchema = BulkItemResultSchemaWith(
 	{
-		mediaFileId: t.String(),
-		status: t.Union([t.Literal("moved"), t.Literal("skipped"), t.Literal("dry-run"), t.Literal("failed")]),
 		from: t.Optional(TrickplayStorageTargetSchema),
 		to: t.Optional(TrickplayStorageTargetSchema),
 		reason: t.Optional(t.String()),
-		code: t.Optional(t.String()),
 	},
-	{ $id: "TrickplayStorageMigrationResultItemsItem" },
+	"TrickplayStorageMigrationItem",
 );
 
-export type TrickplayStorageMigrationResultItemsItem = typeof TrickplayStorageMigrationResultItemsItemSchema.static;
+export type TrickplayStorageMigrationItem = BulkItemResult & {
+	from?: TrickplayStorageTarget;
+	to?: TrickplayStorageTarget;
+	reason?: string;
+};
 
-export const TrickplayStorageMigrationResultSchema = t.Object(
-	{
-		to: TrickplayStorageTargetSchema,
-		dryRun: t.Boolean(),
-		items: t.Array(TrickplayStorageMigrationResultItemsItemSchema),
-	},
-	{ $id: "TrickplayStorageMigrationResult" },
+export const TrickplayStorageMigrationResultSchema = BulkResultSchemaWith(
+	TrickplayStorageMigrationItemSchema,
+	{ to: TrickplayStorageTargetSchema },
+	"TrickplayStorageMigrationResult",
 );
 
-export type TrickplayStorageMigrationResult = typeof TrickplayStorageMigrationResultSchema.static;
+export type TrickplayStorageMigrationResult = Omit<BulkResult, "results"> & {
+	to: TrickplayStorageTarget;
+	results: TrickplayStorageMigrationItem[];
+};
 
 export const TrickplayOrphanDeleteRequestSchema = t.Object(
 	{

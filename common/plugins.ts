@@ -1,4 +1,5 @@
 import { ResourceActionsSchema } from "./contract/actions";
+import { type BulkItemResult, BulkItemResultSchemaWith, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
 import { ErrorCodeSchema } from "./errors";
 import { PluginGrantViewSchema } from "./plugin-grants";
 import { t } from "./schema-t";
@@ -284,34 +285,22 @@ export const UpdatePluginConfigBodySchema = t.Record(t.String(), t.Unknown(), { 
 /** Enables or disables several plugins in one request. */
 export const PluginBulkStateBodySchema = t.Object(
 	{
-		enabled: t.Boolean(),
-		pluginIds: t.Array(t.String({ maxLength: 128 }), { minItems: 1, maxItems: 100 }),
+		ids: t.Array(t.String({ maxLength: 128 }), { minItems: 1, maxItems: 100 }),
+		patch: t.Object({ enabled: t.Boolean() }, { $id: "PluginBulkStatePatch" }),
 	},
 	{ $id: "PluginBulkStateBody" },
 );
 
 export type PluginBulkStateBody = typeof PluginBulkStateBodySchema.static;
-export const PluginBulkStateResultResultsItemSchema = t.Object(
-	{
-		pluginId: t.String(),
-		ok: t.Boolean(),
-		error: t.Optional(t.String()),
-		errorCode: t.Optional(ErrorCodeSchema),
-	},
-	{ $id: "PluginBulkStateResultResultsItem" },
-);
+/** One plugin's bulk outcome; `error` carries the failure message alongside the stable `code`. */
+export const PluginBulkStateItemSchema = BulkItemResultSchemaWith({ error: t.Optional(t.String()) }, "PluginBulkStateItem");
 
-export type PluginBulkStateResultResultsItem = typeof PluginBulkStateResultResultsItemSchema.static;
+export type PluginBulkStateItem = BulkItemResult & { error?: string };
 
 /** One outcome per requested plugin, in request order. A failure does not stop the others. */
-export const PluginBulkStateResultSchema = t.Object(
-	{
-		results: t.Array(PluginBulkStateResultResultsItemSchema),
-	},
-	{ $id: "PluginBulkStateResult" },
-);
+export const PluginBulkStateResultSchema = BulkResultSchemaWith(PluginBulkStateItemSchema, {}, "PluginBulkStateResult");
 
-export type PluginBulkStateResult = typeof PluginBulkStateResultSchema.static;
+export type PluginBulkStateResult = Omit<BulkResult, "results"> & { results: PluginBulkStateItem[] };
 
 /** Partial update of one plugin: any combination of the three settings, at least one. */
 export const UpdatePluginBodySchema = t.Object(

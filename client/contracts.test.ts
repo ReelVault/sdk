@@ -35,13 +35,13 @@ describe("admin requests", () => {
 	test("live stream termination sends the session ids and the reason", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.terminateLiveStreams({ sessionIds: ["session-1"], reason: "maintenance" });
+		await client.admin.terminateLiveStreams({ ids: ["session-1"], reason: "maintenance" });
 
 		expect(sent).toEqual([
 			{
 				method: "POST",
 				url: `${BASE_URL}/admin/live-activity/terminate`,
-				body: { sessionIds: ["session-1"], reason: "maintenance" },
+				body: { ids: ["session-1"], reason: "maintenance" },
 			},
 		]);
 	});
@@ -55,10 +55,10 @@ describe("admin requests", () => {
 	test("plugin enable and disable sends every plugin id in one request", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.setPluginsEnabled({ enabled: false, pluginIds: ["plugin-1", "plugin-2"] });
+		await client.admin.setPluginsEnabled({ ids: ["plugin-1", "plugin-2"], patch: { enabled: false } });
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/admin/plugins/bulk-update`, body: { enabled: false, pluginIds: ["plugin-1", "plugin-2"] } },
+			{ method: "POST", url: `${BASE_URL}/admin/plugins/bulk-update`, body: { ids: ["plugin-1", "plugin-2"], patch: { enabled: false } } },
 		]);
 	});
 });
@@ -106,9 +106,9 @@ describe("bulk requests", () => {
 	test("watch state changes post the files and the watched flag", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.me.setWatchStateBulk({ mediaFileIds: ["media-1"], watched: true });
+		await client.me.setWatchStateBulk({ ids: ["media-1"], watched: true });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/watched-history/bulk-create`, body: { mediaFileIds: ["media-1"] } }]);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/watched-history/bulk-create`, body: { ids: ["media-1"] } }]);
 	});
 
 	test("a playback command is sent once through the session commands route", async () => {

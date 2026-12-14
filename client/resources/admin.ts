@@ -64,7 +64,6 @@ import type {
 	CurationFinding,
 	CurationFindingsQuery,
 	CurationIgnoreBody,
-	CurationIgnoreResult,
 	CurationImportBody,
 	CurationImportResult,
 	CurationMatchBody,
@@ -75,12 +74,7 @@ import type {
 	AdminDatabaseRestorePreview,
 	AdminDatabaseRestoreWithManifest,
 } from "@sdk/common/admin-database";
-import type {
-	AdminEndedLiveSessionsResponse,
-	AdminLiveActivityResponse,
-	BulkTerminateSessions,
-	BulkTerminateSessionsResult,
-} from "@sdk/common/admin-live-activity";
+import type { AdminEndedLiveSessionsResponse, AdminLiveActivityResponse, BulkTerminateSessions } from "@sdk/common/admin-live-activity";
 import type { MaintenanceConfirmBody, MaintenancePreviewResponse, MaintenanceStatus } from "@sdk/common/admin-maintenance";
 import type {
 	MetadataMergePreview,
@@ -98,6 +92,7 @@ import type { AdminDownloadJobsQuery, AdminLogsQuery, AdminUsersQuery, AdminWork
 import type { AdminUpdateAnnouncement, Announcement } from "@sdk/common/announcement";
 import type { SuccessResponse } from "@sdk/common/api";
 import type { ApiKey, ApiKeyCreated, CreateApiKeyRequest, UpdateApiKeyRequest } from "@sdk/common/api-keys";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
 import type { PaginationQuery } from "@sdk/common/contract/pagination";
@@ -593,7 +588,7 @@ export class AdminClient extends BaseResource {
 		return this.users.getLiveActivity(requestOptions);
 	}
 
-	terminateLiveStreams(body: BulkTerminateSessions, requestOptions?: RequestOptions): Promise<BulkTerminateSessionsResult> {
+	terminateLiveStreams(body: BulkTerminateSessions, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this.users.terminateLiveStreams(body, requestOptions);
 	}
 
@@ -1146,7 +1141,7 @@ export class AdminClient extends BaseResource {
 	}
 
 	/** Ignores findings of one source until they are restored (`ignored: false`). */
-	ignoreCurationFindings(body: CurationIgnoreBody, requestOptions?: RequestOptions): Promise<CurationIgnoreResult> {
+	ignoreCurationFindings(body: CurationIgnoreBody, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this.sidecars.ignoreCurationFindings(body, requestOptions);
 	}
 

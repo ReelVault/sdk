@@ -1,4 +1,3 @@
-import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { t } from "./schema-t";
 
 /** Up to 50 ids to remove in one request; `force` lets a delete go ahead while a stream plays the files. */
@@ -11,13 +10,3 @@ export const BulkDeleteBodySchema = t.Object(
 );
 
 export type BulkDeleteBody = typeof BulkDeleteBodySchema.static;
-
-/** One outcome per id: `code` is set only when that id was not deleted. */
-export const BulkDeleteResultSchema = t.Object(
-	{
-		results: t.Array(BulkRefreshItemSchema),
-	},
-	{ $id: "BulkDeleteResult" },
-);
-
-export type BulkDeleteResult = typeof BulkDeleteResultSchema.static;

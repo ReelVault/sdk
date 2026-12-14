@@ -1,8 +1,7 @@
 import type { MetadataMergeResult } from "@sdk/common/admin-merge-split";
 import type { SuccessResponse } from "@sdk/common/api";
-import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
-import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
-import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
+import type { BulkResult } from "@sdk/common/contract/bulk";
+import type { FieldsQuery } from "@sdk/common/contract/fields";
 import type { FacetName, FacetQuery } from "@sdk/common/contract/filters";
 import type { FacetResults, Page } from "@sdk/common/contract/page";
 import type { CursorPaginationQuery, PaginationQuery } from "@sdk/common/contract/pagination";
@@ -183,11 +182,7 @@ export class MetadataClient extends BaseResource {
 	}
 
 	/** Removes several titles in turn; a delete held back by active streams needs `force`. */
-	bulkDelete(
-		metadataIds: string[],
-		options: { force?: boolean | undefined } = {},
-		requestOptions?: RequestOptions,
-	): Promise<BulkDeleteResult> {
+	bulkDelete(metadataIds: string[], options: { force?: boolean | undefined } = {}, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/metadata/bulk-delete", {
 			body: { ids: metadataIds, force: options.force },
 			signal: requestOptions?.signal,
@@ -197,7 +192,7 @@ export class MetadataClient extends BaseResource {
 	}
 
 	/** Force-refreshes the artwork of several titles in turn; the outcome of each id comes back in `results`. */
-	bulkRefreshImages(metadataIds: string[], requestOptions?: RequestOptions): Promise<BulkRefreshResult> {
+	bulkRefreshImages(metadataIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/metadata/bulk-refresh-images", {
 			body: { ids: metadataIds },
 			signal: requestOptions?.signal,

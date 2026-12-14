@@ -1,5 +1,5 @@
+import { type BulkItemResult, BulkItemResultSchemaWith, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
 import { PaginationQuerySchema } from "./contract/pagination";
-import { ErrorCodeSchema } from "./errors";
 import { MediaFileAuditReasonSchema } from "./media-file.types";
 import { MetadataProviderSearchResponseSchema } from "./metadata-providers";
 import { t } from "./schema-t";
@@ -193,35 +193,25 @@ export const CurationImportBodySchema = t.Object(
 
 export type CurationImportBody = typeof CurationImportBodySchema.static;
 
-export const CurationItemResultSchema = t.Object(
-	{
-		id: t.String(),
-		ok: t.Boolean(),
-		code: t.Optional(ErrorCodeSchema),
-		mediaFileId: t.Optional(t.Union([t.String(), t.Null()])),
-	},
-	{ $id: "CurationItemResult" },
+/** One path's bulk outcome; `mediaFileId` is the file the path was imported as, when one was. */
+export const CurationItemResultSchema = BulkItemResultSchemaWith(
+	{ mediaFileId: t.Optional(t.Union([t.String(), t.Null()])) },
+	"CurationItemResult",
 );
 
-export type CurationItemResult = typeof CurationItemResultSchema.static;
+export type CurationItemResult = BulkItemResult & { mediaFileId?: string | null };
 
-export const CurationMatchResultSchema = t.Object(
-	{ metadataId: t.String(), results: t.Array(CurationItemResultSchema) },
-	{ $id: "CurationMatchResult" },
+export const CurationMatchResultSchema = BulkResultSchemaWith(CurationItemResultSchema, { metadataId: t.String() }, "CurationMatchResult");
+
+export type CurationMatchResult = Omit<BulkResult, "results"> & { metadataId: string; results: CurationItemResult[] };
+
+export const CurationBlockResultSchema = BulkResultSchemaWith(
+	CurationItemResultSchema,
+	{ changedPaths: t.Array(t.String()) },
+	"CurationBlockResult",
 );
 
-export type CurationMatchResult = typeof CurationMatchResultSchema.static;
-
-export const CurationIgnoreResultSchema = t.Object({ results: t.Array(CurationItemResultSchema) }, { $id: "CurationIgnoreResult" });
-
-export type CurationIgnoreResult = typeof CurationIgnoreResultSchema.static;
-
-export const CurationBlockResultSchema = t.Object(
-	{ results: t.Array(CurationItemResultSchema), changedPaths: t.Array(t.String()) },
-	{ $id: "CurationBlockResult" },
-);
-
-export type CurationBlockResult = typeof CurationBlockResultSchema.static;
+export type CurationBlockResult = Omit<BulkResult, "results"> & { changedPaths: string[]; results: CurationItemResult[] };
 
 export const CurationImportResultSchema = t.Object(
 	{

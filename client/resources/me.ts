@@ -243,7 +243,7 @@ export class MeClient extends BaseResource {
 		const path = body.watched ? "/me/watched-history/bulk-create" : "/me/watched-history/bulk-delete";
 
 		return this._post(path, {
-			body: { mediaFileIds: body.mediaFileIds },
+			body: { ids: body.ids },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -308,7 +308,7 @@ export class MeClient extends BaseResource {
 	/** Puts up to 500 titles on the watchlist; an unknown title rejects the whole request. */
 	bulkAddToWatchlist(metadataIds: string[], requestOptions?: RequestOptions): Promise<WatchlistBulkResponse> {
 		return this._post("/me/watchlist/bulk-create", {
-			body: { metadataIds },
+			body: { ids: metadataIds },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -318,7 +318,7 @@ export class MeClient extends BaseResource {
 	/** Takes up to 500 titles off the watchlist. */
 	bulkRemoveFromWatchlist(metadataIds: string[], requestOptions?: RequestOptions): Promise<WatchlistBulkResponse> {
 		return this._post("/me/watchlist/bulk-delete", {
-			body: { metadataIds },
+			body: { ids: metadataIds },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

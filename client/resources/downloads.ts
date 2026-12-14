@@ -1,11 +1,10 @@
 import type { SuccessResponse } from "@sdk/common/api";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { SelectFields } from "@sdk/common/contract/fields";
 import type {
 	AutoDeletePreview,
-	BulkDownloadsResponse,
 	DownloadJob,
 	DownloadJobQuery,
-	DownloadSeasonQueueResult,
 	DownloadsListItem,
 	DownloadsListPage,
 	DownloadsListQuery,
@@ -42,7 +41,7 @@ export class DownloadsClient extends BaseResource {
 	}
 
 	/** Queues every episode of a season; the outcome of each episode comes back in `results`. */
-	queueSeason(body: Omit<QueueSeasonDownload, "scope">, requestOptions?: RequestOptions): Promise<DownloadSeasonQueueResult> {
+	queueSeason(body: Omit<QueueSeasonDownload, "scope">, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/me/downloads/bulk-create", {
 			body: { ...body, scope: "season" },
 			signal: requestOptions?.signal,
@@ -111,8 +110,8 @@ export class DownloadsClient extends BaseResource {
 	}
 
 	/** Applies one action to up to 50 of the active profile's jobs; each job reports its own outcome. */
-	bulk(body: { action: DownloadBulkAction; jobIds: string[] }, requestOptions?: RequestOptions): Promise<BulkDownloadsResponse> {
-		const payload = { jobIds: body.jobIds };
+	bulk(body: { action: DownloadBulkAction; ids: string[] }, requestOptions?: RequestOptions): Promise<BulkResult> {
+		const payload = { ids: body.ids };
 		if (body.action === "cancel")
 			return this._post("/me/downloads/bulk-cancel", {
 				body: payload,

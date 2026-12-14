@@ -120,7 +120,7 @@ export type AdminLiveActivityResponse = Static<typeof AdminLiveActivityResponseS
 /** `POST /admin/live-activity/terminate` — sessions to stop, with the reason shown to their clients and kept in the audit log. */
 export const BulkTerminateSessionsSchema = t.Object(
 	{
-		sessionIds: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 100 }),
+		ids: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 100 }),
 		reason: t.Optional(t.String({ maxLength: 200 })),
 		/** Preview the affected sessions without terminating them. */
 		dryRun: t.Optional(t.Boolean()),
@@ -129,31 +129,6 @@ export const BulkTerminateSessionsSchema = t.Object(
 );
 
 export type BulkTerminateSessions = Static<typeof BulkTerminateSessionsSchema>;
-export const BulkTerminateSessionsResultResultsItemSchema = t.Object(
-	{
-		sessionId: t.String(),
-		success: t.Boolean(),
-		/** Stable code of the failure (e.g. `stream.session_not_found`); absent on success. */
-		errorCode: t.Optional(ErrorCodeSchema),
-	},
-	{ $id: "BulkTerminateSessionsResultResultsItem" },
-);
-
-export type BulkTerminateSessionsResultResultsItem = typeof BulkTerminateSessionsResultResultsItemSchema.static;
-
-export const BulkTerminateSessionsResultSchema = t.Object(
-	{
-		dryRun: t.Boolean(),
-		/** Present on a dry run. */
-		wouldTerminate: t.Optional(t.Integer({ minimum: 0 })),
-		terminated: t.Integer({ minimum: 0 }),
-		failed: t.Integer({ minimum: 0 }),
-		results: t.Array(BulkTerminateSessionsResultResultsItemSchema),
-	},
-	{ $id: "BulkTerminateSessionsResult" },
-);
-
-export type BulkTerminateSessionsResult = Static<typeof BulkTerminateSessionsResultSchema>;
 
 /** One ended playback session: who watched what, when, and why it ended as the server recorded it. */
 export const AdminEndedLiveSessionItemSchema = t.Object(

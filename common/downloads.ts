@@ -1,5 +1,5 @@
-import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { ResourceActionsSchema } from "./contract/actions";
+import { BulkItemResultSchema, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
 import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
@@ -132,16 +132,12 @@ export type AutoDeletePreview = typeof AutoDeletePreviewSchema.static;
 /** `POST /me/downloads/bulk-cancel`, `bulk-retry` and `bulk-delete` — one bounded action over up to 50 of the profile's jobs. */
 export const BulkDownloadsBodySchema = t.Object(
 	{
-		jobIds: t.Array(t.String({ minLength: 1, maxLength: 64 })),
+		ids: t.Array(t.String({ minLength: 1, maxLength: 64 })),
 	},
 	{ $id: "BulkDownloadsBody" },
 );
 
 export type BulkDownloadsBody = typeof BulkDownloadsBodySchema.static;
-
-export const BulkDownloadsResponseSchema = t.Object({ results: t.Array(BulkRefreshItemSchema) }, { $id: "BulkDownloadsResponse" });
-
-export type BulkDownloadsResponse = typeof BulkDownloadsResponseSchema.static;
 
 export const PinDownloadBodySchema = t.Object({ pinned: t.Boolean() }, { $id: "PinDownloadBody" });
 
@@ -177,15 +173,13 @@ export const SmartDownloadPlanSchema = t.Object(
 
 export type SmartDownloadPlan = typeof SmartDownloadPlanSchema.static;
 
-export const SmartDownloadQueueResponseSchema = t.Object(
-	{
-		plan: SmartDownloadPlanSchema,
-		results: t.Array(BulkRefreshItemSchema),
-	},
-	{ $id: "SmartDownloadQueueResponse" },
+export const SmartDownloadQueueResponseSchema = BulkResultSchemaWith(
+	BulkItemResultSchema,
+	{ plan: SmartDownloadPlanSchema },
+	"SmartDownloadQueueResponse",
 );
 
-export type SmartDownloadQueueResponse = typeof SmartDownloadQueueResponseSchema.static;
+export type SmartDownloadQueueResponse = BulkResult & { plan: SmartDownloadPlan };
 
 /** `POST /me/downloads/bulk-create` with `scope: "next-episodes"` — a bounded window of a series' remaining episodes; `dryRun` returns the plan instead of queueing. */
 export const SmartDownloadBodySchema = t.Object(
@@ -241,16 +235,6 @@ export const BulkCreateDownloadsBodySchema = t.Union([QueueSeasonDownloadSchema,
 });
 
 export type BulkCreateDownloadsBody = typeof BulkCreateDownloadsBodySchema.static;
-
-/** One outcome per episode of the season: `id` is the episode id, `code` is set only when that episode was not queued. */
-export const DownloadSeasonQueueResultSchema = t.Object(
-	{
-		results: t.Array(BulkRefreshItemSchema),
-	},
-	{ $id: "DownloadSeasonQueueResult" },
-);
-
-export type DownloadSeasonQueueResult = typeof DownloadSeasonQueueResultSchema.static;
 
 export const AdminDownloadJobSchema = t.Composite(
 	[

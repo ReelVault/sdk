@@ -19,8 +19,8 @@ describe("admin trickplay bulk and storage", () => {
 		await client.admin.deleteTrickplayMany(["mf-1"]);
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/admin/trickplay/bulk-delete`, body: { mediaFileIds: ["mf-1", "mf-2"], dryRun: true } },
-			{ method: "POST", url: `${BASE_URL}/admin/trickplay/bulk-delete`, body: { mediaFileIds: ["mf-1"] } },
+			{ method: "POST", url: `${BASE_URL}/admin/trickplay/bulk-delete`, body: { ids: ["mf-1", "mf-2"], dryRun: true } },
+			{ method: "POST", url: `${BASE_URL}/admin/trickplay/bulk-delete`, body: { ids: ["mf-1"] } },
 		]);
 	});
 

@@ -243,12 +243,16 @@ describe("profile preference routes", () => {
 
 describe("download routes", () => {
 	test("bulk sends the action and job ids in the body", async () => {
-		const { client, sent } = recordingClient({ results: [{ id: "job-1", ok: true }] });
+		const { client, sent } = recordingClient({
+			dryRun: false,
+			summary: { ok: 1, failed: 0, skipped: 0 },
+			results: [{ id: "job-1", status: "ok" }],
+		});
 
-		const result = await client.downloads.bulk({ action: "cancel", jobIds: ["job-1"] });
+		const result = await client.downloads.bulk({ action: "cancel", ids: ["job-1"] });
 
-		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-cancel`, body: { jobIds: ["job-1"] } }]);
-		expect(result.results[0]?.ok).toBe(true);
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-cancel`, body: { ids: ["job-1"] } }]);
+		expect(result.results[0]?.status).toBe("ok");
 	});
 
 	test("smart plan reads the plan route and pin sends a bounded body", async () => {

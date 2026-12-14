@@ -67,12 +67,18 @@ describe("admin users", () => {
 	});
 
 	test("users sessions are revoked with the bulk body verbatim", async () => {
-		const { client, sent } = recordingClient({ matched: 2, affected: 2, results: [] });
+		const { client, sent } = recordingClient({
+			dryRun: false,
+			summary: { ok: 2, failed: 0, skipped: 0 },
+			matched: 2,
+			affected: 2,
+			results: [],
+		});
 
-		await client.admin.revokeUsersSessions({ userIds: ["u-1", "u-2"], excludeSelf: true });
+		await client.admin.revokeUsersSessions({ ids: ["u-1", "u-2"], excludeSelf: true });
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/admin/sessions/bulk-revoke`, body: { userIds: ["u-1", "u-2"], excludeSelf: true } },
+			{ method: "POST", url: `${BASE_URL}/admin/sessions/bulk-revoke`, body: { ids: ["u-1", "u-2"], excludeSelf: true } },
 		]);
 	});
 

@@ -135,8 +135,8 @@ describe("me watchlist", () => {
 		await client.me.bulkRemoveFromWatchlist(["meta-3"]);
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/me/watchlist/bulk-create`, body: { metadataIds: ["meta-1", "meta-2"] } },
-			{ method: "POST", url: `${BASE_URL}/me/watchlist/bulk-delete`, body: { metadataIds: ["meta-3"] } },
+			{ method: "POST", url: `${BASE_URL}/me/watchlist/bulk-create`, body: { ids: ["meta-1", "meta-2"] } },
+			{ method: "POST", url: `${BASE_URL}/me/watchlist/bulk-delete`, body: { ids: ["meta-3"] } },
 		]);
 	});
 

@@ -327,7 +327,9 @@ describe("curation contracts", () => {
 		expect(
 			Value.Check(CurationMatchResultSchema, {
 				metadataId: "meta-1",
-				results: [{ id: "/media/a.mkv", ok: false, code: "curation.already_imported", mediaFileId: null }],
+				dryRun: false,
+				summary: { ok: 0, failed: 1, skipped: 0 },
+				results: [{ id: "/media/a.mkv", status: "error", code: "curation.already_imported", mediaFileId: null }],
 			}),
 		).toBe(true);
 	});

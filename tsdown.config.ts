@@ -100,6 +100,7 @@ export default defineConfig({
 		"./common/composite-views.ts",
 		"./common/continue-watching.ts",
 		"./common/contract/actions.ts",
+		"./common/contract/bulk.ts",
 		"./common/contract/fields.ts",
 		"./common/contract/filter-values.ts",
 		"./common/contract/filters.ts",

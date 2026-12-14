@@ -1,5 +1,4 @@
-import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
-import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
 import type { MediaChapter } from "@sdk/common/media-chapters";
@@ -169,11 +168,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	/** Removes several media file records in turn; a delete held back by active streams needs `force`. */
-	bulkDelete(
-		mediaFileIds: string[],
-		options: { force?: boolean | undefined } = {},
-		requestOptions?: RequestOptions,
-	): Promise<BulkDeleteResult> {
+	bulkDelete(mediaFileIds: string[], options: { force?: boolean | undefined } = {}, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/media-files/bulk-delete", {
 			body: { ids: mediaFileIds, force: options.force },
 			signal: requestOptions?.signal,
@@ -183,7 +178,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	/** Queues a technical refresh for several media files in turn; the outcome of each id comes back in `results`. */
-	bulkRefresh(mediaFileIds: string[], requestOptions?: RequestOptions): Promise<BulkRefreshResult> {
+	bulkRefresh(mediaFileIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/media-files/bulk-refresh", {
 			body: { ids: mediaFileIds },
 			signal: requestOptions?.signal,

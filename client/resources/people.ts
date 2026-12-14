@@ -1,5 +1,5 @@
-import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
 import type { RefreshScope } from "@sdk/common/catalog-refresh";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
 import type { PersonByIdQuery, PersonByIdResponse, PersonListQuery, PersonWithRelations } from "@sdk/common/people.types";
@@ -46,7 +46,7 @@ export class PeopleClient extends BaseResource {
 	}
 
 	/** Refreshes several people in turn; the outcome of each id comes back in `results`. */
-	bulkRefresh(personIds: string[], requestOptions?: RequestOptions): Promise<BulkRefreshResult> {
+	bulkRefresh(personIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/people/bulk-refresh", {
 			body: { ids: personIds },
 			signal: requestOptions?.signal,
