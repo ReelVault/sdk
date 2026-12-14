@@ -192,6 +192,7 @@
 - **Episode lists stop promising media files they may not carry** — `episodes.getAll` now takes the named `EpisodeListQuery` (paging, `fields`, filters, sorting and the opt-in `include`) and returns `EpisodeByIdResponse` rows, so `mediaFiles` is present only with `include=mediaFiles`, as the server prunes it otherwise; asking for the fragments no longer needs a spread past the type.
 - **A library detail can be asked with its siblings** — `libraries.getById(id, { siblings: true })` now sends `siblings=true` and returns the full `LibraryDetail` (required `paths`, every other library in `siblings`) instead of the plain by-id row.
 - **Admin user session limits are writable through the SDK** - `admin.updateUser` now carries `sessionLifetimeSeconds` and `sessionIdleSeconds` (as the named `AdminUpdateUser` body, with the `banReason` length limit), which the server already accepted and validated, so an administrator can set or clear a user's session policy from the client instead of only reading it back.
+- **A confirmed settings import or reset actually applies** - `admin.importSystemSettings` and `admin.resetSystemSettings` now send `dryRun: false`, so a confirmed import or reset applies the change instead of answering with a fresh preview. A bare `resetSystemSettings()` without a confirm token now gets the server's confirmation error instead of a preview; `previewSettingsReset` is the preview call.
 
 ### Performance
 
