@@ -66,6 +66,14 @@ describe("1.5.0 push device request contracts", () => {
 });
 
 describe("1.5.0 playlist request contracts", () => {
+	test("a playlist is read from its route, with its id sent as one segment", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.playlists.get("playlist/1");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/me/playlists/playlist%2F1`, body: undefined }]);
+	});
+
 	test("the playlists are read one page at a time from the playlists route", async () => {
 		const { client, sent } = recordingClient();
 
@@ -88,21 +96,21 @@ describe("1.5.0 playlist request contracts", () => {
 	test("a playlist is renamed with a PATCH on its route, and deleted with a DELETE on the same route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.playlists.rename("playlist-1", { name: "Sunday" });
-		await client.playlists.delete("playlist-1");
+		await client.playlists.rename("playlist/1", { name: "Sunday" });
+		await client.playlists.delete("playlist/1");
 
 		expect(sent).toEqual([
-			{ method: "PATCH", url: `${BASE_URL}/me/playlists/playlist-1`, body: { name: "Sunday" } },
-			{ method: "DELETE", url: `${BASE_URL}/me/playlists/playlist-1`, body: undefined },
+			{ method: "PATCH", url: `${BASE_URL}/me/playlists/playlist%2F1`, body: { name: "Sunday" } },
+			{ method: "DELETE", url: `${BASE_URL}/me/playlists/playlist%2F1`, body: undefined },
 		]);
 	});
 
 	test("a playlist's items are read one page at a time from its items route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.playlists.listItems("playlist-1", { page: 1, limit: 50 });
+		await client.playlists.listItems("playlist/1", { page: 1, limit: 50 });
 
-		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/me/playlists/playlist-1/items");
+		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/me/playlists/playlist%2F1/items");
 		expect(param(sent[0], "page")).toBe("1");
 		expect(param(sent[0], "limit")).toBe("50");
 	});
@@ -110,22 +118,22 @@ describe("1.5.0 playlist request contracts", () => {
 	test("an item is added by its title id, and removed by its own item id", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.playlists.addItem("playlist-1", { metadataId: "title-1" });
-		await client.playlists.removeItem("playlist-1", "item-1");
+		await client.playlists.addItem("playlist/1", { metadataId: "title-1" });
+		await client.playlists.removeItem("playlist/1", "item/1");
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/me/playlists/playlist-1/items`, body: { metadataId: "title-1" } },
-			{ method: "DELETE", url: `${BASE_URL}/me/playlists/playlist-1/items/item-1`, body: undefined },
+			{ method: "POST", url: `${BASE_URL}/me/playlists/playlist%2F1/items`, body: { metadataId: "title-1" } },
+			{ method: "DELETE", url: `${BASE_URL}/me/playlists/playlist%2F1/items/item%2F1`, body: undefined },
 		]);
 	});
 
 	test("the new item order is sent in one PUT to the playlist's order route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.playlists.reorder("playlist-1", { itemIds: ["item-2", "item-1"] });
+		await client.playlists.reorder("playlist/1", { itemIds: ["item-2", "item-1"] });
 
 		expect(sent).toEqual([
-			{ method: "PUT", url: `${BASE_URL}/me/playlists/playlist-1/items/order`, body: { itemIds: ["item-2", "item-1"] } },
+			{ method: "PUT", url: `${BASE_URL}/me/playlists/playlist%2F1/items/order`, body: { itemIds: ["item-2", "item-1"] } },
 		]);
 	});
 
