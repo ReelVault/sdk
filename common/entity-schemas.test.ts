@@ -26,7 +26,7 @@ import { WatchlistSchema } from "./watchlist.types";
  * Every exported entity schema carries a `$id` equal to its type's name, so
  * the server's OpenAPI generation deduplicates each entity behind one `$ref`.
  * Parameterized generic factories (`PageResponseSchema`,
- * `PaginatedResponseSchema`, `ProjectedResponseSchema` and kin) are excluded:
+ * `PaginatedResponseSchema` and kin) are excluded:
  * each call builds a schema for a concrete item type, so there is no single
  * type name for one `$id` to carry. The one internal `EntitySchema` — the
  * library embedded in a media file — is not exported; it carries its own
@@ -92,7 +92,6 @@ const excludedSchemas = new Map<string, string>([
 	// Parameterized factories (functions).
 	["PageResponseSchema", "factory function: one instance per item type"],
 	["PaginatedResponseSchema", "factory function: one instance per item type"],
-	["ProjectedResponseSchema", "factory function: one instance per item type"],
 	["MetadataPageFragmentSchema", "factory function: one instance per item type"],
 	["EnumFilterSchema", "factory function: one union per value list"],
 	["EnumListSchema", "factory function: one union per value list"],

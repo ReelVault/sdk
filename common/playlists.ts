@@ -1,4 +1,4 @@
-import { PaginatedResponseSchema, ProjectedResponseSchema } from "./api";
+import { PaginatedResponseSchema } from "./api";
 import { FieldsQuerySchema, IncludeQuerySchema } from "./contract/filters";
 import { PaginationQuerySchema } from "./contract/pagination";
 import { MetadataWithRelationSchema } from "./metadata.types";
@@ -28,6 +28,18 @@ export const PlaylistItemStatusSchema = t.Union([t.Literal("playable"), t.Litera
 
 export type PlaylistItemStatus = typeof PlaylistItemStatusSchema.static;
 
+/**
+ * The title card on a playlist item: the full relation row plus the profile's
+ * watch state when `include=state` rides along. Unprojected — `fields`
+ * narrows the card in the query contract (typed clients see it through
+ * `SelectFields`), so the card's core properties stay required here.
+ */
+export const PlaylistMetadataCardSchema = t.Composite([MetadataWithRelationSchema, t.Object({ state: t.Optional(MetadataStateSchema) })], {
+	$id: "PlaylistMetadataCard",
+});
+
+export type PlaylistMetadataCard = typeof PlaylistMetadataCardSchema.static;
+
 export const PlaylistItemSchema = t.Object(
 	{
 		id: t.String(),
@@ -37,9 +49,7 @@ export const PlaylistItemSchema = t.Object(
 		status: PlaylistItemStatusSchema,
 		addedAt: t.String({ format: "date-time" }),
 		/** The title's card, present when the list was asked for `include=metadata`; `fields` projects it. */
-		metadata: t.Optional(
-			ProjectedResponseSchema(t.Composite([MetadataWithRelationSchema, t.Object({ state: t.Optional(MetadataStateSchema) })])),
-		),
+		metadata: t.Optional(PlaylistMetadataCardSchema),
 	},
 	{ $id: "PlaylistItem" },
 );

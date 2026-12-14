@@ -8,6 +8,7 @@ import {
 	type MediaFileWithRelation,
 	MediaFileWithRelationSchema,
 } from "./media-file.types";
+import type { Metadata } from "./metadata.types";
 import { type SubtitleEntity, SubtitleEntitySchema } from "./subtitle-entity.types";
 import { type Subtitle, SubtitleSchema } from "./subtitles";
 
@@ -136,9 +137,33 @@ const typedSubtitleDto: Subtitle = subtitleDto;
 const typedLegacySubtitleDto: Subtitle = legacySubtitleDto;
 const typedEmbeddedSubtitles: NonNullable<CreateMediaFile["subtitles"]> = [embeddedSubtitle];
 
+const metadataBase: Metadata = {
+	id: "meta-1",
+	stableKey: "meta-1",
+	primaryProviderId: null,
+	title: "Interstellar",
+	sortTitle: null,
+	numberingMode: null,
+	originalTitle: null,
+	overview: null,
+	tagline: null,
+	type: "movie",
+	status: null,
+	releaseDate: "2014-11-07",
+	runtimeSeconds: null,
+	originCountry: "us",
+	budget: null,
+	revenue: null,
+	popularity: 0,
+	matchScore: null,
+	hasMissingTranslation: false,
+	createdAt: new Date("2026-01-01T00:00:00.000Z"),
+	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+};
+
 const playbackViewWithFlags: PlaybackViewResponse = {
 	mediaFile: mediaFileWithFlags,
-	metadata: {},
+	metadata: metadataBase,
 	episode: null,
 	markers: [],
 	subtitles: [subtitleDto],

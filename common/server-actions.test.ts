@@ -145,7 +145,7 @@ const metadataDetailsBase = {
 
 const playbackViewBase = {
 	mediaFile: mediaFileBase,
-	metadata: {},
+	metadata: metadataBase,
 	episode: null,
 	markers: [],
 	subtitles: [],

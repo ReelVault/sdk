@@ -168,10 +168,26 @@ export const ExcludeIdsQuerySchema = t.Object(
 
 export type ExcludeIdsQuery = typeof ExcludeIdsQuerySchema.static;
 
-/** Projected field paths; 2048 characters is the documented 1.4.0 ceiling. */
+/**
+ * Projected field paths; 2048 characters is the documented 1.4.0 ceiling.
+ *
+ * The mask lives here, in the query contract, not in the response model: the
+ * unprojected response schema keeps its core properties required and its
+ * `include` properties optional, so the response grows only through
+ * `include` and shrinks only through `fields`. Typed clients narrow the
+ * return type with `SelectFields` instead of reading a partialled schema.
+ */
 export const FieldsQuerySchema = t.Object(
 	{
-		fields: t.Optional(t.String({ minLength: 1, maxLength: 2048 })),
+		fields: t.Optional(
+			t.String({
+				minLength: 1,
+				maxLength: 2048,
+				description:
+					"Comma-separated field paths (dot paths for nested properties) selecting which properties are returned. Omit it for the full core row plus every fragment named by `include`; when present, only the named paths of the core row and of the requested `include` fragments are returned, and a fragment that was not requested with `include` is never added by `fields`.",
+				examples: ["id,title", "id,title,images.imageType"],
+			}),
+		),
 	},
 	{ $id: "FieldsQuery" },
 );

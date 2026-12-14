@@ -1,8 +1,7 @@
-import { EpisodeSchema, EpisodeWithRelationsSchema } from "@sdk/common/episode.types";
+import { EpisodeWithRelationsSchema } from "@sdk/common/episode.types";
 import { MediaFileSchema, MediaFileWithRelationSchema } from "@sdk/common/media-file.types";
 import { MetadataSchema, type MetadataWithRelation, MetadataWithRelationSchema } from "@sdk/common/metadata.types";
 import { SeasonSchema } from "@sdk/common/season.types";
-import { ProjectedResponseSchema } from "./api";
 import type { CollectionWithRelations } from "./collection.types";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { SelectFields } from "./contract/fields";
@@ -41,11 +40,11 @@ export type PlaybackViewResponseEffectivePreferences = typeof PlaybackViewRespon
  */
 export const PlaybackViewResponseSchema = t.Object(
 	{
-		// Full row, not a projection — the player UI works on the strict shape and
-		// the core always carries the complete file.
+		// Full rows, not projections — the player UI works on the strict shapes
+		// and the core always carries the complete file, title and episode.
 		mediaFile: MediaFileWithRelationSchema,
-		metadata: ProjectedResponseSchema(MetadataSchema),
-		episode: t.Optional(t.Nullable(ProjectedResponseSchema(EpisodeWithRelationsSchema))),
+		metadata: MetadataSchema,
+		episode: t.Optional(t.Nullable(EpisodeWithRelationsSchema)),
 		markers: t.Optional(t.Array(MediaMarkerSchema)),
 		subtitles: t.Optional(t.Array(SubtitleSchema)),
 		progress: t.Optional(t.Nullable(PlaybackProgressItemSchema)),

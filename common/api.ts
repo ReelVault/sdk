@@ -1,70 +1,13 @@
-import type { Static, TSchema } from "@sinclair/typebox";
+import type { TSchema } from "@sinclair/typebox";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 
-export type DeepPartial<T> = T extends Date
-	? T
-	: T extends ReadonlyArray<infer Item>
-		? Array<DeepPartial<Item>>
-		: T extends object
-			? { [Key in keyof T]?: DeepPartial<T[Key]> }
-			: T;
-
-/** Extra schema members mutated while deep-partialling a TypeBox schema. */
-interface PartialSchemaExtras {
-	properties?: Record<string, TSchema> | undefined;
-	items?: TSchema | undefined;
-	anyOf?: TSchema[] | undefined;
-	oneOf?: TSchema[] | undefined;
-	allOf?: TSchema[] | undefined;
-	required?: string[] | undefined;
-}
-
 /**
- * Deep-partialling a schema rewrites `properties`/`items`/... recursively at
- * runtime; TypeScript cannot express that transformation on the `static` side,
- * so the projected shape is claimed at this single boundary.
+ * Response schemas are unprojected: core properties are required and only
+ * `include` fragments are optional. A `fields` projection is expressed in the
+ * query contract (`FieldsQuerySchema`) and, for typed clients, by
+ * `SelectFields` — never by deep-partialling the response model itself.
  */
-function assertProjectedSchema<Schema extends TSchema>(
-	_value: TSchema,
-	_witness?: Partial<Schema>,
-): asserts _value is TSchema & { static: DeepPartial<Static<Schema>> } {
-	// Type-level projection of a runtime schema transformation.
-}
-
-function makeDeepPartial(schema: TSchema): TSchema {
-	const partial: TSchema & PartialSchemaExtras = { ...schema };
-
-	if (partial.properties) {
-		partial.properties = Object.fromEntries(Object.entries(partial.properties).map(([key, property]) => [key, makeDeepPartial(property)]));
-		const { required: _required, ...withoutRequired } = partial;
-
-		return withoutRequired;
-	}
-
-	if (partial.items) partial.items = makeDeepPartial(partial.items);
-
-	if (partial.anyOf) partial.anyOf = partial.anyOf.map(makeDeepPartial);
-
-	if (partial.oneOf) partial.oneOf = partial.oneOf.map(makeDeepPartial);
-
-	if (partial.allOf) partial.allOf = partial.allOf.map(makeDeepPartial);
-
-	return partial;
-}
-
-/**
- * Response schema for endpoints supporting `fields`.
- *
- * Field projection can omit properties at every nesting level, so a regular
- * `t.Partial` is insufficient for relations such as `genres.id`.
- */
-export const ProjectedResponseSchema = <Schema extends TSchema>(schema: Schema) => {
-	const partial = makeDeepPartial(schema);
-	assertProjectedSchema<Schema>(partial);
-
-	return partial;
-};
 
 /** One member of the RFC 9457 `errors` extension returned by the server. */
 export const ApiProblemErrorSchema = t.Object(

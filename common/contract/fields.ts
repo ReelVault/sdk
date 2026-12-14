@@ -53,6 +53,14 @@ type ParseFields<T, Paths extends string> =
 				}
 			: T;
 
+/**
+ * The client-side type of a `fields` projection: `T` narrowed to the paths in
+ * `S`. Its runtime/OpenAPI counterpart is the `fields` property of
+ * `FieldsQuerySchema`, whose description documents the mask over the core row
+ * and the requested `include` fragments; the response schema itself stays
+ * unprojected. With no literal mask (`S` is `string` or `undefined`) the full
+ * `T` is returned.
+ */
 export type SelectFields<T, S extends string | undefined> = S extends undefined
 	? T
 	: S extends string
