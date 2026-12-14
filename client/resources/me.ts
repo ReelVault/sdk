@@ -23,7 +23,6 @@ import type { WatchlistMembership } from "@sdk/common/operation-results";
 import type {
 	MetadataPlaybackProgressItem,
 	MetadataPlaybackProgressQuery,
-	StreamPrefs,
 	UpdatePlaybackProgress,
 	WatchStateBulk,
 	WatchStateBulkResult,
@@ -250,15 +249,6 @@ export class MeClient extends BaseResource {
 		});
 	}
 
-	/** Track selection is read through the media-file preferences. */
-	getStreamPrefs(mediaFileId: string, requestOptions?: RequestOptions): Promise<StreamPrefs> {
-		return this._get(`/me/media-files/${this.segment(mediaFileId)}/preferences`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
 	getPlaybackSuggestions(metadataId: string, requestOptions?: RequestOptions): Promise<SmartPlayResponse> {
 		return this._get(`/me/playback-suggestions/${this.segment(metadataId)}`, {
 			signal: requestOptions?.signal,
@@ -285,11 +275,11 @@ export class MeClient extends BaseResource {
 	getWatchlist<F extends string = string>(
 		query: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate: true },
 		requestOptions?: RequestOptions,
-	): Promise<HydratedWatchlistPage>;
+	): Promise<HydratedWatchlistPage<F>>;
 	getWatchlist<F extends string = string>(
 		query?: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate?: boolean },
 		requestOptions?: RequestOptions,
-	): Promise<WatchlistPage<F> | HydratedWatchlistPage> {
+	): Promise<WatchlistPage<F> | HydratedWatchlistPage<F>> {
 		return this._get("/me/watchlist", {
 			query,
 			signal: requestOptions?.signal,
