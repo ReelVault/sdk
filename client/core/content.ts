@@ -28,7 +28,7 @@ export function parseDownloadFilename(disposition: string | null): string | unde
 
 	let plain: string | undefined;
 	let extended: string | undefined;
-	for (const directive of disposition.split(";").slice(1)) {
+	for (const directive of splitDirectives(disposition).slice(1)) {
 		const separator = directive.indexOf("=");
 		if (separator < 0) continue;
 
@@ -44,8 +44,44 @@ export function parseDownloadFilename(disposition: string | null): string | unde
 	return extended ?? plain;
 }
 
+/**
+ * Splits a header value on the `;` separators between directives. A `;`
+ * inside a quoted string is part of the value, and a backslash inside
+ * quotes escapes the next character (so an escaped quote does not end the
+ * string).
+ */
+function splitDirectives(disposition: string): string[] {
+	const directives: string[] = [];
+	let current = "";
+	let inQuotes = false;
+	let escaped = false;
+	for (const char of disposition) {
+		if (escaped) {
+			current += char;
+			escaped = false;
+			continue;
+		}
+		if (char === "\\" && inQuotes) {
+			current += char;
+			escaped = true;
+			continue;
+		}
+		if (char === '"') inQuotes = !inQuotes;
+		if (char === ";" && !inQuotes) {
+			directives.push(current);
+			current = "";
+			continue;
+		}
+		current += char;
+	}
+	directives.push(current);
+
+	return directives;
+}
+
 function unquote(value: string): string | undefined {
-	const unquoted = value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
+	// Undo the quoted-pair escaping (`\"` and `\\`) the sender applied.
+	const unquoted = value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1).replace(/\\([\s\S])/gu, "$1") : value;
 
 	return unquoted || undefined;
 }
