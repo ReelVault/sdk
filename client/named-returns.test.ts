@@ -151,7 +151,7 @@ function nextTopLevel(segment: string, start: number, matches: (char: string, ne
  * an object literal type, one member of its top-level union/intersection is
  * (`Omit<…> & { … }`, `Named | { … }`), one branch of a top-level conditional
  * is, or an `Array<…>`/readonly/array of one. Fragments inside a named
- * generic's own arguments (`PaginatedResponse<X & { … }>`) are that type's
+ * generic's own arguments (`Page<X & { … }>`) are that type's
  * business, not an anonymous return — except the first-argument utility
  * wrappers (`Omit`, `Partial`, `Exclude`, …), whose first argument is the
  * shape itself, and `Record`, whose value argument is.
@@ -285,7 +285,7 @@ describe("client resource return types", () => {
 			`class C { m(): Promise<Named> { throw new Error(); } }`,
 			`class C { m(): Promise<Array<Named>> { throw new Error(); } }`,
 			`class C { m(): Promise<SelectFields<Named, F> | null> { throw new Error(); } }`,
-			`class C { m(): Promise<PaginatedResponse<SelectFields<Named, F> & { state?: number }>> { throw new Error(); } }`,
+			`class C { m(): Promise<Page<SelectFields<Named, F> & { state?: number }>> { throw new Error(); } }`,
 			`class C { m(): Promise<Readonly<Named>> { throw new Error(); } }`,
 			`class C { m(): Promise<ReadonlyArray<Named>> { throw new Error(); } }`,
 			`class C { m(): Promise<readonly Named[]> { throw new Error(); } }`,

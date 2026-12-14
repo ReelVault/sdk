@@ -1,6 +1,7 @@
 import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
+import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
@@ -103,7 +104,7 @@ export const DownloadsListResponseSchema = t.Object(
 	{
 		page: t.Integer({ minimum: 1 }),
 		limit: t.Integer({ minimum: 1, maximum: 100 }),
-		total: t.Integer({ minimum: 0 }),
+		total: t.Nullable(t.Integer({ minimum: 0 })),
 		totalPages: t.Integer({ minimum: 0 }),
 		hasMore: t.Boolean(),
 		data: t.Array(DownloadsListItemSchema),
@@ -115,9 +116,7 @@ export const DownloadsListResponseSchema = t.Object(
 export type DownloadsListResponse = typeof DownloadsListResponseSchema.static;
 
 /** A `GET /me/downloads` page with the caller's field projection applied to each row. */
-export type DownloadsListPage<F extends string = string> = Omit<DownloadsListResponse, "data"> & {
-	data: Array<SelectFields<DownloadsListItem, F>>;
-};
+export type DownloadsListPage<F extends string = string> = Page<SelectFields<DownloadsListItem, F>> & { quota: DownloadQuota };
 
 export const AutoDeletePreviewSchema = t.Object(
 	{
@@ -288,6 +287,6 @@ export const AdminDownloadsResponseSchema = t.Object(
 );
 
 /** An admin downloads page with the caller's field projection applied to each row; the status counts always ride in full. */
-export type AdminDownloadsResponse<F extends string = string> = Omit<typeof AdminDownloadsResponseSchema.static, "data"> & {
-	data: Array<SelectFields<AdminDownloadJob, F>>;
+export type AdminDownloadsResponse<F extends string = string> = Page<SelectFields<AdminDownloadJob, F>> & {
+	counts: AdminDownloadStatusCounts;
 };

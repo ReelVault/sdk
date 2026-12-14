@@ -1,5 +1,6 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type { ProfileAvatarResponse, SwitchProfileResponse } from "@sdk/common/operation-results";
 import type {
 	CreateProfile,
@@ -20,7 +21,7 @@ export class ProfilesClient extends BaseResource {
 	getAll<F extends string>(
 		query?: PaginationQuery & FieldsQuery<F> & ProfileFilters & ProfileSorting,
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<ProfileWithPin, F>>> {
+	): Promise<Page<SelectFields<ProfileWithPin, F>>> {
 		return this._get("/me/profiles", {
 			query,
 			signal: requestOptions?.signal,

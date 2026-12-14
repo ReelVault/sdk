@@ -1,5 +1,4 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
-import type { TSchema } from "@sinclair/typebox";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { RefreshScopeSchema } from "./catalog-refresh";
 import { CollectionSchema, CollectionWithRelationsSchema } from "./collection.types";
@@ -7,6 +6,7 @@ import { CompanySchema } from "./companies.types";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
 import { BooleanFilterSchema, MetadataResolutionFilterSchema } from "./contract/filters";
+import { RelationPageSchema } from "./contract/page";
 import { GenreSchema } from "./genre.types";
 import { ImageSchema } from "./image.types";
 import { KeywordSchema } from "./keyword.types";
@@ -151,9 +151,6 @@ export type MetadataInclude = (typeof METADATA_INCLUDES)[number];
 /** Query of `GET /metadata/:id`: `fields` projects the core row, `include` adds the named relations. */
 export type MetadataByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: MetadataInclude[] | undefined };
 
-/** A relation include that has its own route, limited to one page fragment of the first 20 items. */
-export const MetadataPageFragmentSchema = <Item extends TSchema>(item: Item) => t.Object({ data: t.Array(item), hasMore: t.Boolean() });
-
 /**
  * `GET /metadata/:id` response: the frozen core row always, and each `include`
  * fragment only when its value was requested. Attribute groups reuse the
@@ -176,9 +173,9 @@ export const MetadataByIdResponseSchema = t.Composite(
 			collection: t.Optional(t.Nullable(CollectionWithRelationsSchema)),
 			collections: t.Optional(MetadataWithRelationSchema.properties.collections),
 			rating: t.Optional(MetadataWithRelationSchema.properties.rating),
-			seasons: t.Optional(MetadataPageFragmentSchema(SeasonSchema)),
-			mediaFiles: t.Optional(MetadataPageFragmentSchema(MediaFileWithRelationSchema)),
-			similar: t.Optional(MetadataPageFragmentSchema(MetadataSimilarItemSchema)),
+			seasons: t.Optional(RelationPageSchema(SeasonSchema)),
+			mediaFiles: t.Optional(RelationPageSchema(MediaFileWithRelationSchema)),
+			similar: t.Optional(RelationPageSchema(MetadataSimilarItemSchema)),
 			externalIds: t.Optional(t.Array(ProviderSchema)),
 		}),
 	],

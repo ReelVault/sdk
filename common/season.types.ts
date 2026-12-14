@@ -1,5 +1,6 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import type { FieldsQuery } from "./contract/fields";
+import { RelationPageSchema } from "./contract/page";
 import { EpisodeWithRelationsSchema } from "./episode.types";
 import { ImageSchema } from "./image.types";
 import { t } from "./schema-t";
@@ -37,12 +38,7 @@ export const SeasonByIdResponseSchema = t.Composite(
 	[
 		SeasonSchema,
 		t.Object({
-			episodes: t.Optional(
-				t.Object({
-					data: t.Array(EpisodeWithRelationsSchema),
-					hasMore: t.Boolean(),
-				}),
-			),
+			episodes: t.Optional(RelationPageSchema(EpisodeWithRelationsSchema)),
 			images: t.Optional(
 				t.Array(
 					t.Object({

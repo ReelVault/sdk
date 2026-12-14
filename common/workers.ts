@@ -1,3 +1,4 @@
+import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { ScanPhaseSchema } from "./library-scan";
 import { TaskLastExecutionSchema, TaskTriggerSchema } from "./scheduled-tasks";
@@ -80,7 +81,9 @@ export const WorkerOperationJobsResponseSchema = t.Object(
 	{ $id: "WorkerOperationJobsResponse" },
 );
 
-export type WorkerOperationJobsResponse = typeof WorkerOperationJobsResponseSchema.static;
+export type WorkerOperationItemsSummary = typeof WorkerOperationItemsSummarySchema.static;
+
+export type WorkerOperationJobsResponse = Page<WorkerJob> & { summary: WorkerOperationItemsSummary };
 
 export const WorkerOperationStatusSchema = t.Union(
 	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],

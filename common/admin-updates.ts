@@ -1,5 +1,6 @@
 import { MaintenancePreviewResponseSchema } from "./admin-maintenance";
 import { ResourceActionsSchema } from "./contract/actions";
+import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
@@ -132,7 +133,7 @@ export const AdminUpdateHistoryPageSchema = t.Object(
 	{ $id: "AdminUpdateHistoryPage" },
 );
 
-export type AdminUpdateHistoryPage = typeof AdminUpdateHistoryPageSchema.static;
+export type AdminUpdateHistoryPage = Page<AdminUpdateHistoryEntry>;
 
 export const AdminUpdateInstallResponseSchema = t.Object(
 	{

@@ -1,5 +1,4 @@
 import type { Static, TSchema } from "@sinclair/typebox";
-import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 
 export type DeepPartial<T> = T extends Date
@@ -113,10 +112,3 @@ export const SuccessResponseSchema = t.Object(
 );
 
 export type SuccessResponse = typeof SuccessResponseSchema.static;
-
-export const PaginatedResponseSchema = <T extends TSchema>(item: T) =>
-	t.Object({
-		...PaginationMetaSchema.properties,
-		nextCursor: t.Optional(t.String()),
-		data: t.Array(item, { default: [] }),
-	});

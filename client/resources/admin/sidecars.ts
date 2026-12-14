@@ -39,7 +39,7 @@ import type {
 	MetadataSplitPreview,
 	MetadataSplitResult,
 } from "@sdk/common/admin-merge-split";
-import type { PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
 import type {
 	DeletedOrphanSidecarsResponse,
 	EnqueuedCountResponse,
@@ -178,7 +178,7 @@ export class AdminSidecarsClient extends BaseResource {
 	}
 
 	// ─── Sidecars ─────────────────────────────────────────────────────────────
-	getOrphanSidecars(query?: OrphanSidecarsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<OrphanSidecar>> {
+	getOrphanSidecars(query?: OrphanSidecarsQuery, requestOptions?: RequestOptions): Promise<Page<OrphanSidecar>> {
 		return this._get("/admin/sidecars/orphans", {
 			query,
 			signal: requestOptions?.signal,
@@ -264,7 +264,7 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	getCurationFindings(query?: CurationFindingsQuery, requestOptions?: RequestOptions): Promise<PaginatedResponse<CurationFinding>> {
+	getCurationFindings(query?: CurationFindingsQuery, requestOptions?: RequestOptions): Promise<Page<CurationFinding>> {
 		return this._get("/admin/curation/findings", {
 			query,
 			signal: requestOptions?.signal,

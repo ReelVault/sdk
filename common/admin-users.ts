@@ -1,6 +1,6 @@
-import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { SelectFields } from "./contract/fields";
+import { type Page, PageResponseSchema } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { ProfilePinSchema } from "./profile.types";
 import { t } from "./schema-t";
@@ -59,9 +59,7 @@ export const AdminUsersPageSchema = t.Object(
 );
 
 /** A `GET /admin/users` page with the caller's field projection applied to each row. */
-export type AdminUsersPage<F extends string = string> = Omit<typeof AdminUsersPageSchema.static, "data"> & {
-	data: Array<SelectFields<AdminUser, F>>;
-};
+export type AdminUsersPage<F extends string = string> = Page<SelectFields<AdminUser, F>>;
 
 /** One signed-in session of a user, as the admin session preview shows it (never the token). */
 export const AdminUserSessionSchema = t.Object(
@@ -78,7 +76,7 @@ export const AdminUserSessionSchema = t.Object(
 
 export type AdminUserSession = typeof AdminUserSessionSchema.static;
 
-export const AdminUserSessionsPageSchema = PaginatedResponseSchema(AdminUserSessionSchema);
+export const AdminUserSessionsPageSchema = PageResponseSchema(AdminUserSessionSchema);
 
 export type AdminUserSessionsPage = typeof AdminUserSessionsPageSchema.static;
 
@@ -196,6 +194,6 @@ export const RegistrationInviteSummarySchema = t.Object(
 
 export type RegistrationInviteSummary = typeof RegistrationInviteSummarySchema.static;
 
-export const RegistrationInvitesPageSchema = PaginatedResponseSchema(RegistrationInviteSummarySchema);
+export const RegistrationInvitesPageSchema = PageResponseSchema(RegistrationInviteSummarySchema);
 
 export type RegistrationInvitesPage = typeof RegistrationInvitesPageSchema.static;

@@ -38,15 +38,16 @@ export const FacetResultsSchema = t.Record(t.String(), FacetResultSchema, { $id:
 export type FacetResults = typeof FacetResultsSchema.static;
 
 /**
- * Canonical 1.4.0 list envelope. `F` types the `facets` block: pass a schema
- * built from the resource's facet names to `PageResponseSchema` and the type
- * follows. `total` stays numeric (the legacy offset envelope is unchanged).
+ * The single public paginated envelope. `F` types the `facets` block: pass a
+ * schema built from the resource's facet names to `PageResponseSchema` and the
+ * type follows. `total` is `null` in cursor mode, where no whole-result count
+ * is computed; offset pages always carry the count.
  */
 export interface Page<T, F = never> {
 	data: T[];
 	page: number;
 	limit: number;
-	total: number;
+	total: number | null;
 	totalPages: number;
 	nextCursor?: string | undefined;
 	hasMore: boolean;
@@ -54,6 +55,21 @@ export interface Page<T, F = never> {
 	/** Whole-result group counts; only sent by grouped metadata lists. */
 	groups?: CatalogGroup[] | undefined;
 }
+
+/**
+ * A relation include fragment: the first bounded slice of a relation that has
+ * its own route, embedded in the owning resource. It is deliberately not a
+ * `Page`: it carries no paging position or whole-result counters of its own —
+ * `hasMore` only tells the caller to follow the relation's own route for the
+ * rest — so the server sends `{ data, hasMore }` and nothing else.
+ */
+export interface RelationPage<T> {
+	data: T[];
+	hasMore: boolean;
+}
+
+/** Schema form of `RelationPage`; see the type for why fragments stay counters-free. */
+export const RelationPageSchema = <T extends TSchema>(item: T) => t.Object({ data: t.Array(item), hasMore: t.Boolean() });
 
 type PageSchemaStatic<T extends TSchema, F extends TSchema> = TSchema & {
 	static: Page<Static<T>, Static<F>>;
@@ -68,12 +84,12 @@ function assertPageSchema<T extends TSchema, F extends TSchema>(
 }
 
 /**
- * Canonical 1.4.0 list envelope. `hasMore` is required on every page and
- * `facets` carries typed per-resource counts; `groups` is only sent by grouped
- * metadata lists. `extras` adds resource-specific counts or state without
- * changing the envelope.
- * Pass `facets` as the third argument to type the facet block; otherwise it
- * defaults to `FacetResultsSchema`.
+ * The single public paginated envelope schema. `hasMore` is required on every
+ * page, `total` is `null` in cursor mode, and `facets` carries typed
+ * per-resource counts; `groups` is only sent by grouped metadata lists.
+ * `extras` adds resource-specific counts or state without changing the
+ * envelope. Pass `facets` as the third argument to type the facet block;
+ * otherwise it defaults to `FacetResultsSchema`.
  */
 export function PageResponseSchema<T extends TSchema, F extends TSchema = typeof FacetResultsSchema>(
 	item: T,

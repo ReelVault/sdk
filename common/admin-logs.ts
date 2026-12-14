@@ -1,4 +1,5 @@
 import type { SelectFields } from "./contract/fields";
+import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
@@ -30,8 +31,9 @@ export const AdminLogsPageSchema = t.Object(
 );
 
 /** A `GET /admin/logs` page with the caller's field projection applied to each row. */
-export type AdminLogsPage<F extends string = string> = Omit<typeof AdminLogsPageSchema.static, "data"> & {
-	data: Array<SelectFields<AdminLogEntry, F>>;
+export type AdminLogsPage<F extends string = string> = Page<SelectFields<AdminLogEntry, F>> & {
+	truncated: boolean;
+	windowBytes: number;
 };
 
 export const AdminLogFileInfoSchema = t.Object(

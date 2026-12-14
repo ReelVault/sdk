@@ -2,10 +2,10 @@ import type { MetadataMergeResult } from "@sdk/common/admin-merge-split";
 import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
-import type { FieldsQuery } from "@sdk/common/contract/fields";
+import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { FacetName, FacetQuery } from "@sdk/common/contract/filters";
-import type { FacetResults } from "@sdk/common/contract/page";
-import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { FacetResults, Page } from "@sdk/common/contract/page";
+import type { CursorPaginationQuery, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { DiscoverMetadata } from "@sdk/common/discover.types";
 import type { UpNextResponse } from "@sdk/common/episode-navigation";
 import type {
@@ -39,7 +39,7 @@ export class MetadataClient extends BaseResource {
 			MetadataGrouping &
 			MetadataImageTypesQuery & { include?: MetadataListInclude[] | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<MetadataListItem<F>>> {
+	): Promise<Page<MetadataListItem<F>>> {
 		return this._get("/metadata", {
 			query,
 			signal: requestOptions?.signal,
@@ -228,7 +228,7 @@ export class MetadataClient extends BaseResource {
 		metadataId: string,
 		query?: PaginationQuery & FieldsQuery<F> & MetadataImageTypesQuery & { include?: Array<"state"> | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<DiscoverMetadata<F> & { state?: MetadataState }>> {
+	): Promise<Page<DiscoverMetadata<F> & { state?: MetadataState }>> {
 		return this._get(`/metadata/${this.segment(metadataId)}/similar`, {
 			query,
 			signal: requestOptions?.signal,

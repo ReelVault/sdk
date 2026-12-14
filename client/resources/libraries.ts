@@ -1,5 +1,5 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { PaginatedResponse } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
 import type {
 	CreateLibrary,
 	IgnoredSidecarAsset,
@@ -19,10 +19,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class LibrariesClient extends BaseResource {
-	getAll<F extends string>(
-		query?: LibraryListQuery<F>,
-		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<LibraryListItem, F>>> {
+	getAll<F extends string>(query?: LibraryListQuery<F>, requestOptions?: RequestOptions): Promise<Page<SelectFields<LibraryListItem, F>>> {
 		return this._get("/libraries", {
 			query,
 			signal: requestOptions?.signal,

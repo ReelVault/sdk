@@ -1,5 +1,6 @@
 import type { SuccessResponse } from "@sdk/common/api";
-import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { Page } from "@sdk/common/contract/page";
+import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
 	Notification,
 	NotificationTypesResponse,
@@ -16,7 +17,7 @@ export class NotificationsClient extends BaseResource {
 	getPage(
 		query: PaginationQuery & { unreadOnly?: boolean; type?: string } = {},
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<Notification>> {
+	): Promise<Page<Notification>> {
 		const { unreadOnly, ...rest } = query;
 
 		return this._get("/me/notifications", {
@@ -40,7 +41,8 @@ export class NotificationsClient extends BaseResource {
 	async getUnreadCount(requestOptions?: RequestOptions): Promise<UnreadNotificationCount> {
 		const page = await this.getPage({ page: 1, limit: 1, unreadOnly: true }, requestOptions);
 
-		return { count: page.total };
+		// No cursor is sent, so the offset page always carries its total.
+		return { count: page.total ?? 0 };
 	}
 
 	markRead(id: string, requestOptions?: RequestOptions): Promise<void> {
