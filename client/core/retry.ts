@@ -36,9 +36,6 @@ export function canRetry(error: unknown, options: RetryDecision): boolean {
 	return isIdempotentMethod(options.method) || hasHeader(normalizeHeaders(options.headers), "idempotency-key");
 }
 
-/** The largest `Retry-After` the server can ask for, in milliseconds. */
-const MAX_RETRY_AFTER_MS = 300_000;
-
 /** Waits `ms`, or rejects with the abort reason as soon as `signal` aborts. */
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 	return new Promise((resolve, reject) => {
@@ -72,10 +69,10 @@ export function isFiniteNumber(value: unknown): value is number {
  */
 export function getRetryDelay(attempt: number, retryAfterMs?: number): number {
 	if (retryAfterMs !== undefined && retryAfterMs >= 0) {
-		// Never earlier than the server asked for: the jitter only adds. The cap
-		// sits at the largest Retry-After the server can send (300s), so a
-		// legitimate wait is honored in full instead of being cut to 30s.
-		return Math.min(retryAfterMs, MAX_RETRY_AFTER_MS) + Math.abs(jitter(250));
+		// Never earlier than the server asked for: the jitter only adds. The
+		// server owns its rate-limit windows — the largest reach 15 minutes —
+		// so its Retry-After is honored in full, with no client-side cap.
+		return retryAfterMs + Math.abs(jitter(250));
 	}
 
 	const baseDelay = 200;
