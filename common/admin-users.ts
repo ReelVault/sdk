@@ -1,5 +1,6 @@
 import { PaginatedResponseSchema } from "./api";
 import { ResourceActionsSchema } from "./contract/actions";
+import type { SelectFields } from "./contract/fields";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { ProfilePinSchema } from "./profile.types";
 import { t } from "./schema-t";
@@ -56,7 +57,10 @@ export const AdminUsersPageSchema = t.Object(
 	{ $id: "AdminUsersPage" },
 );
 
-export type AdminUsersPage = typeof AdminUsersPageSchema.static;
+/** A `GET /admin/users` page with the caller's field projection applied to each row. */
+export type AdminUsersPage<F extends string = string> = Omit<typeof AdminUsersPageSchema.static, "data"> & {
+	data: Array<SelectFields<AdminUser, F>>;
+};
 
 /** One signed-in session of a user, as the admin session preview shows it (never the token). */
 export const AdminUserSessionSchema = t.Object(
@@ -124,6 +128,20 @@ export const AdminCreateUserSchema = t.Object(
 );
 
 export type AdminCreateUser = typeof AdminCreateUserSchema.static;
+
+/** `PATCH /admin/users/:id` — role, block state and the per-user session policy; a null session limit inherits the server default. */
+export const AdminUpdateUserSchema = t.Object(
+	{
+		role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
+		banned: t.Optional(t.Boolean()),
+		banReason: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
+		sessionLifetimeSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
+		sessionIdleSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
+	},
+	{ $id: "AdminUpdateUser" },
+);
+
+export type AdminUpdateUser = typeof AdminUpdateUserSchema.static;
 
 export const AdminCreateUserProfileSchema = t.Object(
 	{
