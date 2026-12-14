@@ -37,7 +37,7 @@ export const DownloadJobSchema = t.Object(
 
 export type DownloadJob = typeof DownloadJobSchema.static;
 
-export type DownloadJobQuery<F extends string = string> = FieldsQuery<F>;
+export type DownloadJobQuery<F extends string = string> = FieldsQuery<F> & { include?: DownloadsListInclude[] | undefined };
 
 /** Storage the profile's finished downloads use; `maxBytes` 0 means no limit. */
 export const DownloadQuotaSchema = t.Object(

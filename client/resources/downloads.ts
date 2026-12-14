@@ -6,6 +6,7 @@ import type {
 	DownloadJob,
 	DownloadJobQuery,
 	DownloadSeasonQueueResult,
+	DownloadsListItem,
 	DownloadsListPage,
 	DownloadsListQuery,
 	PinDownloadResult,
@@ -50,14 +51,14 @@ export class DownloadsClient extends BaseResource {
 		});
 	}
 
-	/** The job, or `null` when it is missing or belongs to another profile (the server answers `404`). */
+	/** The job, or `null` when it is missing or belongs to another profile (the server answers `404`); `include: ["display"]` adds its title and episode fields. */
 	async getStatus<F extends string>(
 		jobId: string,
 		query?: DownloadJobQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<DownloadJob, F> | null> {
+	): Promise<SelectFields<DownloadsListItem, F> | null> {
 		try {
-			return await this._get<SelectFields<DownloadJob, F>>(`/me/downloads/${this.segment(jobId)}`, {
+			return await this._get<SelectFields<DownloadsListItem, F>>(`/me/downloads/${this.segment(jobId)}`, {
 				query,
 				signal: requestOptions?.signal,
 				timeout: requestOptions?.timeoutMs,
