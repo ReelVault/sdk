@@ -230,6 +230,45 @@ describe("path guard", () => {
 		await client.plugins.call("p-1", "café");
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/ext/p-1/café`, body: undefined }]);
 	});
+
+	test("a plugin path with control characters is refused before any request, raw or encoded", async () => {
+		const { client, sent } = recordingClient();
+		const nul = String.fromCharCode(0);
+		const nel = String.fromCharCode(0x85);
+
+		// Tab/LF/CR between dots re-form `..` only inside the URL parser, after this
+		// guard has passed; every other C0/C1 control — raw, or reached by decoding
+		// once — has no legitimate place in a plugin path either.
+		for (const path of [
+			".\t./.\t./admin/users",
+			".\t./x",
+			".\n./x",
+			".\r./x",
+			"a\tb",
+			"a\nb",
+			"a\rb",
+			`a${nul}b`,
+			`a${nel}b`,
+			"%2e%09%2e/x",
+			"a%09b",
+			"a%0Ab",
+			"a%0Db",
+			"a%00b",
+			"a%C2%85b",
+		]) {
+			await expect(client.plugins.call("p-1", path)).rejects.toThrow(ReelVaultValidationError);
+			await expect(client.plugins.callRaw("p-1", path)).rejects.toThrow(ReelVaultValidationError);
+			await expect(client.plugins.getUiAsset("p-1", path)).rejects.toThrow(ReelVaultValidationError);
+		}
+		expect(sent).toEqual([]);
+
+		await client.plugins.call("p-1", "normal/path");
+		await client.plugins.call("p-1", "app.min.js");
+		expect(sent).toEqual([
+			{ method: "GET", url: `${BASE_URL}/ext/p-1/normal/path`, body: undefined },
+			{ method: "GET", url: `${BASE_URL}/ext/p-1/app.min.js`, body: undefined },
+		]);
+	});
 });
 
 describe("plugin requests", () => {

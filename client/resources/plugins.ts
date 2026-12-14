@@ -124,6 +124,17 @@ export class PluginsClient extends BaseResource {
 }
 
 const URL_SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:/i;
+// Every C0/C1 control character. The URL parser strips tab/LF/CR from the
+// whole address before dot-segment normalization, so a literal control
+// between two dots (`.\t.`) re-forms `..` only after this guard has passed.
+function hasControlCharacters(value: string): boolean {
+	for (let index = 0; index < value.length; index++) {
+		const code = value.charCodeAt(index);
+		if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) return true;
+	}
+
+	return false;
+}
 
 /**
  * Plugin API paths are addressed relative to `/v1/ext/<pluginId>/`. Reject
@@ -134,9 +145,12 @@ const URL_SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:/i;
  * or `\` (`%2e%2e`, `%2f`, `%5c` and kin): the server's routing collapses
  * percent-encoded dot segments before matching, so they would escape the
  * namespace exactly like a literal `..`. Dots inside a file name
- * (`app.min.js`) are not dot segments and pass. A segment carrying an
- * unpaired surrogate cannot be encoded at all, so it is refused as a
- * validation error too — like an unencodable `pluginId` in the same URL —
+ * (`app.min.js`) are not dot segments and pass. Controls are refused raw
+ * or decoded alike: the URL parser strips tab/LF/CR from the whole address
+ * before resolving dot segments, so `.\t.` re-forms `..` only in the parser
+ * — after this guard — and no other C0/C1 control belongs in a path either.
+ * A segment carrying an unpaired surrogate cannot be encoded at all, so it
+ * is refused as a validation error too — like an unencodable `pluginId` in the same URL —
  * instead of reaching the wire as the replacement character; every refusal
  * of this guard is that one validation error.
  */
@@ -152,6 +166,7 @@ function safePluginCallPath(path: string): string | Error {
 		cleanPath.includes("\\") ||
 		cleanPath.includes("?") ||
 		cleanPath.includes("#") ||
+		hasControlCharacters(cleanPath) ||
 		URL_SCHEME_PREFIX.test(cleanPath)
 	) {
 		return refuse();
@@ -168,7 +183,7 @@ function safePluginCallPath(path: string): string | Error {
 		} catch {
 			return refuse();
 		}
-		if (decoded === "." || decoded.includes("..") || decoded.includes("/") || decoded.includes("\\")) {
+		if (decoded === "." || decoded.includes("..") || decoded.includes("/") || decoded.includes("\\") || hasControlCharacters(decoded)) {
 			return refuse();
 		}
 	}
