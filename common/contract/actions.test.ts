@@ -26,7 +26,7 @@ const allPermissions = [
 	"audit.read",
 	"download.manage",
 	"playback.play",
-	"watchlist.manage.own",
+	"playlists.manage.own",
 ];
 
 describe("permissions", () => {
@@ -36,7 +36,7 @@ describe("permissions", () => {
 
 	test("an unknown or newly invented permission is refused", () => {
 		expect(Value.Check(PermissionSchema, "admin.all")).toBe(false);
-		expect(Value.Check(PermissionSchema, "watchlist.manage")).toBe(false);
+		expect(Value.Check(PermissionSchema, "watchlist.manage.own")).toBe(false);
 	});
 });
 

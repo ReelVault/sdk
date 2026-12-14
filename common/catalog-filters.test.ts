@@ -6,8 +6,6 @@ import { MediaFileFiltersSchema, MediaFileSortingSchema } from "./media-file.typ
 import type { MetadataFilters } from "./metadata.types";
 import { MetadataFiltersSchema, MetadataSortingSchema } from "./metadata.types";
 import { WatchedHistoryFiltersSchema, WatchedHistorySortingSchema } from "./watched-history.types";
-import type { WatchlistSorting } from "./watchlist.types";
-import { WatchlistFiltersSchema, WatchlistSortingSchema } from "./watchlist.types";
 
 /**
  * The 1.4.0 catalog query contract. Every new key is checked both by `Value.Check`
@@ -27,7 +25,7 @@ describe("metadata filters added for 1.4.0", () => {
 		addedTo: iso,
 		hasPoster: "true",
 		available: false,
-		watchlist: "false",
+		inDefaultList: "false",
 		originCountry: "us,jp",
 		statuses: "Ended,Returning Series",
 		genreMode: "all",
@@ -48,7 +46,7 @@ describe("metadata filters added for 1.4.0", () => {
 	});
 
 	test("booleans accept real values and only the two query literals", () => {
-		expect(Value.Check(MetadataFiltersSchema, { hasPoster: true, available: "false", watchlist: "true" })).toBe(true);
+		expect(Value.Check(MetadataFiltersSchema, { hasPoster: true, available: "false", inDefaultList: "true" })).toBe(true);
 		expect(Value.Check(MetadataFiltersSchema, { hasPoster: "yes" })).toBe(false);
 	});
 
@@ -152,52 +150,6 @@ describe("media file filters added for 1.4.0", () => {
 			expect(Value.Check(MediaFileSortingSchema, { sortBy })).toBe(true);
 		}
 		expect(Value.Check(MediaFileSortingSchema, { sortBy: "unknown" })).toBe(false);
-	});
-});
-
-describe("watchlist filters added for 1.4.0", () => {
-	test("search, type, id lists, years and the watched boolean are accepted", () => {
-		expect(
-			Value.Check(WatchlistFiltersSchema, {
-				profileId: "profile-1",
-				metadataId: "meta-1",
-				q: "blade runner",
-				type: "movie",
-				libraryIds: "lib-1,lib-2",
-				genreIds: "18,80",
-				yearFrom: 1980,
-				yearTo: 1990,
-				watched: "false",
-			}),
-		).toBe(true);
-		expect(Value.Check(WatchlistFiltersSchema, { type: "tv_show", watched: true })).toBe(true);
-	});
-
-	test("unknown types, over-long search and non-boolean watched values are refused", () => {
-		expect(Value.Check(WatchlistFiltersSchema, { type: "documentary" })).toBe(false);
-		expect(Value.Check(WatchlistFiltersSchema, { q: "x".repeat(201) })).toBe(false);
-	});
-});
-
-describe("watchlist sorting added for 1.4.0", () => {
-	const allSorting: WatchlistSorting = { sortBy: "title", sortOrder: "desc" };
-
-	test("the public type and the schema carry a fully populated sorting query", () => {
-		expect(Value.Check(WatchlistSortingSchema, allSorting)).toBe(true);
-	});
-
-	test("old and new sort keys are accepted and assignable to the public type", () => {
-		for (const sortBy of ["createdAt", "updatedAt", "title", "year", "releaseDate"] as const) {
-			expect(Value.Check(WatchlistSortingSchema, { sortBy })).toBe(true);
-
-			const literal: WatchlistSorting["sortBy"] = sortBy;
-
-			expect(literal).toBe(sortBy);
-		}
-	});
-
-	test("an unknown sort key is refused", () => {
-		expect(Value.Check(WatchlistSortingSchema, { sortBy: "unknown" })).toBe(false);
 	});
 });
 

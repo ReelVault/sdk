@@ -20,7 +20,6 @@ import { SubtitleEntitySchema } from "./subtitle-entity.types";
 import { UserSchema } from "./user.types";
 import { UserRatingSchema } from "./user-ratings.types";
 import { WatchedHistorySchema } from "./watched-history.types";
-import { WatchlistSchema } from "./watchlist.types";
 
 /**
  * Every exported entity schema carries a `$id` equal to its type's name, so
@@ -51,7 +50,6 @@ const exportedEntities: Array<[string, { $id?: string | undefined }]> = [
 	["Notification", NotificationSchema],
 	["WatchedHistory", WatchedHistorySchema],
 	["Session", SessionSchema],
-	["Watchlist", WatchlistSchema],
 	["SubtitleEntity", SubtitleEntitySchema],
 	["User", UserSchema],
 	["UserRating", UserRatingSchema],

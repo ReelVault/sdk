@@ -26,8 +26,6 @@ const ProfilePreferenceFields = {
 	continueWatchingMinutes: t.Number({ minimum: 0, maximum: 240 }),
 	/** Seconds the player rewinds when resuming a title, to restore context. */
 	resumeRewindSeconds: t.Number({ minimum: 0, maximum: 30 }),
-	/** Removes a title from the watchlist once this profile has watched it. */
-	watchlistAutoRemoveWatched: t.Boolean(),
 	/** Hides the rating badge on poster cards, for a lighter grid. */
 	hideRatingOverlay: t.Boolean(),
 	hdrMode: t.Union([t.Literal("auto"), t.Literal("toneMapToSdr")]),

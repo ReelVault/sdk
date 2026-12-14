@@ -19,7 +19,6 @@ import type { HistoryExportQuery } from "@sdk/common/history-export";
 import type { MediaFilePreferences, UpdateMediaFilePreferencesBody } from "@sdk/common/media-chapters";
 import type { MetadataWithRelation } from "@sdk/common/metadata.types";
 import type { NextUpMaxAgeBody, NextUpMaxAgeResult, NextUpRules } from "@sdk/common/next-up";
-import type { WatchlistMembership } from "@sdk/common/operation-results";
 import type {
 	MetadataPlaybackProgressItem,
 	MetadataPlaybackProgressQuery,
@@ -39,14 +38,6 @@ import type {
 	UserRatingSorting,
 } from "@sdk/common/user-ratings.types";
 import type { CreateWatchedHistory, WatchedHistoryListItem, WatchedHistoryListQuery } from "@sdk/common/watched-history.types";
-import type {
-	HydratedWatchlistPage,
-	WatchlistBulkResponse,
-	WatchlistClearResponse,
-	WatchlistFilters,
-	WatchlistPage,
-	WatchlistSorting,
-} from "@sdk/common/watchlist.types";
 import { BaseResource } from "../core/base-resource";
 import { parseDownloadFilename } from "../core/content";
 import type { RequestOptions } from "../core/types";
@@ -257,84 +248,10 @@ export class MeClient extends BaseResource {
 		});
 	}
 
-	/** Batch smart-play suggestions + watchlist flags for card grids (up to 500 ids; a longer list is a 400). */
+	/** Batch smart-play suggestions for card grids (up to 500 ids; a longer list is a 400). */
 	getPlaybackSuggestionsBatch(metadataIds: string[], requestOptions?: RequestOptions): Promise<BatchSmartPlayResponse> {
 		return this._get("/me/playback-suggestions", {
 			query: { metadataIds: metadataIds.join(",") },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	// Watchlist
-	getWatchlist<F extends string = string>(
-		query?: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting,
-		requestOptions?: RequestOptions,
-	): Promise<WatchlistPage<F>>;
-	getWatchlist<F extends string = string>(
-		query: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate: true },
-		requestOptions?: RequestOptions,
-	): Promise<HydratedWatchlistPage<F>>;
-	getWatchlist<F extends string = string>(
-		query?: PaginationQuery & FieldsQuery<F> & WatchlistFilters & WatchlistSorting & { hydrate?: boolean },
-		requestOptions?: RequestOptions,
-	): Promise<WatchlistPage<F> | HydratedWatchlistPage<F>> {
-		return this._get("/me/watchlist", {
-			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	addToWatchlist(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._put<void>(`/me/watchlist/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	removeFromWatchlist(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
-		return this._delete<void>(`/me/watchlist/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Puts up to 500 titles on the watchlist; an unknown title rejects the whole request. */
-	bulkAddToWatchlist(metadataIds: string[], requestOptions?: RequestOptions): Promise<WatchlistBulkResponse> {
-		return this._post("/me/watchlist/bulk-create", {
-			body: { metadataIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Takes up to 500 titles off the watchlist. */
-	bulkRemoveFromWatchlist(metadataIds: string[], requestOptions?: RequestOptions): Promise<WatchlistBulkResponse> {
-		return this._post("/me/watchlist/bulk-delete", {
-			body: { metadataIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Removes every title from the watchlist of the active profile. */
-	clearWatchlist(requestOptions?: RequestOptions): Promise<WatchlistClearResponse> {
-		return this._delete("/me/watchlist", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	isInWatchlist(metadataId: string, requestOptions?: RequestOptions): Promise<WatchlistMembership> {
-		return this._get(`/me/watchlist/${this.segment(metadataId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

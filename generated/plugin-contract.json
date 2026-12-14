@@ -76,7 +76,7 @@
 		"playback.seeked",
 		"download.completed",
 		"download.failed",
-		"watchlist.changed",
+		"playlist.changed",
 		"rating.changed",
 		"library.created",
 		"library.deleted",

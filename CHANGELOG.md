@@ -69,18 +69,22 @@
 - **One download job projects its fields** - `GET /me/downloads/:jobId` accepts `fields`, so a client asks for just the job columns it shows, and `include=display` adds its title and episode fields; without a projection the job is unchanged.
 - **The title playback progress projects its fields** - `GET /me/playback-progress` accepts `fields`, so a client asks for just the progress keys it shows; without it the aggregate is unchanged.
 - **Notification types are one read** - `notifications.getTypes` returns the distinct types of the caller's notifications instead of paging the list.
-- **The watchlist reports its per-type totals** - `GET /me/watchlist` carries `counts` with the movie and show totals of the filtered list; a hydrated page's cards are typed by the asked `fields` while its watchlist row stays complete.
+- **Playlist items report their per-type totals** - a playlist item page carries `counts` with the movie and show totals of its filtered items.
 - **A playback session reports its media duration** - `PlaybackSessionSummary` carries nullable `durationSeconds` next to the position.
 - **The playback view is sectioned** - only the file, its title and the effective preferences are returned by default, and each other part (markers, subtitles, chapters, segments, progress, next episode, actions) is requested with `include`.
 - **Filter options can be read by group** - `GET /metadata/filter-options` accepts `groups` and returns only the requested blocks.
 - **The client no longer caches GET responses** — `enableCache`, `cacheTtlMs`, `skipCache` and `clearCache()` are removed; concurrent identical GETs are still deduplicated.
 - **A 304 is a typed answer** - a conditional GET that is not modified rejects with `NotModifiedError` carrying the ETag instead of a parse error, and the SDK keeps no response cache.
-- **Discover and similar lists carry the caller's state** - the discover lists and `metadata.getSimilar` accept `include=state`, the discover lists also accept `imageTypes`, Top10 accepts `fields` and `imageTypes` with its cards typed by the asked fields, and each row can carry the profile's watchlist flag, watch status and progress percent.
+- **Discover and similar lists carry the caller's state** - the discover lists and `metadata.getSimilar` accept `include=state`, the discover lists also accept `imageTypes`, Top10 accepts `fields` and `imageTypes` with its cards typed by the asked fields, and each row can carry the profile's default-list flag, watch status and progress percent.
 - **The details-view call is gone from the client** — `metadata.getDetailsView` is removed; a screen requests the resources it needs instead.
 - **Curation findings use the shared paging bounds** — `page` and `limit` of the findings query are validated like every other list (`page` up to 100,000, `limit` 1–500) instead of accepting any integer.
 - **`metadata.getAll` accepts `imageTypes`** — a comma-separated list of image kinds keeps only those kinds in each title's `images`.
 - **Playlist items can carry their title cards** — `playlists.listItems` accepts `include` and `fields`, and `PlaylistItem` has an optional `metadata` card that always carries its `id`.
-- **A title carries the caller's state** — `metadata.getById` accepts `include=state` and its result can carry the profile's watchlist flag, watch status and progress percent.
+- **A title carries the caller's state** — `metadata.getById` accepts `include=state` and its result can carry the profile's default-list flag, watch status and progress percent.
+- **The watchlist is the default playlist** - the `me` watchlist methods and types are removed; every profile has one system default list (`kind: "watchlist"`, `name: null`, never deletable) beside its custom lists (`kind: "custom"`), and clients render the default list's label from the kind code. `playlists.getDefaultList`, `listDefaultItems`, `addToDefaultList`, `removeFromDefaultList`, `bulkAddToDefaultList`, `bulkRemoveFromDefaultList`, `clearDefaultList` and `isInDefaultList` work on `/me/playlists/default`, and playlist item pages accept the catalog filters with their per-type `counts`; the default list has no item cap.
+- **Remove-after-watched is per playlist** - `Playlist.autoRemoveWatched` (default true) replaces the profile preference `watchlistAutoRemoveWatched`; `playlists.update` toggles it on any list (and renames custom lists), and `playlists.create` accepts it.
+- **Title state uses the default list** - `MetadataState.inDefaultList` and the details view's `userState.inDefaultList` replace `inWatchlist`, the catalog filter `inDefaultList` replaces `watchlist`, and the smart-play batch no longer carries a list flag.
+- **Playlist vocabulary in permissions, events and merge counts** - `playlists.manage.own` replaces `watchlist.manage.own`, the `playlist.changed` plugin event carries the playlist id, and metadata merge and split report `playlistItemsMoved`, `playlistItemsSkipped` and `playlistItemsCopied`.
 - **A rating can carry its title card** - `me.getRatings` accepts `include=metadata` and types the embedded card, projected by `fields`.
 
 - **Catalog list calls take a cursor** — `genres`, `keywords`, `companies`, `collections`, `people`, `seasons` and `episodes` accept `cursor` next to `page` and read the `nextCursor` of each page.
@@ -98,7 +102,6 @@
 - **Title state client calls the regular routes** — `pinContinueWatching`, `unpinContinueWatching`, `getInsights`, `getWrapped` and the history export use the new `/me` routes with the same method names.
 - **One rating method** — `client.me.rate(metadataId, body)` replaces `rate(body)` and `updateRating`.
 - **The precise user rating is gone** — `ratingValue` is removed from the rating contract and views, and the 0–2 bucket (0 = disliked, 1 = liked, 2 = loved) is the only user rating.
-- **Watchlist client follows the title routes** — `addToWatchlist` uses `PUT`, `bulkAddToWatchlist` and `bulkRemoveFromWatchlist` replace `bulkUpdateWatchlist`, and `toggleWatchlist` is removed.
 - **Playlist client follows `/me/playlists`** — `client.playlists` calls the `/me/playlists` routes and `get(playlistId)` reads one playlist.
 - **Notification client follows `/me/notifications`** — `getAll` is removed (use `getPage`), `getUnreadCount` reads the total of an unread page, and push devices use `/me/push-devices`.
 - **Download client follows `/me/downloads`** — `client.downloads` calls the `/me/downloads` routes, `getStatus` still answers `null` for a missing job, and `DownloadPlanQuery` replaces `SmartDownloadLimitQuery`.

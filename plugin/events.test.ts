@@ -6,7 +6,7 @@ describe("createPluginEventPayload", () => {
 		const payload = createPluginEventPayload<"notification.created">({
 			notificationId: "n-1",
 			userId: "user-1",
-			type: "watchlist",
+			type: "playlist",
 			title: "Saved",
 			data: { nested: { counts: [1, 2] } },
 		});
@@ -22,7 +22,7 @@ describe("createPluginEventPayload", () => {
 		const input: PluginEventInput<"notification.created"> = {
 			notificationId: "n-1",
 			userId: "user-1",
-			type: "watchlist",
+			type: "playlist",
 			title: "Saved",
 			data: { nested: { counts: [1, 2] } },
 		};
@@ -42,7 +42,7 @@ describe("createPluginEventPayload", () => {
 		const payload = createPluginEventPayload<"notification.created">({
 			notificationId: "n-1",
 			userId: "user-1",
-			type: "watchlist",
+			type: "playlist",
 			title: "Saved",
 			data,
 		});
@@ -58,7 +58,7 @@ describe("createPluginEventPayload", () => {
 		const payload = createPluginEventPayload<"notification.created">({
 			notificationId: "n-1",
 			userId: "user-1",
-			type: "watchlist",
+			type: "playlist",
 			title: "Saved",
 			data: { when },
 		});
@@ -81,7 +81,7 @@ describe("createPluginEventPayload", () => {
 			createPluginEventPayload<"notification.created">({
 				notificationId: "n-1",
 				userId: "user-1",
-				type: "watchlist",
+				type: "playlist",
 				title: "Saved",
 				data: { run: () => 1 },
 			});
@@ -96,7 +96,7 @@ describe("createPluginEventPayload", () => {
 		const payload = createPluginEventPayload<"notification.created">({
 			notificationId: "n-1",
 			userId: "user-1",
-			type: "watchlist",
+			type: "playlist",
 			title: "Saved",
 			data: { nested: { count: 1 } },
 		});

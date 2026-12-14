@@ -17,7 +17,7 @@ export const PermissionSchema = t.Union(
 		t.Literal("audit.read"),
 		t.Literal("download.manage"),
 		t.Literal("playback.play"),
-		t.Literal("watchlist.manage.own"),
+		t.Literal("playlists.manage.own"),
 	],
 	{ $id: "Permission" },
 );

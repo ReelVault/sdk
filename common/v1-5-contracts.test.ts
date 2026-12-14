@@ -21,14 +21,17 @@ import { CastUrlResponseSchema } from "./playback-sessions";
 import {
 	AddPlaylistItemRequestSchema,
 	CreatePlaylistRequestSchema,
+	DefaultListBulkBodySchema,
 	MAX_PLAYLIST_ITEMS,
 	MAX_PLAYLISTS_PER_PROFILE,
 	PlaylistItemSchema,
+	PlaylistItemsQuerySchema,
 	PlaylistItemsResponseSchema,
 	PlaylistPageSchema,
 	PlaylistSchema,
 	RenamePlaylistRequestSchema,
 	ReorderPlaylistItemsRequestSchema,
+	UpdatePlaylistRequestSchema,
 } from "./playlists";
 
 /**
@@ -141,17 +144,26 @@ describe("playlists", () => {
 	const playlist = {
 		id: "playlist-1",
 		name: "Weekend",
+		kind: "custom",
 		description: null,
 		itemCount: 2,
+		autoRemoveWatched: true,
 		createdAt: timestamp,
 		updatedAt: timestamp,
 	};
 
-	test("a playlist has a name of 1 to 200 characters and an item count up to the item limit", () => {
+	test("a playlist has a name of 1 to 200 characters, a kind code and the remove-after-watched toggle", () => {
 		expect(Value.Check(PlaylistSchema, playlist)).toBe(true);
 		expect(Value.Check(PlaylistSchema, { ...playlist, name: "" })).toBe(false);
 		expect(Value.Check(PlaylistSchema, { ...playlist, name: "x".repeat(201) })).toBe(false);
-		expect(Value.Check(PlaylistSchema, { ...playlist, itemCount: MAX_PLAYLIST_ITEMS + 1 })).toBe(false);
+		expect(Value.Check(PlaylistSchema, { ...playlist, kind: "smart" })).toBe(false);
+		expect(Value.Check(PlaylistSchema, { ...playlist, autoRemoveWatched: "yes" })).toBe(false);
+	});
+
+	test("the system default list carries the watchlist kind code, no name and no item cap", () => {
+		const defaultList = { ...playlist, name: null, kind: "watchlist", itemCount: MAX_PLAYLIST_ITEMS + 1 };
+
+		expect(Value.Check(PlaylistSchema, defaultList)).toBe(true);
 	});
 
 	test("an item is playable or unavailable, and it stays in order by its position", () => {
@@ -173,23 +185,61 @@ describe("playlists", () => {
 		expect(Value.Check(PlaylistPageSchema, withoutMore)).toBe(false);
 	});
 
-	test("a page of items carries hiddenCount, the number the profile's policy keeps out", () => {
+	test("a page of items carries hiddenCount and the per-type counts of the filtered items", () => {
 		const item = { id: "item-1", metadataId: "title-1", position: 0, status: "playable", addedAt: timestamp };
-		const page = { page: 1, limit: 50, total: 1, totalPages: 1, hasMore: false, data: [item], hiddenCount: 2 };
+		const page = {
+			page: 1,
+			limit: 50,
+			total: 1,
+			totalPages: 1,
+			hasMore: false,
+			data: [item],
+			hiddenCount: 2,
+			counts: { movie: 1, tv_show: 0 },
+		};
 
 		expect(Value.Check(PlaylistItemsResponseSchema, page)).toBe(true);
 		expect(Value.Check(PlaylistItemsResponseSchema, { ...page, hiddenCount: -1 })).toBe(false);
+		expect(Value.Check(PlaylistItemsResponseSchema, { ...page, counts: { movie: -1, tv_show: 0 } })).toBe(false);
 
 		const { hiddenCount: _omitted, ...withoutHidden } = page;
 		expect(Value.Check(PlaylistItemsResponseSchema, withoutHidden)).toBe(false);
+		const { counts: _alsoOmitted, ...withoutCounts } = page;
+		expect(Value.Check(PlaylistItemsResponseSchema, withoutCounts)).toBe(false);
 	});
 
 	test("a playlist is created with a name and an optional description, and renamed to a name of up to 200 characters", () => {
 		expect(Value.Check(CreatePlaylistRequestSchema, { name: "Weekend" })).toBe(true);
 		expect(Value.Check(CreatePlaylistRequestSchema, { name: "Weekend", description: null })).toBe(true);
+		expect(Value.Check(CreatePlaylistRequestSchema, { name: "Weekend", autoRemoveWatched: false })).toBe(true);
 		expect(Value.Check(CreatePlaylistRequestSchema, { name: "" })).toBe(false);
 		expect(Value.Check(RenamePlaylistRequestSchema, { name: "Sunday" })).toBe(true);
 		expect(Value.Check(RenamePlaylistRequestSchema, { name: "x".repeat(201) })).toBe(false);
+	});
+
+	test("a playlist is merge-patched by name, by the remove-after-watched toggle, or both", () => {
+		expect(Value.Check(UpdatePlaylistRequestSchema, { name: "Sunday" })).toBe(true);
+		expect(Value.Check(UpdatePlaylistRequestSchema, { autoRemoveWatched: false })).toBe(true);
+		expect(Value.Check(UpdatePlaylistRequestSchema, { name: null })).toBe(false);
+		expect(Value.Check(UpdatePlaylistRequestSchema, { autoRemoveWatched: "no" })).toBe(false);
+	});
+
+	test("playlist items take the catalog filters, and a default-list bulk body has no item cap", () => {
+		expect(
+			Value.Check(PlaylistItemsQuerySchema, {
+				q: "blade runner",
+				type: "movie",
+				libraryIds: "lib-1,lib-2",
+				genreIds: "18,80",
+				yearFrom: 1980,
+				yearTo: 1990,
+				watched: "false",
+			}),
+		).toBe(true);
+		expect(Value.Check(PlaylistItemsQuerySchema, { type: "documentary" })).toBe(false);
+		expect(Value.Check(PlaylistItemsQuerySchema, { q: "x".repeat(201) })).toBe(false);
+		expect(Value.Check(DefaultListBulkBodySchema, { metadataIds: ids(MAX_PLAYLIST_ITEMS + 1) })).toBe(true);
+		expect(Value.Check(DefaultListBulkBodySchema, { metadataIds: [] })).toBe(false);
 	});
 
 	test("an item is added by its title id", () => {

@@ -139,7 +139,7 @@ const metadataDetailsBase = {
 	metadata: metadataBase,
 	mediaFiles: [],
 	seasons: [],
-	userState: { inWatchlist: false, rating: null, isWatched: false, progress: null },
+	userState: { inDefaultList: false, rating: null, isWatched: false, progress: null },
 	smartPlay: null,
 } satisfies MetadataDetailsViewResponse;
 

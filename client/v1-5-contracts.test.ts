@@ -143,6 +143,64 @@ describe("1.5.0 playlist request contracts", () => {
 		await expect(client.playlists.removeItem("playlist-1", "")).rejects.toThrow(ReelVaultValidationError);
 		expect(sent).toEqual([]);
 	});
+
+	test("the default list is read from its own route, and updated with a merge-patch", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.playlists.getDefaultList();
+		await client.playlists.update("playlist-1", { autoRemoveWatched: false });
+
+		expect(sent).toEqual([
+			{ method: "GET", url: `${BASE_URL}/me/playlists/default`, body: undefined },
+			{ method: "PATCH", url: `${BASE_URL}/me/playlists/playlist-1`, body: { autoRemoveWatched: false } },
+		]);
+	});
+
+	test("the default list's items are read with the catalog filters from its items route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.playlists.listDefaultItems({ page: 1, limit: 50, q: "blade", type: "movie", watched: "false" });
+
+		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/me/playlists/default/items");
+		expect(param(sent[0], "q")).toBe("blade");
+		expect(param(sent[0], "type")).toBe("movie");
+		expect(param(sent[0], "watched")).toBe("false");
+	});
+
+	test("a title is added to the default list by its title id, and removed by the same id", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.playlists.addToDefaultList("meta/1");
+		await client.playlists.removeFromDefaultList("meta/1");
+
+		expect(sent).toEqual([
+			{ method: "POST", url: `${BASE_URL}/me/playlists/default/items`, body: { metadataId: "meta/1" } },
+			{ method: "DELETE", url: `${BASE_URL}/me/playlists/default/items/meta%2F1`, body: undefined },
+		]);
+	});
+
+	test("bulk add and remove post the ids to their own default routes, and clear empties the list", async () => {
+		const { client, sent } = recordingClient({ success: true, added: 2, removed: 0 });
+
+		await client.playlists.bulkAddToDefaultList(["meta-1", "meta-2"]);
+		await client.playlists.bulkRemoveFromDefaultList(["meta-3"]);
+		await client.playlists.clearDefaultList();
+
+		expect(sent).toEqual([
+			{ method: "POST", url: `${BASE_URL}/me/playlists/default/items/bulk-create`, body: { metadataIds: ["meta-1", "meta-2"] } },
+			{ method: "POST", url: `${BASE_URL}/me/playlists/default/items/bulk-delete`, body: { metadataIds: ["meta-3"] } },
+			{ method: "DELETE", url: `${BASE_URL}/me/playlists/default/items`, body: undefined },
+		]);
+	});
+
+	test("isInDefaultList reads the encoded title route of the default list", async () => {
+		const { client, sent } = recordingClient({ inDefaultList: true });
+
+		const result = await client.playlists.isInDefaultList("meta/1");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/me/playlists/default/items/meta%2F1`, body: undefined }]);
+		expect(result.inDefaultList).toBe(true);
+	});
 });
 
 describe("1.5.0 combined update request contracts", () => {
