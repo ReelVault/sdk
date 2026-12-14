@@ -77,19 +77,6 @@ export type MetadataPlaybackProgressQuery<F extends string = string> = FieldsQue
 	include?: MetadataPlaybackProgressInclude[] | undefined;
 };
 
-export interface UpdatePlaybackProgress {
-	/** Raw playback position — the server normalizes null/undefined/non-finite to 0 and clamps to duration. */
-	position?: number | null | undefined;
-	audioStreamIndex?: number | null | undefined;
-	subtitleId?: string | null | undefined;
-	/**
-	 * Languages of the tracks the user picked (null = cleared / subtitles
-	 * off). Stored per title/series so the next episode starts the same way.
-	 */
-	audioLanguage?: string | null | undefined;
-	subtitleLanguage?: string | null | undefined;
-}
-
 /** Request body of `PUT /me/media-files/:mediaFileId/playback-progress`. */
 export const UpdatePlaybackProgressSchema = t.Object(
 	{
@@ -104,6 +91,8 @@ export const UpdatePlaybackProgressSchema = t.Object(
 	},
 	{ $id: "UpdatePlaybackProgress" },
 );
+
+export type UpdatePlaybackProgress = typeof UpdatePlaybackProgressSchema.static;
 
 /**
  * What a reset of playback progress covers: only the given file (`file`), or every
@@ -152,7 +141,7 @@ export const WatchStatusSchema = t.Object(
 
 export type WatchStatus = typeof WatchStatusSchema.static;
 
-/** Response body of `GET /me/stream-prefs/:mediaFileId`: per-title/series language preferences resolved for a media file. */
+/** Per-title/series language preferences resolved for a media file; the language subset of `MediaFilePreferences` served by `GET /me/media-files/:mediaFileId/preferences`. */
 export const StreamPrefsSchema = t.Object(
 	{
 		audioLanguage: t.Nullable(t.String()),
