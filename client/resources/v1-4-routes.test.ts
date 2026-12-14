@@ -554,6 +554,14 @@ describe("auth and plugin routes", () => {
 		await expect(slow.plugins.dispatch("p-1", { timeoutMs: 5 })).rejects.toBeInstanceOf(TimeoutError);
 	});
 
+	test("the plugin UI manifest is read from its own route", async () => {
+		const { client, sent } = recordingClient({ plugins: [] });
+
+		await client.plugins.getUiManifest();
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/plugins/ui/manifest`, body: undefined }]);
+	});
+
 	test("plugin UI assets are returned as raw responses", async () => {
 		const { client, sent } = binaryClient(new TextEncoder().encode("export default {}"), "application/javascript");
 
