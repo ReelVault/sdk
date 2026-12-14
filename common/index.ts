@@ -96,5 +96,4 @@ export * from "./title-history.types";
 export * from "./user.types";
 export * from "./user-ratings.types";
 export * from "./watched-history.types";
-export * from "./watchlist.types";
 export * from "./workers";

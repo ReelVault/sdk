@@ -10,7 +10,6 @@ import { PluginValidationIssueSchema } from "./plugin-catalog";
 import { PluginBulkStateBodySchema } from "./plugins";
 import { type PlaybackDecisionContract, PlaybackDecisionSchema } from "./stream";
 import type { PlaybackDecision } from "./stream.types";
-import { WatchlistBulkBodySchema } from "./watchlist.types";
 
 /**
  * Contract checks for the request and response shapes of 1.3.0. The limits here are the ones
@@ -76,12 +75,6 @@ describe("bulk id lists", () => {
 	test("watch state changes take up to 500 files", () => {
 		expect(Value.Check(WatchStateBulkIdsSchema, { ids: ids(500, "file") })).toBe(true);
 		expect(Value.Check(WatchStateBulkIdsSchema, { ids: ids(501, "file") })).toBe(false);
-	});
-
-	test("a watchlist bulk request takes 1 to 500 titles", () => {
-		expect(Value.Check(WatchlistBulkBodySchema, { ids: ids(500) })).toBe(true);
-		expect(Value.Check(WatchlistBulkBodySchema, { ids: ids(501) })).toBe(false);
-		expect(Value.Check(WatchlistBulkBodySchema, { ids: [] })).toBe(false);
 	});
 });
 

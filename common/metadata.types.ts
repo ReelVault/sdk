@@ -307,7 +307,7 @@ export const MetadataFiltersSchema = t.Object(
 		addedTo: t.Optional(WireTimestamp),
 		hasPoster: t.Optional(BooleanFilterSchema),
 		available: t.Optional(BooleanFilterSchema),
-		watchlist: t.Optional(BooleanFilterSchema),
+		inDefaultList: t.Optional(BooleanFilterSchema),
 		originCountry: t.Optional(t.String()),
 		statuses: t.Optional(t.String()),
 		genreMode: t.Optional(t.Union([t.Literal("any"), t.Literal("all")])),

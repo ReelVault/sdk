@@ -188,7 +188,6 @@ export default defineConfig({
 		"./common/user-ratings.types.ts",
 		"./common/user.types.ts",
 		"./common/watched-history.types.ts",
-		"./common/watchlist.types.ts",
 		"./common/worker-definitions.ts",
 		"./common/workers.ts",
 		"./index.ts",

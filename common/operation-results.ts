@@ -106,9 +106,9 @@ export const ClosedCountResponseSchema = t.Object({ closed: t.Integer({ minimum:
 
 export type ClosedCountResponse = typeof ClosedCountResponseSchema.static;
 
-export const WatchlistMembershipSchema = t.Object({ inWatchlist: t.Boolean() }, { $id: "WatchlistMembership" });
+export const DefaultListMembershipSchema = t.Object({ inDefaultList: t.Boolean() }, { $id: "DefaultListMembership" });
 
-export type WatchlistMembership = typeof WatchlistMembershipSchema.static;
+export type DefaultListMembership = typeof DefaultListMembershipSchema.static;
 
 export const WatchedStateSchema = t.Object({ watched: t.Boolean() }, { $id: "WatchedState" });
 

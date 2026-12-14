@@ -93,7 +93,7 @@ export interface PlaybackViewQuery {
 }
 export const MetadataDetailsViewResponseUserStateSchema = t.Object(
 	{
-		inWatchlist: t.Boolean(),
+		inDefaultList: t.Boolean(),
 		/** The profile's rating: 0 (disliked), 1 (liked) or 2 (loved); null when unrated. */
 		rating: t.Nullable(t.Number()),
 		isWatched: t.Boolean(),

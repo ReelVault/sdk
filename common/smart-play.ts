@@ -30,7 +30,6 @@ export const BatchSmartPlayResponseSuggestionsItemSchema = t.Object(
 	{
 		metadataId: t.String(),
 		suggestion: t.Nullable(SmartPlaySuggestionSchema),
-		inWatchlist: t.Boolean(),
 	},
 	{ $id: "BatchSmartPlayResponseSuggestionsItem" },
 );

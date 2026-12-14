@@ -1,14 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	ImageSchema,
-	LibrarySchema,
-	MediaFileSchema,
-	NotificationSchema,
-	PlaylistSchema,
-	ProfileSchema,
-	SubtitleSchema,
-	WatchlistSchema,
-} from "./index";
+import { ImageSchema, LibrarySchema, MediaFileSchema, NotificationSchema, PlaylistSchema, ProfileSchema, SubtitleSchema } from "./index";
 
 /**
  * The default response of a resource is its frozen core. A field added to or removed from one of
@@ -22,14 +13,13 @@ const CORE_FIELDS = [
 		"actions,artworkPolicy,createdAt,downloadsPolicy,icon,id,imageId,metadataLanguage,metadataRefreshPolicy,metadataStorageMode,name,nfoCaseInsensitive,nfoLookupDepth,recognitionStrategy,scanIgnorePatterns,scanMaxDepth,sidecarFlavor,subtitleStorageMode,trickplayAutoOnRefresh,trickplayStorageMode,type,updatedAt",
 	],
 	["Profile", ProfileSchema, "avatarUrl,createdAt,id,name,pin,policyId,updatedAt,userId"],
-	["Playlist", PlaylistSchema, "createdAt,description,id,itemCount,name,updatedAt"],
+	["Playlist", PlaylistSchema, "autoRemoveWatched,createdAt,description,id,itemCount,kind,name,updatedAt"],
 	[
 		"MediaFile",
 		MediaFileSchema,
 		"bitRate,createdAt,duration,edition,episodeId,fileName,filePath,formatName,id,isDefault,isEnabled,libraryId,metadataId,movieId,qualityTag,size,source,sourceMtimeMs,updatedAt",
 	],
 	["Notification", NotificationSchema, "createdAt,data,id,link,message,profileId,readAt,title,type,updatedAt,userId"],
-	["Watchlist", WatchlistSchema, "createdAt,id,metadataId,profileId,updatedAt"],
 	[
 		"Subtitle",
 		SubtitleSchema,
