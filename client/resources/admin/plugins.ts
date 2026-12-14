@@ -1,4 +1,3 @@
-import type { SelectFields } from "@sdk/common/contract/fields";
 import type { UninstallPluginResult } from "@sdk/common/operation-results";
 import type {
 	InstallCatalogPluginBody,
@@ -335,12 +334,8 @@ export class AdminPluginsClient extends BaseResource {
 		});
 	}
 
-	getPlugin<F extends string>(
-		pluginId: string,
-		query?: PluginByIdQuery<F>,
-		requestOptions?: RequestOptions,
-	): Promise<SelectFields<PluginByIdResponse, F>> {
-		return this._get(`/admin/plugins/${this.segment(pluginId)}`, {
+	getPlugin(pluginId: string, query?: PluginByIdQuery, requestOptions?: RequestOptions): Promise<PluginByIdResponse> {
+		return this._get<PluginByIdResponse>(`/admin/plugins/${this.segment(pluginId)}`, {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,

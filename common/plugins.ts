@@ -1,5 +1,4 @@
 import { ResourceActionsSchema } from "./contract/actions";
-import type { FieldsQuery } from "./contract/fields";
 import { PluginGrantViewSchema } from "./plugin-grants";
 import { t } from "./schema-t";
 
@@ -253,8 +252,10 @@ export type PluginConfigDetails = typeof PluginConfigDetailsSchema.static;
 /** The `include` values `GET /admin/plugins/:id` accepts; every fragment is off by default. */
 export type PluginInclude = "contributions" | "config" | "grant";
 
-/** Query of `GET /admin/plugins/:id`: `fields` projects the core row, `include` adds the named fragments. */
-export type PluginByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: PluginInclude[] | undefined };
+/** Query of `GET /admin/plugins/:id`: the core row always rides in full; `include` adds the named fragments. */
+export interface PluginByIdQuery {
+	include?: PluginInclude[] | undefined;
+}
 
 /**
  * `GET /admin/plugins/:id` response: the frozen core row always, and each
