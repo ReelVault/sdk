@@ -6,7 +6,7 @@ import { LibraryScanProgressSchema } from "./library-scan";
 import { LibraryTypeSchema } from "./library-type";
 import { MediaFileSchema } from "./media-file.types";
 import { t } from "./schema-t";
-import { EntitySchema } from "./schema-utils";
+import { EntitySchema, WireTimestamp } from "./schema-utils";
 
 export const MetadataStorageModeSchema = t.Union([t.Literal("database"), t.Literal("sidecar"), t.Literal("database_and_sidecar")], {
 	$id: "MetadataStorageMode",
@@ -180,7 +180,7 @@ export const LibraryPathHealthSchema = t.Object(
 		watchStatus: t.Union([t.Literal("watching"), t.Literal("unwatchable")]),
 		/** Stable code of why the watcher gave up on the path (e.g. `library.path_missing`); the reason's text is never sent. */
 		unwatchableCode: t.Optional(t.String()),
-		unwatchableSince: t.Optional(t.String({ format: "date-time" })),
+		unwatchableSince: t.Optional(WireTimestamp),
 	},
 	{ $id: "LibraryPathHealth" },
 );
@@ -191,7 +191,7 @@ export const LibraryHealthSchema = t.Object(
 	{
 		libraryId: t.String(),
 		/** Finished scan of the library, or null when it was never scanned. */
-		lastScanAt: t.Union([t.String({ format: "date-time" }), t.Null()]),
+		lastScanAt: t.Union([WireTimestamp, t.Null()]),
 		paths: t.Array(LibraryPathHealthSchema),
 	},
 	{ $id: "LibraryHealth" },

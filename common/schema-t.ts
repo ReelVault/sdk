@@ -148,8 +148,8 @@ function Numeric(property?: NumberOptions): TSchema {
 		.Encode((value) => value);
 }
 
-function Integer(property?: IntegerOptions): TInteger;
-function Integer(property?: IntegerOptions): TSchema {
+function IntegerString(property?: IntegerOptions): TInteger;
+function IntegerString(property?: IntegerOptions): TSchema {
 	const { $id: _outerId, ...inner } = property ?? {};
 	const schema = Type.Integer(inner);
 	const compiler = TypeCompiler.Compile(schema);
@@ -237,4 +237,8 @@ function BooleanString(property?: SchemaOptions): TSchema {
 		.Encode((value) => value);
 }
 
-export const t = Object.assign({}, Type, { Nullable, Numeric, Integer, Date: DateType, BooleanString });
+// `t.Integer` stays the plain TypeBox integer (the wire type); the string-accepting
+// transform for query values is `t.IntegerString`. `Numeric`, `Date` and
+// `BooleanString` are likewise request-only transforms — never use them in a
+// response schema, whose static type must match the JSON actually sent.
+export const t = Object.assign({}, Type, { Nullable, Numeric, IntegerString, Date: DateType, BooleanString });

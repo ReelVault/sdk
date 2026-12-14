@@ -1,6 +1,7 @@
 import type { Static } from "@sinclair/typebox";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 import { PlaybackModeSchema, PlaybackReasonsSchema } from "./stream";
 
 export const AdminLiveStreamItemSchema = t.Object(
@@ -22,7 +23,7 @@ export const AdminLiveStreamItemSchema = t.Object(
 		episodeTitle: t.Nullable(t.String()),
 		posterUrl: t.Nullable(t.String()),
 		/** Version of the poster image — feeds the client's image cache key. */
-		posterUpdatedAt: t.Nullable(t.Date()),
+		posterUpdatedAt: t.Nullable(WireTimestamp),
 		backdropUrl: t.Nullable(t.String()),
 		currentTime: t.Number(),
 		duration: t.Number(),
@@ -60,8 +61,8 @@ export const AdminLiveStreamItemSchema = t.Object(
 		browser: t.Nullable(t.String()),
 		os: t.Nullable(t.String()),
 		ipAddress: t.Nullable(t.String()),
-		startedAt: t.String(),
-		lastActivityAt: t.String(),
+		startedAt: WireTimestamp,
+		lastActivityAt: WireTimestamp,
 	},
 	{ $id: "AdminLiveStreamItem" },
 );
@@ -79,7 +80,7 @@ export const AdminActiveDeviceItemSchema = t.Object(
 		clientName: t.String(),
 		browser: t.String(),
 		os: t.String(),
-		lastSeenAt: t.String(),
+		lastSeenAt: WireTimestamp,
 	},
 	{ $id: "AdminActiveDeviceItem" },
 );
@@ -162,8 +163,8 @@ export const AdminEndedLiveSessionItemSchema = t.Object(
 		profileId: t.String(),
 		profileName: t.Nullable(t.String()),
 		reason: t.String(),
-		startedAt: t.String(),
-		endedAt: t.String(),
+		startedAt: WireTimestamp,
+		endedAt: WireTimestamp,
 		durationSeconds: t.Integer({ minimum: 0 }),
 	},
 	{ $id: "AdminEndedLiveSessionItem" },

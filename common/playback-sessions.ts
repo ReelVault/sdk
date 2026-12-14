@@ -1,6 +1,7 @@
 import type { FieldsQuery, SelectFields } from "./contract/fields";
 import { MediaChaptersResponseSchema, SessionSegmentModesSchema, SubtitleDelayFieldSchema } from "./media-chapters";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 import type { PlaybackDiagnostics, TranscodeProgressResponse } from "./stream";
 import {
 	HdrStatusSchema,
@@ -22,7 +23,7 @@ export const CreatePlaybackSessionSchema = t.Object(
 		hdrTransfers: t.Optional(t.Nullable(t.Array(t.String({ minLength: 4, maxLength: 16 }), { maxItems: 8 }))),
 		/** Ask for an SDR rendition on this session only, even on an HDR-capable device. */
 		forceSdr: t.Optional(t.Boolean()),
-		audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
+		audioStreamIndex: t.Optional(t.Nullable(t.IntegerString({ minimum: 0 }))),
 		audioLanguage: t.Optional(t.Nullable(t.String({ minLength: 2, maxLength: 16 }))),
 		subtitleLanguage: t.Optional(t.Nullable(t.String({ minLength: 2, maxLength: 16 }))),
 		subtitlesEnabled: t.Optional(t.Nullable(t.Boolean())),
@@ -38,7 +39,7 @@ export type CreatePlaybackSession = typeof CreatePlaybackSessionSchema.static;
 export const HeartbeatBodySchema = t.Object(
 	{
 		position: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
-		audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
+		audioStreamIndex: t.Optional(t.Nullable(t.IntegerString({ minimum: 0 }))),
 		subtitleId: t.Optional(t.Nullable(t.String())),
 		duration: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
 		isPaused: t.Optional(t.Nullable(t.Boolean())),
@@ -83,8 +84,8 @@ export type PlaybackSession = typeof PlaybackSessionSchema.static;
 export const SwitchPlaybackSessionBodySchema = t.Object(
 	{
 		qualityProfile: t.Optional(t.Union([t.Literal("lan"), t.Literal("wan")])),
-		maxBitrateKbps: t.Optional(t.Integer({ minimum: 1 })),
-		audioStreamIndex: t.Optional(t.Integer({ minimum: 0 })),
+		maxBitrateKbps: t.Optional(t.IntegerString({ minimum: 1 })),
+		audioStreamIndex: t.Optional(t.IntegerString({ minimum: 0 })),
 		subtitleId: t.Optional(t.Nullable(t.String({ minLength: 1 }))),
 	},
 	{ $id: "SwitchPlaybackSessionBody" },
@@ -187,11 +188,11 @@ export const PlaybackSessionSummarySchema = t.Object(
 		type: t.Nullable(t.String()),
 		posterImageId: t.Nullable(t.String()),
 		/** Version of the poster image — feeds the client's image cache key. */
-		posterImageUpdatedAt: t.Nullable(t.Date()),
+		posterImageUpdatedAt: t.Nullable(WireTimestamp),
 		mode: PlaybackModeSchema,
 		state: t.String(),
-		startedAt: t.Number({ minimum: 0 }),
-		lastActivity: t.Number({ minimum: 0 }),
+		startedAtMs: t.Number({ minimum: 0 }),
+		lastActivityMs: t.Number({ minimum: 0 }),
 		positionSeconds: t.Nullable(t.Number({ minimum: 0 })),
 		durationSeconds: t.Nullable(t.Integer({ minimum: 0 })),
 		paused: t.Nullable(t.Boolean()),
@@ -233,7 +234,7 @@ export type MyPlaybackSessionsResponse = typeof MyPlaybackSessionsResponseSchema
 export const CastUrlResponseSchema = t.Object(
 	{
 		url: t.String({ minLength: 1 }),
-		expiresAt: t.String({ format: "date-time" }),
+		expiresAt: WireTimestamp,
 	},
 	{ $id: "CastUrlResponse" },
 );

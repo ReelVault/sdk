@@ -1,5 +1,6 @@
 import type { FieldsQuery } from "./contract/fields";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const PlaybackProgressItemSchema = t.Object(
 	{
@@ -9,7 +10,7 @@ export const PlaybackProgressItemSchema = t.Object(
 		completed: t.Boolean(),
 		audioStreamIndex: t.Optional(t.Union([t.Nullable(t.Integer({ minimum: 0 })), t.Undefined()])),
 		subtitleId: t.Optional(t.Union([t.Nullable(t.String()), t.Undefined()])),
-		updatedAt: t.String({ format: "date-time" }),
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "PlaybackProgressItem" },
 );
@@ -83,7 +84,7 @@ export const UpdatePlaybackProgressSchema = t.Object(
 		// Server normalizes missing/null/non-finite positions to 0 and clamps to
 		// the file duration — clients send the raw playback position.
 		position: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
-		audioStreamIndex: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
+		audioStreamIndex: t.Optional(t.Nullable(t.IntegerString({ minimum: 0 }))),
 		subtitleId: t.Optional(t.Nullable(t.String())),
 		// Language-level choices carried over to the whole title/series.
 		audioLanguage: t.Optional(t.Nullable(t.String())),

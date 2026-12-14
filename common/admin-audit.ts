@@ -1,6 +1,7 @@
 import type { SelectFields } from "./contract/fields";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const AdminAuditActionSchema = t.Union([t.Literal("create"), t.Literal("update"), t.Literal("delete")], { $id: "AdminAuditAction" });
 
@@ -18,7 +19,7 @@ export const AdminAuditEntrySchema = t.Object(
 		requestId: t.Nullable(t.String()),
 		ipAddress: t.Nullable(t.String()),
 		userAgent: t.Nullable(t.String()),
-		createdAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
 	},
 	{ $id: "AdminAuditEntry" },
 );
@@ -47,7 +48,7 @@ export const AdminAuditActorSummarySchema = t.Object(
 		creates: t.Integer({ minimum: 0 }),
 		updates: t.Integer({ minimum: 0 }),
 		deletes: t.Integer({ minimum: 0 }),
-		lastAt: t.Nullable(t.String({ format: "date-time" })),
+		lastAt: t.Nullable(WireTimestamp),
 	},
 	{ $id: "AdminAuditActorSummary" },
 );

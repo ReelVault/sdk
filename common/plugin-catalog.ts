@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const PluginCatalogCategorySchema = t.Union(
 	[t.Literal("metadata"), t.Literal("subtitles"), t.Literal("automation"), t.Literal("integrations"), t.Literal("ui"), t.Literal("other")],
@@ -15,10 +16,10 @@ export const PluginRepositorySchema = t.Object(
 		url: t.String(),
 		enabled: t.Boolean(),
 		hasToken: t.Boolean(),
-		lastRefreshedAt: t.Nullable(t.String({ format: "date-time" })),
+		lastRefreshedAt: t.Nullable(WireTimestamp),
 		lastErrorCode: t.Nullable(t.String()),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "PluginRepository" },
 );

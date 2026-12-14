@@ -197,6 +197,7 @@
 - **`metadata.getAll` no longer accepts a `facets` parameter it never used** - the list route never counted facets, so the parameter silently did nothing; facet counts are `metadata.getFacets(...)`.
 - **List limits refuse out-of-range values instead of clamping them** - `ClampedInteger` is replaced by `BoundedInteger(minimum, maximum, default)`; a discover, top-10, upcoming or up-next `limit` outside its range is now a validation error instead of being silently cut to the nearest bound.
 - **Deleting an image always removes its file** - the `deleteFile` argument of `images.delete` is removed; the server has always deleted the physical file with the image, so the flag only promised a metadata-only delete that never happened. Call `images.delete(imageId, requestOptions?)`.
+- **Response types are the wire types** - timestamps in responses (`createdAt`, `updatedAt` and the other `*At` fields) are now typed as the RFC 3339 strings the server sends instead of `Date`, so parse them before calling date methods; the epoch-millisecond fields are named for their unit (`startedAtMs`, `lastActivityMs`, `lastFailureAtMs`). `t.Integer` is the plain wire integer again, and query schemas accept string values through `t.IntegerString` instead.
 
 ### Performance
 

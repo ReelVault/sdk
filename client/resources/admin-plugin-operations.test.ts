@@ -9,7 +9,7 @@ const view: PluginOperationStatsView = {
 			operation: "search.query",
 			phase: "around",
 			failures: 2,
-			lastFailureAt: 1_700_000_000_000,
+			lastFailureAtMs: 1_700_000_000_000,
 			circuitState: "open",
 			skipped: 3,
 		},

@@ -5,6 +5,7 @@ import { MetadataWithRelationSchema } from "./metadata.types";
 import { MetadataStateSchema } from "./metadata-state";
 import { MAX_PLAYLIST_ITEMS } from "./playlists.constants";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export { MAX_PLAYLIST_ITEMS, MAX_PLAYLISTS_PER_PROFILE } from "./playlists.constants";
 
@@ -15,8 +16,8 @@ export const PlaylistSchema = t.Object(
 		description: t.Nullable(t.String({ maxLength: 1000 })),
 		/** Items the playlist holds, including the ones hidden from the profile. */
 		itemCount: t.Integer({ minimum: 0, maximum: MAX_PLAYLIST_ITEMS }),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "Playlist" },
 );
@@ -35,7 +36,7 @@ export const PlaylistItemSchema = t.Object(
 		metadataId: t.String({ minLength: 1 }),
 		position: t.Integer({ minimum: 0 }),
 		status: PlaylistItemStatusSchema,
-		addedAt: t.String({ format: "date-time" }),
+		addedAt: WireTimestamp,
 		/** The title's card, present when the list was asked for `include=metadata`; `fields` projects it. */
 		metadata: t.Optional(
 			ProjectedResponseSchema(t.Composite([MetadataWithRelationSchema, t.Object({ state: t.Optional(MetadataStateSchema) })])),

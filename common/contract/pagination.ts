@@ -1,4 +1,6 @@
 import type { Static, TSchema } from "@sinclair/typebox";
+import { t } from "../schema-t";
+import type { FieldsQuery } from "./fields";
 import {
 	type FacetQuery,
 	FacetQuerySchema,
@@ -8,8 +10,6 @@ import {
 	type SearchQuery,
 	SearchQuerySchema,
 } from "./filters";
-import type { FieldsQuery } from "./fields";
-import { t } from "../schema-t";
 
 /** Offset pagination query — `page`/`limit` only; cursor endpoints use `CursorPaginationQuery`. */
 export interface PaginationQuery {
@@ -79,8 +79,8 @@ export type PaginationMeta = typeof PaginationMetaSchema.static;
  */
 export const PaginationQuerySchema = t.Object(
 	{
-		page: t.Optional(t.Integer({ minimum: 1, maximum: 100_000 })),
-		limit: t.Optional(t.Integer({ minimum: 1, maximum: 500 })),
+		page: t.Optional(t.IntegerString({ minimum: 1, maximum: 100_000 })),
+		limit: t.Optional(t.IntegerString({ minimum: 1, maximum: 500 })),
 	},
 	{ $id: "PaginationQuery" },
 );

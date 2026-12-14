@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /**
  * Live view of every child process the server has spawned (ffmpeg streaming and
@@ -17,7 +18,7 @@ export const AdminProcessSnapshotSchema = t.Object(
 		pid: t.Nullable(t.Integer({ minimum: 1 })),
 		purpose: AdminProcessPurposeSchema,
 		label: t.Nullable(t.String()),
-		startedAt: t.String({ format: "date-time" }),
+		startedAt: WireTimestamp,
 		runtimeMs: t.Integer({ minimum: 0 }),
 	},
 	{ $id: "AdminProcessSnapshot" },

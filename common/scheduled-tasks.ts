@@ -1,5 +1,6 @@
 import type { Static } from "@sinclair/typebox";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const TaskTriggerTypeSchema = t.Union([t.Literal("startup"), t.Literal("daily"), t.Literal("weekly"), t.Literal("interval")], {
 	$id: "TaskTriggerType",
@@ -29,8 +30,8 @@ export type ScheduledTaskCategory = Static<typeof ScheduledTaskCategorySchema>;
 
 export const TaskLastExecutionSchema = t.Object(
 	{
-		startedAt: t.String({ format: "date-time" }),
-		completedAt: t.Optional(t.String({ format: "date-time" })),
+		startedAt: WireTimestamp,
+		completedAt: t.Optional(WireTimestamp),
 		durationMs: t.Optional(t.Integer({ minimum: 0 })),
 		status: t.Union([t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")]),
 		error: t.Optional(t.String()),

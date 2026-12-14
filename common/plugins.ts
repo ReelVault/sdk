@@ -1,6 +1,7 @@
 import { ResourceActionsSchema } from "./contract/actions";
 import { PluginGrantViewSchema } from "./plugin-grants";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const PluginLifecycleStateSchema = t.Union(
 	[
@@ -65,7 +66,7 @@ export const PluginAdminStatusSchema = t.Object(
 		/** Capabilities the plugin's manifest declares; empty when the manifest cannot be read. */
 		capabilities: t.Array(t.String()),
 		/** Installer-managed plugins only: when the installed package was written. */
-		installedAt: t.Optional(t.String()),
+		installedAt: t.Optional(WireTimestamp),
 		/** Installer-managed plugins only: where the package came from (`upload` or a catalog reference). */
 		source: t.Optional(t.String()),
 		/**

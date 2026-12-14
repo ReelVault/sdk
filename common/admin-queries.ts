@@ -3,6 +3,7 @@ import { DateRangeSchema, EnumFilterSchema, FieldsQuerySchema, IdListSchema, Nam
 import { PaginationQuerySchema } from "./contract/pagination";
 import { SortQuerySchema } from "./contract/sorting";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /**
  * Query contracts for the admin list routes. Each exported type is derived
@@ -16,16 +17,16 @@ import { t } from "./schema-t";
 
 export const CreatedAtBoundsSchema = t.Object(
 	{
-		createdFrom: t.Optional(t.String({ format: "date-time" })),
-		createdTo: t.Optional(t.String({ format: "date-time" })),
+		createdFrom: t.Optional(WireTimestamp),
+		createdTo: t.Optional(WireTimestamp),
 	},
 	{ $id: "CreatedAtBounds" },
 );
 
 export const LastActiveBoundsSchema = t.Object(
 	{
-		lastActiveFrom: t.Optional(t.String({ format: "date-time" })),
-		lastActiveTo: t.Optional(t.String({ format: "date-time" })),
+		lastActiveFrom: t.Optional(WireTimestamp),
+		lastActiveTo: t.Optional(WireTimestamp),
 	},
 	{ $id: "LastActiveBounds" },
 );

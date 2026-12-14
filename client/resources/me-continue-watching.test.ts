@@ -113,7 +113,7 @@ describe("continue-watching item contract", () => {
 			mediaFileId: "file-1",
 			metadata: { id: "meta-1", title: "Bravo", type: "movie" },
 			backdropId: "backdrop-1",
-			backdropUpdatedAt: new Date("2026-01-05T00:00:00Z"),
+			backdropUpdatedAt: "2026-01-05T00:00:00.000Z",
 			episode: null,
 			position: 600,
 			duration: 3600,

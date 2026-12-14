@@ -1,6 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 import { SubtitleTrackFlagProperties } from "./subtitle-entity.types";
 
 /** `POST /subtitles/bulk-delete` — at most 200 subtitle ids per request. */
@@ -40,8 +41,8 @@ export const SubtitleSchema = t.Object(
 		/** `false` for image-based embedded tracks (PGS, VobSub): they cannot be served as text. */
 		extractable: t.Optional(t.Boolean()),
 		...SubtitleTrackFlagProperties,
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "Subtitle" },
 );
@@ -56,7 +57,7 @@ export const CreateSubtitleRequestSchema = t.Object(
 		format: t.String(),
 		type: t.Optional(SubtitleTypeSchema),
 		sourcePath: t.Optional(t.String({ minLength: 1 })),
-		streamIndex: t.Optional(t.Integer({ minimum: 0 })),
+		streamIndex: t.Optional(t.IntegerString({ minimum: 0 })),
 		isDefault: t.Optional(t.Boolean()),
 		isForced: t.Optional(t.Boolean()),
 		isHearingImpaired: t.Optional(t.Boolean()),
@@ -79,7 +80,7 @@ export const SubtitleFiltersSchema = t.Object(
 		label: t.Optional(t.String()),
 		format: t.Optional(t.String()),
 		type: t.Optional(SubtitleTypeSchema),
-		streamIndex: t.Optional(t.Integer({ minimum: 0 })),
+		streamIndex: t.Optional(t.IntegerString({ minimum: 0 })),
 		isDefault: t.Optional(t.Boolean()),
 		isForced: t.Optional(t.Boolean()),
 	},

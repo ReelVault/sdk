@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /** Visual weight of the banner; the client only renders the level the server sends. */
 export const AnnouncementLevelSchema = t.Union([t.Literal("info"), t.Literal("warning"), t.Literal("critical")], {
@@ -18,7 +19,7 @@ export const AnnouncementSchema = t.Object(
 		level: AnnouncementLevelSchema,
 		active: t.Boolean(),
 		/** Last change to the announcement, as an ISO 8601 timestamp. */
-		updatedAt: t.String({ format: "date-time" }),
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "Announcement" },
 );

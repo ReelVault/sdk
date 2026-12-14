@@ -1,5 +1,6 @@
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const InsightsRangeSchema = t.Union([t.Literal("7d"), t.Literal("30d"), t.Literal("90d"), t.Literal("1y"), t.Literal("all")], {
 	$id: "InsightsRange",
@@ -22,7 +23,7 @@ export const TopWatchedMediaSchema = t.Object(
 		type: CatalogMediaTypeSchema,
 		posterUrl: t.Nullable(t.String()),
 		/** Version of the poster image — feeds the client's image cache key. */
-		posterUpdatedAt: t.Nullable(t.Date()),
+		posterUpdatedAt: t.Nullable(WireTimestamp),
 		backdropUrl: t.Nullable(t.String()),
 		releaseYear: t.Nullable(t.Integer()),
 		minutes: t.Integer({ minimum: 0 }),
@@ -154,7 +155,7 @@ export const AdminAnalyticsUserLeaderboardSchema = t.Object(
 		userEmail: t.String(),
 		totalMinutes: t.Integer({ minimum: 0 }),
 		titlesCount: t.Integer({ minimum: 0 }),
-		lastWatchedAt: t.Nullable(t.String()),
+		lastWatchedAt: t.Nullable(WireTimestamp),
 	},
 	{ $id: "AdminAnalyticsUserLeaderboard" },
 );
@@ -169,7 +170,7 @@ export const AdminAnalyticsStreamHistoryItemSchema = t.Object(
 		posterUrl: t.Nullable(t.String()),
 		durationWatched: t.Nullable(t.Integer()),
 		isFullWatch: t.Boolean(),
-		watchedAt: t.String(),
+		watchedAt: WireTimestamp,
 	},
 	{ $id: "AdminAnalyticsStreamHistoryItem" },
 );

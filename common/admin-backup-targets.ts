@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 const TargetBase = {
 	id: t.String({ minLength: 1, maxLength: 64 }),
@@ -44,8 +45,8 @@ export type BackupTarget = typeof BackupTargetSchema.static;
 
 export const BackupTargetStatusSchema = t.Object(
 	{
-		lastSuccessAt: t.Nullable(t.String()),
-		lastFailureAt: t.Nullable(t.String()),
+		lastSuccessAt: t.Nullable(WireTimestamp),
+		lastFailureAt: t.Nullable(WireTimestamp),
 		lastErrorCode: t.Nullable(t.String()),
 		ageMs: t.Nullable(t.Integer()),
 	},

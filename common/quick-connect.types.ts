@@ -1,5 +1,6 @@
 import { AuthUserSchema } from "./auth-user";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const QuickConnectInitiateResponseSchema = t.Object(
 	{
@@ -41,7 +42,7 @@ export const QuickConnectInitiatorSchema = t.Object(
 		/** The initiating device's client address, or null when the server does not know it. */
 		address: t.Nullable(t.String()),
 		/** When the device initiated the request. */
-		initiatedAt: t.String({ format: "date-time" }),
+		initiatedAt: WireTimestamp,
 	},
 	{ $id: "QuickConnectInitiator" },
 );

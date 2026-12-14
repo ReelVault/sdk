@@ -13,7 +13,7 @@ import {
 } from "./metadata.types";
 import { MetadataImageTypesQuerySchema } from "./metadata-images";
 import { t } from "./schema-t";
-import { BoundedInteger } from "./schema-utils";
+import { BoundedInteger, WireTimestamp } from "./schema-utils";
 
 /**
  * Why a title was recommended. The server sends the kind and the provider
@@ -202,8 +202,8 @@ export const Top10ResponseSchema = t.Object(
 	{
 		window: Top10WindowSchema,
 		/** ISO date-time strings on the wire; the server serializes Dates to JSON. */
-		since: t.String({ format: "date-time" }),
-		generatedAt: t.String({ format: "date-time" }),
+		since: WireTimestamp,
+		generatedAt: WireTimestamp,
 		items: t.Array(Top10ItemSchema),
 	},
 	{ $id: "Top10Response" },
@@ -240,7 +240,7 @@ export const UpcomingQuerySchema = t.Object(
 		to: t.Optional(t.String({ pattern: String.raw`^\d{4}-\d{2}-\d{2}$`, maxLength: 10 })),
 		libraryId: t.Optional(t.String({ minLength: 1, maxLength: 256 })),
 		type: t.Optional(t.Union([t.Literal("movie"), t.Literal("episode"), t.Literal("any")])),
-		page: t.Optional(t.Integer({ minimum: 1 })),
+		page: t.Optional(t.IntegerString({ minimum: 1 })),
 		limit: t.Optional(BoundedInteger(1, 50, 20)),
 	},
 	{ $id: "UpcomingQuery" },

@@ -109,8 +109,8 @@ describe("catalog and profile lookups", () => {
 			avatarUrl: null,
 			pin: null,
 			hasPin: true,
-			createdAt: new Date(0),
-			updatedAt: new Date(0),
+			createdAt: "1970-01-01T00:00:00.000Z",
+			updatedAt: "1970-01-01T00:00:00.000Z",
 		};
 
 		expect(Value.Check(ProfileWithPinSchema, profile)).toBe(true);

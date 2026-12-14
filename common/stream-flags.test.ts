@@ -51,8 +51,8 @@ const subtitleEntity = {
 	machineTranslated: false,
 	foreignPartsOnly: true,
 	fps: 23.976,
-	createdAt: new Date("2026-01-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
 } satisfies SubtitleEntity;
 
 const { machineTranslated: _entityMachine, foreignPartsOnly: _entityForeign, fps: _entityFps, ...legacySubtitleEntity } = subtitleEntity;
@@ -117,15 +117,15 @@ const mediaFileBase = {
 	qualityTag: "1080p",
 	isDefault: true,
 	isEnabled: true,
-	createdAt: new Date("2026-01-01T00:00:00.000Z"),
-	updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
 	videoStreams: [],
 	library: {
 		id: "lib-1",
 		name: "Movies",
 		type: "movies" as const,
-		createdAt: new Date("2026-01-01T00:00:00.000Z"),
-		updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+		createdAt: "2026-01-01T00:00:00.000Z",
+		updatedAt: "2026-01-01T00:00:00.000Z",
 	},
 };
 

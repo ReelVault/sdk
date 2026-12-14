@@ -1,5 +1,6 @@
 import { PlaybackModeSchema, PlaybackReasonsSchema } from "./playback-decision";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /** How a session renders HDR source material: tone-mapped to SDR, passed through, or the device cannot. */
 export const HdrStatusSchema = t.Union([t.Literal("toneMapped"), t.Literal("direct"), t.Literal("unsupportedDevice")], {
@@ -64,8 +65,8 @@ export const PlaybackDiagnosticsSessionSchema = t.Object(
 		audioFilterReason: t.Optional(AudioFilterReasonSchema),
 		reasons: PlaybackReasonsSchema,
 		startTime: t.Number({ minimum: 0 }),
-		startedAt: t.String({ format: "date-time" }),
-		lastActivityAt: t.String({ format: "date-time" }),
+		startedAt: WireTimestamp,
+		lastActivityAt: WireTimestamp,
 		processId: t.Nullable(t.Integer()),
 		processExitCode: t.Nullable(t.Integer()),
 		/** ffmpeg encode position/speed from the transcode progress monitor. */
@@ -109,7 +110,7 @@ export const StreamHeartbeatResponseSchema = t.Object(
 	{
 		status: t.Literal("ok"),
 		sessionId: t.String(),
-		timestamp: t.String({ format: "date-time" }),
+		timestamp: WireTimestamp,
 		/** Session entity state — a finished process (EOF) is healthy; only `ended` sessions require a reconnect. */
 		state: t.Union([t.Literal("creating"), t.Literal("active"), t.Literal("ending")]),
 		/** How many FFmpeg processes have run inside this session (seek/quality restarts included). */

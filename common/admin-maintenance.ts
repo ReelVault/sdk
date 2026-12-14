@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const MaintenanceActionSchema = t.Union(
 	[
@@ -46,7 +47,7 @@ export const MaintenancePreviewResponseSchema = t.Object(
 	{
 		plan: t.Any(),
 		confirmToken: t.String({ minLength: 1 }),
-		expiresAt: t.String({ format: "date-time" }),
+		expiresAt: WireTimestamp,
 		operationId: t.String(),
 	},
 	{ $id: "MaintenancePreviewResponse" },
@@ -69,7 +70,7 @@ export const MaintenanceStatusSchema = t.Object(
 		stage: t.String(),
 		percent: t.Optional(t.Integer({ minimum: 0, maximum: 100 })),
 		message: t.Optional(t.String()),
-		at: t.String({ format: "date-time" }),
+		at: WireTimestamp,
 		completed: t.Boolean(),
 		failed: t.Boolean(),
 	},

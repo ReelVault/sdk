@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const SubsystemStatusSchema = t.Object(
 	{
@@ -14,7 +15,7 @@ export type SubsystemStatus = typeof SubsystemStatusSchema.static;
 export const HealthResponseSchema = t.Object(
 	{
 		status: t.Union([t.Literal("ok"), t.Literal("degraded")]),
-		timestamp: t.String({ format: "date-time" }),
+		timestamp: WireTimestamp,
 		uptime: t.Number(),
 		environment: t.String(),
 		subsystems: t.Array(SubsystemStatusSchema),

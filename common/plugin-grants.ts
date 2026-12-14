@@ -1,6 +1,7 @@
 import { ActionDecisionSchema } from "./contract/actions";
 import { PLUGIN_CAPABILITIES } from "./plugin-runtime-limits";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /** Storage shape of an administrator's consent decision. A null revoke date means the grant is active. */
 export const PluginGrantStoredSchema = t.Object(
@@ -8,10 +9,10 @@ export const PluginGrantStoredSchema = t.Object(
 		pluginId: t.String({ minLength: 1, maxLength: 128 }),
 		capabilities: t.Array(t.String()),
 		permissionsHash: t.String(),
-		approvedAt: t.String({ format: "date-time" }),
+		approvedAt: WireTimestamp,
 		approvedBy: t.String(),
 		legacy: t.Boolean(),
-		revokedAt: t.Union([t.String({ format: "date-time" }), t.Null()]),
+		revokedAt: t.Union([WireTimestamp, t.Null()]),
 	},
 	{ $id: "PluginGrantStored" },
 );

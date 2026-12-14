@@ -1,5 +1,6 @@
 import type { PlaybackArtifactKind } from "./playback.constants";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export type { PlaybackArtifactKind } from "./playback.constants";
 export { playbackArtifactKinds } from "./playback.constants";
@@ -12,7 +13,7 @@ export const PlaybackArtifactSchema = t.Object(
 		kind: t.Union([t.Literal("trickplay"), t.Literal("chapters"), t.Literal("preview"), t.Literal("waveform")]),
 		url: t.String(),
 		contentType: t.String(),
-		createdAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
 	},
 	{ $id: "PlaybackArtifact" },
 );

@@ -3,6 +3,7 @@ import { AuthUserSchema } from "./auth-user";
 import type { PaginatedResponse } from "./contract/pagination";
 import { EffectiveProfilePolicySchema } from "./profile-policy.types";
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 export const RegisterRequestSchema = t.Object(
 	{
@@ -42,9 +43,9 @@ export const AuthSessionSchema = t.Object(
 	{
 		id: t.String(),
 		userId: t.String(),
-		expiresAt: t.String({ format: "date-time" }),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		expiresAt: WireTimestamp,
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "AuthSession", additionalProperties: false },
 );
@@ -56,9 +57,9 @@ export const ActiveSessionSchema = t.Object(
 		id: t.String(),
 		ipAddress: t.Nullable(t.String()),
 		userAgent: t.Nullable(t.String()),
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
-		expiresAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
+		expiresAt: WireTimestamp,
 		isCurrent: t.Boolean(),
 	},
 	{ $id: "ActiveSession" },
@@ -79,8 +80,8 @@ export const AuthProfileSchema = t.Object(
 		policyId: t.Nullable(t.String()),
 		/** The rules the server enforces for this profile, resolved from its policy. */
 		policy: EffectiveProfilePolicySchema,
-		createdAt: t.String({ format: "date-time" }),
-		updatedAt: t.String({ format: "date-time" }),
+		createdAt: WireTimestamp,
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "AuthProfile", additionalProperties: false },
 );

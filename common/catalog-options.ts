@@ -1,4 +1,5 @@
 import { t } from "./schema-t";
+import { WireTimestamp } from "./schema-utils";
 
 /**
  * One selectable value returned by `GET /metadata/filter-options`.
@@ -67,7 +68,7 @@ export const CatalogFilterOptionsSchema = t.Object(
 		subtitleLanguages: t.Array(CatalogFilterOptionSchema),
 		statuses: t.Array(CatalogFilterOptionSchema),
 		ratings: CatalogFilterOptionsRatingsSchema,
-		updatedAt: t.String({ format: "date-time" }),
+		updatedAt: WireTimestamp,
 	},
 	{ $id: "CatalogFilterOptions" },
 );
