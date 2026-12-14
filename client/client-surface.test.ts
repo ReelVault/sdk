@@ -24,9 +24,12 @@ import { AdminWorkersClient } from "./resources/admin/workers";
  * The root client is deliberately outside the resource vocabulary: its own
  * methods are pinned by name in the root test below — `setAccessToken` and
  * `getAccessToken` (the token accessors; `set` would fail the resource ban
- * on `set<Verb>`) plus the private `createResource` — so a new root method
- * must be added to that pin consciously. Widening the vocabulary check to
- * the root is a separate, deliberate decision, not an accident of coverage.
+ * on `set<Verb>`) plus the private `createResource` — and so are arrow
+ * function or accessor fields living on the root instance itself, so a new
+ * root method must be added to that pin consciously. `BaseResource.prototype`
+ * is pinned exactly too, so a helper added to the shared base cannot escape
+ * the guard silently. Widening the vocabulary check to the root is a
+ * separate, deliberate decision, not an accident of coverage.
  */
 
 const CRUD_VERBS = new Set(["list", "get", "create", "update", "delete"]);
@@ -139,6 +142,21 @@ function surfaceClient(): ReelVaultClient {
 	});
 }
 
+function isMethodDescriptor(descriptor: PropertyDescriptor | undefined): boolean {
+	return typeof descriptor?.value === "function" || typeof descriptor?.get === "function";
+}
+
+/** Method-valued entries defined on the object itself: arrow-function fields and accessor properties. */
+function ownMethodNames(value: object): string[] {
+	const names: string[] = [];
+	for (const name of Object.getOwnPropertyNames(value)) {
+		if (name === "constructor") continue;
+		if (isMethodDescriptor(Reflect.getOwnPropertyDescriptor(value, name))) names.push(name);
+	}
+
+	return names.toSorted();
+}
+
 /**
  * Every public method of every resource client reachable from the root, as
  * dotted paths: prototype methods, methods defined by a getter, and
@@ -159,8 +177,6 @@ function collectSurfaceMethods(client: ReelVaultClient): string[] {
 				const methodPath = path === "" ? name : `${path}.${name}`;
 				if (!found.includes(methodPath)) found.push(methodPath);
 			};
-			const isMethodDescriptor = (descriptor: PropertyDescriptor | undefined): boolean =>
-				typeof descriptor?.value === "function" || typeof descriptor?.get === "function";
 
 			let proto: object | null = Object.getPrototypeOf(value);
 			while (proto !== null && proto !== BaseResource.prototype && proto !== Object.prototype) {
@@ -249,6 +265,8 @@ describe("client verb vocabulary", () => {
 	});
 
 	test("the root client's own methods are pinned outside the resource vocabulary", () => {
+		const client = surfaceClient();
+
 		// `setAccessToken` would fail the `set<Verb>` ban and `createResource` is
 		// private; both are consciously out of scope (see the file header). A new
 		// root method must amend this pin on purpose.
@@ -257,6 +275,38 @@ describe("client verb vocabulary", () => {
 			"setAccessToken",
 			"getAccessToken",
 			"createResource",
+		]);
+		// Arrow-function and accessor fields live on the instance, not the
+		// prototype, so pin them too instead of letting them escape the check.
+		expect(ownMethodNames(client)).toEqual([]);
+	});
+
+	test("the root pin sees an arrow-function field and a getter on the root instance", () => {
+		const client = surfaceClient();
+		Object.defineProperty(client, "listArrowProbe", { value: () => undefined });
+		Object.defineProperty(client, "getGetterProbe", { get: () => () => undefined });
+
+		expect(ownMethodNames(client)).toEqual(["getGetterProbe", "listArrowProbe"]);
+	});
+
+	test("BaseResource.prototype is pinned exactly", () => {
+		expect(Object.getOwnPropertyNames(BaseResource.prototype)).toEqual([
+			"constructor",
+			"apiUrl",
+			"urlForValidation",
+			"resendAfterUnauthorized",
+			"segment",
+			"mergeCallHeaders",
+			"rejectOnInvalid",
+			"request",
+			"_get",
+			"_post",
+			"_put",
+			"_patch",
+			"_delete",
+			"send",
+			"sendValidated",
+			"_requestRaw",
 		]);
 	});
 

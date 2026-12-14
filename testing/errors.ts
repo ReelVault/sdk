@@ -46,10 +46,17 @@ function hasToJSON(error: Error): error is SerializableError {
  *
  * A foreign cause whose own `toJSON()` throws (or returns a graph JSON
  * cannot write) degrades to the same leaf, so no caller code runs unguarded
- * inside a host error's serialization.
+ * inside a host error's serialization. The cause itself is read inside the
+ * guard too: a subclass getter that throws leaves the error without a
+ * serialized cause instead of breaking `toJSON()`.
  */
 function serializedCause(owner: Error): Record<string, unknown> | undefined {
-	const cause = owner.cause;
+	let cause: unknown;
+	try {
+		cause = owner.cause;
+	} catch {
+		return undefined;
+	}
 	if (!(cause instanceof Error)) return undefined;
 
 	try {
@@ -85,14 +92,21 @@ function safeErrorLeaf(error: Error): { name: string; message: string } {
 	}
 }
 
-/** One cause through its own guarded `toJSON()`, degrading to {@link safeErrorLeaf} when that throws or cannot be written as JSON. */
+/**
+ * One cause through its own guarded `toJSON()`, degrading to
+ * {@link safeErrorLeaf} when that throws or cannot be written as JSON. The
+ * result is materialized into a plain JSON value inside the guard, so a
+ * stateful foreign `toJSON()` nested in it cannot run again and throw when a
+ * logger stringifies the already-serialized error.
+ */
 function serializedCauseValue(cause: Error): Record<string, unknown> {
 	try {
 		const serialized: unknown = hasToJSON(cause) ? cause.toJSON() : safeErrorLeaf(cause);
 		if (!isRecord(serialized)) return safeErrorLeaf(cause);
-		JSON.stringify(serialized);
+		const json = JSON.stringify(serialized);
+		const materialized: unknown = JSON.parse(json);
 
-		return serialized;
+		return isRecord(materialized) ? materialized : safeErrorLeaf(cause);
 	} catch {
 		return safeErrorLeaf(cause);
 	}

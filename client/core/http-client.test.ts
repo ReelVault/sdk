@@ -1145,6 +1145,89 @@ describe("client construction", () => {
 		}
 	});
 
+	test("a baseUrl with zero-width, bidi, non-BMP or IDNA-dropped characters refuses as a baseUrl validation error, async and sync, without sending", async () => {
+		const badBases = [
+			`${ORIGIN}/\u200c`,
+			`${ORIGIN}/\u200d`,
+			`${ORIGIN}/\u2066`,
+			`${ORIGIN}/\u2067`,
+			`${ORIGIN}/\u2068`,
+			`${ORIGIN}/\u2069`,
+			`${ORIGIN}/\u061c`,
+			`${ORIGIN}/\u{1d173}`,
+			"http://reel\u00advault.test",
+			"http://reel\u034fvault.test",
+			"http://reel\u3164vault.test",
+			`${ORIGIN}/\ud800`,
+		];
+
+		for (const baseUrl of badBases) {
+			let sends = 0;
+			const client = new ReelVaultClient({
+				baseUrl,
+				fetcher: () => {
+					sends += 1;
+
+					return Promise.resolve(ok());
+				},
+			});
+
+			const failure = await client.metadata.get("x").then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			if (failure instanceof ReelVaultValidationError) {
+				expect(failure.errors).toMatchObject([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL" }]);
+			}
+			expect(() => client.images.getUrl("x")).toThrow(ReelVaultValidationError);
+			expect(() => client.events.getWebSocketUrl()).toThrow(ReelVaultValidationError);
+			expect(sends).toBe(0);
+		}
+	});
+
+	test("a baseUrl is normalized once by the URL parser, so async requests and sync links share one address", async () => {
+		for (const baseUrl of ["HTTPS://Media.Example.ORG:443/a/../reelvault/", "https://media.example.org/a/%2e%2e/reelvault///"]) {
+			const sent: string[] = [];
+			const client = new ReelVaultClient({
+				baseUrl,
+				fetcher: (url) => {
+					sent.push(String(url));
+
+					return Promise.resolve(ok());
+				},
+			});
+
+			await client.metadata.get("x");
+			expect(sent).toEqual(["https://media.example.org/reelvault/v1/metadata/x"]);
+			expect(client.images.getUrl("x")).toBe("https://media.example.org/reelvault/v1/images/x");
+			expect(client.events.getWebSocketUrl()).toBe("wss://media.example.org/reelvault/v1/events/ws?compact=1");
+		}
+	});
+
+	test("a non-http(s) baseUrl refuses as a baseUrl validation error, async and sync, without sending", async () => {
+		for (const baseUrl of ["ftp://reelvault.test", "file:///reelvault", "ws://reelvault.test"]) {
+			let sends = 0;
+			const client = new ReelVaultClient({
+				baseUrl,
+				fetcher: () => {
+					sends += 1;
+
+					return Promise.resolve(ok());
+				},
+			});
+
+			const failure = await client.metadata.get("x").then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(failure).toBeInstanceOf(ReelVaultValidationError);
+			expect(() => client.images.getUrl("x")).toThrow(ReelVaultValidationError);
+			expect(() => client.events.getWebSocketUrl()).toThrow(ReelVaultValidationError);
+			expect(sends).toBe(0);
+		}
+	});
+
 	test("a baseUrl getter that throws its own error propagates that error unchanged, async and sync", async () => {
 		const boom = new Error("no server selected");
 		const client = new ReelVaultClient({
@@ -1302,6 +1385,68 @@ describe("error serialization", () => {
 		const wrapped = new TimeoutError(`${ORIGIN}/v1/x`, 30, new CyclicToJSON());
 		expect(wrapped.toJSON().cause).toEqual({ name: "CyclicToJSON", message: "cyclic boom" });
 		expect(() => JSON.stringify(wrapped)).not.toThrow();
+	});
+
+	test("a cause whose nested foreign toJSON is stateful is materialized once, so serializing the returned cause cannot throw later", () => {
+		let calls = 0;
+		const nested = {
+			toJSON(): Record<string, unknown> {
+				calls += 1;
+				if (calls > 1) throw new RangeError("second call");
+				return { stage: "ok" };
+			},
+		};
+		class StatefulCause extends Error {
+			constructor() {
+				super("stateful boom");
+				this.name = "StatefulCause";
+			}
+
+			toJSON(): Record<string, unknown> {
+				return { name: this.name, message: this.message, nested };
+			}
+		}
+
+		const error = new NetworkError("net failed", `${ORIGIN}/v1/x`, new StatefulCause());
+		const serialized = error.toJSON();
+		expect(serialized.cause).toEqual({ name: "StatefulCause", message: "stateful boom", nested: { stage: "ok" } });
+		expect(() => JSON.stringify(serialized)).not.toThrow();
+		expect(calls).toBe(1);
+		expect(() => JSON.stringify(error)).not.toThrow();
+	});
+
+	test("a throwing cause getter does not break toJSON of the client errors", () => {
+		const errors: Array<ReelVaultError | NetworkError | TimeoutError> = [
+			new ReelVaultError(500, "Down", { code: "server.down" }, `${ORIGIN}/v1/x`),
+			new NetworkError("net failed", `${ORIGIN}/v1/x`),
+			new TimeoutError(`${ORIGIN}/v1/x`, 30),
+		];
+
+		for (const error of errors) {
+			Object.defineProperty(error, "cause", {
+				configurable: true,
+				get() {
+					throw new Error("cause getter boom");
+				},
+			});
+
+			expect(() => error.toJSON()).not.toThrow();
+			expect(error.toJSON()).not.toHaveProperty("cause");
+			expect(() => JSON.stringify(error)).not.toThrow();
+		}
+	});
+
+	test("ReelVaultError.toJSON documents the caller's data identity and stays JSON-safe", () => {
+		const data = { code: "server.down", detail: "Down", nested: { items: [1, true, "x"] } };
+		const error = new ReelVaultError(503, "Down", data, `${ORIGIN}/v1/y`);
+
+		const serialized = error.toJSON();
+		expect(serialized.data).toBe(data);
+		expect(error.data).toBe(data);
+		expect(() => JSON.stringify(serialized)).not.toThrow();
+		expect(() => JSON.stringify(error)).not.toThrow();
+		const logged = JSON.stringify(serialized);
+		expect(JSON.parse(logged).data).toEqual(data);
 	});
 
 	test("ReelVaultError serializes cyclic and BigInt data safely while the instance keeps the originals", () => {

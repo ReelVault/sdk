@@ -3,11 +3,18 @@ import type { QueryParams } from "./types";
 
 const TRAILING_SLASH_REGEX = /\/+$/;
 
-/** Schemes whose parser treats a backslash as a path separator. */
-const SPECIAL_SCHEMES = new Set(["http:", "https:", "ws:", "wss:", "ftp:", "file:"]);
+/** Schemes a ReelVault server address may use. */
+const HTTP_SCHEMES = new Set(["http:", "https:"]);
 
-/** Any whitespace, including the Unicode spaces the `charCodeAt` checks below do not name. */
-const WHITESPACE_REGEX = /\s/;
+/**
+ * Characters the URL parser or IDNA silently removes, rewrites or encodes —
+ * controls, lone surrogates, whitespace and the default-ignorable format
+ * characters (zero-width and bidi marks, soft hyphens, variation selectors,
+ * non-BMP format characters, ...). Unicode property escapes scan code points,
+ * so astral characters and future members of the same categories are covered
+ * without extending a hand-maintained list.
+ */
+const UNUSABLE_BASE_CHARS_REGEX = /[\p{Cc}\p{Cs}\p{Default_Ignorable_Code_Point}\s]/u;
 
 /**
  * Trims the URL parser's own padding set — C0 controls and space (code points
@@ -20,31 +27,6 @@ function trimParserPadding(value: string): string {
 	while (end > start && value.charCodeAt(end - 1) <= 0x20) end -= 1;
 
 	return value.slice(start, end);
-}
-
-/**
- * Whether the trimmed base still carries a character the parser deletes,
- * encodes or drops — a C0/C1 control, whitespace (parser deletes tab/LF/CR
- * everywhere, so the builders would diverge), or a zero-width/bidi format
- * character. Such a base refuses instead of building two different addresses.
- */
-function hasUnusableBaseChars(value: string): boolean {
-	if (WHITESPACE_REGEX.test(value)) return true;
-	for (let index = 0; index < value.length; index += 1) {
-		const code = value.charCodeAt(index);
-		if (
-			code <= 0x20 ||
-			(code >= 0x7f && code <= 0x9f) ||
-			code === 0x200b ||
-			code === 0x200e ||
-			code === 0x200f ||
-			(code >= 0x202a && code <= 0x202e)
-		) {
-			return true;
-		}
-	}
-
-	return false;
 }
 
 /**
@@ -88,18 +70,18 @@ export function encodePathSegment(value: string | number): string {
  * or a non-string — refuses with a `baseUrl` validation error instead of a
  * bare `TypeError` at the first request or a relative address reaching the
  * fetcher. A getter that throws its own error propagates it unchanged.
- * Surrounding whitespace is trimmed before the check: `URL.canParse` applies
- * the URL parser's own leading/trailing trim (C0 controls and space, a wider
- * set than `String.trim()`), so a padded base passes it, but only the
- * synchronous builder's `new URL` would trim the same way — the concatenation
- * builder would send the padding to the fetcher verbatim. Trimming here,
- * once — JS whitespace plus the parser's C0 set — gives every builder the
- * address the parser accepted. What trimming cannot settle refuses instead:
- * a control or whitespace character inside the address (the parser deletes
- * tab/LF/CR everywhere and rewrites the rest, so the builders would diverge),
- * a query or fragment (the `/v1` suffix would be swallowed into it), and a
- * backslash on a special scheme (the parser reads it as a separator the
- * concatenation builder would send raw).
+ * The parser itself is the single source of truth: the padding is trimmed
+ * once, then `new URL` normalizes the address (scheme and host case, default
+ * ports, IDNA/punycode, percent-encoding and dot segments in a path prefix)
+ * and the serialized result is what every builder concatenates onto. That
+ * keeps the synchronous URL builders and the request-string builder on the
+ * same address even for inputs the parser rewrites instead of rejecting.
+ * What survives parsing must still be an http(s) URL with no garbage:
+ * characters the parser or IDNA would drop (controls, whitespace, zero-width
+ * and bidi marks, non-BMP format characters) refuse before parsing; a
+ * non-http(s) scheme, a backslash (read as a path separator on special
+ * schemes), a query or a fragment (the `/v1` suffix would be swallowed into
+ * it) refuse too.
  */
 function baseOf(baseUrl: string | (() => string)): string {
 	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
@@ -112,13 +94,20 @@ function baseOf(baseUrl: string | (() => string)): string {
 		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
 	};
 
-	const trimmed = trimParserPadding(base.trim());
-	if (!URL.canParse(trimmed)) refuse();
-	if (hasUnusableBaseChars(trimmed) || trimmed.includes("?") || trimmed.includes("#")) refuse();
+	const trimmed = trimParserPadding(base);
+	if (UNUSABLE_BASE_CHARS_REGEX.test(trimmed)) refuse();
 
-	if (SPECIAL_SCHEMES.has(new URL(trimmed).protocol) && trimmed.includes("\\")) refuse();
+	let parsed: URL;
+	try {
+		parsed = new URL(trimmed);
+	} catch {
+		return refuse();
+	}
 
-	return trimmed.replace(TRAILING_SLASH_REGEX, "");
+	if (!HTTP_SCHEMES.has(parsed.protocol) || trimmed.includes("\\")) refuse();
+	if (parsed.href.includes("?") || parsed.href.includes("#")) refuse();
+
+	return parsed.href.replace(TRAILING_SLASH_REGEX, "");
 }
 
 /**

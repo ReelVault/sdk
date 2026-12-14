@@ -26,6 +26,11 @@ export function isRetryableStatus(status: number): boolean {
 export class ReelVaultError extends Error {
 	public readonly status: number;
 	public readonly statusText: string;
+	/**
+	 * The raw payload, kept by reference exactly as received or handed to the
+	 * constructor. `toJSON()` emits that same value by identity when JSON can
+	 * write it (no copy or materialization), and a short type tag otherwise.
+	 */
 	public readonly data: unknown;
 	public readonly url: string;
 	public readonly requestId?: string | undefined;
@@ -87,6 +92,13 @@ export class ReelVaultError extends Error {
 		return `${this.name}: ${this.message}${suffix}`;
 	}
 
+	/**
+	 * Plain-logger view of the error. `data` is returned by identity — the
+	 * caller's own payload, never a copy — because materializing every error's
+	 * payload would cost on every failure; only values JSON cannot write
+	 * (cycles, BigInt, non-objects) degrade to a short type tag, so the result
+	 * stays JSON-safe.
+	 */
 	toJSON(): Record<string, unknown> {
 		return {
 			name: this.name,
@@ -268,10 +280,17 @@ function hasToJSON(error: Error): error is SerializableError {
  * A foreign cause (a fetcher's own error, wrapped as `cause` by the
  * transport) may carry a `toJSON()` that throws or hands back a graph JSON
  * cannot write; that also degrades to the same leaf, so no caller code runs
- * unguarded inside an error's serialization.
+ * unguarded inside an error's serialization. The cause itself is read inside
+ * the guard too: a subclass getter that throws must not break the complete
+ * error's `toJSON()` — it simply has no serializable cause.
  */
 function causeField(owner: Error): { cause: Record<string, unknown> } | Record<string, never> {
-	const cause = owner.cause;
+	let cause: unknown;
+	try {
+		cause = owner.cause;
+	} catch {
+		return {};
+	}
 	if (!(cause instanceof Error)) return {};
 
 	try {
@@ -311,15 +330,19 @@ function safeErrorLeaf(error: Error): { name: string; message: string } {
  * One cause through its own `toJSON()` when it has one, guarded: a throwing
  * `toJSON()` (or one returning a non-object, or a graph `JSON.stringify`
  * cannot write) degrades to {@link safeErrorLeaf} instead of breaking the
- * serialization of the error that carries the cause.
+ * serialization of the error that carries the cause. The result is
+ * materialized into a plain JSON value inside the guard, so a stateful
+ * foreign `toJSON()` nested in the returned record cannot run again and throw
+ * when a logger stringifies the already-serialized error.
  */
 function serializedCause(cause: Error): Record<string, unknown> {
 	try {
 		const serialized: unknown = hasToJSON(cause) ? cause.toJSON() : safeErrorLeaf(cause);
 		if (!isRecord(serialized)) return safeErrorLeaf(cause);
-		JSON.stringify(serialized);
+		const json = JSON.stringify(serialized);
+		const materialized: unknown = JSON.parse(json);
 
-		return serialized;
+		return isRecord(materialized) ? materialized : safeErrorLeaf(cause);
 	} catch {
 		return safeErrorLeaf(cause);
 	}
@@ -346,11 +369,12 @@ function serializedValidationValue(value: unknown): unknown {
 
 /**
  * One error `data` payload as JSON-safe log data: a payload `JSON.stringify`
- * can write is emitted unchanged (the payloads the SDK itself produces come
- * from `JSON.parse`, so they pass through whole), and anything else — a
- * cyclic structure, a nested `bigint`, a function a caller handed the public
- * constructor — degrades to the same short tag as a captured validation
- * value, so `JSON.stringify` of the error can never throw on its `data`.
+ * can write is emitted by identity, unchanged and never copied (the payloads
+ * the SDK itself produces come from `JSON.parse`, so they pass through
+ * whole), and anything else — a cyclic structure, a nested `bigint`, a
+ * function a caller handed the public constructor — degrades to the same
+ * short tag as a captured validation value, so `JSON.stringify` of the error
+ * can never throw on its `data`.
  */
 function serializedErrorData(data: unknown): unknown {
 	if (data === null || typeof data === "string" || typeof data === "number" || typeof data === "boolean" || data === undefined) {

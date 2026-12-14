@@ -139,6 +139,49 @@ describe("testing host matches the production contract", () => {
 		expect(() => JSON.stringify(error)).not.toThrow();
 	});
 
+	test("a cause whose nested foreign toJSON is stateful is materialized once, so serializing the returned cause cannot throw later", () => {
+		let calls = 0;
+		const nested = {
+			toJSON(): Record<string, unknown> {
+				calls += 1;
+				if (calls > 1) throw new RangeError("second call");
+				return { stage: "ok" };
+			},
+		};
+		class StatefulCause extends Error {
+			constructor() {
+				super("stateful boom");
+				this.name = "StatefulCause";
+			}
+
+			toJSON(): Record<string, unknown> {
+				return { name: this.name, message: this.message, nested };
+			}
+		}
+
+		const error = new PluginTestHostError("internal", "plugin.timeout", "timed out", new StatefulCause());
+		const serialized = error.toJSON();
+		expect(serialized.cause).toEqual({ name: "StatefulCause", message: "stateful boom", nested: { stage: "ok" } });
+		expect(() => JSON.stringify(serialized)).not.toThrow();
+		expect(calls).toBe(1);
+		expect(() => JSON.stringify(error)).not.toThrow();
+	});
+
+	test("a throwing cause getter does not break PluginTestHostError.toJSON", () => {
+		const error = new PluginTestHostError("internal", "plugin.timeout", "timed out");
+		Object.defineProperty(error, "cause", {
+			configurable: true,
+			get() {
+				throw new Error("cause getter boom");
+			},
+		});
+
+		expect(() => error.toJSON()).not.toThrow();
+		expect(error.toJSON().cause).toBeUndefined();
+		expect(error.toJSON()).toMatchObject({ name: "PluginTestHostError", code: "plugin.timeout" });
+		expect(() => JSON.stringify(error)).not.toThrow();
+	});
+
 	test("the host exposes its api version and declared capabilities", () => {
 		const declared = createPluginTestHost({ declaredCapabilities: ["storage", "mediaWrite"], apiVersion: 1 });
 		expect(declared.apiVersion).toBe(1);
