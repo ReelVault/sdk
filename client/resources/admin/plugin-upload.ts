@@ -1,6 +1,6 @@
 import type { InstallCatalogPluginResponse } from "@sdk/common/plugin-catalog";
 import { BaseResource } from "../../core/base-resource";
-import { NetworkError, ReelVaultError, TimeoutError } from "../../core/errors";
+import { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "../../core/errors";
 import { hasHeader, mergeHeaders, normalizeHeaders } from "../../core/headers";
 import { normalizeCount, normalizeTimeoutMs } from "../../core/http-client";
 import { getAbortReason } from "../../core/retry";
@@ -17,7 +17,9 @@ export interface InstallPluginArchiveOptions {
 	 * Upload timeout in milliseconds; defaults to the configured timeout, at
 	 * least 120 seconds. The value reaches `XMLHttpRequest.timeout` as given,
 	 * so `0` means no timeout there — unlike a fetch request, where a zero
-	 * timeout expires immediately.
+	 * timeout expires immediately. A negative value rejects with
+	 * `ReelVaultValidationError` before anything is sent, instead of reaching
+	 * `XMLHttpRequest.timeout`, where it has no such meaning.
 	 */
 	timeoutMs?: number | undefined;
 }
@@ -30,6 +32,8 @@ interface UploadAttemptSuccess {
 interface UploadAttemptFailure {
 	readonly ok: false;
 	readonly error: ReelVaultError;
+	/** The method in effect for the failed send (after request interceptors). */
+	readonly method: string;
 	readonly tokenSent: string | undefined;
 	readonly hasOwnAuthorization: boolean;
 	/** The signal in effect for the failed send (after request interceptors), governing a refresh wait. */
@@ -73,6 +77,12 @@ export class AdminPluginUploadClient extends BaseResource {
 		onProgress?: (uploadedBytes: number, totalBytes: number) => void,
 		options?: InstallPluginArchiveOptions,
 	): Promise<InstallCatalogPluginResponse> {
+		const requestedTimeoutMs = options?.timeoutMs;
+		if (typeof requestedTimeoutMs === "number" && requestedTimeoutMs < 0) {
+			throw new ReelVaultValidationError([
+				{ path: "timeoutMs", message: "Upload timeoutMs must not be negative", value: requestedTimeoutMs },
+			]);
+		}
 		const defaultTimeoutMs = Math.max(normalizeTimeoutMs(this.config.timeout, 30_000), MIN_UPLOAD_TIMEOUT_MS);
 		const timeoutMs = options?.timeoutMs === undefined ? defaultTimeoutMs : normalizeTimeoutMs(options.timeoutMs, defaultTimeoutMs);
 		// The one counter: decremented per resend, exactly as `run()` counts
@@ -91,7 +101,7 @@ export class AdminPluginUploadClient extends BaseResource {
 			// The form body is rebuilt from the same File on every send, so
 			// nothing about a previous send is consumed by a resend.
 			const shouldResend = await this.resendAfterUnauthorized(error, {
-				method: "POST",
+				method: outcome.method,
 				path: UPLOAD_PATH,
 				signal: outcome.signal,
 				timeoutMs,
@@ -151,52 +161,70 @@ export class AdminPluginUploadClient extends BaseResource {
 		// substitute its own, and from then on it — not the caller's original
 		// — aborts the send and supplies the rejection reason.
 		const effectiveSignal = requestOptions.signal ?? undefined;
+		// The method in effect after the interceptors, like on fetch; the
+		// upload's own POST is only the default they start from. It also
+		// governs every error this attempt reports, like on fetch.
+		const effectiveMethod = requestOptions.method ?? "POST";
 
 		if (effectiveSignal?.aborted) throw getAbortReason(effectiveSignal);
 
 		let abortUpload: (() => void) | undefined;
 		const raw = await new Promise<{ status: number; statusText: string; responseText: string; requestId: string | undefined }>(
 			(resolve, reject) => {
-				const request = new XMLHttpRequest();
-				// The method in effect after the interceptors, like on fetch;
-				// the upload's own POST is only the default they start from.
-				request.open(requestOptions.method ?? "POST", url);
-				// Session auth is cookie-based (browsers carry no bearer token) — the
-				// cookie must be attached even when the API lives on another origin.
-				if (this.config.credentials === "include") request.withCredentials = true;
-				for (const [name, value] of Object.entries(sentHeaders)) request.setRequestHeader(name, value);
+				// Setting the request up can throw the platform's own error
+				// (an interceptor's method the platform refuses in `open`, a
+				// header it refuses in `setRequestHeader`); like the fetch
+				// transport, that surfaces as a structured `NetworkError`
+				// with the platform failure as its cause, never bare.
+				try {
+					const request = new XMLHttpRequest();
+					request.open(effectiveMethod, url);
+					// Session auth is cookie-based (browsers carry no bearer token) — the
+					// cookie must be attached even when the API lives on another origin.
+					if (this.config.credentials === "include") request.withCredentials = true;
+					for (const [name, value] of Object.entries(sentHeaders)) request.setRequestHeader(name, value);
 
-				request.timeout = timeoutMs;
-				abortUpload = () => request.abort();
-				effectiveSignal?.addEventListener("abort", abortUpload, { once: true });
+					request.timeout = timeoutMs;
+					abortUpload = () => request.abort();
+					effectiveSignal?.addEventListener("abort", abortUpload, { once: true });
 
-				request.upload.addEventListener("progress", (event) => {
-					if (event.lengthComputable) onProgress?.(event.loaded, event.total);
-				});
-				request.addEventListener("load", () => {
-					const requestId = request.getResponseHeader("x-request-id") ?? request.getResponseHeader("request-id") ?? undefined;
-					resolve({ status: request.status, statusText: request.statusText, responseText: request.responseText, requestId });
-				});
-				request.addEventListener("error", () =>
-					reject(new NetworkError("Plugin install upload failed — check the server connection.", url, undefined, "POST")),
-				);
-				request.addEventListener("timeout", () => reject(new TimeoutError(url, timeoutMs)));
-				// Mirroring the fetch transport: an abort follows the effective
-				// signal's own cancellation, so it rejects with that signal's
-				// reason (a custom reason included) instead of a generic network
-				// failure. Only an abort with no effective signal is a plain
-				// aborted upload.
-				request.addEventListener("abort", () =>
+					request.upload.addEventListener("progress", (event) => {
+						if (event.lengthComputable) onProgress?.(event.loaded, event.total);
+					});
+					request.addEventListener("load", () => {
+						const requestId = request.getResponseHeader("x-request-id") ?? request.getResponseHeader("request-id") ?? undefined;
+						resolve({ status: request.status, statusText: request.statusText, responseText: request.responseText, requestId });
+					});
+					request.addEventListener("error", () =>
+						reject(new NetworkError("Plugin install upload failed — check the server connection.", url, undefined, effectiveMethod)),
+					);
+					request.addEventListener("timeout", () => reject(new TimeoutError(url, timeoutMs)));
+					// Mirroring the fetch transport: an abort follows the effective
+					// signal's own cancellation, so it rejects with that signal's
+					// reason (a custom reason included) instead of a generic network
+					// failure. Only an abort with no effective signal is a plain
+					// aborted upload.
+					request.addEventListener("abort", () =>
+						reject(
+							effectiveSignal?.aborted
+								? getAbortReason(effectiveSignal)
+								: new NetworkError("Plugin install upload aborted.", url, undefined, effectiveMethod),
+						),
+					);
+
+					// An interceptor may replace the form body with its own FormData;
+					// any other body cannot carry the archive upload, so the form stands.
+					request.send(requestOptions.body instanceof FormData ? requestOptions.body : form);
+				} catch (error) {
 					reject(
-						effectiveSignal?.aborted
-							? getAbortReason(effectiveSignal)
-							: new NetworkError("Plugin install upload aborted.", url, undefined, "POST"),
-					),
-				);
-
-				// An interceptor may replace the form body with its own FormData;
-				// any other body cannot carry the archive upload, so the form stands.
-				request.send(requestOptions.body instanceof FormData ? requestOptions.body : form);
+						new NetworkError(
+							"Plugin install upload failed — check the server connection.",
+							url,
+							error instanceof Error ? error : new Error(typeof error === "string" ? error : "Unknown error"),
+							effectiveMethod,
+						),
+					);
+				}
 			},
 		).finally(() => {
 			if (effectiveSignal && abortUpload) effectiveSignal.removeEventListener("abort", abortUpload);
@@ -210,7 +238,10 @@ export class AdminPluginUploadClient extends BaseResource {
 
 			return {
 				ok: false,
-				error: new ReelVaultError(raw.status, "Invalid plugin install response", body, url, raw.requestId, { method: "POST" }),
+				error: new ReelVaultError(raw.status, "Invalid plugin install response", body, url, raw.requestId, {
+					method: effectiveMethod,
+				}),
+				method: effectiveMethod,
 				tokenSent,
 				hasOwnAuthorization,
 				signal: effectiveSignal,
@@ -219,7 +250,8 @@ export class AdminPluginUploadClient extends BaseResource {
 
 		return {
 			ok: false,
-			error: new ReelVaultError(raw.status, statusText, body, url, raw.requestId, { method: "POST" }),
+			error: new ReelVaultError(raw.status, statusText, body, url, raw.requestId, { method: effectiveMethod }),
+			method: effectiveMethod,
 			tokenSent,
 			hasOwnAuthorization,
 			signal: effectiveSignal,

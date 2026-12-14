@@ -127,7 +127,7 @@ export interface ValidationFieldError {
 /**
  * Raised by the client before a request is sent when its input cannot form a
  * valid request or link: a path segment that is empty, `undefined` or `null`,
- * or a quick connect code that is not complete. Payload and domain validation
+ * a dot segment (`"."`/`".."`), or a quick connect code that is not complete. Payload and domain validation
  * stays on the server, whose answer arrives as a {@link ReelVaultError} with
  * the problem details.
  */

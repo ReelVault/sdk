@@ -353,12 +353,15 @@ export class HttpClient {
 		// the retry decision, the backoff sleep and the refresh wait alike,
 		// like the in-flight send: a substituted signal replaces the caller's
 		// here too, not only on the wire.
-		const shouldRetry = (error: unknown, attempt: number, signal: AbortSignal | undefined): boolean =>
+		// The retry decision reads the attempt's effective method (after request
+		// interceptors), like the signal: the method that was actually sent,
+		// not the one the caller asked for before interceptors ran.
+		const shouldRetry = (error: unknown, attempt: number, signal: AbortSignal | undefined, method: string): boolean =>
 			attempt < maxRetries &&
 			canRetry(error, {
 				enableRetry: this.config.enableRetry,
 				retriesLeft: maxRetries - attempt,
-				method: spec.method,
+				method,
 				headers: retryHeaders,
 				signal,
 			});
@@ -376,13 +379,17 @@ export class HttpClient {
 			// run, so it also governs when the send itself throws; until then
 			// it falls back to the caller's signal.
 			const attemptSignal: { signal: AbortSignal | undefined } = { signal: spec.signal };
+			// Holds the attempt's effective method once the interceptors have
+			// run, so the retry decision and the errors of this attempt report
+			// the method that was sent; until then it is the caller's method.
+			const attemptMethod: { method: string } = { method: spec.method };
 			try {
-				const sent = await this.sendOnce(spec, timeoutMs, attemptSignal);
+				const sent = await this.sendOnce(spec, timeoutMs, attemptSignal, attemptMethod);
 				response = sent.response;
 				deadline = sent.deadline;
 				hasOwnAuthorization = sent.hasOwnAuthorization;
 			} catch (error) {
-				if (canResendBody && shouldRetry(error, attempt, attemptSignal.signal)) {
+				if (canResendBody && shouldRetry(error, attempt, attemptSignal.signal, attemptMethod.method)) {
 					await sleep(getRetryDelay(attempt), attemptSignal.signal);
 					continue;
 				}
@@ -395,7 +402,7 @@ export class HttpClient {
 			let transferred = false;
 			try {
 				if (response.status === 304) {
-					throw new NotModifiedError(response.headers.get("etag") ?? undefined, spec.url, { method: spec.method, attempt });
+					throw new NotModifiedError(response.headers.get("etag") ?? undefined, spec.url, { method: attemptMethod.method, attempt });
 				}
 
 				if (response.ok) {
@@ -406,10 +413,10 @@ export class HttpClient {
 
 				let error: ReelVaultError;
 				try {
-					error = await this.parseError(response, spec, attempt, deadline);
+					error = await this.parseError(response, spec, attempt, deadline, attemptMethod.method);
 				} catch (bodyError) {
 					// Reading the error body ran past the deadline (or the caller aborted).
-					if (canResendBody && shouldRetry(bodyError, attempt, attemptSignal.signal)) {
+					if (canResendBody && shouldRetry(bodyError, attempt, attemptSignal.signal, attemptMethod.method)) {
 						await sleep(getRetryDelay(attempt), attemptSignal.signal);
 						continue;
 					}
@@ -433,7 +440,7 @@ export class HttpClient {
 					}
 				}
 
-				if (canResendBody && shouldRetry(error, attempt, attemptSignal.signal)) {
+				if (canResendBody && shouldRetry(error, attempt, attemptSignal.signal, attemptMethod.method)) {
 					const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
 					await sleep(getRetryDelay(attempt, retryAfterMs), attemptSignal.signal);
 					continue;
@@ -450,6 +457,7 @@ export class HttpClient {
 		spec: ResolvedSpec,
 		timeoutMs: number,
 		attemptSignal: { signal: AbortSignal | undefined },
+		attemptMethod: { method: string },
 	): Promise<{ response: Response; hasOwnAuthorization: boolean; deadline: RequestDeadline }> {
 		const requestHeaders = mergeHeaders(this.config.defaultHeaders, spec.headers);
 
@@ -484,6 +492,9 @@ export class HttpClient {
 		// `run` reads it for the refresh wait and the retry backoff, including
 		// when the send below throws.
 		attemptSignal.signal = options.signal ?? undefined;
+		// The method in effect likewise: `run` reads it for the retry decision
+		// and the attempt's errors report it, including when the send throws.
+		attemptMethod.method = options.method ?? spec.method;
 
 		const sent = await this.fetchWithTimeout(url, options, timeoutMs);
 		let response = sent.response;
@@ -587,7 +598,13 @@ export class HttpClient {
 		return blob;
 	}
 
-	private async parseError(response: Response, spec: ResolvedSpec, attempt: number, deadline: RequestDeadline): Promise<ReelVaultError> {
+	private async parseError(
+		response: Response,
+		spec: ResolvedSpec,
+		attempt: number,
+		deadline: RequestDeadline,
+		method: string,
+	): Promise<ReelVaultError> {
 		const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
 		const text = await deadline.consume(() => response.text());
 		let data: unknown = null;
@@ -607,7 +624,7 @@ export class HttpClient {
 		const requestId = getRequestId(response);
 
 		return new ReelVaultError(response.status, response.statusText, data, spec.url, requestId, {
-			method: spec.method,
+			method,
 			attempt,
 		});
 	}

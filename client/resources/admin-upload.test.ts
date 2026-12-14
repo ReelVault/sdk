@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { type ClientConfig, NetworkError, ReelVaultClient, ReelVaultError, TimeoutError } from "../index";
+import { type ClientConfig, NetworkError, ReelVaultClient, ReelVaultError, ReelVaultValidationError, TimeoutError } from "../index";
 import type { InstallPluginArchiveOptions } from "./admin/plugin-upload";
 
 /** Minimal XHR stand-in: installPluginArchive uses it for upload progress. */
 class FakeXhr {
 	static instances: FakeXhr[] = [];
+	/** When set, `open` throws it, standing in for the platform refusing the method. */
+	static openError: Error | null = null;
+	/** When set, `setRequestHeader` throws it, standing in for the platform refusing a header. */
+	static headerError: Error | null = null;
 	readonly listeners = new Map<string, Array<() => void>>();
 	readonly upload = { addEventListener: (): void => undefined };
 	readonly headers = new Map<string, string>();
@@ -23,10 +27,12 @@ class FakeXhr {
 	}
 
 	open(method: string, url: string): void {
+		if (FakeXhr.openError) throw FakeXhr.openError;
 		this.openedMethod = method;
 		this.openedUrl = url;
 	}
 	setRequestHeader(name: string, value: string): void {
+		if (FakeXhr.headerError) throw FakeXhr.headerError;
 		this.headers.set(name.toLowerCase(), value);
 	}
 	send(body?: BodyInit | null): void {
@@ -62,6 +68,8 @@ function withFakeXhr(
 	const original = globalThis.XMLHttpRequest;
 	globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
 	FakeXhr.instances = [];
+	FakeXhr.openError = null;
+	FakeXhr.headerError = null;
 	let created: ReelVaultClient | undefined;
 
 	const start = (options?: InstallPluginArchiveOptions): Promise<unknown> => {
@@ -587,6 +595,74 @@ describe("installPluginArchive errors", () => {
 				requestInterceptors: [(url, options) => ({ url, options: { ...options, signal: controller.signal } })],
 			},
 		);
+	});
+
+	test("errors report the method the upload opened with when an interceptor substituted it", async () => {
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				await untilInstances(1);
+				const xhr = last();
+				expect(xhr.openedMethod).toBe("PUT");
+				xhr.status = 422;
+				xhr.statusText = "Unprocessable Entity";
+				xhr.responseText = JSON.stringify({ message: "bad archive" });
+				xhr.fire("load");
+
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 422, method: "PUT" });
+
+				const network = start();
+				await untilInstances(2);
+				last().fire("error");
+				const failure = await network.then(
+					() => null,
+					(error: unknown) => error,
+				);
+				expect(failure).toBeInstanceOf(NetworkError);
+				expect(failure).toMatchObject({ method: "PUT" });
+			},
+			{
+				requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "PUT" } })],
+			},
+		);
+	});
+
+	test("a platform failure setting the request up rejects with NetworkError, not the raw platform error", async () => {
+		await withFakeXhr(async (start) => {
+			const refusedMethod = new DOMException("method refused", "SyntaxError");
+			FakeXhr.openError = refusedMethod;
+			const openFailure = await start().then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(openFailure).toBeInstanceOf(NetworkError);
+			expect(openFailure).not.toBeInstanceOf(DOMException);
+			expect(openFailure).toMatchObject({ method: "POST" });
+			if (openFailure instanceof NetworkError) expect(openFailure.cause).toBe(refusedMethod);
+
+			FakeXhr.openError = null;
+			const refusedHeader = new DOMException("header refused", "SyntaxError");
+			FakeXhr.headerError = refusedHeader;
+			const headerFailure = await start({ headers: { "x-test": "1" } }).then(
+				() => null,
+				(error: unknown) => error,
+			);
+			expect(headerFailure).toBeInstanceOf(NetworkError);
+			expect(headerFailure).not.toBeInstanceOf(DOMException);
+			if (headerFailure instanceof NetworkError) expect(headerFailure.cause).toBe(refusedHeader);
+		});
+	});
+
+	test("a negative timeoutMs rejects as a validation error before any request is created; zero still means no timeout", async () => {
+		await withFakeXhr(async (start, last) => {
+			await expect(start({ timeoutMs: -5 })).rejects.toBeInstanceOf(ReelVaultValidationError);
+			expect(FakeXhr.instances).toHaveLength(0);
+
+			const pending = start({ timeoutMs: 0 });
+			expect(last().timeout).toBe(0);
+			last().fire("error");
+			await expect(pending).rejects.toBeInstanceOf(NetworkError);
+		});
 	});
 
 	test("without XMLHttpRequest the upload rejects with NetworkError, not ReferenceError", async () => {

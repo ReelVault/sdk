@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ReelVaultClient } from "./app-client";
-import { NotModifiedError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./errors";
+import { NetworkError, NotModifiedError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./errors";
 import { HttpClient } from "./http-client";
 import { getRetryDelay, parseRetryAfter, sleep } from "./retry";
 import type { ClientConfig, Fetcher, ResourceConfig } from "./types";
@@ -390,6 +390,101 @@ describe("token refresh", () => {
 
 		expect(await pending).toBe(reason);
 		expect(Date.now() - started).toBeLessThan(2_000);
+	});
+
+	test("a POST an interceptor sends as PUT is retried after a 503: the effective method governs the retry decision", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		let sends = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "PUT" } })],
+			fetcher: (_url, options) => {
+				sends += 1;
+				sentMethods.push(options.method);
+
+				return Promise.resolve(sends === 1 ? unavailable() : Response.json({ saved: true }));
+			},
+		});
+
+		await expect(http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) })).resolves.toEqual({ saved: true });
+		expect(sentMethods).toEqual(["PUT", "PUT"]);
+	});
+
+	test("a GET an interceptor sends as POST is not retried after a 503, and the error reports the method sent", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "POST" } })],
+			fetcher: (_url, options) => {
+				sentMethods.push(options.method);
+
+				return Promise.resolve(unavailable());
+			},
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["POST"]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 503, method: "POST" });
+	});
+
+	test("an error response reports the method sent when an interceptor substituted it", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "PUT" } })],
+			fetcher: (_url, options) => {
+				sentMethods.push(options.method);
+
+				return Promise.resolve(Response.json({ message: "bad job" }, { status: 422 }));
+			},
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["PUT"]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 422, method: "PUT" });
+	});
+
+	test("a network failure reports the method sent when an interceptor substituted it, like the HTTP errors", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "PUT" } })],
+			fetcher: () => Promise.reject(new TypeError("down")),
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(NetworkError);
+		expect(failure).toMatchObject({ method: "PUT" });
+	});
+
+	test("a 304 reports the method sent when an interceptor substituted it", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "POST" } })],
+			fetcher: () => Promise.resolve(new Response(null, { status: 304, headers: { etag: "v1" } })),
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(NotModifiedError);
+		expect(failure).toMatchObject({ method: "POST" });
 	});
 
 	test("a refresher that never settles fails at the request timeout and the next request refreshes again", async () => {
