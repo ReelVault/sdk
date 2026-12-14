@@ -2,7 +2,7 @@ import type { InstallCatalogPluginResponse } from "@sdk/common/plugin-catalog";
 import { BaseResource } from "../../core/base-resource";
 import { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "../../core/errors";
 import { hasHeader, mergeHeaders, normalizeHeaders } from "../../core/headers";
-import { normalizeCount, normalizeTimeoutMs } from "../../core/http-client";
+import { normalizeCount, normalizeStandardMethod, normalizeTimeoutMs } from "../../core/http-client";
 import { getAbortReason } from "../../core/retry";
 import type { HeadersInput } from "../../core/types";
 import { buildUrl } from "../../core/url";
@@ -163,8 +163,10 @@ export class AdminPluginUploadClient extends BaseResource {
 		const effectiveSignal = requestOptions.signal ?? undefined;
 		// The method in effect after the interceptors, like on fetch; the
 		// upload's own POST is only the default they start from. It also
-		// governs every error this attempt reports, like on fetch.
-		const effectiveMethod = requestOptions.method ?? "POST";
+		// governs every error this attempt reports, like on fetch, with a
+		// standard method upper-cased as the platform sends it and any other
+		// method as written.
+		const effectiveMethod = normalizeStandardMethod(requestOptions.method ?? "POST");
 
 		if (effectiveSignal?.aborted) throw getAbortReason(effectiveSignal);
 

@@ -487,6 +487,132 @@ describe("token refresh", () => {
 		expect(failure).toMatchObject({ method: "POST" });
 	});
 
+	test("an invalid JSON body on a 200 reports the method sent and the attempt, like every other transport error", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		let sends = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "PUT" } })],
+			fetcher: (_url, options) => {
+				sends += 1;
+				sentMethods.push(options.method);
+
+				return Promise.resolve(
+					sends === 1 ? unavailable() : new Response("{bad json", { status: 200, headers: { "content-type": "application/json" } }),
+				);
+			},
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["PUT", "PUT"]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 200, method: "PUT", attempt: 1 });
+		expect((failure as ReelVaultError).message).toContain("(PUT http://reelvault.test/v1/jobs)");
+	});
+
+	test("an invalid JSON body on a plain GET reports GET and attempt 0", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: () => Promise.resolve(new Response("{bad json", { status: 200, headers: { "content-type": "application/json" } })),
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 200, method: "GET", attempt: 0 });
+	});
+
+	test("a lower-case put an interceptor substitutes is retried like PUT and reported as PUT", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 1,
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "put" } })],
+			fetcher: (_url, options) => {
+				sentMethods.push(options.method);
+
+				return Promise.resolve(unavailable());
+			},
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["PUT", "PUT"]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 503, method: "PUT", attempt: 1 });
+	});
+
+	test("a lower-case post an interceptor substitutes is not retried and is reported as POST", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "post" } })],
+			fetcher: (_url, options) => {
+				sentMethods.push(options.method);
+
+				return Promise.resolve(unavailable());
+			},
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["POST"]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 503, method: "POST", attempt: 0 });
+	});
+
+	test("a network failure reports the upper-case form of a lower-case method an interceptor substituted", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "put" } })],
+			fetcher: () => Promise.reject(new TypeError("down")),
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(NetworkError);
+		expect(failure).toMatchObject({ method: "PUT" });
+	});
+
+	test("a non-standard method an interceptor substitutes is reported as sent, not upper-cased", async () => {
+		const sentMethods: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "purge" } })],
+			fetcher: (_url, options) => {
+				sentMethods.push(options.method);
+
+				return Promise.resolve(Response.json({ message: "bad job" }, { status: 422 }));
+			},
+		});
+
+		const failure = await http.request({ method: "POST", path: "/jobs", body: JSON.stringify({ title: "t1" }) }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentMethods).toEqual(["purge"]);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		expect(failure).toMatchObject({ status: 422, method: "purge" });
+	});
+
 	test("a refresher that never settles fails at the request timeout and the next request refreshes again", async () => {
 		const sent: Array<string | null> = [];
 		let refreshes = 0;

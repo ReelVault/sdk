@@ -530,6 +530,35 @@ describe("installPluginArchive errors", () => {
 		);
 	});
 
+	test("a lower-case method substituted by a request interceptor opens and reports in upper case", async () => {
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start();
+				await untilInstances(1);
+				const xhr = last();
+				expect(xhr.openedMethod).toBe("PUT");
+
+				xhr.status = 422;
+				xhr.statusText = "Unprocessable Entity";
+				xhr.responseText = JSON.stringify({ message: "bad archive" });
+				xhr.fire("load");
+
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 422, method: "PUT" });
+
+				const network = start();
+				await untilInstances(2);
+				const second = last();
+				expect(second.openedMethod).toBe("PUT");
+				second.fire("error");
+
+				await expect(network).rejects.toMatchObject({ name: "NetworkError", method: "PUT" });
+			},
+			{
+				requestInterceptors: [(url, options) => ({ url, options: { ...options, method: "put" } })],
+			},
+		);
+	});
+
 	test("aborting a signal substituted by a request interceptor aborts the upload with its reason, and the caller's own signal no longer governs", async () => {
 		const caller = new AbortController();
 		const interceptorController = new AbortController();

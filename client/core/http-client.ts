@@ -44,6 +44,22 @@ export function normalizeTimeoutMs(value: unknown, fallback: number): number {
 	return value;
 }
 
+const STANDARD_METHODS: ReadonlySet<string> = new Set(["DELETE", "GET", "HEAD", "OPTIONS", "POST", "PUT"]);
+
+/**
+ * The platform normalization of a method a request interceptor substituted:
+ * fetch and `XMLHttpRequest` send the standard methods in upper case whatever
+ * the letter case supplied, and any other method as written, so only the
+ * standard ones are upper-cased here before the method is sent or reported.
+ * A method from the spec itself needs no such care: `resolve()` already
+ * upper-cases it unconditionally, the SDK putting that token on the wire.
+ */
+export function normalizeStandardMethod(method: string): string {
+	const upperCased = method.toUpperCase();
+
+	return STANDARD_METHODS.has(upperCased) ? upperCased : method;
+}
+
 interface ResolvedSpec {
 	method: string;
 	url: string;
@@ -247,9 +263,9 @@ export class HttpClient {
 		const tracked: { promise?: Promise<unknown> } = {};
 		const promise = (async () => {
 			try {
-				const { response, deadline } = await this.run(spec, options.path);
+				const { response, deadline, method, attempt } = await this.run(spec, options.path);
 				try {
-					return await this.parseResponse<T>(response, spec.url, deadline);
+					return await this.parseResponse<T>(response, spec.url, deadline, method, attempt);
 				} finally {
 					deadline.dispose();
 				}
@@ -339,7 +355,10 @@ export class HttpClient {
 		};
 	}
 
-	private async run(spec: ResolvedSpec, path: string): Promise<{ response: Response; deadline: RequestDeadline }> {
+	private async run(
+		spec: ResolvedSpec,
+		path: string,
+	): Promise<{ response: Response; deadline: RequestDeadline; method: string; attempt: number }> {
 		const maxRetries = spec.skipRetry ? 0 : this.maxRetries;
 		const timeoutMs = spec.timeout ?? this.timeout;
 		let refreshAttemptsLeft = this.maxTokenRefreshAttempts;
@@ -408,7 +427,7 @@ export class HttpClient {
 				if (response.ok) {
 					transferred = true;
 
-					return { response, deadline };
+					return { response, deadline, method: attemptMethod.method, attempt };
 				}
 
 				let error: ReelVaultError;
@@ -494,6 +513,14 @@ export class HttpClient {
 		attemptSignal.signal = options.signal ?? undefined;
 		// The method in effect likewise: `run` reads it for the retry decision
 		// and the attempt's errors report it, including when the send throws.
+		// A standard method supplied in lower case is upper-cased before the
+		// send, so the fetcher, the transport's own `NetworkError` and every
+		// later error report the form the platform puts on the wire; a
+		// non-standard method goes out as written.
+		if (options.method !== undefined) {
+			const method = normalizeStandardMethod(options.method);
+			if (method !== options.method) options = { ...options, method };
+		}
 		attemptMethod.method = options.method ?? spec.method;
 
 		const sent = await this.fetchWithTimeout(url, options, timeoutMs);
@@ -547,7 +574,7 @@ export class HttpClient {
 		}
 	}
 
-	private async parseResponse<T>(response: Response, url: string, deadline: RequestDeadline): Promise<T> {
+	private async parseResponse<T>(response: Response, url: string, deadline: RequestDeadline, method: string, attempt: number): Promise<T> {
 		if (isEmptyResponse(response)) {
 			const empty: unknown = undefined;
 			assertResponse<T>(empty);
@@ -579,7 +606,7 @@ export class HttpClient {
 					content,
 					url,
 					requestId,
-					{},
+					{ method, attempt },
 					cause instanceof Error ? cause : undefined,
 				);
 			}
