@@ -11,13 +11,14 @@ export interface WorkerHandlerContext<TData = unknown> {
 	attempt: number;
 	signal: AbortSignal;
 	logger: Logger;
-	updateProgress?: ((percent: number) => Promise<void>) | undefined;
+	/** Reports the job's progress percent; hosts always set it. */
+	updateProgress: (percent: number) => Promise<void>;
 	/**
 	 * Re-arms the execution timeout to fire `additionalMs` from now. Long scans
 	 * call this after discovering their true workload (or per processed batch),
-	 * turning the fixed definition timeout into a stall guard.
+	 * turning the fixed definition timeout into a stall guard. Hosts always set it.
 	 */
-	extendTimeout?: ((additionalMs: number) => void) | undefined;
+	extendTimeout: (additionalMs: number) => void;
 }
 
 export type WorkerCategory =

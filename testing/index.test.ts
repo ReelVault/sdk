@@ -5,7 +5,7 @@ import { PLUGIN_MAX_BLOB_BYTES } from "../common/plugin-runtime-limits";
 import type { PluginAuthProvider } from "../plugin/auth-providers";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
 import { ok, type PluginHttpResponse, type PluginHttpRoute, route, sse } from "../plugin/http";
-import type { PluginJobDefinition } from "../plugin/jobs";
+import type { PluginJobContext, PluginJobDefinition } from "../plugin/jobs";
 import type { FrameExtractionRequest, SpriteExtractionRequest } from "../plugin/media-analysis";
 import { rejectPluginOperation } from "../plugin/operations";
 import type { MetadataProvider, MetadataProviderContext, ProviderImageResult } from "../plugin/providers";
@@ -1158,9 +1158,43 @@ describe("testing host matches the production contract", () => {
 			headers: {},
 			body: { "x-test": "1" },
 		});
+		// Two spellings of one header merge like production's `Headers`, instead of the last one winning.
+		expect(
+			await host.callRoute("GET", "/me", {
+				user: { id: "u-1", role: "user" },
+				headers: { "X-Test": "1", "x-test": "2", Authorization: "Bearer caller-token" },
+			}),
+		).toEqual({
+			status: 200,
+			headers: {},
+			body: { "x-test": "1, 2" },
+		});
+		await expect(host.callRoute("GET", "/me", { user: { id: "u-1", role: "user" }, headers: { "": "v" } })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.route_request_invalid",
+			params: { part: "headers" },
+		});
 		await expect(host.callRoute("GET", "/me", { user: { id: "", role: "user" } })).rejects.toMatchObject({
 			category: "forbidden",
 			code: "plugin.route_forbidden",
+		});
+	});
+
+	test("callRoute drops the response headers production never sends", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/me",
+				access: "user",
+				handler: () => ok({}, { headers: { "Set-Cookie": "a=b", "Content-Length": "999", "X-Ok": "1" } }),
+			}),
+		);
+
+		expect(await host.callRoute("GET", "/me", { user: { id: "u-1", role: "user" } })).toEqual({
+			status: 200,
+			headers: { "X-Ok": "1" },
+			body: {},
 		});
 	});
 
@@ -1283,7 +1317,7 @@ describe("testing host matches the production contract", () => {
 		await host.jobs.register({
 			name: "sync",
 			handler: async (context) => {
-				await context.updateProgress?.(50);
+				await context.updateProgress(50);
 
 				return { name: context.name, data: context.data, attempt: context.attempt, operationId: context.operationId };
 			},
@@ -1391,6 +1425,22 @@ describe("testing host matches the production contract", () => {
 		expect(seenSignal?.aborted).toBe(true);
 	});
 
+	test("a hand-built job context must state its progress reporter", () => {
+		// Every host always sets it, so the definition must not compile without one.
+		const incomplete = {
+			taskId: "test-job-1",
+			name: "sync",
+			data: null,
+			attempt: 1,
+			signal: new AbortController().signal,
+			logger: createPluginTestHost().logger,
+		};
+		// @ts-expect-error updateProgress is required on every job context
+		const context: PluginJobContext = incomplete;
+
+		expect(context.updateProgress).toBeUndefined();
+	});
+
 	test("updateProgress refuses a percent outside 0-100", async () => {
 		const host = createPluginTestHost();
 		for (const [name, percent] of [
@@ -1401,7 +1451,7 @@ describe("testing host matches the production contract", () => {
 			await host.jobs.register({
 				name,
 				handler: async ({ updateProgress }) => {
-					await updateProgress?.(percent);
+					await updateProgress(percent);
 				},
 			});
 
@@ -2376,6 +2426,25 @@ describe("extension points added in 1.6", () => {
 			category: "forbidden",
 			code: "plugin.hook_rejected",
 		});
+	});
+
+	test("a registration candidate reaches the hook lower-cased, merged and without the withheld credentials", async () => {
+		const host = createPluginTestHost();
+		let seen: Record<string, string> | undefined;
+		host.hooks.beforeUserRegister(({ candidate: value }) => {
+			seen = value.headers;
+
+			return undefined;
+		});
+
+		await host.runBeforeUserRegister({
+			email: viewer.email,
+			name: "Ada",
+			ip: null,
+			headers: { "X-Invite": "code", Authorization: "Bearer s", Cookie: "session=s", "X-Other": "1", "x-other": "2" },
+		});
+
+		expect(seen).toEqual({ "x-invite": "code", "x-other": "1, 2" });
 	});
 
 	test("a login hook refuses the login only for the methods it rejects", async () => {

@@ -11,7 +11,8 @@ export interface PluginJobContext<TData = unknown> {
 	signal: AbortSignal;
 	logger: Logger;
 	operationId?: string | undefined;
-	updateProgress?: ((percent: number) => Promise<void>) | undefined;
+	/** Reports the job's progress percent; hosts always set it. */
+	updateProgress: (percent: number) => Promise<void>;
 }
 
 export interface PluginJobOptions {
