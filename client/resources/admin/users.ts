@@ -13,18 +13,14 @@ import type {
 	RevokeUsersSessions,
 	RevokeUsersSessionsResult,
 } from "@sdk/common/admin";
-import type {
-	AdminEndedLiveSessionsResponse,
-	AdminLiveActivityResponse,
-	BulkTerminateSessions,
-	BulkTerminateSessionsResult,
-} from "@sdk/common/admin-live-activity";
+import type { AdminEndedLiveSessionsResponse, AdminLiveActivityResponse, BulkTerminateSessions } from "@sdk/common/admin-live-activity";
 import type {
 	SeriesProgressTransferBody,
 	SeriesProgressTransferPreview,
 	SeriesProgressTransferResult,
 } from "@sdk/common/admin-progress-transfer";
 import type { AdminUsersQuery } from "@sdk/common/admin-queries";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { DeleteProfilePolicyResponse } from "@sdk/common/operation-results";
 import type {
 	ContentRatingCatalog,
@@ -308,7 +304,7 @@ export class AdminUsersClient extends BaseResource {
 		});
 	}
 
-	terminateLiveStreams(body: BulkTerminateSessions, requestOptions?: RequestOptions): Promise<BulkTerminateSessionsResult> {
+	terminateLiveStreams(body: BulkTerminateSessions, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/admin/live-activity/terminate", {
 			body,
 			signal: requestOptions?.signal,

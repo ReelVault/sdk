@@ -26,7 +26,6 @@ import type {
 	CurationFinding,
 	CurationFindingsQuery,
 	CurationIgnoreBody,
-	CurationIgnoreResult,
 	CurationImportBody,
 	CurationImportResult,
 	CurationMatchBody,
@@ -39,6 +38,7 @@ import type {
 	MetadataSplitPreview,
 	MetadataSplitResult,
 } from "@sdk/common/admin-merge-split";
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { PaginatedResponse } from "@sdk/common/contract/pagination";
 import type {
 	DeletedOrphanSidecarsResponse,
@@ -69,7 +69,7 @@ export class AdminSidecarsClient extends BaseResource {
 		requestOptions?: RequestOptions,
 	): Promise<TrickplayDeleteResult> {
 		return this._post("/admin/trickplay/bulk-delete", {
-			body: { mediaFileIds, dryRun: options.dryRun },
+			body: { ids: mediaFileIds, dryRun: options.dryRun },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -301,7 +301,7 @@ export class AdminSidecarsClient extends BaseResource {
 	}
 
 	/** Ignores findings of one source until they are restored (`ignored: false`). */
-	ignoreCurationFindings(body: CurationIgnoreBody, requestOptions?: RequestOptions): Promise<CurationIgnoreResult> {
+	ignoreCurationFindings(body: CurationIgnoreBody, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/admin/curation/findings/bulk-ignore", {
 			body,
 			signal: requestOptions?.signal,

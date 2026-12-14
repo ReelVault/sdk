@@ -114,14 +114,18 @@ describe("download routes", () => {
 	});
 
 	test("bulk retry and delete post to their own routes", async () => {
-		const { client, sent } = recordingClient({ results: [{ id: "job-1", ok: true }] });
+		const { client, sent } = recordingClient({
+			dryRun: false,
+			summary: { ok: 1, failed: 0, skipped: 0 },
+			results: [{ id: "job-1", status: "ok" }],
+		});
 
-		await client.downloads.bulk({ action: "retry", jobIds: ["job-1"] });
-		await client.downloads.bulk({ action: "delete", jobIds: ["job-2"] });
+		await client.downloads.bulk({ action: "retry", ids: ["job-1"] });
+		await client.downloads.bulk({ action: "delete", ids: ["job-2"] });
 
 		expect(sent).toEqual([
-			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-retry`, body: { jobIds: ["job-1"] } },
-			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-delete`, body: { jobIds: ["job-2"] } },
+			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-retry`, body: { ids: ["job-1"] } },
+			{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-delete`, body: { ids: ["job-2"] } },
 		]);
 	});
 

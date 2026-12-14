@@ -16,24 +16,3 @@ export const BulkRefreshBodySchema = t.Union([BulkRefreshIdsBodySchema, t.Object
 });
 
 export type BulkRefreshBody = typeof BulkRefreshBodySchema.static;
-
-/** The outcome of one id. `code` is set only when it failed: a domain code, or the route's fallback code. */
-export const BulkRefreshItemSchema = t.Object(
-	{
-		id: t.String(),
-		ok: t.Boolean(),
-		code: t.Optional(t.String()),
-	},
-	{ $id: "BulkRefreshItem" },
-);
-
-export type BulkRefreshItem = typeof BulkRefreshItemSchema.static;
-
-export const BulkRefreshResultSchema = t.Object(
-	{
-		results: t.Array(BulkRefreshItemSchema),
-	},
-	{ $id: "BulkRefreshResult" },
-);
-
-export type BulkRefreshResult = typeof BulkRefreshResultSchema.static;

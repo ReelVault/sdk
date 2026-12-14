@@ -1,5 +1,4 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
-import { BulkRefreshItemSchema } from "./bulk-refresh";
 import { t } from "./schema-t";
 import { SubtitleTrackFlagProperties } from "./subtitle-entity.types";
 
@@ -12,16 +11,6 @@ export const BulkSubtitleDeleteSchema = t.Object(
 );
 
 export type BulkSubtitleDelete = typeof BulkSubtitleDeleteSchema.static;
-
-/** One outcome per subtitle id: `code` is set only when that subtitle was not deleted. */
-export const BulkSubtitleDeleteResultSchema = t.Object(
-	{
-		results: t.Array(BulkRefreshItemSchema),
-	},
-	{ $id: "BulkSubtitleDeleteResult" },
-);
-
-export type BulkSubtitleDeleteResult = typeof BulkSubtitleDeleteResultSchema.static;
 
 export const SubtitleTypeSchema = t.Union([t.Literal("embedded"), t.Literal("external")], { $id: "SubtitleType" });
 

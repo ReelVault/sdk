@@ -1,6 +1,6 @@
+import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
 import type {
-	BulkSubtitleDeleteResult,
 	CreateSubtitleRequest,
 	Subtitle,
 	SubtitleFilters,
@@ -81,7 +81,7 @@ export class SubtitlesClient extends BaseResource {
 	}
 
 	/** Removes several subtitles one after another; the outcome of each id comes back in `results`. */
-	bulkDelete(subtitleIds: string[], requestOptions?: RequestOptions): Promise<BulkSubtitleDeleteResult> {
+	bulkDelete(subtitleIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/subtitles/bulk-delete", {
 			body: { ids: subtitleIds },
 			signal: requestOptions?.signal,
