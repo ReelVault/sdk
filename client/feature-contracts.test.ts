@@ -9,12 +9,12 @@ import { ReelVaultClient } from "./index";
  */
 
 describe("1.3.0 request contracts", () => {
-	test("dismissing a continue-watching title sends a DELETE for that title", async () => {
+	test("dismissing a continue-watching title sends a PATCH with dismissed true for that title", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.me.dismissContinueWatching("title-1");
+		await client.me.updateContinueWatchingState("title-1", { dismissed: true });
 
-		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/title-1`, body: undefined }]);
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/me/continue-watching/title-1`, body: { dismissed: true } }]);
 	});
 
 	test("the catalog filter options and the two-factor state are read from their routes", async () => {

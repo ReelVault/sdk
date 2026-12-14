@@ -9,7 +9,7 @@ import {
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient } from "../index";
 
-/** Continue-watching sorting, pins and paused titles are server-side contracts of GET /v1/me/continue-watching. */
+/** Continue-watching sorting, paused titles and the per-title state write are server-side contracts of /v1/me/continue-watching. */
 
 const ORIGIN = "http://reelvault.test";
 const BASE_URL = `${ORIGIN}/v1`;
@@ -18,12 +18,13 @@ const CW_URL = `${BASE_URL}/me/continue-watching`;
 interface SentRequest {
 	method: string;
 	url: string;
+	body: unknown;
 }
 
 function recordingClient(response?: unknown) {
 	const sent: SentRequest[] = [];
 	const fetcher: Fetcher = (url, options) => {
-		sent.push({ method: options.method ?? "GET", url });
+		sent.push({ method: options.method ?? "GET", url, body: typeof options.body === "string" ? JSON.parse(options.body) : undefined });
 
 		return Promise.resolve(Response.json(response ?? { data: [] }));
 	};
@@ -37,7 +38,6 @@ describe("continue-watching query contract", () => {
 			{ sortBy: "lastWatched", expected: "lastWatched" },
 			{ sortBy: "title", expected: "title" },
 			{ sortBy: "addedAt", expected: "addedAt" },
-			{ sortBy: "pinned", expected: "pinned" },
 		];
 
 		for (const { sortBy, expected } of cases) {
@@ -76,13 +76,15 @@ describe("continue-watching query contract", () => {
 		const { client, sent } = recordingClient();
 
 		await client.me.getContinueWatching({
-			sortBy: "pinned",
+			sortBy: "addedAt",
 			sortOrder: "desc",
 			limit: 25,
 			includeDismissed: true,
 		});
 
-		expect(sent).toEqual([{ method: "GET", url: `${CW_URL}?sortBy=pinned&sortOrder=desc&limit=25&includeDismissed=true` }]);
+		expect(sent).toEqual([
+			{ method: "GET", url: `${CW_URL}?sortBy=addedAt&sortOrder=desc&limit=25&includeDismissed=true`, body: undefined },
+		]);
 	});
 
 	test("omits parameters the caller did not supply", async () => {
@@ -90,7 +92,7 @@ describe("continue-watching query contract", () => {
 
 		await client.me.getContinueWatching({ sortBy: "title" });
 
-		expect(sent).toEqual([{ method: "GET", url: `${CW_URL}?sortBy=title` }]);
+		expect(sent).toEqual([{ method: "GET", url: `${CW_URL}?sortBy=title`, body: undefined }]);
 	});
 
 	test("sends no limit when the caller supplies none, so the server default applies", async () => {
@@ -100,15 +102,15 @@ describe("continue-watching query contract", () => {
 		await noArguments.client.me.getContinueWatching();
 		await withoutLimit.client.me.getContinueWatching({ sortBy: "title" });
 
-		expect(noArguments.sent).toEqual([{ method: "GET", url: CW_URL }]);
-		expect(withoutLimit.sent).toEqual([{ method: "GET", url: `${CW_URL}?sortBy=title` }]);
+		expect(noArguments.sent).toEqual([{ method: "GET", url: CW_URL, body: undefined }]);
+		expect(withoutLimit.sent).toEqual([{ method: "GET", url: `${CW_URL}?sortBy=title`, body: undefined }]);
 		expect(new URL(noArguments.sent[0]?.url ?? "").searchParams.has("limit")).toBe(false);
 		expect(new URL(withoutLimit.sent[0]?.url ?? "").searchParams.has("limit")).toBe(false);
 	});
 });
 
 describe("continue-watching item contract", () => {
-	test("a paused, pinned item validates with its dismissal timestamp", () => {
+	test("a paused item validates with its dismissal timestamp", () => {
 		const item: ContinueWatchingItem = {
 			mediaFileId: "file-1",
 			metadata: { id: "meta-1", title: "Bravo", type: "movie" },
@@ -118,7 +120,6 @@ describe("continue-watching item contract", () => {
 			position: 600,
 			duration: 3600,
 			progressPercent: 16.7,
-			pinned: true,
 			dismissedAt: "2026-01-06T00:00:00Z",
 		};
 
@@ -126,7 +127,7 @@ describe("continue-watching item contract", () => {
 		expect(Value.Check(ContinueWatchingResponseSchema, { data: [item] })).toBe(true);
 	});
 
-	test("a dismissedAt of null and a false pin validate", () => {
+	test("a dismissedAt of null validates", () => {
 		const item: ContinueWatchingItem = {
 			mediaFileId: "file-2",
 			metadata: { id: "meta-2", title: "Delta", type: "tv_show" },
@@ -136,7 +137,6 @@ describe("continue-watching item contract", () => {
 			position: 30,
 			duration: 120,
 			progressPercent: 25,
-			pinned: false,
 			dismissedAt: null,
 		};
 
@@ -153,39 +153,38 @@ describe("continue-watching item contract", () => {
 			position: 120,
 			duration: 240,
 			progressPercent: 50,
-			pinned: true,
 		};
 
 		expect(Value.Check(ContinueWatchingItemSchema, item)).toBe(true);
 	});
 });
 
-describe("continue-watching pin requests", () => {
-	test("pinning sends a PUT to the title's pin route", async () => {
+describe("continue-watching state requests", () => {
+	test("dismissing sends a PATCH with dismissed true to the title's route", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		await client.me.pinContinueWatching("meta-1");
+		await client.me.updateContinueWatchingState("meta-1", { dismissed: true });
 
-		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/me/continue-watching/meta-1/pin` }]);
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/me/continue-watching/meta-1`, body: { dismissed: true } }]);
 	});
 
-	test("unpinning sends a DELETE to the title's pin route", async () => {
+	test("restoring sends a PATCH with dismissed false to the title's route", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		await client.me.unpinContinueWatching("meta-2");
+		await client.me.updateContinueWatchingState("meta-2", { dismissed: false });
 
-		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/meta-2/pin` }]);
+		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/me/continue-watching/meta-2`, body: { dismissed: false } }]);
 	});
 
 	test("encodes metadata ids that contain path or query characters", async () => {
 		const { client, sent } = recordingClient({ success: true });
 
-		await client.me.pinContinueWatching("meta/1 ?#2");
-		await client.me.unpinContinueWatching("meta/1 ?#2");
+		await client.me.updateContinueWatchingState("meta/1 ?#2", { dismissed: true });
+		await client.me.updateContinueWatchingState("meta/1 ?#2", { dismissed: false });
 
 		expect(sent).toEqual([
-			{ method: "PUT", url: `${BASE_URL}/me/continue-watching/meta%2F1%20%3F%232/pin` },
-			{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/meta%2F1%20%3F%232/pin` },
+			{ method: "PATCH", url: `${BASE_URL}/me/continue-watching/meta%2F1%20%3F%232`, body: { dismissed: true } },
+			{ method: "PATCH", url: `${BASE_URL}/me/continue-watching/meta%2F1%20%3F%232`, body: { dismissed: false } },
 		]);
 	});
 });
