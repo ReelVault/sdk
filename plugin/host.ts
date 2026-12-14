@@ -160,8 +160,9 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 	readonly events: PluginEvents;
 	/** Capability `profilePolicy`: plugin-defined rules in the administrator's profile policies. */
 	readonly profilePolicies: PluginProfilePolicies;
+	/** Interception of core act sites (metadata save, recognition, stream init, …) with mutable candidates. A separate surface from `operations` below: no operation covers any of these sites. */
 	readonly hooks: PluginHooks;
-	/** Typed before/around/after interception. `hooks.*` remains as a compatibility alias. */
+	/** Typed before/around/after interception for the search and ranking operations (`search.query`, `recommendations.rank`, `trending.rank`). A separate surface from `hooks` above: those intercept core act sites with mutable candidates, these wrap the three search/rank operations. */
 	readonly operations: PluginOperations;
 	/**
 	 * Always present; the `pluginService` capability is enforced per call by
