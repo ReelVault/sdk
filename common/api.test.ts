@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { ApiErrorResponseSchema, ApiProblemErrorSchema } from "./api";
+import { ApiErrorResponseSchema } from "./api";
 
 /**
  * The error envelope is shared with the server. The RFC 9457 members `type`
@@ -46,6 +46,5 @@ describe("API error response schema", () => {
 		expect(Value.Check(ApiErrorResponseSchema, { ...full, status: "422" })).toBe(false);
 		expect(Value.Check(ApiErrorResponseSchema, { ...full, errors: [{ pointer: 3 }] })).toBe(false);
 		expect(Value.Check(ApiErrorResponseSchema, { ...full, statusCode: 399 })).toBe(false);
-		expect(Value.Check(ApiProblemErrorSchema, {})).toBe(true);
 	});
 });

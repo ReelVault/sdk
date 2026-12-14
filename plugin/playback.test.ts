@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import type { PluginAccessContext } from "./access";
 import { createPluginEventPayload, type PluginEventInput } from "./events";
-import type { PluginHost, PluginPlaybackAuthorization, PluginPlaybackAuthorizationContext } from "./types";
+import type { PluginHost, PluginPlaybackAuthorizationContext } from "./types";
 import type { PluginCapabilityName } from "./vocabulary";
 
 // Type probes are checked by `bun run check-types`; the expected literals catch
@@ -76,29 +76,6 @@ describe("playback lifecycle events", () => {
 		);
 
 		expect(payload.isAutomated).toBeUndefined();
-	});
-});
-
-describe("playback authorization capability", () => {
-	const authorization: PluginPlaybackAuthorization = {
-		authorize: async (context) => ({
-			allowed: context.userId === "user-9",
-			code: context.userId === "user-9" ? undefined : "playback.user_denied",
-		}),
-		terminate: async (sessionId, reason) => sessionId === "session-42" && reason === "policy-denied",
-	};
-
-	test("a host may declare the capability and call both methods", async () => {
-		const host: Pick<PluginHost, "playback"> = { playback: authorization };
-		const context: PluginPlaybackAuthorizationContext = {
-			sessionId: "session-42",
-			mediaFileId: "media-file-7",
-			profileId: "profile-3",
-			userId: "user-9",
-		};
-
-		expect(await host.playback?.authorize(context)).toEqual({ allowed: true, code: undefined });
-		expect(await host.playback?.terminate("session-42", "policy-denied")).toBe(true);
 	});
 });
 

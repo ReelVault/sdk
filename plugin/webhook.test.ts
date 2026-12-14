@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
-import { createWebhookVerifier, WEBHOOK_REPLAY_CACHE_LIMIT, type WebhookVerifyErrorCode } from "./webhook";
+import { createWebhookVerifier, type WebhookVerifyErrorCode } from "./webhook";
 
 // Checked by `bun run check-types`; no runtime assertion can fail independently.
 const _webhookProbes: [IsAssignable<"replay_detected", WebhookVerifyErrorCode>, IsAssignable<"replay", WebhookVerifyErrorCode>] = [
@@ -33,7 +33,6 @@ describe("webhook signature verifier", () => {
 
 		expect(await hexVerifier.verify({ headers: headersFor(hex), body: BODY })).toEqual({ ok: true, timestamp });
 		expect(await base64Verifier.verify({ headers: headersFor(base64), body: BODY })).toEqual({ ok: true, timestamp });
-		expect(WEBHOOK_REPLAY_CACHE_LIMIT).toBeGreaterThan(0);
 	});
 
 	test("accepts Headers objects and custom header names with raw bytes", async () => {

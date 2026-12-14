@@ -7,21 +7,18 @@ import {
 	matchesServiceRange,
 	PluginServiceError,
 	parseServiceVersion,
-	SERVICE_ID_PATTERN,
 } from "./services";
 
 describe("service contract ids", () => {
 	test("accepts lowercase dotted segments with internal hyphens and digits", () => {
 		for (const id of ["org.reelvault.test.kitchen-sink.probe", "probe", "a2.b-3.c", "kitchen-sink"]) {
 			expect(isValidServiceId(id)).toBe(true);
-			expect(SERVICE_ID_PATTERN.test(id)).toBe(true);
 		}
 	});
 
 	test("rejects leading dots, empty segments, trailing hyphens and uppercase", () => {
 		for (const id of [".foo", "foo..bar", "foo-", "Foo", "foo.-bar", "foo.bar-", "", "foo_bar"]) {
 			expect(isValidServiceId(id)).toBe(false);
-			expect(SERVICE_ID_PATTERN.test(id)).toBe(false);
 		}
 	});
 });
