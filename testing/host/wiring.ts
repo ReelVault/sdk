@@ -10,6 +10,7 @@ import type {
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { unsupportedMediaWrite, unsupportedMetadataWrite } from "../helpers";
 import { createHistoryCapability } from "./history";
+import { registerAuthProvider } from "./registries";
 
 /** The host state the capability wiring reads and the optional capabilities it fills. */
 export interface CapabilityWiringContext {
@@ -48,12 +49,8 @@ export function wireCapabilities(context: CapabilityWiringContext, deps: Capabil
 	}
 	if (context.hasCapability("authProvider")) {
 		context.authProviders = {
-			register: (provider: PluginAuthProvider): Promise<void> => {
-				context.useCapability("authProvider");
-				context.registeredAuthProviders.push(provider);
-
-				return Promise.resolve();
-			},
+			register: (provider: PluginAuthProvider): Promise<void> =>
+				registerAuthProvider(context.registeredAuthProviders, (capability) => context.useCapability(capability), provider),
 		};
 	}
 	if (context.hasCapability("playbackAuthorize")) {

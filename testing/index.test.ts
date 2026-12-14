@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Type as t } from "@sinclair/typebox";
 import type { MediaMarker } from "../common";
 import { PLUGIN_MAX_BLOB_BYTES } from "../common/plugin-runtime-limits";
+import type { PluginAuthProvider } from "../plugin/auth-providers";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
 import { ok, type PluginHttpResponse, type PluginHttpRoute, route, sse } from "../plugin/http";
 import type { PluginJobDefinition } from "../plugin/jobs";
@@ -1630,6 +1631,100 @@ describe("testing host matches the production contract", () => {
 		expect(await open.playback?.terminate("s-1", "plugin stop")).toBe(false);
 		expect(open.playbackAuthorizations).toEqual([{ sessionId: "s-1", allowed: true }]);
 		expect(open.playbackTerminations).toEqual([{ sessionId: "s-1", reason: "plugin stop" }]);
+	});
+
+	test("auth providers refuse invalid definitions and duplicates with production codes", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["authProvider"] });
+		const authenticate = async () => null;
+
+		expect(() => host.authProviders?.register({ id: "bad id", displayName: "Bad", authenticate })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.auth_provider_id_invalid" }),
+		);
+		expect(() => host.authProviders?.register({ id: "blank-name", displayName: "   ", authenticate })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.auth_provider_name_invalid" }),
+		);
+		expect(() =>
+			host.authProviders?.register({
+				id: "methods",
+				displayName: "Methods",
+				getMethods: "nope",
+				authenticate,
+			} as unknown as PluginAuthProvider),
+		).toThrow(expect.objectContaining({ category: "validation", code: "plugin.auth_provider_methods_invalid" }));
+		expect(() =>
+			host.authProviders?.register({
+				id: "claims",
+				displayName: "Claims",
+				mapClaims: "nope",
+				authenticate,
+			} as unknown as PluginAuthProvider),
+		).toThrow(expect.objectContaining({ category: "validation", code: "plugin.auth_provider_claims_invalid" }));
+		expect(() => host.authProviders?.register({ id: "flow", displayName: "Flow", begin: async () => null })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.auth_provider_flow_invalid" }),
+		);
+		expect(() => host.authProviders?.register({ id: "no-flow", displayName: "No Flow" })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.auth_provider_authenticate_invalid" }),
+		);
+		expect(host.registeredAuthProviders).toEqual([]);
+
+		const provider = { id: "ldap", displayName: "  LDAP  ", authenticate };
+		await host.authProviders?.register(provider);
+		expect(host.registeredAuthProviders.map((registered) => ({ id: registered.id, displayName: registered.displayName }))).toEqual([
+			{ id: "ldap", displayName: "LDAP" },
+		]);
+		expect(Object.isFrozen(host.registeredAuthProviders[0])).toBe(true);
+
+		provider.displayName = "Changed";
+		expect(host.registeredAuthProviders[0]?.displayName).toBe("LDAP");
+
+		expect(() => host.authProviders?.register({ id: "ldap", displayName: "LDAP Again", authenticate })).toThrow(
+			expect.objectContaining({ category: "conflict", code: "plugin.auth_provider_duplicate", params: { provider: "ldap" } }),
+		);
+		expect(host.registeredAuthProviders).toHaveLength(1);
+	});
+
+	test("notification channels refuse a duplicate id and deliver to every channel despite failures", async () => {
+		const host = createPluginTestHost();
+		const received: string[] = [];
+
+		host.notificationChannels.register({
+			id: "first",
+			deliver: (notification) => {
+				notification.title = "Mutated";
+				received.push(`first:${notification.title}`);
+
+				return Promise.reject(new Error("channel down"));
+			},
+		});
+		expect(() => host.notificationChannels.register({ id: "first", deliver: () => Promise.resolve() })).toThrow(
+			expect.objectContaining({
+				category: "conflict",
+				code: "plugin.notification_channel.duplicate",
+				params: { pluginId: "test-plugin", channelId: "first" },
+			}),
+		);
+		host.notificationChannels.register({
+			id: "second",
+			deliver: (notification) => {
+				received.push(`second:${notification.title}`);
+
+				return Promise.resolve();
+			},
+		});
+		host.notificationChannels.register({
+			id: "third",
+			deliver: (notification) => {
+				received.push(`third:${notification.title}`);
+
+				return Promise.reject(new Error("later failure"));
+			},
+		});
+
+		const notification = { id: "n-1", userId: "u-1", type: "info", title: "Hello" };
+		await expect(host.deliverToChannels(notification)).rejects.toThrow("channel down");
+		expect(received).toEqual(["first:Mutated", "second:Hello", "third:Hello"]);
+		expect(notification.title).toBe("Hello");
+		expect(host.registeredChannels.map((channel) => channel.id)).toEqual(["first", "second", "third"]);
 	});
 
 	test("unseeded media reads and ffmpeg analysis keep their permissive defaults", async () => {

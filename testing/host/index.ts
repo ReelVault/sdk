@@ -493,9 +493,18 @@ export class PluginTestHost implements PluginHost {
 			registerNotificationChannel(this.registeredChannels, (capability) => this.useCapability(capability), channel),
 	};
 
-	/** Deliver an outgoing notification to every registered test channel. */
+	/**
+	 * Deliver an outgoing notification to every registered test channel. As in
+	 * production, each channel is attempted independently with its own copy of
+	 * the notification, so one channel's failure or mutation never reaches the
+	 * others; unlike production dispatch, the first failure (in registration
+	 * order) is rethrown after every channel has been attempted, so a broken
+	 * channel stays visible to the test.
+	 */
 	async deliverToChannels(notification: OutgoingNotification): Promise<void> {
-		for (const channel of this.registeredChannels) await channel.deliver(notification);
+		const results = await Promise.allSettled(this.registeredChannels.map((channel) => channel.deliver(structuredClone(notification))));
+		const failure = results.find((result) => result.status === "rejected");
+		if (failure) throw failure.reason;
 	}
 
 	/** Test driver: seeds the `online` flag reported by `room.members()`. */

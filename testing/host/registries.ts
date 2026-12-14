@@ -11,6 +11,7 @@ import {
 } from "../../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
 import type { PluginAccessPolicy } from "../../plugin/access";
+import type { PluginAuthProvider } from "../../plugin/auth-providers";
 import type { PluginEventHandler, PluginEventName } from "../../plugin/events";
 import type { NotificationCreationCandidate } from "../../plugin/hooks";
 import type { PluginHttpRoute } from "../../plugin/http";
@@ -500,6 +501,72 @@ export function registerRoute(registered: PluginHttpRoute[], useCapability: UseC
 	return Promise.resolve();
 }
 
+/** Provider ids are URL-safe and bounded, as in production. */
+const AUTH_PROVIDER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const MAX_AUTH_PROVIDER_DISPLAY_NAME_LENGTH = 200;
+
+/**
+ * The production auth-provider registration gates, in production order: a
+ * well-formed id and display name, function-valued `getMethods`/`mapClaims`
+ * when present, `begin`/`complete` together, and at least one flow. The
+ * stored provider is a frozen copy with trimmed id and name, as in
+ * production, so later mutation of the plugin's object cannot rewrite the
+ * registration. (Production also derives and freezes the advertised
+ * methods at registration; the test host stores no method descriptors.)
+ */
+function checkedAuthProvider(provider: PluginAuthProvider): PluginAuthProvider {
+	// A plugin is a runtime value: gate on the unknown shape before trusting its fields.
+	const candidate: unknown = provider;
+	if (typeof candidate !== "object" || candidate === null || Array.isArray(candidate)) {
+		fail("validation", "plugin.auth_provider_id_invalid", "Plugin auth provider id is invalid");
+	}
+	if (typeof provider.id !== "string" || !AUTH_PROVIDER_ID_PATTERN.test(provider.id)) {
+		fail("validation", "plugin.auth_provider_id_invalid", "Plugin auth provider id is invalid");
+	}
+	if (
+		typeof provider.displayName !== "string" ||
+		provider.displayName.trim().length === 0 ||
+		provider.displayName.trim().length > MAX_AUTH_PROVIDER_DISPLAY_NAME_LENGTH
+	) {
+		fail("validation", "plugin.auth_provider_name_invalid", "Plugin auth provider display name is invalid");
+	}
+	if (provider.getMethods !== undefined && typeof provider.getMethods !== "function") {
+		fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider getMethods is invalid");
+	}
+	if (provider.mapClaims !== undefined && typeof provider.mapClaims !== "function") {
+		fail("validation", "plugin.auth_provider_claims_invalid", "Plugin auth provider mapClaims is invalid");
+	}
+
+	const hasPassword = typeof provider.authenticate === "function";
+	const hasBegin = typeof provider.begin === "function";
+	const hasComplete = typeof provider.complete === "function";
+	if (hasBegin !== hasComplete) {
+		fail("validation", "plugin.auth_provider_flow_invalid", "Plugin auth provider begin/complete must be implemented together");
+	}
+	if (!(hasPassword || hasBegin || hasComplete)) {
+		fail("validation", "plugin.auth_provider_authenticate_invalid", "Plugin auth provider authenticate is missing");
+	}
+
+	return Object.freeze({ ...provider, id: provider.id.trim(), displayName: provider.displayName.trim() });
+}
+
+export function registerAuthProvider(
+	registered: PluginAuthProvider[],
+	declareCapability: UseCapability,
+	provider: PluginAuthProvider,
+): Promise<void> {
+	declareCapability("authProvider");
+	const checked = checkedAuthProvider(provider);
+	if (registered.some((existing) => existing.id === checked.id)) {
+		fail("conflict", "plugin.auth_provider_duplicate", `Plugin auth provider ${checked.id} is already registered`, {
+			provider: checked.id,
+		});
+	}
+	registered.push(checked);
+
+	return Promise.resolve();
+}
+
 export function registerAccessPolicy(registered: PluginAccessPolicy[], useCapability: UseCapability, policy: PluginAccessPolicy): void {
 	useCapability("accessPolicy");
 	if (!policy.id.trim()) fail("validation", "plugin.access_policy_id_required", "An access policy needs a non-empty id");
@@ -515,6 +582,12 @@ export function registerNotificationChannel(
 	channel: PluginNotificationChannel,
 ): void {
 	useCapability("notificationChannel");
+	if (registered.some((existing) => existing.id === channel.id)) {
+		fail("conflict", "plugin.notification_channel.duplicate", `Notification channel '${channel.id}' is already registered`, {
+			pluginId: TEST_PLUGIN_ID,
+			channelId: channel.id,
+		});
+	}
 	registered.push(channel);
 }
 
