@@ -19,13 +19,12 @@ export type PluginLoginMethodDescriptor = typeof PluginLoginMethodDescriptorSche
 /**
  * A sign-in provider contributed by an enabled plugin, for the public login page.
  * Public flow descriptor only: plugin config, credentials and mapping keys never reach this shape.
- * `methods` is additive to the original id/display-name shape so existing discovery consumers keep working.
  */
 export const PluginLoginProviderSchema = t.Object(
 	{
 		id: t.String(),
 		displayName: t.String(),
-		methods: t.Optional(t.Array(PluginLoginMethodDescriptorSchema)),
+		methods: t.Array(PluginLoginMethodDescriptorSchema),
 	},
 	{ $id: "PluginLoginProvider" },
 );

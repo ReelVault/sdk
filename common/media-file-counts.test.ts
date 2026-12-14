@@ -35,7 +35,7 @@ describe("media file stream counts", () => {
 		expect(Value.Check(MediaFileWithRelationSchema, { ...fullFile, audioStreamCount: 2, subtitleCount: 3 })).toBe(true);
 	});
 
-	test("keeps older responses valid without either count", () => {
+	test("the counts are absent until a projection asks for them", () => {
 		expect(Value.Check(MediaFileWithRelationSchema, fullFile)).toBe(true);
 	});
 

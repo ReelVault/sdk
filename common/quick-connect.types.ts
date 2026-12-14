@@ -49,11 +49,11 @@ export const QuickConnectInitiatorSchema = t.Object(
 
 export type QuickConnectInitiator = typeof QuickConnectInitiatorSchema.static;
 
-/** `POST /auth/quick-connect/request`: what a user reads about a code before authorizing it. `initiator` is absent from servers that do not send it. */
+/** `POST /auth/quick-connect/request`: what a user reads about a code before authorizing it, with the device that started it. */
 export const QuickConnectRequestResponseSchema = t.Object(
 	{
 		code: t.String(),
-		initiator: t.Optional(QuickConnectInitiatorSchema),
+		initiator: QuickConnectInitiatorSchema,
 	},
 	{ $id: "QuickConnectRequestResponse" },
 );

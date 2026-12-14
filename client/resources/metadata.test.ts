@@ -7,8 +7,7 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
  * Transport and projection pins for the metadata methods without a pin yet
  * (`create` is pinned in metadata-create.test.ts, `getFacets` in
  * metadata-facets.test.ts, the image methods in metadata-images.test.ts,
- * `bulkDelete`/`bulkRefreshImages` in contracts.test.ts and `merge` in
- * v1-4-routes.test.ts).
+ * `bulkDelete` in contracts.test.ts and `merge` in resource-routes.contracts.test.ts).
  */
 describe("metadata write and read client", () => {
 	test("list projects the core row and keeps the state fragment typed", async () => {
@@ -43,8 +42,8 @@ describe("metadata write and read client", () => {
 		// The fragments and the new-content call-outs ride in full after the projection.
 		expectTypeOf(result.genres).toEqualTypeOf<MetadataWithRelation["genres"] | undefined>();
 		expectTypeOf(result.state).toEqualTypeOf<MetadataState | undefined>();
-		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null | undefined>();
-		expectTypeOf(result.latestMediaCreatedAt).toEqualTypeOf<string | null | undefined>();
+		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null>();
+		expectTypeOf(result.latestMediaCreatedAt).toEqualTypeOf<string | null>();
 	});
 
 	test("update PATCHes the encoded title route with the body and the fields query", async () => {
@@ -55,7 +54,7 @@ describe("metadata write and read client", () => {
 
 		expect(sent).toEqual([{ method: "PATCH", url: `${BASE_URL}/metadata/meta%2F1?fields=id%2Ctitle`, body }]);
 		expect(result.title).toBe("Solaris");
-		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null | undefined>();
+		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null>();
 	});
 
 	test("rematch POSTs the encoded rematch route with the body and the fields query", async () => {
@@ -99,6 +98,15 @@ describe("metadata write and read client", () => {
 		expectTypeOf(result.data[0]?.state).toEqualTypeOf<MetadataState | undefined>();
 		expectTypeOf(result.data[0]?.newContent).toEqualTypeOf<"title" | "episodes" | null | undefined>();
 		expectTypeOf(result.data[0]?.latestMediaCreatedAt).toEqualTypeOf<string | null | undefined>();
+	});
+
+	test("the compat-only image refresh routes have no client method", () => {
+		const { client } = recordingClient();
+
+		// `refresh-images`/`bulk-refresh-images` exist only in the server's 1.6
+		// compat layer; `refresh(id, { scope: "images" })` is the 1.7 route.
+		expect("refreshImages" in client.metadata).toBe(false);
+		expect("bulkRefreshImages" in client.metadata).toBe(false);
 	});
 
 	test("listSimilar accepts no include besides state", async () => {

@@ -46,19 +46,19 @@ export type ScanPhase = typeof ScanPhaseSchema.static;
 /**
  * One library whose scan is queued (`pending`) or running. `progressPercent` is null while the scan discovers
  * files; once it enqueues the work it is the share of that work already handed to the queues.
- * `phase` and the file counters are additive; older servers omit them.
+ * The phase and file counters are always answered while a scan is active.
  */
 export const LibraryScanProgressSchema = t.Object(
 	{
 		libraryId: t.String(),
 		status: t.Union([t.Literal("pending"), t.Literal("running")]),
 		progressPercent: t.Nullable(t.Integer({ minimum: 0, maximum: 100 })),
-		phase: t.Optional(ScanPhaseSchema),
-		totalFiles: t.Optional(t.Integer({ minimum: 0 })),
-		analyzedFiles: t.Optional(t.Integer({ minimum: 0 })),
-		changedFiles: t.Optional(t.Integer({ minimum: 0 })),
-		skippedFiles: t.Optional(t.Integer({ minimum: 0 })),
-		failedFiles: t.Optional(t.Integer({ minimum: 0 })),
+		phase: ScanPhaseSchema,
+		totalFiles: t.Integer({ minimum: 0 }),
+		analyzedFiles: t.Integer({ minimum: 0 }),
+		changedFiles: t.Integer({ minimum: 0 }),
+		skippedFiles: t.Integer({ minimum: 0 }),
+		failedFiles: t.Integer({ minimum: 0 }),
 	},
 	{ $id: "LibraryScanProgress" },
 );

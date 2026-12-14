@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import type { MetadataDetailsViewResponse, PlaybackViewResponse } from "./composite-views";
+import type { MetadataDetailsViewResponse } from "./compat-details-view";
+import type { PlaybackViewResponse } from "./composite-views";
 import { type SmartPlaySuggestion, SmartPlaySuggestionSchema } from "./stream";
 
 /**
  * The smart-play contract is shared by the single suggestion endpoint, the
- * batched grid endpoint and both composite views. Display metadata is additive:
- * older servers omit it and must stay valid.
+ * batched grid endpoint and both composite views. Series suggestions carry
+ * display metadata; movie suggestions carry none.
  */
 
 // Type-level assignments: these compile only if the public type accepts the

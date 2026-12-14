@@ -2,12 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { AdminUpdateStatusSchema, AdminUserSchema } from "./admin";
 import { CollectionSchema, type CollectionWithRelations, CollectionWithRelationsSchema } from "./collection.types";
-import {
-	type MetadataDetailsViewResponse,
-	MetadataDetailsViewResponseSchema,
-	type PlaybackViewResponse,
-	PlaybackViewResponseSchema,
-} from "./composite-views";
+import { type MetadataDetailsViewResponse, MetadataDetailsViewResponseSchema } from "./compat-details-view";
+import { type PlaybackViewResponse, PlaybackViewResponseSchema } from "./composite-views";
 import { type ResourceActions, ResourceActionsSchema } from "./contract/actions";
 import { DownloadJobSchema } from "./downloads";
 import { LibrarySchema, type LibraryWithRelations, LibraryWithRelationsSchema } from "./library.types";
@@ -45,6 +41,7 @@ const metadataBase: MetadataWithRelation = {
 	tagline: null,
 	type: "movie",
 	status: null,
+	contentRating: null,
 	releaseDate: "2014-11-07",
 	runtimeSeconds: null,
 	originCountry: "us",
@@ -173,6 +170,7 @@ const adminUpdateStatusBase = {
 	serverLastErrorCode: null,
 	webLastErrorCode: null,
 	job: null,
+	contractCompatibility: "matching",
 };
 
 const pluginAdminStatusBase = {

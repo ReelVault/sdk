@@ -82,13 +82,47 @@ describe("library scan progress", () => {
 	test("a queued scan has no percentage and a running scan has one between 0 and 100", () => {
 		const response = {
 			data: [
-				{ libraryId: "lib-1", status: "pending", progressPercent: null },
-				{ libraryId: "lib-2", status: "running", progressPercent: 42 },
+				{
+					libraryId: "lib-1",
+					status: "pending",
+					progressPercent: null,
+					phase: "queued",
+					totalFiles: 0,
+					analyzedFiles: 0,
+					changedFiles: 0,
+					skippedFiles: 0,
+					failedFiles: 0,
+				},
+				{
+					libraryId: "lib-2",
+					status: "running",
+					progressPercent: 42,
+					phase: "enqueueing",
+					totalFiles: 100,
+					analyzedFiles: 0,
+					changedFiles: 0,
+					skippedFiles: 0,
+					failedFiles: 0,
+				},
 			],
 		};
 
 		expect(Value.Check(LibraryScanProgressResponseSchema, response)).toBe(true);
-		const running = (progressPercent: number) => ({ data: [{ libraryId: "lib-2", status: "running", progressPercent }] });
+		const running = (progressPercent: number) => ({
+			data: [
+				{
+					libraryId: "lib-2",
+					status: "running",
+					progressPercent,
+					phase: "enqueueing",
+					totalFiles: 0,
+					analyzedFiles: 0,
+					changedFiles: 0,
+					skippedFiles: 0,
+					failedFiles: 0,
+				},
+			],
+		});
 
 		expect(Value.Check(LibraryScanProgressResponseSchema, running(101))).toBe(false);
 		expect(Value.Check(LibraryScanProgressResponseSchema, running(-1))).toBe(false);

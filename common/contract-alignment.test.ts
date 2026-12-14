@@ -30,8 +30,9 @@ import { TitleHistoryEntrySchema, TitleHistoryResponseSchema } from "./title-his
 import { WorkerJobSchema, WorkerOperationSchema } from "./workers";
 
 /**
- * Responses the server sends beyond the older SDK shapes must validate, and
- * older responses without the additive fields must stay valid.
+ * The current contract: responses carry every field the schema declares, and
+ * a response missing one is refused — compatibility is the server's contract
+ * version, not per-field optionality.
  */
 
 const logoType: MetadataImageType = "logo";
@@ -121,7 +122,7 @@ describe("library scan progress", () => {
 		expect(Value.Check(LibraryScanProgressResponseSchema, { data: [{ ...entry, totalFiles: -1 }] })).toBe(false);
 	});
 
-	test("a scan progress row from an older server stays valid", () => {
+	test("a scan progress row without its phase or counters is refused", () => {
 		const {
 			phase: _phase,
 			totalFiles: _total,
@@ -132,7 +133,7 @@ describe("library scan progress", () => {
 			...legacy
 		} = entry;
 
-		expect(Value.Check(LibraryScanProgressResponseSchema, { data: [legacy] })).toBe(true);
+		expect(Value.Check(LibraryScanProgressResponseSchema, { data: [legacy] })).toBe(false);
 	});
 
 	test("a worker operation carries the scan phase and counters", () => {
@@ -163,7 +164,7 @@ describe("library scan progress", () => {
 		expect(Value.Check(WorkerOperationSchema, { ...operation, scanPhase: null })).toBe(true);
 		expect(Value.Check(WorkerOperationSchema, { ...operation, scanPhase: "running" })).toBe(false);
 		const { scanPhase: _scanPhase, ...legacy } = operation;
-		expect(Value.Check(WorkerOperationSchema, legacy)).toBe(true);
+		expect(Value.Check(WorkerOperationSchema, legacy)).toBe(false);
 	});
 });
 
@@ -189,10 +190,11 @@ describe("worker job failure", () => {
 		updatedAt: "2026-01-01T00:00:00.000Z",
 	};
 
-	test("a failed job carries its failure details, and older jobs stay valid", () => {
+	test("a job always carries its failure field, null when it has no details", () => {
 		expect(Value.Check(WorkerJobSchema, job)).toBe(true);
+		expect(Value.Check(WorkerJobSchema, { ...job, failure: null })).toBe(true);
 		const { failure: _failure, ...legacy } = job;
-		expect(Value.Check(WorkerJobSchema, legacy)).toBe(true);
+		expect(Value.Check(WorkerJobSchema, legacy)).toBe(false);
 	});
 });
 
@@ -254,11 +256,11 @@ describe("playback diagnostics", () => {
 		).toBe(false);
 	});
 
-	test("diagnostics from an older server stay valid", () => {
+	test("diagnostics without the color range or session fields are refused", () => {
 		const { colorRange: _colorRange, ...legacySource } = diagnostics.source;
 		const { hdrStatus: _hdr, audioFilters: _filters, audioFilterReason: _reason, ...legacySession } = diagnostics.session;
 
-		expect(Value.Check(PlaybackDiagnosticsSchema, { ...diagnostics, source: legacySource, session: legacySession })).toBe(true);
+		expect(Value.Check(PlaybackDiagnosticsSchema, { ...diagnostics, source: legacySource, session: legacySession })).toBe(false);
 	});
 });
 
@@ -287,11 +289,11 @@ describe("video stream color range", () => {
 	type VideoStream = MediaFileWithRelation["videoStreams"][number];
 	const typedStream: VideoStream = stream;
 
-	test("a video stream carries its probed color range, and older streams stay valid", () => {
+	test("a video stream always carries its color range, null when unprobed", () => {
 		expect(Value.Check(MediaFileVideoStreamSchema, typedStream)).toBe(true);
 		expect(Value.Check(MediaFileVideoStreamSchema, { ...stream, colorRange: null })).toBe(true);
 		const { colorRange: _colorRange, ...legacy } = stream;
-		expect(Value.Check(MediaFileVideoStreamSchema, legacy)).toBe(true);
+		expect(Value.Check(MediaFileVideoStreamSchema, legacy)).toBe(false);
 		expect(Value.Check(MediaFileVideoStreamSchema, { ...stream, colorRange: 5 })).toBe(false);
 	});
 });
@@ -299,9 +301,9 @@ describe("video stream color range", () => {
 describe("smart play specials count", () => {
 	const withSpecials: SmartPlayResponse = { suggestion: null, specialsCount: 3 };
 
-	test("a smart play response carries the specials count, and older responses stay valid", () => {
+	test("a smart play response always carries the specials count", () => {
 		expect(Value.Check(SmartPlayResponseSchema, withSpecials)).toBe(true);
-		expect(Value.Check(SmartPlayResponseSchema, { suggestion: null })).toBe(true);
+		expect(Value.Check(SmartPlayResponseSchema, { suggestion: null })).toBe(false);
 		expect(Value.Check(SmartPlayResponseSchema, { ...withSpecials, specialsCount: 1.5 })).toBe(false);
 	});
 });
@@ -315,6 +317,7 @@ describe("company title list", () => {
 		tagline: null,
 		type: "movie",
 		status: null,
+		contentRating: null,
 		releaseDate: "1972-05-14",
 		runtimeSeconds: null,
 		originCountry: null,
@@ -327,7 +330,7 @@ describe("company title list", () => {
 	test("a company title carries its new-content fields without relations", () => {
 		expect(Value.Check(MetadataWithNewContentSchema, title)).toBe(true);
 		const { latestMediaCreatedAt: _latest, newContent: _newContent, ...legacy } = title;
-		expect(Value.Check(MetadataWithNewContentSchema, legacy)).toBe(true);
+		expect(Value.Check(MetadataWithNewContentSchema, legacy)).toBe(false);
 		expect(Value.Check(MetadataWithNewContentSchema, { ...title, newContent: "episode" })).toBe(false);
 	});
 });

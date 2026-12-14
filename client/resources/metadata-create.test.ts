@@ -27,7 +27,7 @@ describe("metadata create client", () => {
 			},
 		]);
 		// The new-content call-outs are appended after the projection, so they stay typed though unselected.
-		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null | undefined>();
-		expectTypeOf(result.latestMediaCreatedAt).toEqualTypeOf<string | null | undefined>();
+		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null>();
+		expectTypeOf(result.latestMediaCreatedAt).toEqualTypeOf<string | null>();
 	});
 });

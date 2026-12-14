@@ -4,7 +4,7 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
 /**
  * Transport pin for `plugins.list`, the one plugin client method without a pin
  * yet (`call`, `dispatch`, `callRaw`, `getUiManifest` and `getUiAsset` are
- * pinned in v1-4-routes.test.ts).
+ * pinned in resource-routes.contracts.test.ts).
  */
 describe("plugin list client", () => {
 	test("list reads the plugins route without a body", async () => {

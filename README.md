@@ -28,6 +28,32 @@ npm install @reelvault/sdk
 
 Requires Bun 1.4.3 or newer, or Node.js 20 or newer.
 
+## Server compatibility
+
+An SDK release speaks exactly one server contract: **SDK 1.7.x supports a
+server whose `apiContractVersion` is 1.7.0, SDK 1.6.x a 1.6 server, and so
+on.** Upgrade the server and every client that embeds this SDK together.
+An older client keeps working against a newer server by keeping its older
+SDK release — compatibility between releases is the server's job (its
+legacy routes answer old clients), never a reason for this SDK's client to
+call an old route or for a current-contract field to be optional.
+
+Where a client needs to know what it is talking to:
+
+| Question                       | Read it from                                                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which contract does it speak?  | `apiContractVersion` of `GET /server` (`ServerInfo`); `GET /health` reports the oldest contract the server still answers through its compat layer |
+| Which web UI is still served?  | `minWebVersion` of `GET /server`                                                                                                                  |
+| Which optional features exist? | `ServerCapabilities` (every flag always answered; `false` means off)                                                                              |
+
+Fields that belong to the current contract are **required** — nullable where
+a value can genuinely be absent (`null` when unknown), never merely missing.
+A response that omits one comes from a mismatched pair; update the stale
+side instead of coding around the gap. LAN discovery is the one place a
+client meets arbitrary servers: the reply is the minimal `{ id, address }`,
+anything else it announces is informational, and the decision happens after
+connecting, from `apiContractVersion` above.
+
 ## Usage
 
 ### API client
@@ -96,16 +122,17 @@ A plugin lists the host features it uses in its `plugin.json` manifest. See the 
 
 ## Entry points
 
-| Import                         | What you get                                               |
-| ------------------------------ | ---------------------------------------------------------- |
-| `@reelvault/sdk`               | Everything: client, contracts and errors                   |
-| `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                 |
-| `@reelvault/sdk/common`        | Request and response schemas, with their types             |
-| `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable) |
-| `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts      |
-| `@reelvault/sdk/ui`            | Plugin UI kit: custom elements and schema builders         |
-| `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable)                      |
-| `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests         |
+| Import                         | What you get                                                                                                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@reelvault/sdk`               | Everything: client, contracts and errors                                                                                                                                          |
+| `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                                                                                                                                        |
+| `@reelvault/sdk/common`        | Request and response schemas, with their types                                                                                                                                    |
+| `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable)                                                                                                                        |
+| `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts                                                                                                                             |
+| `@reelvault/sdk/ui`            | Plugin UI kit: custom elements and schema builders                                                                                                                                |
+| `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable)                                                                                                                                             |
+| `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests                                                                                                                                |
+| `@reelvault/sdk/compat`        | **Internal, not public API:** the 1.6 details-view types the server's compatibility layer answers with. Client apps must not import it; it can change or disappear in any release |
 
 Every module under an entry point is also importable on its own, for example `@reelvault/sdk/common/discovery` or
 `@reelvault/sdk/client/core/errors`. Entry points remain the stable surface; a deep import loads one module
@@ -140,14 +167,15 @@ bun link @reelvault/sdk
 
 ### Where things are
 
-| Folder                | What is inside                                                  |
-| --------------------- | --------------------------------------------------------------- |
-| `client/`             | `ReelVaultClient`; one file per resource in `client/resources/` |
-| `common/`             | Schemas and types shared by the server and the clients          |
-| `plugin/`             | `definePlugin`, the host API and the manifest                   |
-| `ui/`                 | Plugin UI kit and schema builders                               |
-| `testing/`            | `PluginTestHost`                                                |
-| `generated/`, `dist/` | Generated output, never edited by hand                          |
+| Folder                          | What is inside                                                     |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `client/`                       | `ReelVaultClient`; one file per resource in `client/resources/`    |
+| `common/`                       | Schemas and types shared by the server and the clients             |
+| `common/compat-details-view.ts` | Internal 1.6 compat types behind the `@reelvault/sdk/compat` entry |
+| `plugin/`                       | `definePlugin`, the host API and the manifest                      |
+| `ui/`                           | Plugin UI kit and schema builders                                  |
+| `testing/`                      | `PluginTestHost`                                                   |
+| `generated/`, `dist/`           | Generated output, never edited by hand                             |
 
 A new shape starts in `common/`, then the client or plugin API uses it.
 

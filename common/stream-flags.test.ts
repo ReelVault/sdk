@@ -13,8 +13,8 @@ import { type SubtitleEntity, SubtitleEntitySchema } from "./subtitle-entity.typ
 import { type Subtitle, SubtitleSchema } from "./subtitles";
 
 /**
- * Audio-description and subtitle flags are additive: 1.4.0 responses always
- * carry them, while older servers omit them and must stay valid. The typed
+ * Audio-description and subtitle flags are part of the current contract:
+ * every track carries them, and a track without one is refused. The typed
  * assignments below compile only if the public schemas expose every field.
  */
 
@@ -129,10 +129,8 @@ const mediaFileBase = {
 };
 
 const mediaFileWithFlags: MediaFileWithRelation = { ...mediaFileBase, audioStreams: [audioTrack], subtitles: [subtitleEntity] };
-const legacyMediaFile: MediaFileWithRelation = { ...mediaFileBase, audioStreams: [legacyAudioTrack], subtitles: [legacySubtitleEntity] };
 const typedSubtitleEntity: SubtitleEntity = subtitleEntity;
 const typedSubtitleDto: Subtitle = subtitleDto;
-const typedLegacySubtitleDto: Subtitle = legacySubtitleDto;
 const typedEmbeddedSubtitles: NonNullable<CreateMediaFile["subtitles"]> = [embeddedSubtitle];
 
 const metadataBase: Metadata = {
@@ -143,6 +141,7 @@ const metadataBase: Metadata = {
 	tagline: null,
 	type: "movie",
 	status: null,
+	contentRating: null,
 	releaseDate: "2014-11-07",
 	runtimeSeconds: null,
 	originCountry: "us",
@@ -168,10 +167,9 @@ describe("audio description flag", () => {
 		expect(mediaFileWithFlags.audioStreams[0]?.isVisualImpaired).toBe(true);
 	});
 
-	test("legacy audio tracks without the flag stay valid", () => {
-		expect(Value.Check(MediaFileAudioStreamSchema, legacyAudioTrack)).toBe(true);
-		expect(Value.Check(MediaFileWithRelationSchema, legacyMediaFile)).toBe(true);
-		expect(legacyMediaFile.audioStreams[0]?.isVisualImpaired).toBeUndefined();
+	test("audio tracks without the flag are refused", () => {
+		expect(Value.Check(MediaFileAudioStreamSchema, legacyAudioTrack)).toBe(false);
+		expect(Value.Check(MediaFileWithRelationSchema, { ...mediaFileBase, audioStreams: [legacyAudioTrack] })).toBe(false);
 	});
 
 	test("the flag is a validated boolean", () => {
@@ -203,12 +201,11 @@ describe("subtitle track flags", () => {
 		expect(Value.Check(EmbeddedSubtitleSchema, { ...embeddedSubtitle, fps: null })).toBe(true);
 	});
 
-	test("legacy subtitle tracks without the flags stay valid", () => {
-		expect(Value.Check(SubtitleSchema, typedLegacySubtitleDto)).toBe(true);
-		expect(Value.Check(SubtitleEntitySchema, legacySubtitleEntity)).toBe(true);
-		expect(Value.Check(EmbeddedSubtitleSchema, legacyEmbeddedSubtitle)).toBe(true);
-		expect(Value.Check(MediaFileWithRelationSchema, legacyMediaFile)).toBe(true);
-		expect(typedLegacySubtitleDto.fps).toBeUndefined();
+	test("subtitle tracks without the flags are refused", () => {
+		expect(Value.Check(SubtitleSchema, legacySubtitleDto)).toBe(false);
+		expect(Value.Check(SubtitleEntitySchema, legacySubtitleEntity)).toBe(false);
+		expect(Value.Check(EmbeddedSubtitleSchema, legacyEmbeddedSubtitle)).toBe(false);
+		expect(Value.Check(MediaFileWithRelationSchema, { ...mediaFileBase, subtitles: [legacySubtitleEntity] })).toBe(false);
 	});
 
 	test("the flags are validated, not passed through", () => {

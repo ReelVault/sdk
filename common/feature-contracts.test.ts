@@ -117,7 +117,7 @@ describe("catalog and profile lookups", () => {
 	});
 
 	test("the server capabilities list trickplay and downloads", () => {
-		expect(Value.Check(ServerCapabilitiesSchema, { trickplay: true, downloads: false })).toBe(true);
+		expect(Value.Check(ServerCapabilitiesSchema, { trickplay: true, downloads: false, cast: true, discovery: true })).toBe(true);
 		expect(Value.Check(ServerCapabilitiesSchema, { trickplay: true })).toBe(false);
 	});
 });

@@ -91,13 +91,11 @@ describe("bulk requests", () => {
 		const { client, sent } = recordingClient();
 
 		await client.metadata.bulkDelete(["title-1"]);
-		await client.metadata.bulkRefreshImages(["title-1"]);
 		await client.episodes.bulkRefresh(["episode-1"]);
 		await client.subtitles.bulkDelete(["subtitle-1"]);
 
 		expect(sent).toEqual([
 			{ method: "POST", url: `${BASE_URL}/metadata/bulk-delete`, body: { ids: ["title-1"] } },
-			{ method: "POST", url: `${BASE_URL}/metadata/bulk-refresh-images`, body: { ids: ["title-1"] } },
 			{ method: "POST", url: `${BASE_URL}/episodes/bulk-refresh`, body: { ids: ["episode-1"] } },
 			{ method: "POST", url: `${BASE_URL}/subtitles/bulk-delete`, body: { ids: ["subtitle-1"] } },
 		]);

@@ -99,8 +99,8 @@ export const AdminUpdateStatusSchema = t.Object(
 		job: t.Nullable(AdminUpdateJobStateSchema),
 		/** Server-owned policy for install/rollback/cancel; `job` already carries the lifecycle state. */
 		actions: t.Optional(ResourceActionsSchema),
-		/** Absent from servers older than 1.5.0, which only report exact version matches. */
-		contractCompatibility: t.Optional(AdminUpdateContractCompatibilitySchema),
+		/** How the running server's contract compares with the installed web UI's. */
+		contractCompatibility: AdminUpdateContractCompatibilitySchema,
 	},
 	{ $id: "AdminUpdateStatus" },
 );

@@ -4,7 +4,7 @@ import type { Fetcher } from "../core/types";
 import { ReelVaultClient, ReelVaultError, TimeoutError } from "../index";
 
 /**
- * Contract tests for the routes exposed in SDK 1.4.0. A recording fetcher makes
+ * Contract tests for the resource routes. A recording fetcher makes
  * the request the observable result: the transport validates nothing, so URL,
  * query, body and response parsing are all asserted here.
  */

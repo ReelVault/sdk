@@ -6,12 +6,12 @@ export const SubtitleTrackFlagProperties = {
 	isDefault: t.Boolean(),
 	isForced: t.Boolean(),
 	isHearingImpaired: t.Boolean(),
-	/** Machine-translated track; older servers omit it. */
-	machineTranslated: t.Optional(t.Boolean()),
-	/** Only the foreign-language parts carry subtitles; older servers omit it. */
-	foreignPartsOnly: t.Optional(t.Boolean()),
-	/** Frame rate of an image-based track, null when unknown; older servers omit it. */
-	fps: t.Optional(t.Nullable(t.Number())),
+	/** Machine-translated track. */
+	machineTranslated: t.Boolean(),
+	/** Only the foreign-language parts carry subtitles. */
+	foreignPartsOnly: t.Boolean(),
+	/** Frame rate of an image-based track, null when unknown. */
+	fps: t.Nullable(t.Number()),
 };
 
 /**

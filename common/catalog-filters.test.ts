@@ -58,7 +58,7 @@ describe("metadata filters added for 1.4.0", () => {
 		expect(Value.Check(MetadataFiltersSchema, { resolution: "1440p" })).toBe(false);
 	});
 
-	test("language filters take string codes and legacy queries stay valid", () => {
+	test("language filters take string codes and plain queries stay valid", () => {
 		expect(Value.Check(MetadataFiltersSchema, { audioLanguage: "en", subtitleLanguage: "de" })).toBe(true);
 		expect(Value.Check(MetadataFiltersSchema, { audioLanguage: 42 })).toBe(false);
 		expect(Value.Check(MetadataFiltersSchema, { q: "blade runner", type: "movie", decade: 1980 })).toBe(true);

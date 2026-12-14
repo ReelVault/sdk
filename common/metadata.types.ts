@@ -32,8 +32,8 @@ export const MetadataSchema = t.Object(
 		tagline: t.Nullable(t.String()),
 		type: CatalogMediaTypeSchema,
 		status: t.Nullable(t.String()),
-		/** Content/advisory rating (e.g. `TV-MA`); null when unknown. Older servers omit it. */
-		contentRating: t.Optional(t.Nullable(t.String())),
+		/** Content/advisory rating (e.g. `TV-MA`); null when unknown. */
+		contentRating: t.Nullable(t.String()),
 		releaseDate: t.String(),
 		/** Denormalized runtime of the title's media, in seconds; null until media is analyzed. */
 		runtimeSeconds: t.Nullable(t.Integer({ minimum: 0 })),
@@ -87,9 +87,9 @@ export const MetadataRatingSchema = t.Object(
 export const MetadataNewContentFieldsSchema = t.Object(
 	{
 		/** ISO timestamp of the newest media file; null when the title has no media. */
-		latestMediaCreatedAt: t.Optional(t.Nullable(t.String())),
+		latestMediaCreatedAt: t.Nullable(t.String()),
 		/** `"title"` for a newly added title, `"episodes"` for new media on an existing title. */
-		newContent: t.Optional(t.Union([t.Literal("title"), t.Literal("episodes"), t.Null()])),
+		newContent: t.Union([t.Literal("title"), t.Literal("episodes"), t.Null()]),
 	},
 	{ $id: "MetadataNewContentFields" },
 );

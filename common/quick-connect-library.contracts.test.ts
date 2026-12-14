@@ -75,8 +75,8 @@ describe("quick connect request", () => {
 		expect(Value.Check(QuickConnectRequestResponseSchema, response)).toBe(true);
 	});
 
-	test("keeps older responses without an initiator valid", () => {
-		expect(Value.Check(QuickConnectRequestResponseSchema, { code: "KMNP-QRST" })).toBe(true);
+	test("reads a request only with its initiating device", () => {
+		expect(Value.Check(QuickConnectRequestResponseSchema, { code: "KMNP-QRST" })).toBe(false);
 	});
 
 	test("allows an unknown user agent or address, but not a missing one", () => {

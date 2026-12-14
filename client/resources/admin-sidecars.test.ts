@@ -6,7 +6,7 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
 /**
  * Transport pins for the admin sidecar, trickplay and curation methods without a pin yet
  * (`listOrphanSidecars`, the curation findings/candidates/ignore/audit/decode-check calls
- * and the merge/split previews in `v1-4-routes.test.ts`; the single-file trickplay calls
+ * and the merge/split previews in `resource-routes.contracts.test.ts`; the single-file trickplay calls
  * in `contracts.test.ts`): a recording fetcher makes method, URL, query and body the
  * observable result.
  */

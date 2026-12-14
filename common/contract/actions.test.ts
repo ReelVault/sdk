@@ -85,7 +85,9 @@ describe("server state resources", () => {
 		const { apiContractVersion: _omitted, ...withoutVersion } = server;
 
 		expect(Value.Check(ServerInfoSchema, server)).toBe(true);
-		expect(Value.Check(ServerInfoSchema, { ...server, capabilities: { downloads: true, trickplay: false } })).toBe(true);
+		expect(
+			Value.Check(ServerInfoSchema, { ...server, capabilities: { downloads: true, trickplay: false, cast: false, discovery: true } }),
+		).toBe(true);
 		expect(Value.Check(ServerInfoSchema, withoutVersion)).toBe(false);
 	});
 

@@ -3,13 +3,14 @@ import { BASE_URL, recordingClient, type SentRequest } from "../tests/helpers/re
 import { ReelVaultValidationError } from "./index";
 
 /**
- * Request contracts of the methods 1.5.0 added: each sends the documented method, path and body or query, and a
+ * Request contracts of the cast, push-device, playlist and combined-update
+ * methods: each sends the documented method, path and body or query, and a
  * missing identifier never reaches the network. A recording fetcher stands in for the server, as in `feature-contracts.test.ts`.
  */
 
 const param = (request: SentRequest | undefined, name: string) => new URL(request?.url ?? "").searchParams.get(name);
 
-describe("1.5.0 cast request contracts", () => {
+describe("cast request contracts", () => {
 	test("a cast URL is requested with a POST on the session's cast route", async () => {
 		const { client, sent } = recordingClient();
 
@@ -26,7 +27,7 @@ describe("1.5.0 cast request contracts", () => {
 	});
 });
 
-describe("1.5.0 push device request contracts", () => {
+describe("push device request contracts", () => {
 	test("a registration posts the token, platform and profile to the devices route", async () => {
 		const { client, sent } = recordingClient();
 
@@ -65,7 +66,7 @@ describe("1.5.0 push device request contracts", () => {
 	});
 });
 
-describe("1.5.0 playlist request contracts", () => {
+describe("playlist request contracts", () => {
 	test("a playlist is read from its route, with its id sent as one segment", async () => {
 		const { client, sent } = recordingClient();
 
@@ -203,7 +204,7 @@ describe("1.5.0 playlist request contracts", () => {
 	});
 });
 
-describe("1.5.0 combined update request contracts", () => {
+describe("combined update request contracts", () => {
 	test("the combined preview posts the force flag as a dry-run install of every component", async () => {
 		const { client, sent } = recordingClient();
 

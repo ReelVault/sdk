@@ -19,12 +19,10 @@ export const HealthResponseSchema = t.Object(
 		uptime: t.Number(),
 		environment: t.String(),
 		subsystems: t.Array(SubsystemStatusSchema),
-		apiContractVersion: t.Optional(
-			t.String({
-				description:
-					"The oldest API contract the server still answers. A client built for this contract or a newer one works against the server; the newest contract is `apiContractVersion` of `GET /server`.",
-			}),
-		),
+		apiContractVersion: t.String({
+			description:
+				"The oldest API contract the server still answers. A client built for this contract or a newer one works against the server; the newest contract is `apiContractVersion` of `GET /server`.",
+		}),
 	},
 	{ $id: "HealthResponse" },
 );

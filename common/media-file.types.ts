@@ -73,8 +73,8 @@ export const MediaFileVideoStreamSchema = t.Object(
 		colorTransfer: t.Nullable(t.String()),
 		colorPrimaries: t.Nullable(t.String()),
 		colorSpace: t.Nullable(t.String()),
-		/** Probed color range (e.g. `tv`/`pc`); older servers omit it. */
-		colorRange: t.Optional(t.Nullable(t.String())),
+		/** Probed color range (e.g. `tv`/`pc`); null when it could not be probed. */
+		colorRange: t.Nullable(t.String()),
 		/** Dolby Vision profile from the DOVI configuration record; NULL when not DV. */
 		doviProfile: t.Nullable(t.Integer({ minimum: 0 })),
 		frameRate: t.Nullable(t.String()),
@@ -102,8 +102,8 @@ export const MediaFileAudioStreamSchema = t.Object(
 		isDefault: t.Boolean(),
 		isForced: t.Boolean(),
 		isCommentary: t.Boolean(),
-		/** Audio description track for visually impaired viewers; older servers omit it. */
-		isVisualImpaired: t.Optional(t.Boolean()),
+		/** Audio description track for visually impaired viewers. */
+		isVisualImpaired: t.Boolean(),
 	},
 	{ $id: "MediaFileAudioStream" },
 );

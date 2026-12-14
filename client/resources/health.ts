@@ -77,7 +77,7 @@ function isHealthStatus(value: unknown): value is HealthStatus {
 	)
 		return false;
 	if (typeof value.environment !== "string") return false;
-	if (value.apiContractVersion !== undefined && typeof value.apiContractVersion !== "string") return false;
+	if (typeof value.apiContractVersion !== "string") return false;
 	if (!Array.isArray(value.subsystems)) return false;
 
 	return value.subsystems.every((subsystem) => isSubsystemStatus(subsystem));

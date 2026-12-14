@@ -9,7 +9,7 @@ import {
 } from "./auth";
 
 describe("plugin login providers", () => {
-	test("a provider carries its advertised login methods, and methods stay optional for older servers", () => {
+	test("a provider always carries its advertised login methods", () => {
 		const provider = {
 			id: "oidc",
 			displayName: "Identity",
@@ -21,7 +21,8 @@ describe("plugin login providers", () => {
 		};
 
 		expect(Value.Check(PluginLoginProvidersResponseSchema, [provider])).toBe(true);
-		expect(Value.Check(PluginLoginProvidersResponseSchema, [{ id: "ldap", displayName: "Company LDAP" }])).toBe(true);
+		expect(Value.Check(PluginLoginProvidersResponseSchema, [{ id: "ldap", displayName: "Company LDAP" }])).toBe(false);
+		expect(Value.Check(PluginLoginProvidersResponseSchema, [{ id: "ldap", displayName: "Company LDAP", methods: [] }])).toBe(true);
 	});
 
 	test("an unknown login method type is refused", () => {

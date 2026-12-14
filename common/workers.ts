@@ -47,8 +47,8 @@ export const WorkerJobSchema = t.Object(
 		runnerId: t.Optional(t.String()),
 		progressPercent: t.Optional(t.Nullable(t.Integer({ minimum: 0, maximum: 100 }))),
 		result: t.Optional(t.Unknown()),
-		/** Safe failure details of a failed job, narrowed by the server from the stored result. */
-		failure: t.Optional(WorkerFailureDetailsSchema),
+		/** Safe failure details of a failed job, narrowed by the server from the stored result; null when the job has none. */
+		failure: t.Nullable(WorkerFailureDetailsSchema),
 		error: t.Optional(t.String()),
 		runAt: WireTimestamp,
 		startedAt: t.Optional(WireTimestamp),
@@ -121,13 +121,13 @@ export const WorkerOperationSchema = t.Object(
 		cancelledItems: t.Integer({ minimum: 0 }),
 		progressPercent: t.Nullable(t.Number({ minimum: 0, maximum: 100 })),
 		etaMs: t.Nullable(t.Integer({ minimum: 0 })),
-		/** Library-scan phase of this operation; older servers omit it. */
-		scanPhase: t.Optional(t.Union([ScanPhaseSchema, t.Null()])),
-		totalFiles: t.Optional(t.Integer({ minimum: 0 })),
-		analyzedFiles: t.Optional(t.Integer({ minimum: 0 })),
-		changedFiles: t.Optional(t.Integer({ minimum: 0 })),
-		skippedFiles: t.Optional(t.Integer({ minimum: 0 })),
-		failedFiles: t.Optional(t.Integer({ minimum: 0 })),
+		/** Library-scan phase of this operation; null for operations that are not library scans. */
+		scanPhase: t.Union([ScanPhaseSchema, t.Null()]),
+		totalFiles: t.Integer({ minimum: 0 }),
+		analyzedFiles: t.Integer({ minimum: 0 }),
+		changedFiles: t.Integer({ minimum: 0 }),
+		skippedFiles: t.Integer({ minimum: 0 }),
+		failedFiles: t.Integer({ minimum: 0 }),
 		error: t.Optional(t.String()),
 		startedAt: t.Optional(WireTimestamp),
 		completedAt: t.Optional(WireTimestamp),

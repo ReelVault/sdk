@@ -44,6 +44,7 @@ const metadata = {
 	tagline: null,
 	type: "movie",
 	status: null,
+	contentRating: null,
 	releaseDate: "1972-05-14",
 	runtimeSeconds: null,
 	originCountry: null,

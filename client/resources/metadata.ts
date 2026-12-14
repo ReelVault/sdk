@@ -172,29 +172,10 @@ export class MetadataClient extends BaseResource {
 		});
 	}
 
-	refreshImages(metadataId: string, body?: { force?: boolean }, requestOptions?: RequestOptions): Promise<SuccessResponse> {
-		return this._post(`/metadata/${this.segment(metadataId)}/refresh-images`, {
-			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
 	/** Removes several titles in turn; a delete held back by active streams needs `force`. */
 	bulkDelete(metadataIds: string[], options: { force?: boolean | undefined } = {}, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/metadata/bulk-delete", {
 			body: { ids: metadataIds, force: options.force },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	/** Force-refreshes the artwork of several titles in turn; the outcome of each id comes back in `results`. */
-	bulkRefreshImages(metadataIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
-		return this._post("/metadata/bulk-refresh-images", {
-			body: { ids: metadataIds },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

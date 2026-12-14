@@ -30,8 +30,8 @@ export const PlaybackDiagnosticsSourceSchema = t.Object(
 		aspectRatio: t.Nullable(t.String()),
 		frameRate: t.Nullable(t.String()),
 		pixelFormat: t.Nullable(t.String()),
-		/** Probed color range of the video stream; older servers omit it. */
-		colorRange: t.Optional(t.Nullable(t.String())),
+		/** Probed color range of the video stream; null when it could not be probed. */
+		colorRange: t.Nullable(t.String()),
 		audioStreamIndex: t.Nullable(t.Integer({ minimum: 0 })),
 		audioCodec: t.Nullable(t.String()),
 		audioChannels: t.Nullable(t.Integer({ minimum: 0 })),
@@ -57,12 +57,12 @@ export const PlaybackDiagnosticsSessionSchema = t.Object(
 		hwaccel: t.String(),
 		tonemapped: t.Optional(t.Boolean()),
 		toneMapMethod: t.Optional(t.Union([t.Literal("tonemapx"), t.Literal("zscale"), t.Literal("none")])),
-		/** HDR rendition of this session; older servers omit it. */
-		hdrStatus: t.Optional(HdrStatusSchema),
-		/** Audio filters applied by the running transcode; older servers omit it. */
-		audioFilters: t.Optional(t.String()),
-		/** Why those audio filters were applied; older servers omit it. */
-		audioFilterReason: t.Optional(AudioFilterReasonSchema),
+		/** HDR rendition of this session. */
+		hdrStatus: HdrStatusSchema,
+		/** Audio filters applied by the running transcode. */
+		audioFilters: t.String(),
+		/** Why those audio filters were applied. */
+		audioFilterReason: AudioFilterReasonSchema,
 		reasons: PlaybackReasonsSchema,
 		startTime: t.Number({ minimum: 0 }),
 		startedAt: WireTimestamp,

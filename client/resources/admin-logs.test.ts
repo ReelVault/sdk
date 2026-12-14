@@ -7,7 +7,7 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
  * Transport pins for the admin log and audit methods without a pin yet (`deleteFile`
  * in `admin-deletes.test.ts`; `bulkDeleteFiles` and the log/audit page queries in
  * `feature-contracts.test.ts`; `exportAudit` and `downloadBundle` in
- * `v1-4-routes.test.ts`), plus the `fields` projection pins for `list`/`listAudit`.
+ * `resource-routes.contracts.test.ts`), plus the `fields` projection pins for `list`/`listAudit`.
  */
 
 describe("admin log files", () => {

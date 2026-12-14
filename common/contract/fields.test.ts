@@ -10,8 +10,7 @@ const common = await import("../index");
  * the unprojected detail (`*ByIdResponse`) and list (`*ListItem`) schemas
  * keep every core property required, and a property is optional only when
  * the route adds it through `include` (or when the core schema itself
- * declares it optional: the server-owned `actions` policy, inheritance
- * overrides an older server may omit, or installer/legacy fields). This
+ * declares it optional, like the server-owned `actions` policy). This
  * test walks those schemas and fails on any other optional property, so a
  * deep-partialled response model cannot come back unnoticed. A new
  * `*ByIdResponseSchema`/`*ListItemSchema` is discovered automatically and
@@ -65,21 +64,18 @@ const EXPECTED_OPTIONAL_PROPERTIES: Record<string, readonly string[]> = {
 		"collections",
 		"companies",
 		"configuration",
-		"contentRating",
 		"crew",
 		"externalIds",
 		"genres",
 		"images",
 		"keywords",
-		"latestMediaCreatedAt",
 		"mediaFiles",
-		"newContent",
 		"rating",
 		"seasons",
 		"similar",
 		"state",
 	],
-	MetadataListItemSchema: ["actions", "contentRating", "genres", "images", "latestMediaCreatedAt", "newContent", "rating", "state"],
+	MetadataListItemSchema: ["actions", "genres", "images", "rating", "state"],
 	MyPlaybackSessionsListItemSchema: ["bitRate", "episodeNumber", "episodeTitle", "metadataId", "releaseDate", "seasonNumber"],
 	PersonByIdResponseSchema: ["image"],
 	PlaybackSessionByIdResponseSchema: ["diagnostics", "heartbeatIntervalMs", "transcode"],
@@ -183,11 +179,11 @@ describe("unprojected response models", () => {
 	});
 
 	test("the formerly projected nested rows keep their core properties required", () => {
-		// `contentRating` is the metadata core's own documented optional (older
-		// servers omit it); `state` on the playlist card is its `include` part.
-		expect(optionalProperties(PlaylistMetadataCardSchema)).toEqual(["contentRating", "state"]);
-		expect(optionalProperties(PlaylistItemSchema.properties.metadata)).toEqual(["contentRating", "state"]);
-		expect(optionalProperties(PlaybackViewResponseSchema.properties.metadata)).toEqual(["contentRating"]);
+		// `state` on the playlist card is its `include` part; the title core
+		// itself carries no optional property.
+		expect(optionalProperties(PlaylistMetadataCardSchema)).toEqual(["state"]);
+		expect(optionalProperties(PlaylistItemSchema.properties.metadata)).toEqual(["state"]);
+		expect(optionalProperties(PlaybackViewResponseSchema.properties.metadata)).toEqual([]);
 		expect(optionalProperties(unwrapNullable(PlaybackViewResponseSchema.properties.episode))).toEqual([]);
 	});
 

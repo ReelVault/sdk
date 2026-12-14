@@ -30,8 +30,8 @@ import {
 } from "./user-ratings.types";
 
 /**
- * Additive 1.4.0 catalog contracts. New payloads validate and type-check, while
- * responses from older servers (without any of the new fields) stay valid.
+ * Catalog contracts: payloads validate and type-check against the current
+ * shapes, and a payload missing a declared field is refused.
  */
 
 const catalogFacetNames: FacetName[] = [
@@ -77,11 +77,12 @@ const itemWithRating: MetadataItem = {
 	contentRating: "R",
 	externalIds: [],
 };
-const legacyItem: MetadataItem = {
+const unratedItem: MetadataItem = {
 	id: "meta-2",
 	type: "tv_show",
-	title: "Legacy Show",
+	title: "Unrated Show",
 	releaseDate: "1990-01-01",
+	contentRating: null,
 	externalIds: [],
 };
 const nullRating: MetadataItem["contentRating"] = null;
@@ -160,7 +161,7 @@ describe("metadata grouping query and page groups", () => {
 		expect(groupBy).toBe("genre");
 	});
 
-	test("a page literal carries whole-result groups and legacy pages stay valid", () => {
+	test("a page literal carries whole-result groups when grouped, and stays valid without them", () => {
 		const pageSchema = PageResponseSchema(t.Object({ id: t.String() }));
 		expect(Value.Check(pageSchema, groupedPage)).toBe(true);
 		expect(Value.Check(pageSchema, legacyPage)).toBe(true);
@@ -171,11 +172,11 @@ describe("metadata grouping query and page groups", () => {
 });
 
 describe("content rating in metadata DTOs", () => {
-	test("the entity and plugin item accept a rating or null, and omit it for older servers", () => {
+	test("the entity and plugin item always carry a rating or null", () => {
 		expect(Value.Check(MetadataSchema, metadataRow)).toBe(true);
-		expect(Value.Check(MetadataSchema, legacyMetadataRow)).toBe(true);
+		expect(Value.Check(MetadataSchema, legacyMetadataRow)).toBe(false);
 		expect(itemWithRating.contentRating).toBe("R");
-		expect(legacyItem.contentRating).toBeUndefined();
+		expect(unratedItem.contentRating).toBeNull();
 		expect(nullRating).toBeNull();
 	});
 });

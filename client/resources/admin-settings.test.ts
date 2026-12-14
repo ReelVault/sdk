@@ -6,9 +6,9 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
 /**
  * Transport pins for the admin settings methods without a pin yet (`exportSystemSettings`
  * and the import in `feature-contracts.test.ts`; `cancelUpdate`, `listUpdateHistory`,
- * `previewInstallAll` and `installAll` in `v1-4-routes.test.ts`; the provider
+ * `previewInstallAll` and `installAll` in `resource-routes.contracts.test.ts`; the provider
  * configurations and `getResources` in `contracts.test.ts`; `updateAnnouncement`
- * in `v1-4-routes.test.ts`): a recording fetcher makes method, URL, query and body
+ * in `resource-routes.contracts.test.ts`): a recording fetcher makes method, URL, query and body
  * the observable result, so a route regression fails here instead of at a consumer.
  */
 
