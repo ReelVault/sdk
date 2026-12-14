@@ -2,6 +2,7 @@ import { MaintenancePreviewResponseSchema } from "./admin-maintenance";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
@@ -93,8 +94,8 @@ export const AdminUpdateStatusSchema = t.Object(
 		serverRollbackAvailable: t.Boolean(),
 		webRollbackAvailable: t.Boolean(),
 		lastCheckedAt: t.Nullable(WireTimestamp),
-		serverLastErrorCode: t.Nullable(t.String()),
-		webLastErrorCode: t.Nullable(t.String()),
+		serverLastErrorCode: t.Nullable(ErrorCodeSchema),
+		webLastErrorCode: t.Nullable(ErrorCodeSchema),
 		job: t.Nullable(AdminUpdateJobStateSchema),
 		/** Server-owned policy for install/rollback/cancel; `job` already carries the lifecycle state. */
 		actions: t.Optional(ResourceActionsSchema),

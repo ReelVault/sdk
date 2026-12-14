@@ -25,15 +25,15 @@ const timestamp = iso;
 
 const fullActions = {
 	play: { allowed: true },
-	download: { allowed: false, reason: "download.quota_exceeded" },
+	download: { allowed: false, code: "download.quota_exceeded" },
 	edit: { allowed: true },
-	delete: { allowed: false, reason: "metadata.active_streams" },
+	delete: { allowed: false, code: "metadata.active_streams" },
 	refresh: { allowed: true },
 	identify: { allowed: true },
 	manage: { allowed: true },
-	install: { allowed: false, reason: "plugin.incompatible" },
+	install: { allowed: false, code: "plugin.incompatible" },
 	cancel: { allowed: true },
-	rollback: { allowed: false, reason: "update.no_rollback" },
+	rollback: { allowed: false, code: "update.no_rollback" },
 } satisfies ResourceActions;
 
 /** Literal fixtures — a schema that drops a field cannot silently reshape them. */

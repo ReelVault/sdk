@@ -111,6 +111,7 @@ export default defineConfig({
 		"./common/downloads.ts",
 		"./common/episode-navigation.ts",
 		"./common/episode.types.ts",
+		"./common/errors.ts",
 		"./common/ffmpeg-capabilities.ts",
 		"./common/fields.ts",
 		"./common/genre.types.ts",

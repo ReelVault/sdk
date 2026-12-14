@@ -1,5 +1,6 @@
 import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
 import { ScanPhaseSchema } from "./library-scan";
 import { TaskLastExecutionSchema, TaskTriggerSchema } from "./scheduled-tasks";
 import { t } from "./schema-t";
@@ -16,7 +17,7 @@ export type WorkerJobState = typeof WorkerJobStateSchema.static;
 export const WorkerFailureDetailsSchema = t.Object(
 	{
 		/** Stable machine code (a DomainError code when one was thrown). */
-		code: t.String(),
+		code: ErrorCodeSchema,
 		/** Interpolation values for the code's translation, scrubbed of paths and secrets. */
 		params: t.Record(t.String(), t.Union([t.String(), t.Number(), t.Boolean(), t.Null()])),
 		jobType: t.String(),

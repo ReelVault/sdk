@@ -1,3 +1,4 @@
+import type { ErrorCode } from "../common/errors";
 import type { Logger } from "../common/logger";
 import type { PluginMediaFile } from "../common/media";
 import type { CreateMediaMarker, MediaMarker } from "../common/media-markers";
@@ -205,7 +206,7 @@ export interface PluginRuntime {
 	analyzerIds: string[];
 	jobNames: string[];
 	error?: string | undefined;
-	errorCode?: string | undefined;
+	errorCode?: ErrorCode | undefined;
 	failurePhase?: PluginLoadPhase | undefined;
 }
 
@@ -219,7 +220,7 @@ export interface PluginStatus {
 	subtitleProviders: number;
 	jobs: number;
 	error?: string;
-	errorCode?: string;
+	errorCode?: ErrorCode;
 	failurePhase?: PluginLoadPhase;
 }
 

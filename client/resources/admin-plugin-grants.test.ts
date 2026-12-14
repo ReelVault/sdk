@@ -11,7 +11,7 @@ const grant = {
 	grant: null,
 	actions: {
 		approve: { allowed: true },
-		revoke: { allowed: false, reason: "plugin.consent_not_granted" },
+		revoke: { allowed: false, code: "plugin.consent_not_granted" },
 	},
 };
 
@@ -34,7 +34,7 @@ test("the admin grant methods use the consent endpoints and return the server vi
 	expect(view.status).toBe("consent_required");
 	expect(view.permissions[0]?.reason).toBe("observe library events");
 	expect(approved.actions.approve.allowed).toBe(true);
-	expect(revoked.actions.revoke.reason).toBe("plugin.consent_not_granted");
+	expect(revoked.actions.revoke).toEqual({ allowed: false, code: "plugin.consent_not_granted" });
 });
 
 test("approving without a body grants every declared capability", async () => {

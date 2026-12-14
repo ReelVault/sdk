@@ -3,6 +3,7 @@ import { ResourceActionsSchema } from "./contract/actions";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
 import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
@@ -26,7 +27,7 @@ export const DownloadJobSchema = t.Object(
 		sizeBytes: t.Nullable(t.Number()),
 		fileName: t.Nullable(t.String()),
 		downloadUrl: t.Nullable(t.String()),
-		errorCode: t.Nullable(t.String()),
+		errorCode: t.Nullable(ErrorCodeSchema),
 		/** The calling profile's pin for this job; the list answers it only with `include=display`. */
 		pinned: t.Optional(t.Boolean()),
 		createdAt: WireTimestamp,

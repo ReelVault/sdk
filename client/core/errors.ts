@@ -8,6 +8,7 @@
  */
 
 import type { ApiProblemError } from "@sdk/common/api";
+import { type ErrorCode, isErrorCode } from "@sdk/common/errors";
 
 interface ReelVaultErrorOptions {
 	method?: string | undefined;
@@ -28,14 +29,20 @@ export class ReelVaultError extends Error {
 	public readonly data: unknown;
 	public readonly url: string;
 	public readonly requestId?: string | undefined;
-	public readonly code?: string | undefined;
+	/**
+	 * The catalogued {@link ErrorCode} of the error envelope, when the server
+	 * sent one this SDK catalogues. An uncatalogued server code stays
+	 * available only in the raw `data` payload (see `common/errors`).
+	 */
+	public readonly code?: ErrorCode | undefined;
 	/** Interpolation values for the frontend translation of `code`. */
 	public readonly params?: Record<string, string | number | boolean | null> | undefined;
 	/**
 	 * The RFC 9457 `errors` members of the error envelope (field-level
 	 * validation problems), defensively parsed from `data`: only records whose
 	 * `pointer`/`parameter`/`code`/`detail` fields are strings when present
-	 * survive, carrying just those fields. Absent or unusable → `undefined`,
+	 * survive, carrying just those fields, with `code` kept only when it is a
+	 * catalogued {@link ErrorCode}. Absent or unusable → `undefined`,
 	 * like `params`; the raw payload stays available unchanged in `data`.
 	 */
 	public readonly errors?: readonly ApiProblemError[] | undefined;
@@ -226,10 +233,10 @@ function getErrorMessage(statusText: string, data: unknown, status: number): str
 	return statusText || `Request failed with status ${status}`;
 }
 
-function getErrorCode(data: unknown): string | undefined {
+function getErrorCode(data: unknown): ErrorCode | undefined {
 	if (!isRecord(data)) return undefined;
 
-	if (typeof data.code === "string") return data.code;
+	if (typeof data.code === "string" && isErrorCode(data.code)) return data.code;
 
 	return undefined;
 }
@@ -259,6 +266,11 @@ function getErrorErrors(data: unknown): readonly ApiProblemError[] | undefined {
 		for (const field of PROBLEM_ERROR_FIELDS) {
 			const value = item[field];
 			if (value === undefined) continue;
+			if (field === "code") {
+				// An uncatalogued field code is dropped; the other members survive.
+				if (typeof value === "string" && isErrorCode(value)) parsed.code = value;
+				continue;
+			}
 			if (typeof value !== "string") {
 				usable = false;
 				break;

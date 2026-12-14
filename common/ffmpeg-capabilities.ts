@@ -1,3 +1,4 @@
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 
 export const FfmpegHwaccelTypeSchema = t.Union(
@@ -22,7 +23,7 @@ export const FfmpegVerificationSchema = t.Object(
 		encoder: t.String(),
 		ok: t.Boolean(),
 		/** Stable failure code; `null` on success. */
-		code: t.Nullable(t.String()),
+		code: t.Nullable(ErrorCodeSchema),
 		/** Raw FFmpeg stderr tail (developer detail, not translated). */
 		detail: t.Nullable(t.String()),
 	},
@@ -34,7 +35,7 @@ export const FfmpegDecodeTestSchema = t.Object(
 	{
 		accelerator: FfmpegHwaccelTypeSchema,
 		ok: t.Boolean(),
-		code: t.Nullable(t.String()),
+		code: t.Nullable(ErrorCodeSchema),
 		detail: t.Nullable(t.String()),
 	},
 	{ $id: "FfmpegDecodeTest" },

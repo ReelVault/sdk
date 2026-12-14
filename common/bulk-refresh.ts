@@ -1,3 +1,4 @@
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 
 /** Ids refreshed by one bulk request (at most 50); a larger selection is sent as several requests. */
@@ -22,7 +23,7 @@ export const BulkRefreshItemSchema = t.Object(
 	{
 		id: t.String(),
 		ok: t.Boolean(),
-		code: t.Optional(t.String()),
+		code: t.Optional(ErrorCodeSchema),
 	},
 	{ $id: "BulkRefreshItem" },
 );

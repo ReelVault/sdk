@@ -1,4 +1,5 @@
 import { SuccessResponseSchema } from "./api";
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 
 /** The number of unread notifications of the caller. */
@@ -130,9 +131,9 @@ export const MediaFileScanResultSchema = t.Object(
 		readable: t.Boolean(),
 		sizeBytes: t.Nullable(t.Number()),
 		probeSuccess: t.Boolean(),
-		probeErrorCode: t.Nullable(t.String()),
+		probeErrorCode: t.Nullable(ErrorCodeSchema),
 		decodeSuccess: t.Boolean(),
-		decodeErrorCode: t.Nullable(t.String()),
+		decodeErrorCode: t.Nullable(ErrorCodeSchema),
 		isEnabled: t.Boolean(),
 	},
 	{ $id: "MediaFileScanResult" },

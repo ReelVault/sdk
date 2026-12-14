@@ -1,3 +1,4 @@
+import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
@@ -47,7 +48,7 @@ export const BackupTargetStatusSchema = t.Object(
 	{
 		lastSuccessAt: t.Nullable(WireTimestamp),
 		lastFailureAt: t.Nullable(WireTimestamp),
-		lastErrorCode: t.Nullable(t.String()),
+		lastErrorCode: t.Nullable(ErrorCodeSchema),
 		ageMs: t.Nullable(t.Integer()),
 	},
 	{ $id: "BackupTargetStatus" },
@@ -77,7 +78,7 @@ export const BackupTargetResultSchema = t.Object(
 	{
 		id: t.String(),
 		ok: t.Boolean(),
-		code: t.Nullable(t.String()),
+		code: t.Nullable(ErrorCodeSchema),
 		fileName: t.Nullable(t.String()),
 	},
 	{ $id: "BackupTargetResult" },

@@ -1185,7 +1185,7 @@ describe("problem details", () => {
 		const expected = [
 			{ pointer: "/title", parameter: "title", code: "too_long", detail: "Must be at most 200 characters" },
 			{ detail: "Only a detail" },
-		];
+		] as const;
 		expect(failure.errors).toEqual(expected);
 		expect(failure.toJSON().errors).toEqual(expected);
 		expect(failure.data).toEqual(body);
