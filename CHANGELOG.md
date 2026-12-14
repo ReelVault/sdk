@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Response models are no longer deep-partialled for `fields`** - `ProjectedResponseSchema` and `DeepPartial` are removed, so the detail and list response schemas keep their core properties required and only their `include` properties optional; the `fields` mask is documented on `FieldsQuery` over the core row and the requested includes, and typed clients keep narrowing it with `SelectFields`. The playlist item's title card is the named unprojected `PlaylistMetadataCard`, and the playback view's title and episode are the full rows again.
 - **The discover lists are core by default** - their rows carry the title core and add images, genres or state only when `include` asks for them.
 - **The watched history is core by default** - `GET /me/watched-history` returns the history row and adds its metadata, episode, season or backdrop only when `include` asks for them.
 - **The title progress is core by default** - `GET /me/playback-progress` returns the status and counts and adds the per-file or per-episode progress only when `include` asks for them.
