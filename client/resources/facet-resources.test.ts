@@ -1,0 +1,277 @@
+import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { EpisodeByIdResponse } from "@sdk/common/episode.types";
+import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
+
+/** Transport contract of the catalog facet resources: companies, genres, keywords, people, seasons, episodes. */
+
+describe("companies client", () => {
+	test("getAll sends paging, fields, the name filter and sorting to GET /companies", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.companies.getAll({
+			page: 2,
+			limit: 10,
+			cursor: "cur-1",
+			fields: "id,name",
+			name: "A24",
+			sortBy: "name",
+			sortOrder: "desc",
+		});
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.method).toBe("GET");
+		const url = new URL(sent[0]?.url ?? "");
+		expect(url.pathname).toBe("/v1/companies");
+		expect([...url.searchParams.entries()]).toEqual([
+			["page", "2"],
+			["limit", "10"],
+			["cursor", "cur-1"],
+			["fields", "id,name"],
+			["name", "A24"],
+			["sortBy", "name"],
+			["sortOrder", "desc"],
+		]);
+	});
+
+	test("getById encodes the id as one segment and sends fields", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.companies.getById("comp/1", { fields: "id,name" });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/comp%2F1?fields=id%2Cname`, body: undefined }]);
+	});
+
+	test("getMetadata sends the limit to the company's metadata route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.companies.getMetadata("comp/1", { limit: 5 });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata?limit=5`, body: undefined }]);
+	});
+});
+
+describe("genres client", () => {
+	test("getAll sends paging, fields, the name filter and sorting to GET /genres", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.genres.getAll({ page: 1, limit: 20, fields: "id,name", name: "Dra", sortBy: "name", sortOrder: "asc" });
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.method).toBe("GET");
+		const url = new URL(sent[0]?.url ?? "");
+		expect(url.pathname).toBe("/v1/genres");
+		expect([...url.searchParams.entries()]).toEqual([
+			["page", "1"],
+			["limit", "20"],
+			["fields", "id,name"],
+			["name", "Dra"],
+			["sortBy", "name"],
+			["sortOrder", "asc"],
+		]);
+	});
+
+	test("getById encodes the id as one segment and sends fields", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.genres.getById("gen/re", { fields: "id,name" });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/genres/gen%2Fre?fields=id%2Cname`, body: undefined }]);
+	});
+});
+
+describe("keywords client", () => {
+	test("getAll sends cursor paging, fields, the name filter and sorting to GET /keywords", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.keywords.getAll({ cursor: "cur-9", limit: 5, fields: "id,name", name: "space", sortBy: "createdAt" });
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.method).toBe("GET");
+		const url = new URL(sent[0]?.url ?? "");
+		expect(url.pathname).toBe("/v1/keywords");
+		expect([...url.searchParams.entries()]).toEqual([
+			["cursor", "cur-9"],
+			["limit", "5"],
+			["fields", "id,name"],
+			["name", "space"],
+			["sortBy", "createdAt"],
+		]);
+	});
+
+	test("getById encodes the id as one segment and sends fields", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.keywords.getById("key/1", { fields: "id,name" });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/keywords/key%2F1?fields=id%2Cname`, body: undefined }]);
+	});
+});
+
+describe("people client", () => {
+	test("getAll sends cursor paging, fields, filter, sorting and the repeated include to GET /people", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.people.getAll({ cursor: "cur-1", fields: "id,name", name: "Ada", sortBy: "name", include: ["image"] });
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.method).toBe("GET");
+		const url = new URL(sent[0]?.url ?? "");
+		expect(url.pathname).toBe("/v1/people");
+		expect([...url.searchParams.entries()]).toEqual([
+			["cursor", "cur-1"],
+			["fields", "id,name"],
+			["name", "Ada"],
+			["sortBy", "name"],
+			["include", "image"],
+		]);
+	});
+
+	test("getById encodes the id as one segment and sends fields and include", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.people.getById("per/1", { fields: "id,name", include: ["image"] });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/people/per%2F1?fields=id%2Cname&include=image`, body: undefined }]);
+	});
+
+	test("refresh sends the default scope to the person's refresh route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.people.refresh("per/1");
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/people/per%2F1/refresh`, body: { scope: "all" } }]);
+	});
+
+	test("refreshImage sends scope images to the person's refresh route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.people.refreshImage("per/1");
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/people/per%2F1/refresh`, body: { scope: "images" } }]);
+	});
+
+	test("bulkRefresh sends the ids to POST /people/bulk-refresh", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.people.bulkRefresh(["per-1", "per-2"]);
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/people/bulk-refresh`, body: { ids: ["per-1", "per-2"] } }]);
+	});
+});
+
+describe("seasons client", () => {
+	test("getAll sends paging, fields, filters and sorting to GET /seasons", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.seasons.getAll({
+			page: 1,
+			limit: 10,
+			fields: "id,name",
+			metadataId: "meta-1",
+			seasonNumber: 2,
+			sortBy: "seasonNumber",
+			sortOrder: "desc",
+		});
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.method).toBe("GET");
+		const url = new URL(sent[0]?.url ?? "");
+		expect(url.pathname).toBe("/v1/seasons");
+		expect([...url.searchParams.entries()]).toEqual([
+			["page", "1"],
+			["limit", "10"],
+			["fields", "id,name"],
+			["metadataId", "meta-1"],
+			["seasonNumber", "2"],
+			["sortBy", "seasonNumber"],
+			["sortOrder", "desc"],
+		]);
+	});
+
+	test("getById encodes the id as one segment and repeats each include value", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.seasons.getById("sea/1", { fields: "id,name", include: ["episodes", "images"] });
+
+		expect(sent).toEqual([
+			{ method: "GET", url: `${BASE_URL}/seasons/sea%2F1?fields=id%2Cname&include=episodes&include=images`, body: undefined },
+		]);
+	});
+});
+
+describe("episodes client", () => {
+	test("getAll repeats each include value and returns the by-id row type", async () => {
+		const { client, sent } = recordingClient();
+
+		const page = await client.episodes.getAll({
+			page: 1,
+			limit: 10,
+			fields: "id,title",
+			seasonId: "sea-1",
+			episodeNumber: 3,
+			sortBy: "episodeNumber",
+			include: ["state", "mediaFiles"],
+		});
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.method).toBe("GET");
+		const url = new URL(sent[0]?.url ?? "");
+		expect(url.pathname).toBe("/v1/episodes");
+		expect([...url.searchParams.entries()]).toEqual([
+			["page", "1"],
+			["limit", "10"],
+			["fields", "id,title"],
+			["seasonId", "sea-1"],
+			["episodeNumber", "3"],
+			["sortBy", "episodeNumber"],
+			["include", "state"],
+			["include", "mediaFiles"],
+		]);
+		expectTypeOf(page.data).toEqualTypeOf<Array<{ id: string; title: string | null }>>();
+
+		const full = await client.episodes.getAll({ include: ["mediaFiles"] });
+		expectTypeOf(full.data).toEqualTypeOf<EpisodeByIdResponse[]>();
+	});
+
+	test("getById encodes the id as one segment and sends fields and include", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.episodes.getById("ep/1", { fields: "id,title", include: ["mediaFiles", "state"] });
+
+		expect(sent).toEqual([
+			{ method: "GET", url: `${BASE_URL}/episodes/ep%2F1?fields=id%2Ctitle&include=mediaFiles&include=state`, body: undefined },
+		]);
+	});
+
+	test("getNeighbors encodes the id as one segment", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.episodes.getNeighbors("ep/1");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/episodes/ep%2F1/neighbors`, body: undefined }]);
+	});
+
+	test("refresh sends the default scope to the episode's refresh route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.episodes.refresh("ep/1");
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/episodes/ep%2F1/refresh`, body: { scope: "all" } }]);
+	});
+
+	test("refreshImage sends scope images to the episode's refresh route", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.episodes.refreshImage("ep/1");
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/episodes/ep%2F1/refresh`, body: { scope: "images" } }]);
+	});
+
+	test("bulkRefresh sends the ids to POST /episodes/bulk-refresh", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.episodes.bulkRefresh(["ep-1", "ep-2"]);
+
+		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/episodes/bulk-refresh`, body: { ids: ["ep-1", "ep-2"] } }]);
+	});
+});
