@@ -120,7 +120,8 @@ describe("plugin validation issues", () => {
 			true,
 		);
 		expect(Value.Check(PluginValidationIssueSchema, { severity: "fatal", code: "plugin.catalog_entry_invalid", message: "x" })).toBe(false);
-		expect(Value.Check(PluginValidationIssueSchema, { severity: "warning", code: "plugin.x", message: "x" })).toBe(false);
+		// The code field is the ErrorCode wire schema: a newer server's uncatalogued code still validates.
+		expect(Value.Check(PluginValidationIssueSchema, { severity: "warning", code: "plugin.x", message: "x" })).toBe(true);
 	});
 });
 

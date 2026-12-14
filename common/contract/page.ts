@@ -71,7 +71,16 @@ export interface RelationPage<T> {
 /** Schema form of `RelationPage`; see the type for why fragments stay counters-free. */
 export const RelationPageSchema = <T extends TSchema>(item: T) => t.Object({ data: t.Array(item), hasMore: t.Boolean() });
 
-type PageSchemaStatic<T extends TSchema, F extends TSchema> = TSchema & {
+/**
+ * The schema type returned by {@link PageResponseSchema}: a plain `TSchema`
+ * whose static type is exactly `Page<Static<T>, Static<F>>` — including
+ * `nextCursor?: string | undefined` under `exactOptionalPropertyTypes`.
+ * Exported (and used as the function's explicit return type) so the built
+ * declarations preserve it instead of intersecting the `TObject` schema's
+ * own inferred static type, which spells optional properties without the
+ * `| undefined` and so mismatches a service returning `Page<T>`.
+ */
+export type PageSchemaStatic<T extends TSchema, F extends TSchema> = TSchema & {
 	static: Page<Static<T>, Static<F>>;
 };
 
@@ -95,7 +104,7 @@ export function PageResponseSchema<T extends TSchema, F extends TSchema = typeof
 	item: T,
 	extras?: Record<string, TSchema>,
 	facets?: F,
-) {
+): PageSchemaStatic<T, F> {
 	const schema = t.Object({
 		data: t.Array(item, { default: [] }),
 		...PaginationMetaSchema.properties,

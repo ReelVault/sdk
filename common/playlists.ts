@@ -1,6 +1,7 @@
+import type { TSchema } from "@sinclair/typebox";
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { BooleanFilterSchema, FieldsQuerySchema, IncludeQuerySchema } from "./contract/filters";
-import { PageResponseSchema } from "./contract/page";
+import { type FacetResults, type Page, PageResponseSchema } from "./contract/page";
 import { PaginationQuerySchema } from "./contract/pagination";
 import { MetadataWithRelationSchema } from "./metadata.types";
 import { MetadataStateSchema } from "./metadata-state";
@@ -82,15 +83,24 @@ export const PlaylistCountsSchema = t.Object(
 
 export type PlaylistCounts = typeof PlaylistCountsSchema.static;
 
-/** One page of a playlist's items. `hiddenCount` is how many of the playlist's items the profile's policy keeps out of the list, and `counts` totals the filtered items per type. */
-export const PlaylistItemsResponseSchema = t.Object(
-	{
-		...PageResponseSchema(PlaylistItemSchema).properties,
-		hiddenCount: t.Integer({ minimum: 0 }),
-		counts: PlaylistCountsSchema,
-	},
+export type PlaylistItemsResponse = Page<PlaylistItem, FacetResults> & {
+	hiddenCount: number;
+	counts: PlaylistCounts;
+};
+
+/** `t.Composite` cannot derive the page static type from `PageResponseSchema`'s asserted schema; reclaim it here. */
+function assertPlaylistItemsResponseSchema(_schema: TSchema): asserts _schema is TSchema & { static: PlaylistItemsResponse } {
+	// Type-level narrowing of the runtime-composed page schema.
+}
+
+const playlistItemsResponseSchema = t.Composite(
+	[PageResponseSchema(PlaylistItemSchema), t.Object({ hiddenCount: t.Integer({ minimum: 0 }), counts: PlaylistCountsSchema })],
 	{ $id: "PlaylistItemsResponse" },
 );
+assertPlaylistItemsResponseSchema(playlistItemsResponseSchema);
+
+/** One page of a playlist's items. `hiddenCount` is how many of the playlist's items the profile's policy keeps out of the list, and `counts` totals the filtered items per type. */
+export const PlaylistItemsResponseSchema = playlistItemsResponseSchema;
 
 /** The `include` values `GET /me/playlists/:id/items` accepts; `metadata` adds each title's card, and `state` together with `metadata` adds the profile's watch state to each card. */
 export type PlaylistItemInclude = "metadata" | "state";
@@ -117,8 +127,6 @@ export const PlaylistItemsQuerySchema = t.Composite(
 );
 
 export type PlaylistItemsQuery = typeof PlaylistItemsQuerySchema.static;
-
-export type PlaylistItemsResponse = typeof PlaylistItemsResponseSchema.static;
 
 export const CreatePlaylistRequestSchema = t.Object(
 	{

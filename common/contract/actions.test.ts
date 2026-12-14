@@ -41,16 +41,17 @@ describe("permissions", () => {
 });
 
 describe("action decisions", () => {
-	test("an allowed decision carries only the verdict; a refused one carries a catalogued code", () => {
+	test("an allowed decision carries only the verdict; a refused one carries a code", () => {
 		expect(Value.Check(ActionDecisionSchema, { allowed: true })).toBe(true);
 		expect(Value.Check(ActionDecisionSchema, { allowed: false, code: "playback.blocked" })).toBe(true);
 		expect(Value.Check(ActionDecisionSchema, { allowed: false, code: "playback.blocked", params: { streamId: "s-1" } })).toBe(true);
+		// The code field is the ErrorCode wire schema: a newer server's uncatalogued code still validates.
+		expect(Value.Check(ActionDecisionSchema, { allowed: false, code: "playback.unknown" })).toBe(true);
 	});
 
-	test("a missing verdict, a refusal without a code or an uncatalogued code is refused", () => {
+	test("a missing verdict or a refusal without a code is refused", () => {
 		expect(Value.Check(ActionDecisionSchema, { code: "playback.blocked" })).toBe(false);
 		expect(Value.Check(ActionDecisionSchema, { allowed: false })).toBe(false);
-		expect(Value.Check(ActionDecisionSchema, { allowed: false, code: "playback.unknown" })).toBe(false);
 		expect(Value.Check(ActionDecisionSchema, { allowed: "false" })).toBe(false);
 	});
 });

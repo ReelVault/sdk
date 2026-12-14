@@ -1,4 +1,5 @@
-import { PageResponseSchema } from "./contract/page";
+import type { TSchema } from "@sinclair/typebox";
+import { type FacetResults, type Page, PageResponseSchema } from "./contract/page";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
@@ -22,8 +23,18 @@ export const TitleHistoryEntrySchema = t.Object(
 
 export type TitleHistoryEntry = typeof TitleHistoryEntrySchema.static;
 
-/** One bounded page of viewings with the title's play counters. */
-export const TitleHistoryResponseSchema = t.Composite(
+export type TitleHistoryResponse = Page<TitleHistoryEntry, FacetResults> & {
+	playCount: number;
+	firstPlayedAt: string | null;
+	lastPlayedAt: string | null;
+};
+
+/** `t.Composite` cannot derive the page static type from `PageResponseSchema`'s asserted schema; reclaim it here. */
+function assertTitleHistoryResponseSchema(_schema: TSchema): asserts _schema is TSchema & { static: TitleHistoryResponse } {
+	// Type-level narrowing of the runtime-composed page schema.
+}
+
+const titleHistoryResponseSchema = t.Composite(
 	[
 		PageResponseSchema(TitleHistoryEntrySchema),
 		t.Object({
@@ -34,8 +45,10 @@ export const TitleHistoryResponseSchema = t.Composite(
 	],
 	{ $id: "TitleHistoryResponse" },
 );
+assertTitleHistoryResponseSchema(titleHistoryResponseSchema);
 
-export type TitleHistoryResponse = typeof TitleHistoryResponseSchema.static;
+/** One bounded page of viewings with the title's play counters. */
+export const TitleHistoryResponseSchema = titleHistoryResponseSchema;
 
 /** `from`/`to` are inclusive ISO date bounds; episodes are folded into the title unless requested. The server clamps `page`/`limit` to its own caps instead of refusing larger values. */
 export const TitleHistoryQuerySchema = t.Object(

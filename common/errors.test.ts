@@ -1,17 +1,23 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
 import type { TSchema } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
-import { ERROR_CODES, type ErrorCode, ErrorCodeSchema, isErrorCode } from "./errors";
+import type { ApiErrorResponse, ApiProblemError } from "./api";
+import type { DownloadJob } from "./downloads";
+import { CataloguedErrorCodeSchema, ERROR_CODES, type ErrorCode, ErrorCodeSchema, isErrorCode } from "./errors";
+import type { FfmpegDecodeTest } from "./ffmpeg-capabilities";
 
 const common = await import("./index");
 
 /**
  * The `ErrorCode` catalog and the schemas that must use it. The sweep walks
  * every schema exported from the `common` barrel: a field named `errorCode`
- * (or ending in `ErrorCode`, or a documented error-code alias) must be
- * exactly the catalogued union, and a field named `code` must be either a
+ * (or ending in `ErrorCode`, or a documented error-code alias) must use
+ * `ErrorCodeSchema` — the wire schema whose static type is the exhaustive
+ * `ErrorCode` union but which accepts any string at runtime, so a newer
+ * server's code validates — and a field named `code` must be either a
  * converted error-code field or one of the explicitly non-error `code`
- * fields below — never a new bare `t.String()`.
+ * fields below — never a new bare `t.String()`. The strict literal union
+ * lives in `CataloguedErrorCodeSchema`, for input validation.
  */
 
 const catalogued: readonly ErrorCode[] = Object.values(ERROR_CODES);
@@ -98,6 +104,23 @@ function literalValues(schema: unknown): string[] | null {
 	return branches.every((branch) => typeof branch.const === "string") ? branches.map((branch) => branch.const as string) : null;
 }
 
+/**
+ * True when `schema` is the `ErrorCodeSchema` wire schema, unwrapping the
+ * `Optional` copy and the `Nullable` null branch `t.Optional`/`t.Nullable`
+ * put around it. (`t.Optional` clones the schema, so identity does not hold;
+ * the `$id` + string shape is what `ErrorCodeSchema` itself carries.)
+ */
+function isWireErrorCodeSchema(schema: unknown): boolean {
+	if (!isRecord(schema)) return false;
+	if (schema.$id === "ErrorCode" && schema.type === "string") return true;
+
+	const anyOf = schema.anyOf;
+	if (!(Array.isArray(anyOf) && anyOf.every(isRecord))) return false;
+	const branches = anyOf.filter((branch) => branch.type !== "null");
+	const [only] = branches;
+	return only !== undefined && branches.length === 1 && branches.length !== anyOf.length && isWireErrorCodeSchema(only);
+}
+
 interface FoundField {
 	owner: string;
 	field: string;
@@ -140,14 +163,28 @@ function collectCodeFields(): FoundField[] {
 }
 
 describe("error code catalog", () => {
-	test("every catalogued code validates and an uncatalogued one does not", () => {
+	test("every catalogued code validates against both schemas and isErrorCode", () => {
 		expect(new Set(catalogued).size).toBe(catalogued.length);
 		for (const code of catalogued) {
-			expect(Value.Check(ErrorCodeSchema, code)).toBe(true);
-			expect(isErrorCode(code)).toBe(true);
+			expect(Value.Check(ErrorCodeSchema, code), code).toBe(true);
+			expect(Value.Check(CataloguedErrorCodeSchema, code), code).toBe(true);
+			expect(isErrorCode(code), code).toBe(true);
 		}
-		expect(Value.Check(ErrorCodeSchema, "uncatalogued.code")).toBe(false);
+	});
+
+	test("CataloguedErrorCodeSchema is exactly the catalogued union and refuses uncatalogued codes", () => {
+		expect((literalValues(CataloguedErrorCodeSchema) ?? []).toSorted()).toEqual(catalogued.toSorted());
+		expect(Value.Check(CataloguedErrorCodeSchema, "uncatalogued.code")).toBe(false);
+		expect(Value.Check(CataloguedErrorCodeSchema, 42)).toBe(false);
 		expect(isErrorCode("uncatalogued.code")).toBe(false);
+	});
+
+	test("ErrorCodeSchema is the wire schema: statically ErrorCode, never rejects a server code string", () => {
+		expectTypeOf<typeof ErrorCodeSchema.static>().toEqualTypeOf<ErrorCode>();
+		expectTypeOf<typeof CataloguedErrorCodeSchema.static>().toEqualTypeOf<ErrorCode>();
+		// A newer server may add codes: the wire schema must not refuse them.
+		expect(Value.Check(ErrorCodeSchema, "uncatalogued.code")).toBe(true);
+		expect(Value.Check(ErrorCodeSchema, 42)).toBe(false);
 	});
 });
 
@@ -156,14 +193,20 @@ describe("error code schema fields", () => {
 	const errorFields = fields.filter(({ owner, field }) => isErrorField(owner, field));
 	const nonErrorCodeFields = fields.filter(({ owner, field }) => field === "code" && !isErrorField(owner, field));
 
-	test("every errorCode/`code` error field is exactly the catalogued union", () => {
+	test("every errorCode/`code` error field uses the ErrorCode wire schema", () => {
 		expect(errorFields.length).toBeGreaterThan(0);
 
 		for (const { owner, field, schema } of errorFields) {
-			expect([owner, field, (literalValues(schema) ?? []).toSorted()]).toEqual([owner, field, catalogued.toSorted()]);
-			expect(Value.Check(schema, "validation.failed"), `${owner}.${field} accepts a catalogued code`).toBe(true);
-			expect(Value.Check(schema, "uncatalogued.code"), `${owner}.${field} refuses an uncatalogued code`).toBe(false);
+			expect(isWireErrorCodeSchema(schema), `${owner}.${field} is ErrorCodeSchema`).toBe(true);
+			for (const code of catalogued) expect(Value.Check(schema, code), `${owner}.${field} accepts catalogued code ${code}`).toBe(true);
 		}
+	});
+
+	test("error-code fields are statically ErrorCode (direct, optional and nullable)", () => {
+		expectTypeOf<ApiErrorResponse["code"]>().toEqualTypeOf<ErrorCode>();
+		expectTypeOf<ApiProblemError["code"]>().toEqualTypeOf<ErrorCode | undefined>();
+		expectTypeOf<DownloadJob["errorCode"]>().toEqualTypeOf<ErrorCode | null>();
+		expectTypeOf<FfmpegDecodeTest["code"]>().toEqualTypeOf<ErrorCode | null>();
 	});
 
 	test("every converted `code` owner and alias is present in the sweep", () => {
