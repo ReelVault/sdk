@@ -29,18 +29,23 @@ export class PluginsClient extends BaseResource {
 	}
 
 	call<TResponse = unknown>(pluginId: string, path: string, options?: PluginDispatchOptions): Promise<TResponse> {
-		const method = options?.method ?? (options?.body ? "POST" : "GET");
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		return this.dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, method, options);
+		return this.dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, this.dispatchMethod(options), options);
 	}
 
-	/** Dispatches the plugin's root route; the plugin owns the response schema and may return any JSON body. */
+	/**
+	 * Dispatches the plugin's root route; the plugin owns the response schema and may return any
+	 * JSON body. Without an explicit method, a body infers `POST` and no body `GET`, like `call`.
+	 */
 	dispatch<TResponse = unknown>(pluginId: string, options?: PluginDispatchOptions): Promise<TResponse> {
-		const method = options?.method ?? "GET";
+		return this.dispatchParsed(`/ext/${this.segment(pluginId)}`, this.dispatchMethod(options), options);
+	}
 
-		return this.dispatchParsed(`/ext/${this.segment(pluginId)}`, method, options);
+	/** The one method inference for `call` and `dispatch`: an explicit method wins, else a body means `POST`. */
+	private dispatchMethod(options?: PluginDispatchOptions): NonNullable<PluginDispatchOptions["method"]> {
+		return options?.method ?? (options?.body ? "POST" : "GET");
 	}
 
 	/**

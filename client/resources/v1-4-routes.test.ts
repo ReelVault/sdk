@@ -492,6 +492,17 @@ describe("auth and plugin routes", () => {
 		expect(sent[0]?.body).toEqual({ name: "alpha" });
 	});
 
+	test("dispatch infers POST from a body and GET without one, like call", async () => {
+		const { client, sent } = recordingClient({ ok: true });
+
+		await client.plugins.dispatch("p-1", { body: { name: "alpha" } });
+		await client.plugins.dispatch("p-1");
+
+		expect(sent.map((request) => request.method)).toEqual(["POST", "GET"]);
+		expect(sent[0]?.body).toEqual({ name: "alpha" });
+		expect(sent[1]?.body).toBeUndefined();
+	});
+
 	test("dispatch dispatches every method and defaults to GET", async () => {
 		const { client, sent } = recordingClient({ ok: true });
 
