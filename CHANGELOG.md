@@ -48,7 +48,7 @@
 - **The download plan has its own read** - `DownloadPlanQuery` describes `GET /me/downloads/plan`, the dry-run next-episodes plan of a series.
 - **Artwork is set per kind** - `PUT /metadata/:id/images/:kind` selects a candidate (JSON) or uploads a file (multipart), replacing the select and upload routes, and `getImageCandidates` reads `GET /metadata/:id/image-candidates`. Image uploads are sent once, without transport retries.
 - **Provider subtitle downloads name their provider in the body** - `SubtitleProviderDownloadRequest` carries `providerId` and `resultId`, and the upload and download share `POST /subtitles`.
-- **Media-file preferences carry the track selection** - `MediaFilePreferences` adds the read-only `audioLanguage` and `subtitleLanguage`, and `getStreamPrefs` reads them from `GET /me/media-files/:id/preferences`.
+- **Media-file preferences carry the track selection** - `MediaFilePreferences` adds the read-only `audioLanguage` and `subtitleLanguage`, read by `me.getMediaFilePreferences` from `GET /me/media-files/:id/preferences`; `me.getStreamPrefs` is removed.
 - **A backup upload is one backups call** - `POST /admin/database/backups` takes the multipart `file`, replacing `/admin/database/backups/upload`, and `uploadDatabaseBackup` posts there.
 - **The provider list is one read** - `GET /providers` carries each provider's priority and enabled flag, replacing `GET /providers/configurations`, and `ProvidersClient.list()` returns the configuration rows.
 - **A catalog refresh takes a scope** - `POST /people/:id/refresh` and `POST /episodes/:id/refresh` take `{ scope: all | images }`, and `refreshImage` sends `scope: images`.
@@ -68,7 +68,7 @@
 - **One download job projects its fields** - `GET /me/downloads/:jobId` accepts `fields`, so a client asks for just the job columns it shows, and `include=display` adds its title and episode fields; without a projection the job is unchanged.
 - **The title playback progress projects its fields** - `GET /me/playback-progress` accepts `fields`, so a client asks for just the progress keys it shows; without it the aggregate is unchanged.
 - **Notification types are one read** - `notifications.getTypes` returns the distinct types of the caller's notifications instead of paging the list.
-- **The watchlist reports its per-type totals** - `GET /me/watchlist` carries `counts` with the movie and show totals of the filtered list.
+- **The watchlist reports its per-type totals** - `GET /me/watchlist` carries `counts` with the movie and show totals of the filtered list; a hydrated page's cards are typed by the asked `fields` while its watchlist row stays complete.
 - **A playback session reports its media duration** - `PlaybackSessionSummary` carries nullable `durationSeconds` next to the position.
 - **The playback view is sectioned** - only the file, its title and the effective preferences are returned by default, and each other part (markers, subtitles, chapters, segments, progress, next episode, actions) is requested with `include`.
 - **Filter options can be read by group** - `GET /metadata/filter-options` accepts `groups` and returns only the requested blocks.
