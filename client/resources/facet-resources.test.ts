@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import type { EpisodeByIdResponse } from "@sdk/common/episode.types";
+import type { SeasonListItem, SeasonProgress } from "@sdk/common/season.types";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 /** Transport contract of the catalog facet resources: companies, genres, keywords, people, seasons, episodes. */
@@ -160,7 +161,7 @@ describe("people client", () => {
 });
 
 describe("seasons client", () => {
-	test("list sends paging, fields, filters and sorting to GET /seasons", async () => {
+	test("list sends paging, fields, filters, sorting and include=progress to GET /seasons and keeps progress in the row type", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.seasons.list({
@@ -171,6 +172,7 @@ describe("seasons client", () => {
 			seasonNumber: 2,
 			sortBy: "seasonNumber",
 			sortOrder: "desc",
+			include: ["progress"],
 		});
 
 		expect(sent).toHaveLength(1);
@@ -185,16 +187,25 @@ describe("seasons client", () => {
 			["seasonNumber", "2"],
 			["sortBy", "seasonNumber"],
 			["sortOrder", "desc"],
+			["include", "progress"],
 		]);
+
+		const full = await client.seasons.list({ metadataId: "meta-1", include: ["progress"] });
+		expectTypeOf(full.data).toEqualTypeOf<SeasonListItem[]>();
+		expectTypeOf<SeasonListItem["progress"]>().toEqualTypeOf<SeasonProgress | undefined>();
 	});
 
 	test("get encodes the id as one segment and repeats each include value", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.seasons.get("sea/1", { fields: "id,name", include: ["episodes", "images"] });
+		await client.seasons.get("sea/1", { fields: "id,name", include: ["episodes", "images", "progress"] });
 
 		expect(sent).toEqual([
-			{ method: "GET", url: `${BASE_URL}/seasons/sea%2F1?fields=id%2Cname&include=episodes&include=images`, body: undefined },
+			{
+				method: "GET",
+				url: `${BASE_URL}/seasons/sea%2F1?fields=id%2Cname&include=episodes&include=images&include=progress`,
+				body: undefined,
+			},
 		]);
 	});
 });

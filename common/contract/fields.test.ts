@@ -108,7 +108,8 @@ const EXPECTED_OPTIONAL_PROPERTIES: Record<string, readonly string[]> = {
 		"source",
 	],
 	ProfileByIdResponseSchema: ["policyId", "preferences"],
-	SeasonByIdResponseSchema: ["episodes", "images"],
+	SeasonByIdResponseSchema: ["episodes", "images", "progress"],
+	SeasonListItemSchema: ["progress"],
 	UserByIdResponseSchema: ["actions", "profiles", "sessionIdleSeconds", "sessionLifetimeSeconds", "sessions"],
 	WatchedHistoryListItemSchema: ["backdrop", "episode", "metadata", "season"],
 };
