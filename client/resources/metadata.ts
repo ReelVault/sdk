@@ -30,7 +30,7 @@ export type UpNextEntry = UpNextResponse["data"][number];
 
 export class MetadataClient extends BaseResource {
 	/** The core row by default, projected by `fields`; each `include` value adds only its own fragment (`state`, `actions`, `images`, `genres` or `rating`). Facet counts are `getFacets`. */
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: CursorPaginationQuery &
 			FieldsQuery<F> &
 			MetadataFilters &
@@ -48,10 +48,10 @@ export class MetadataClient extends BaseResource {
 	}
 
 	/** Facet counts for the supplied filters; each facet ignores its own filter. */
-	getFacets<F extends FacetName>(query: MetadataFilters & FacetQuery<F>, requestOptions?: RequestOptions): Promise<FacetResults>;
-	/** Unknown names are dropped by the server, so older callers can still send dynamic facets. */
-	getFacets(query: MetadataFilters & FacetQuery, requestOptions?: RequestOptions): Promise<FacetResults>;
-	getFacets(query: MetadataFilters & FacetQuery, requestOptions?: RequestOptions): Promise<FacetResults> {
+	getFacets<F extends FacetName = FacetName>(
+		query: MetadataFilters & FacetQuery<F>,
+		requestOptions?: RequestOptions,
+	): Promise<FacetResults> {
 		return this._get("/metadata/facets", {
 			query,
 			signal: requestOptions?.signal,
@@ -61,7 +61,7 @@ export class MetadataClient extends BaseResource {
 	}
 
 	/** The core row always, projected by `fields`; each `include` fragment and the new-content call-outs ride in full. */
-	getById<F extends string>(
+	get<F extends string>(
 		metadataId: string,
 		query?: MetadataByIdQuery<F>,
 		requestOptions?: RequestOptions,
@@ -131,7 +131,7 @@ export class MetadataClient extends BaseResource {
 		});
 	}
 
-	getImageCandidates(metadataId: string, requestOptions?: RequestOptions): Promise<MetadataImageOption[]> {
+	listImageCandidates(metadataId: string, requestOptions?: RequestOptions): Promise<MetadataImageOption[]> {
 		return this._get(`/metadata/${this.segment(metadataId)}/image-candidates`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -219,7 +219,7 @@ export class MetadataClient extends BaseResource {
 		});
 	}
 
-	getSimilar<F extends string>(
+	listSimilar<F extends string>(
 		metadataId: string,
 		query?: PaginationQuery & FieldsQuery<F> & MetadataImageTypesQuery & { include?: Array<"state"> | undefined },
 		requestOptions?: RequestOptions,

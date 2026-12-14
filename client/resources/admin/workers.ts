@@ -31,7 +31,7 @@ import type { RequestOptions } from "../../core/types";
 
 export class AdminWorkersClient extends BaseResource {
 	// ─── Workers & Schedules ──────────────────────────────────────────────────
-	getWorkers(requestOptions?: RequestOptions): Promise<WorkerSummary[]> {
+	list(requestOptions?: RequestOptions): Promise<WorkerSummary[]> {
 		return this._get("/admin/workers", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -39,7 +39,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	runWorker(workerId: string, data?: unknown, requestOptions?: RequestOptions): Promise<RunWorkerResponse> {
+	run(workerId: string, data?: unknown, requestOptions?: RequestOptions): Promise<RunWorkerResponse> {
 		return this._post(`/admin/workers/${this.segment(workerId)}/run`, {
 			body: data,
 			signal: requestOptions?.signal,
@@ -48,7 +48,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	runWorkerCategory(category: WorkerCategory, requestOptions?: RequestOptions): Promise<WorkerCategoryRunResponse> {
+	runCategory(category: WorkerCategory, requestOptions?: RequestOptions): Promise<WorkerCategoryRunResponse> {
 		return this._post("/admin/workers/bulk-run", {
 			body: { category },
 			signal: requestOptions?.signal,
@@ -57,7 +57,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	cancelWorker(workerId: string, requestOptions?: RequestOptions): Promise<CancelWorkerResponse> {
+	cancel(workerId: string, requestOptions?: RequestOptions): Promise<CancelWorkerResponse> {
 		return this._post(`/admin/workers/${this.segment(workerId)}/cancel`, {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -66,7 +66,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	cancelAllWorkers(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<CancelAllResponse> {
+	bulkCancel(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<CancelAllResponse> {
 		return this._post("/admin/workers/bulk-cancel", {
 			body: options,
 			signal: requestOptions?.signal,
@@ -75,7 +75,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	resumeWorkerOperation(operationId: string, requestOptions?: RequestOptions): Promise<ResumeWorkerOperationResponse> {
+	resumeOperation(operationId: string, requestOptions?: RequestOptions): Promise<ResumeWorkerOperationResponse> {
 		return this._post(`/admin/operations/${this.segment(operationId)}/resume`, {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -85,7 +85,7 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	/** Pauses or resumes a worker's scheduled runs and/or replaces its triggers; returns the resulting schedule state. */
-	updateWorker(workerId: string, body: UpdateWorkerBody, requestOptions?: RequestOptions): Promise<UpdateWorkerResult> {
+	update(workerId: string, body: UpdateWorkerBody, requestOptions?: RequestOptions): Promise<UpdateWorkerResult> {
 		return this._patch(`/admin/workers/${this.segment(workerId)}`, {
 			body,
 			signal: requestOptions?.signal,
@@ -94,7 +94,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	purgeWorkerHistory(options?: PurgeWorkerHistoryOptions, requestOptions?: RequestOptions): Promise<PurgeWorkerHistoryResponse> {
+	bulkDeleteJobHistory(options?: PurgeWorkerHistoryOptions, requestOptions?: RequestOptions): Promise<PurgeWorkerHistoryResponse> {
 		return this._post("/admin/jobs/bulk-delete", {
 			body: options ?? {},
 			signal: requestOptions?.signal,
@@ -104,7 +104,7 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	// ─── Worker Jobs ──────────────────────────────────────────────────────────
-	getWorkerJobs<F extends string = string>(
+	listJobs<F extends string = string>(
 		query?: AdminWorkerJobsQuery<F>,
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<WorkerJob, F>>> {
@@ -116,7 +116,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	cancelWorkerJob(jobId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+	cancelJob(jobId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._post(`/admin/jobs/${this.segment(jobId)}/cancel`, {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -125,7 +125,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	retryWorkerJob(jobId: string, requestOptions?: RequestOptions): Promise<WorkerRetryResponse> {
+	retryJob(jobId: string, requestOptions?: RequestOptions): Promise<WorkerRetryResponse> {
 		return this._post(`/admin/jobs/${this.segment(jobId)}/retry`, {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -134,7 +134,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	getWorkerWatchdog(requestOptions?: RequestOptions): Promise<WorkerWatchdogState> {
+	getWatchdog(requestOptions?: RequestOptions): Promise<WorkerWatchdogState> {
 		return this._get("/admin/workers/watchdog", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -143,7 +143,7 @@ export class AdminWorkersClient extends BaseResource {
 	}
 
 	// ─── Worker Operations (Batches) ──────────────────────────────────────────
-	getWorkerOperations(
+	listOperations(
 		query?: PaginationQuery & { status?: WorkerStatusFilter | undefined },
 		requestOptions?: RequestOptions,
 	): Promise<Page<WorkerOperation>> {
@@ -155,7 +155,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	getWorkerOperation(operationId: string, requestOptions?: RequestOptions): Promise<WorkerOperation> {
+	getOperation(operationId: string, requestOptions?: RequestOptions): Promise<WorkerOperation> {
 		return this._get(`/admin/operations/${this.segment(operationId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -163,7 +163,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	getWorkerOperationJobs(
+	listOperationJobs(
 		operationId: string,
 		query?: PaginationQuery & { status?: WorkerJobState | undefined; q?: string | undefined },
 		requestOptions?: RequestOptions,
@@ -176,7 +176,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	cancelWorkerOperation(operationId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+	cancelOperation(operationId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._post(`/admin/operations/${this.segment(operationId)}/cancel`, {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -185,7 +185,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	cancelAllWorkerOperations(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<CancelAllResponse> {
+	bulkCancelOperations(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<CancelAllResponse> {
 		return this._post("/admin/operations/bulk-cancel", {
 			body: options,
 			signal: requestOptions?.signal,
@@ -194,7 +194,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	getDownloadJobs<F extends string = string>(
+	listDownloadJobs<F extends string = string>(
 		query?: AdminDownloadJobsQuery<F>,
 		requestOptions?: RequestOptions,
 	): Promise<AdminDownloadsResponse<F>> {
@@ -222,7 +222,7 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
-	getWorkerJob(jobId: string, requestOptions?: RequestOptions): Promise<WorkerJob> {
+	getJob(jobId: string, requestOptions?: RequestOptions): Promise<WorkerJob> {
 		return this._get(`/admin/jobs/${this.segment(jobId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,

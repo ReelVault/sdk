@@ -7,7 +7,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class CompaniesClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: CursorPaginationQuery & FieldsQuery<F> & CompanyFilters & CompanySorting,
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<Company, F>>> {
@@ -19,7 +19,7 @@ export class CompaniesClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(companyId: string, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<SelectFields<Company, F>> {
+	get<F extends string>(companyId: string, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<SelectFields<Company, F>> {
 		return this._get(`/companies/${this.segment(companyId)}`, {
 			query,
 			signal: requestOptions?.signal,
@@ -28,7 +28,7 @@ export class CompaniesClient extends BaseResource {
 		});
 	}
 
-	getMetadata(companyId: string, query?: { limit?: number }, requestOptions?: RequestOptions): Promise<MetadataWithNewContent[]> {
+	listMetadata(companyId: string, query?: { limit?: number }, requestOptions?: RequestOptions): Promise<MetadataWithNewContent[]> {
 		return this._get(`/companies/${this.segment(companyId)}/metadata`, {
 			query,
 			signal: requestOptions?.signal,

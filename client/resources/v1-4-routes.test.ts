@@ -44,7 +44,7 @@ describe("discover and catalog routes", () => {
 		};
 		const { client, sent } = recordingClient(result);
 
-		const page = await client.discover.getUpcoming({ from: "2026-11-01", to: "2026-11-30", type: "movie", page: 2, limit: 20 });
+		const page = await client.discover.listUpcoming({ from: "2026-11-01", to: "2026-11-30", type: "movie", page: 2, limit: 20 });
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/calendar?from=2026-11-01&to=2026-11-30&type=movie&page=2&limit=20`, body: undefined },
@@ -93,7 +93,7 @@ describe("metadata and media-file routes", () => {
 	test("chapters deserialize the container chapter list", async () => {
 		const { client } = recordingClient([{ id: "ch-1", title: null, startSeconds: 1.5, endSeconds: 10, index: 0 }]);
 
-		const chapters = await client.media.getChapters("file-1");
+		const chapters = await client.media.listChapters("file-1");
 
 		expect(chapters[0]?.endSeconds).toBe(10);
 		expect(chapters[0]?.title).toBeNull();
@@ -169,11 +169,11 @@ describe("metadata and media-file routes", () => {
 		await expect(pending).rejects.toMatchObject({ status: 404, code: "playback_session.not_found" });
 	});
 
-	test("setMarkers sends a marker whose end is not after its start; the server owns the range rule", async () => {
+	test("updateMarkers sends a marker whose end is not after its start; the server owns the range rule", async () => {
 		const { client, sent } = recordingClient([]);
 		const markers = [{ type: "intro", startSeconds: 30, endSeconds: 10 } as const];
 
-		await expect(client.media.setMarkers("file-1", markers)).resolves.toEqual([]);
+		await expect(client.media.updateMarkers("file-1", markers)).resolves.toEqual([]);
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/media-files/file-1/markers`, body: { markers } }]);
 	});
 
@@ -181,7 +181,7 @@ describe("metadata and media-file routes", () => {
 		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
 
 		await client.metadata.linkProvider("meta/1", { providerId: "prov-1", externalId: "ext-1" });
-		await client.media.getAllMarkers({ type: "intro", page: 2, limit: 5 });
+		await client.media.listMarkers({ type: "intro", page: 2, limit: 5 });
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`POST ${BASE_URL}/metadata/meta%2F1/provider-links`,
@@ -242,14 +242,14 @@ describe("profile preference routes", () => {
 });
 
 describe("download routes", () => {
-	test("bulk sends the action and job ids in the body", async () => {
+	test("bulkCancel sends the job ids in the body", async () => {
 		const { client, sent } = recordingClient({
 			dryRun: false,
 			summary: { ok: 1, failed: 0, skipped: 0 },
 			results: [{ id: "job-1", status: "ok" }],
 		});
 
-		const result = await client.downloads.bulk({ action: "cancel", ids: ["job-1"] });
+		const result = await client.downloads.bulkCancel(["job-1"]);
 
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/downloads/bulk-cancel`, body: { ids: ["job-1"] } }]);
 		expect(result.results[0]?.status).toBe("ok");
@@ -285,7 +285,7 @@ describe("admin routes", () => {
 		const dto = { id: "a-1", title: "News", message: "Hello", level: "info", active: true, updatedAt: "2026-11-29T00:00:00.000Z" };
 		const { client, sent } = recordingClient(dto);
 
-		await client.admin.updateAnnouncement({ link: null });
+		await client.admin.settings.updateAnnouncement({ link: null });
 
 		expect(sent).toEqual([{ method: "PUT", url: `${BASE_URL}/admin/announcement`, body: { link: null } }]);
 	});
@@ -293,7 +293,7 @@ describe("admin routes", () => {
 	test("audit export forwards its filters and keeps the download body", async () => {
 		const { client, sent } = binaryClient(new TextEncoder().encode("id,action\n"), "text/csv");
 
-		const response = await client.admin.exportAudit({ action: "delete", format: "csv", from: "2026-11-01" });
+		const response = await client.admin.logs.exportAudit({ action: "delete", format: "csv", from: "2026-11-01" });
 
 		expect(sent[0]?.url).toBe(`${BASE_URL}/admin/audit/export?action=delete&format=csv&from=2026-11-01`);
 		expect(await response.text()).toBe("id,action\n");
@@ -302,7 +302,7 @@ describe("admin routes", () => {
 	test("restore preview sends path remaps and reports the parsed plan", async () => {
 		const { client, sent } = recordingClient({ fileName: "backup.sqlite", manifestStatus: "valid", blockedByStreams: false });
 
-		const preview = await client.admin.previewDatabaseRestore({
+		const preview = await client.admin.database.previewRestore({
 			fileName: "backup.sqlite",
 			pathRemap: [{ from: "/old", to: "/new" }],
 		});
@@ -315,8 +315,8 @@ describe("admin routes", () => {
 	test("backup target ids are encoded in test and run paths", async () => {
 		const { client, sent } = recordingClient({ id: "nas/1", ok: true, code: null, fileName: null });
 
-		await client.admin.testBackupTarget("nas/1");
-		await client.admin.runBackupTarget("nas/1");
+		await client.admin.database.testBackupTarget("nas/1");
+		await client.admin.database.runBackupTarget("nas/1");
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`POST ${BASE_URL}/admin/backup-targets/nas%2F1/test`,
@@ -327,10 +327,10 @@ describe("admin routes", () => {
 	test("curation findings, sidecars and worker jobs reach their scoped paths", async () => {
 		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
 
-		await client.admin.getCurationFindings({ status: "active", blocked: false });
-		await client.admin.getCurationCandidates({ libraryId: "lib-1", filePath: "/media/a b.mkv" });
-		await client.admin.getOrphanSidecars({ type: "nfo" });
-		await client.admin.getWorkerJob("job/1");
+		await client.admin.sidecars.listCurationFindings({ status: "active", blocked: false });
+		await client.admin.sidecars.listCurationCandidates({ libraryId: "lib-1", filePath: "/media/a b.mkv" });
+		await client.admin.sidecars.listOrphanSidecars({ type: "nfo" });
+		await client.admin.workers.getJob("job/1");
 
 		expect(sent.map((request) => request.url)).toEqual([
 			`${BASE_URL}/admin/curation/findings?status=active&blocked=false`,
@@ -343,9 +343,14 @@ describe("admin routes", () => {
 	test("curation runs and ignores post to the curation paths", async () => {
 		const { client, sent } = recordingClient({ success: true, operationId: "op-1", status: "pending" });
 
-		await client.admin.runCurationAudit();
-		await client.admin.runCurationDecodeCheck({ libraryIds: ["lib-1"] });
-		await client.admin.ignoreCurationFindings({ libraryId: "lib-1", source: "audit", filePaths: ["/media/a.mkv"], ignored: true });
+		await client.admin.sidecars.runCurationAudit();
+		await client.admin.sidecars.runCurationDecodeCheck({ libraryIds: ["lib-1"] });
+		await client.admin.sidecars.bulkIgnoreCurationFindings({
+			libraryId: "lib-1",
+			source: "audit",
+			filePaths: ["/media/a.mkv"],
+			ignored: true,
+		});
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`POST ${BASE_URL}/admin/curation/audit`,
@@ -357,10 +362,10 @@ describe("admin routes", () => {
 	test("metadata merge and split previews and applies use the 1.7 routes", async () => {
 		const { client, sent } = recordingClient({ dryRun: true, targetId: "meta-1", sourceIds: ["meta-2"], summary: "ok" });
 
-		await client.admin.previewMetadataMerge("meta/1", { sourceIds: ["meta-2"] });
-		await client.admin.previewMetadataSplit("meta/1", { mode: "folder", pathPrefix: "/library" });
-		await client.admin.mergeMetadata("meta/1", { sourceIds: ["meta-2"] });
-		await client.admin.splitMetadata("meta/1", { mode: "folder", pathPrefix: "/library" });
+		await client.admin.sidecars.previewMetadataMerge("meta/1", { sourceIds: ["meta-2"] });
+		await client.admin.sidecars.previewMetadataSplit("meta/1", { mode: "folder", pathPrefix: "/library" });
+		await client.admin.sidecars.mergeMetadata("meta/1", { sourceIds: ["meta-2"] });
+		await client.admin.sidecars.splitMetadata("meta/1", { mode: "folder", pathPrefix: "/library" });
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`POST ${BASE_URL}/metadata/meta%2F1/merge`,
@@ -386,18 +391,18 @@ describe("admin routes", () => {
 	test("trickplay, profile policies, providers and collections use the 1.7 routes", async () => {
 		const { client, sent } = recordingClient({});
 
-		await client.admin.deleteTrickplay("file/1");
-		await client.admin.generateTrickplay("file/1");
-		await client.admin.listProfilePolicies();
-		await client.admin.createProfilePolicy({ name: "Kids" });
-		await client.admin.updateProfilePolicy("pol/1", { name: "Teens" });
-		await client.admin.deleteProfilePolicy("pol/1");
-		await client.admin.getProfilePolicyRules();
-		await client.admin.getProfilePolicyTemplates();
-		await client.admin.getContentRatings();
-		await client.admin.getMetadataProviderConfigurations();
-		await client.admin.updateMetadataProviderConfiguration("prov/1", { enabled: false });
-		await client.admin.reorderMetadataProviderConfigurations(["prov-1", "prov-2"]);
+		await client.admin.sidecars.deleteTrickplay("file/1");
+		await client.admin.sidecars.generateTrickplay("file/1");
+		await client.admin.users.listProfilePolicies();
+		await client.admin.users.createProfilePolicy({ name: "Kids" });
+		await client.admin.users.updateProfilePolicy("pol/1", { name: "Teens" });
+		await client.admin.users.deleteProfilePolicy("pol/1");
+		await client.admin.users.listProfilePolicyRules();
+		await client.admin.users.listProfilePolicyTemplates();
+		await client.admin.users.getContentRatings();
+		await client.admin.settings.listProviderConfigurations();
+		await client.admin.settings.updateProviderConfiguration("prov/1", { enabled: false });
+		await client.admin.settings.reorderProviderConfigurations(["prov-1", "prov-2"]);
 		await client.collections.update("col/1", { name: "Favorites" });
 		await client.collections.updateOrder("col/1", ["meta-1", "meta-2"]);
 
@@ -424,8 +429,8 @@ describe("admin routes", () => {
 	test("diagnostics and log bundle stay raw binary responses", async () => {
 		const { client, sent } = binaryClient(new Uint8Array([0x50, 0x4b]));
 
-		const diagnostics = await client.admin.getDiagnostics();
-		const bundle = await client.admin.getLogsBundle();
+		const diagnostics = await client.admin.logs.getDiagnostics();
+		const bundle = await client.admin.logs.downloadBundle();
 
 		expect(sent.map((request) => request.url)).toEqual([`${BASE_URL}/admin/system/diagnostics`, `${BASE_URL}/admin/log-files/bundle`]);
 		expect([...new Uint8Array(await diagnostics.arrayBuffer())]).toEqual([80, 75]);
@@ -438,7 +443,7 @@ describe("admin orphan purge", () => {
 		const queued = { success: true, operationId: "op-1", status: "pending" } as const;
 		const { client, sent } = recordingClient(queued, 202);
 
-		const result = await client.admin.deleteOrphanMetadata();
+		const result = await client.admin.sidecars.deleteOrphanMetadata();
 
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/admin/metadata/orphans`, body: undefined }]);
 		expect(result).toEqual(queued);
@@ -449,8 +454,8 @@ describe("auth and plugin routes", () => {
 	test("sign-in providers are public and plugin login sends the username body", async () => {
 		const { client, sent } = recordingClient({ token: "t-1", user: { id: "u-1" }, redirect: false });
 
-		await client.auth.getPluginProviders();
-		await client.auth.pluginLogin("oidc/1", { username: "ada", password: "secret" });
+		await client.auth.listPluginProviders();
+		await client.auth.loginWithPluginProvider("oidc/1", { username: "ada", password: "secret" });
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([
 			`GET ${BASE_URL}/auth/providers`,
@@ -623,7 +628,7 @@ describe("error passthrough", () => {
 	test("a failed write keeps status, code, method and url", async () => {
 		const { client } = recordingClient({ statusCode: 422, code: "announcement.invalid", message: "Invalid level" }, 422);
 
-		const pending = client.admin.updateAnnouncement({ title: "News", message: "Hello", level: "critical", active: true });
+		const pending = client.admin.settings.updateAnnouncement({ title: "News", message: "Hello", level: "critical", active: true });
 
 		await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
 		await expect(pending).rejects.toMatchObject({
@@ -637,7 +642,7 @@ describe("error passthrough", () => {
 	test("a failed binary download rejects with the same structured error", async () => {
 		const { client } = recordingClient({ statusCode: 403, code: "logs.forbidden", message: "Admin only" }, 403);
 
-		const pending = client.admin.getLogsBundle();
+		const pending = client.admin.logs.downloadBundle();
 
 		await expect(pending).rejects.toMatchObject({
 			status: 403,

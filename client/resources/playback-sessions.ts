@@ -53,7 +53,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	}
 
 	/** The session row; `query.include` adds its transcode progress or diagnostics. */
-	getById<F extends string>(
+	get<F extends string>(
 		sessionId: string,
 		query?: PlaybackSessionByIdQuery<F>,
 		requestOptions?: RequestOptions,

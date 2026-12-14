@@ -187,10 +187,10 @@ describe("playback session reads and URL builders", () => {
 		]);
 	});
 
-	test("getById sends fields and include for the encoded session id and keeps the fragments in the type", async () => {
+	test("get sends fields and include for the encoded session id and keeps the fragments in the type", async () => {
 		const { client, sent } = recordingClient({ sessionId: "sess/1" });
 
-		const result = await client.playbackSessions.getById("sess/1", { fields: "sessionId", include: ["transcode", "diagnostics"] });
+		const result = await client.playbackSessions.get("sess/1", { fields: "sessionId", include: ["transcode", "diagnostics"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");

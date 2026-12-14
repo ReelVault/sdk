@@ -5,10 +5,10 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
 /** Transport contract of the catalog facet resources: companies, genres, keywords, people, seasons, episodes. */
 
 describe("companies client", () => {
-	test("getAll sends paging, fields, the name filter and sorting to GET /companies", async () => {
+	test("list sends paging, fields, the name filter and sorting to GET /companies", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.companies.getAll({
+		await client.companies.list({
 			page: 2,
 			limit: 10,
 			cursor: "cur-1",
@@ -33,28 +33,28 @@ describe("companies client", () => {
 		]);
 	});
 
-	test("getById encodes the id as one segment and sends fields", async () => {
+	test("get encodes the id as one segment and sends fields", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.companies.getById("comp/1", { fields: "id,name" });
+		await client.companies.get("comp/1", { fields: "id,name" });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/comp%2F1?fields=id%2Cname`, body: undefined }]);
 	});
 
-	test("getMetadata sends the limit to the company's metadata route", async () => {
+	test("listMetadata sends the limit to the company's metadata route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.companies.getMetadata("comp/1", { limit: 5 });
+		await client.companies.listMetadata("comp/1", { limit: 5 });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata?limit=5`, body: undefined }]);
 	});
 });
 
 describe("genres client", () => {
-	test("getAll sends paging, fields, the name filter and sorting to GET /genres", async () => {
+	test("list sends paging, fields, the name filter and sorting to GET /genres", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.genres.getAll({ page: 1, limit: 20, fields: "id,name", name: "Dra", sortBy: "name", sortOrder: "asc" });
+		await client.genres.list({ page: 1, limit: 20, fields: "id,name", name: "Dra", sortBy: "name", sortOrder: "asc" });
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("GET");
@@ -70,20 +70,20 @@ describe("genres client", () => {
 		]);
 	});
 
-	test("getById encodes the id as one segment and sends fields", async () => {
+	test("get encodes the id as one segment and sends fields", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.genres.getById("gen/re", { fields: "id,name" });
+		await client.genres.get("gen/re", { fields: "id,name" });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/genres/gen%2Fre?fields=id%2Cname`, body: undefined }]);
 	});
 });
 
 describe("keywords client", () => {
-	test("getAll sends cursor paging, fields, the name filter and sorting to GET /keywords", async () => {
+	test("list sends cursor paging, fields, the name filter and sorting to GET /keywords", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.keywords.getAll({ cursor: "cur-9", limit: 5, fields: "id,name", name: "space", sortBy: "createdAt" });
+		await client.keywords.list({ cursor: "cur-9", limit: 5, fields: "id,name", name: "space", sortBy: "createdAt" });
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("GET");
@@ -98,20 +98,20 @@ describe("keywords client", () => {
 		]);
 	});
 
-	test("getById encodes the id as one segment and sends fields", async () => {
+	test("get encodes the id as one segment and sends fields", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.keywords.getById("key/1", { fields: "id,name" });
+		await client.keywords.get("key/1", { fields: "id,name" });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/keywords/key%2F1?fields=id%2Cname`, body: undefined }]);
 	});
 });
 
 describe("people client", () => {
-	test("getAll sends cursor paging, fields, filter, sorting and the repeated include to GET /people", async () => {
+	test("list sends cursor paging, fields, filter, sorting and the repeated include to GET /people", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.people.getAll({ cursor: "cur-1", fields: "id,name", name: "Ada", sortBy: "name", include: ["image"] });
+		await client.people.list({ cursor: "cur-1", fields: "id,name", name: "Ada", sortBy: "name", include: ["image"] });
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("GET");
@@ -126,10 +126,10 @@ describe("people client", () => {
 		]);
 	});
 
-	test("getById encodes the id as one segment and sends fields and include", async () => {
+	test("get encodes the id as one segment and sends fields and include", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.people.getById("per/1", { fields: "id,name", include: ["image"] });
+		await client.people.get("per/1", { fields: "id,name", include: ["image"] });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/people/per%2F1?fields=id%2Cname&include=image`, body: undefined }]);
 	});
@@ -160,10 +160,10 @@ describe("people client", () => {
 });
 
 describe("seasons client", () => {
-	test("getAll sends paging, fields, filters and sorting to GET /seasons", async () => {
+	test("list sends paging, fields, filters and sorting to GET /seasons", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.seasons.getAll({
+		await client.seasons.list({
 			page: 1,
 			limit: 10,
 			fields: "id,name",
@@ -188,10 +188,10 @@ describe("seasons client", () => {
 		]);
 	});
 
-	test("getById encodes the id as one segment and repeats each include value", async () => {
+	test("get encodes the id as one segment and repeats each include value", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.seasons.getById("sea/1", { fields: "id,name", include: ["episodes", "images"] });
+		await client.seasons.get("sea/1", { fields: "id,name", include: ["episodes", "images"] });
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/seasons/sea%2F1?fields=id%2Cname&include=episodes&include=images`, body: undefined },
@@ -200,10 +200,10 @@ describe("seasons client", () => {
 });
 
 describe("episodes client", () => {
-	test("getAll repeats each include value and returns the by-id row type", async () => {
+	test("list repeats each include value and returns the by-id row type", async () => {
 		const { client, sent } = recordingClient();
 
-		const page = await client.episodes.getAll({
+		const page = await client.episodes.list({
 			page: 1,
 			limit: 10,
 			fields: "id,title",
@@ -229,14 +229,14 @@ describe("episodes client", () => {
 		]);
 		expectTypeOf(page.data).toEqualTypeOf<Array<{ id: string; title: string | null }>>();
 
-		const full = await client.episodes.getAll({ include: ["mediaFiles"] });
+		const full = await client.episodes.list({ include: ["mediaFiles"] });
 		expectTypeOf(full.data).toEqualTypeOf<EpisodeByIdResponse[]>();
 	});
 
-	test("getById encodes the id as one segment and sends fields and include", async () => {
+	test("get encodes the id as one segment and sends fields and include", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.episodes.getById("ep/1", { fields: "id,title", include: ["mediaFiles", "state"] });
+		await client.episodes.get("ep/1", { fields: "id,title", include: ["mediaFiles", "state"] });
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/episodes/ep%2F1?fields=id%2Ctitle&include=mediaFiles&include=state`, body: undefined },

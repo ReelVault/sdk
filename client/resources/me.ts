@@ -24,7 +24,6 @@ import type {
 	MetadataPlaybackProgressItem,
 	MetadataPlaybackProgressQuery,
 	UpdatePlaybackProgress,
-	WatchStateBulk,
 	WatchStateBulkResult,
 	WatchStateScope,
 } from "@sdk/common/playback-progress.types";
@@ -159,7 +158,7 @@ export class MeClient extends BaseResource {
 
 	// Playback & Progress
 	/** Sorting and paused-title visibility are resolved by the server; an omitted `limit` asks for the server's default page size. */
-	getContinueWatching(query?: ContinueWatchingQuery, requestOptions?: RequestOptions): Promise<ContinueWatchingResponse> {
+	listContinueWatching(query?: ContinueWatchingQuery, requestOptions?: RequestOptions): Promise<ContinueWatchingResponse> {
 		return this._get("/me/continue-watching", {
 			query,
 			signal: requestOptions?.signal,
@@ -213,11 +212,20 @@ export class MeClient extends BaseResource {
 		});
 	}
 
-	setWatchStateBulk(body: WatchStateBulk, requestOptions?: RequestOptions): Promise<WatchStateBulkResult> {
-		const path = body.watched ? "/me/watched-history/bulk-create" : "/me/watched-history/bulk-delete";
+	/** Marks several media files watched for the active profile; each file reports its own outcome. */
+	bulkCreateWatchedHistory(ids: string[], requestOptions?: RequestOptions): Promise<WatchStateBulkResult> {
+		return this._post("/me/watched-history/bulk-create", {
+			body: { ids },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
+	}
 
-		return this._post(path, {
-			body: { ids: body.ids },
+	/** Removes several media files from the active profile's watched history; each file reports its own outcome. */
+	bulkDeleteWatchedHistory(ids: string[], requestOptions?: RequestOptions): Promise<WatchStateBulkResult> {
+		return this._post("/me/watched-history/bulk-delete", {
+			body: { ids },
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -243,7 +251,7 @@ export class MeClient extends BaseResource {
 	}
 
 	/** Viewings of one title for the active profile, newest first, with its play counters. */
-	getTitleHistory(metadataId: string, query?: TitleHistoryQuery, requestOptions?: RequestOptions): Promise<TitleHistoryResponse> {
+	listTitleHistory(metadataId: string, query?: TitleHistoryQuery, requestOptions?: RequestOptions): Promise<TitleHistoryResponse> {
 		return this._get(`/me/title-history/${this.segment(metadataId)}`, {
 			query,
 			signal: requestOptions?.signal,
@@ -263,7 +271,7 @@ export class MeClient extends BaseResource {
 	}
 
 	// Watched History
-	getWatchedHistory<F extends string = string>(
+	listWatchedHistory<F extends string = string>(
 		query?: WatchedHistoryListQuery<F>,
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<WatchedHistoryListItem, F>>> {
@@ -337,7 +345,7 @@ export class MeClient extends BaseResource {
 	}
 
 	// User Ratings
-	getRatings<F extends string = string>(
+	listRatings<F extends string = string>(
 		query?: PaginationQuery & FieldsQuery<F> & UserRatingFilters & UserRatingSorting & { include?: UserRatingInclude[] | undefined },
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<UserRating, F> & { metadata?: SelectFields<MetadataWithRelation, F> }>> {
@@ -441,7 +449,7 @@ export class MeClient extends BaseResource {
 	}
 
 	/** `null` removes the days-back limit on saved progress. */
-	setNextUpMaxAgeDays(maxAgeDays: NextUpMaxAgeBody["maxAgeDays"], requestOptions?: RequestOptions): Promise<NextUpMaxAgeResult> {
+	updateNextUpMaxAgeDays(maxAgeDays: NextUpMaxAgeBody["maxAgeDays"], requestOptions?: RequestOptions): Promise<NextUpMaxAgeResult> {
 		return this._put("/me/next-up/rules", {
 			body: { maxAgeDays },
 			signal: requestOptions?.signal,

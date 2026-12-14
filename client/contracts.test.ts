@@ -13,7 +13,7 @@ describe("admin requests", () => {
 	test("trickplay regeneration sends the titles scope and its ids unchanged", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.regenerateTrickplay({ scope: "titles", ids: ["title-1", "title-2"], force: false });
+		await client.admin.sidecars.bulkRegenerateTrickplay({ scope: "titles", ids: ["title-1", "title-2"], force: false });
 
 		expect(sent).toEqual([
 			{
@@ -27,7 +27,7 @@ describe("admin requests", () => {
 	test("the trickplay report is read from its operation", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getTrickplayRegenerationReport("op-1");
+		await client.admin.sidecars.getTrickplayRegenerationReport("op-1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/operations/op-1/report`, body: undefined }]);
 	});
@@ -35,7 +35,7 @@ describe("admin requests", () => {
 	test("live stream termination sends the session ids and the reason", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.terminateLiveStreams({ ids: ["session-1"], reason: "maintenance" });
+		await client.admin.users.terminateLiveStreams({ ids: ["session-1"], reason: "maintenance" });
 
 		expect(sent).toEqual([
 			{
@@ -49,13 +49,13 @@ describe("admin requests", () => {
 	test("the live session log link points at the session's log route, with the id encoded", () => {
 		const { client } = recordingClient();
 
-		expect(client.admin.getLiveSessionLogUrl("sess/1")).toBe(`${BASE_URL}/admin/live-activity/sess%2F1/log`);
+		expect(client.admin.logs.getLiveSessionLogUrl("sess/1")).toBe(`${BASE_URL}/admin/live-activity/sess%2F1/log`);
 	});
 
 	test("plugin enable and disable sends every plugin id in one request", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.setPluginsEnabled({ ids: ["plugin-1", "plugin-2"], patch: { enabled: false } });
+		await client.admin.plugins.bulkUpdate({ ids: ["plugin-1", "plugin-2"], patch: { enabled: false } });
 
 		expect(sent).toEqual([
 			{ method: "POST", url: `${BASE_URL}/admin/plugins/bulk-update`, body: { ids: ["plugin-1", "plugin-2"], patch: { enabled: false } } },
@@ -79,7 +79,7 @@ describe("bulk requests", () => {
 	test("the media file list sends its include fragments and field projection", async () => {
 		const { client, sent } = recordingClient({ data: [] });
 
-		await client.media.getAll({ include: ["streams", "state"], fields: "id,fileName" });
+		await client.media.list({ include: ["streams", "state"], fields: "id,fileName" });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(url.pathname).toBe("/v1/media-files");
@@ -103,10 +103,10 @@ describe("bulk requests", () => {
 		]);
 	});
 
-	test("watch state changes post the files and the watched flag", async () => {
+	test("watch state changes post the files to the watched-history bulk route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.me.setWatchStateBulk({ ids: ["media-1"], watched: true });
+		await client.me.bulkCreateWatchedHistory(["media-1"]);
 
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/me/watched-history/bulk-create`, body: { ids: ["media-1"] } }]);
 	});
@@ -146,8 +146,8 @@ describe("profile requests", () => {
 	test("admin profile writes send the policy id unchanged", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.createUserProfile("u-1", { name: "Kids", policyId: "policy-kids" });
-		await client.admin.updateUserProfile("u-1", "p-1", { policyId: null });
+		await client.admin.users.createProfile("u-1", { name: "Kids", policyId: "policy-kids" });
+		await client.admin.users.updateProfile("u-1", "p-1", { policyId: null });
 
 		expect(sent).toEqual([
 			{ method: "POST", url: `${BASE_URL}/admin/users/u-1/profiles`, body: { name: "Kids", policyId: "policy-kids" } },
@@ -160,7 +160,7 @@ describe("library requests", () => {
 	test("the library list sends its scan and health includes", async () => {
 		const { client, sent } = recordingClient({ data: [] });
 
-		await client.libraries.getAll({ include: ["scan", "health"] });
+		await client.libraries.list({ include: ["scan", "health"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(url.pathname).toBe("/v1/libraries");
@@ -174,7 +174,7 @@ describe("server state requests", () => {
 
 		await client.server.get();
 		await client.server.get({ include: ["capabilities"] });
-		await client.server.capabilities();
+		await client.server.getCapabilities();
 		await client.setup.get();
 		await client.announcement.get();
 
@@ -200,7 +200,7 @@ describe("server state requests", () => {
 describe("path guard", () => {
 	test("a missing identifier is refused before any request is sent", async () => {
 		const { client, sent } = recordingClient();
-		const attempt = async () => await client.admin.getTrickplayRegenerationReport("undefined");
+		const attempt = async () => await client.admin.sidecars.getTrickplayRegenerationReport("undefined");
 
 		await expect(attempt()).rejects.toThrow(ReelVaultValidationError);
 		expect(sent).toEqual([]);
@@ -221,7 +221,7 @@ describe("path parameters", () => {
 	test("a title history id encodes slash, space, question mark and hash as one segment", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.me.getTitleHistory("meta/1 ?#2");
+		await client.me.listTitleHistory("meta/1 ?#2");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/me/title-history/meta%2F1%20%3F%232`, body: undefined }]);
 	});
@@ -229,7 +229,7 @@ describe("path parameters", () => {
 	test("a metadata id containing a slash stays one path segment", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.metadata.getById("a/b");
+		await client.metadata.get("a/b");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/metadata/a%2Fb`, body: undefined }]);
 	});
@@ -237,7 +237,7 @@ describe("path parameters", () => {
 	test("a library id containing a slash stays one path segment", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.libraries.getById("lib/1");
+		await client.libraries.get("lib/1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/libraries/lib%2F1`, body: undefined }]);
 	});
@@ -245,7 +245,7 @@ describe("path parameters", () => {
 	test("an admin user id containing a slash stays one path segment", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.admin.getUser("u/1");
+		await client.admin.users.get("u/1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/users/u%2F1`, body: undefined }]);
 	});
@@ -253,7 +253,7 @@ describe("path parameters", () => {
 	test("an admin user read asks for its include fragments and keeps them in the type", async () => {
 		const { client, sent } = recordingClient({ id: "u-1", profiles: [], sessions: { data: [] } });
 
-		const result = await client.admin.getUser("u/1", { include: ["profiles", "sessions"] });
+		const result = await client.admin.users.get("u/1", { include: ["profiles", "sessions"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");

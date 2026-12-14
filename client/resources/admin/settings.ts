@@ -41,7 +41,7 @@ export class AdminSettingsClient extends BaseResource {
 		});
 	}
 
-	getSystemSettings(requestOptions?: RequestOptions): Promise<SystemSettingsGrouped> {
+	get(requestOptions?: RequestOptions): Promise<SystemSettingsGrouped> {
 		return this._get("/admin/settings", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -49,7 +49,7 @@ export class AdminSettingsClient extends BaseResource {
 		});
 	}
 
-	updateSystemSettings(body: UpdateSystemSettings, requestOptions?: RequestOptions): Promise<SystemSettingsGrouped> {
+	update(body: UpdateSystemSettings, requestOptions?: RequestOptions): Promise<SystemSettingsGrouped> {
 		return this._patch("/admin/settings", {
 			body,
 			signal: requestOptions?.signal,
@@ -198,7 +198,7 @@ export class AdminSettingsClient extends BaseResource {
 		});
 	}
 
-	getUpdateHistory(
+	listUpdateHistory(
 		query?: { page?: number | undefined; limit?: number | undefined },
 		requestOptions?: RequestOptions,
 	): Promise<AdminUpdateHistoryPage> {
@@ -237,7 +237,7 @@ export class AdminSettingsClient extends BaseResource {
 	}
 
 	// ─── Background Processes ─────────────────────────────────────────────────
-	getProcesses(requestOptions?: RequestOptions): Promise<AdminProcessesResponse> {
+	listProcesses(requestOptions?: RequestOptions): Promise<AdminProcessesResponse> {
 		return this._get("/admin/system/processes", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -245,7 +245,7 @@ export class AdminSettingsClient extends BaseResource {
 		});
 	}
 
-	getMetadataProviderConfigurations(requestOptions?: RequestOptions): Promise<MetadataProviderConfiguration[]> {
+	listProviderConfigurations(requestOptions?: RequestOptions): Promise<MetadataProviderConfiguration[]> {
 		return this._get("/providers", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -253,7 +253,7 @@ export class AdminSettingsClient extends BaseResource {
 		});
 	}
 
-	updateMetadataProviderConfiguration(
+	updateProviderConfiguration(
 		providerId: string,
 		body: { priority?: number; enabled?: boolean },
 		requestOptions?: RequestOptions,
@@ -267,7 +267,7 @@ export class AdminSettingsClient extends BaseResource {
 	}
 
 	/** Persists provider priority order (first = highest priority). */
-	reorderMetadataProviderConfigurations(providerIds: string[], requestOptions?: RequestOptions): Promise<MetadataProviderConfiguration[]> {
+	reorderProviderConfigurations(providerIds: string[], requestOptions?: RequestOptions): Promise<MetadataProviderConfiguration[]> {
 		return this._put("/providers/order", {
 			body: { providerIds },
 			signal: requestOptions?.signal,

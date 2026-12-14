@@ -22,7 +22,7 @@ export class ServerClient extends BaseResource {
 	}
 
 	/** Public: which optional server features are switched on. */
-	capabilities(requestOptions?: RequestOptions): Promise<ServerCapabilities> {
+	getCapabilities(requestOptions?: RequestOptions): Promise<ServerCapabilities> {
 		return this._get("/server/capabilities", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,

@@ -14,7 +14,6 @@ import type {
 	PlaylistItemsQuery,
 	PlaylistItemsResponse,
 	PlaylistPage,
-	RenamePlaylistRequest,
 	ReorderPlaylistItemsRequest,
 	UpdatePlaylistRequest,
 } from "@sdk/common/playlists";
@@ -53,15 +52,6 @@ export class PlaylistsClient extends BaseResource {
 
 	create(body: CreatePlaylistRequest, requestOptions?: RequestOptions): Promise<Playlist> {
 		return this._post("/me/playlists", {
-			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
-		});
-	}
-
-	rename(playlistId: string, body: RenamePlaylistRequest, requestOptions?: RequestOptions): Promise<Playlist> {
-		return this._patch(`/me/playlists/${this.segment(playlistId)}`, {
 			body,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -111,7 +101,7 @@ export class PlaylistsClient extends BaseResource {
 		});
 	}
 
-	removeItem(playlistId: string, itemId: string, requestOptions?: RequestOptions): Promise<void> {
+	deleteItem(playlistId: string, itemId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/playlists/${this.segment(playlistId)}/items/${this.segment(itemId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -160,8 +150,8 @@ export class PlaylistsClient extends BaseResource {
 		});
 	}
 
-	/** Takes a title off the default list by its title id, unlike `removeItem`, which addresses a playlist item by its own id. */
-	removeFromDefaultList(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
+	/** Takes a title off the default list by its title id, unlike `deleteItem`, which addresses a playlist item by its own id. */
+	deleteFromDefaultList(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/playlists/default/items/${this.segment(metadataId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -180,7 +170,7 @@ export class PlaylistsClient extends BaseResource {
 	}
 
 	/** Takes titles off the default list. */
-	bulkRemoveFromDefaultList(metadataIds: string[], requestOptions?: RequestOptions): Promise<DefaultListBulkResponse> {
+	bulkDeleteFromDefaultList(metadataIds: string[], requestOptions?: RequestOptions): Promise<DefaultListBulkResponse> {
 		return this._post("/me/playlists/default/items/bulk-delete", {
 			body: { metadataIds },
 			signal: requestOptions?.signal,
@@ -198,7 +188,7 @@ export class PlaylistsClient extends BaseResource {
 		});
 	}
 
-	isInDefaultList(metadataId: string, requestOptions?: RequestOptions): Promise<DefaultListMembership> {
+	getDefaultListMembership(metadataId: string, requestOptions?: RequestOptions): Promise<DefaultListMembership> {
 		return this._get(`/me/playlists/default/items/${this.segment(metadataId)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,

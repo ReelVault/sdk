@@ -6,7 +6,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class GenresClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: CursorPaginationQuery & FieldsQuery<F> & GenreFilters & GenreSorting,
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<Genre, F>>> {
@@ -18,7 +18,7 @@ export class GenresClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(genreId: string, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<SelectFields<Genre, F>> {
+	get<F extends string>(genreId: string, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<SelectFields<Genre, F>> {
 		return this._get(`/genres/${this.segment(genreId)}`, {
 			query,
 			signal: requestOptions?.signal,

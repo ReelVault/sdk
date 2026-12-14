@@ -31,8 +31,8 @@ describe("library icon client", () => {
 	test("the icon URL carries the icon value as a version so a replaced icon is not cached", () => {
 		const client = new ReelVaultClient({ baseUrl: ORIGIN });
 
-		expect(client.libraries.libraryIconUrl("library-1")).toBe(`${BASE_URL}/libraries/library-1/icon`);
-		expect(client.libraries.libraryIconUrl("library-1", "upload:2026-12-06T10:00:00.000Z")).toBe(
+		expect(client.libraries.getLibraryIconUrl("library-1")).toBe(`${BASE_URL}/libraries/library-1/icon`);
+		expect(client.libraries.getLibraryIconUrl("library-1", "upload:2026-12-06T10:00:00.000Z")).toBe(
 			`${BASE_URL}/libraries/library-1/icon?v=upload%3A2026-12-06T10%3A00%3A00.000Z`,
 		);
 	});

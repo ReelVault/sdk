@@ -60,7 +60,7 @@ export class AuthClient extends BaseResource {
 	}
 
 	// Quick Connect / Quick Login
-	quickConnectInitiate(requestOptions?: RequestOptions): Promise<QuickConnectInitiateResponse> {
+	initiateQuickConnect(requestOptions?: RequestOptions): Promise<QuickConnectInitiateResponse> {
 		return this._post("/auth/quick-connect/initiate", {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -69,7 +69,7 @@ export class AuthClient extends BaseResource {
 		});
 	}
 
-	quickConnectCheck(secret: string, requestOptions?: RequestOptions): Promise<QuickConnectCheckResponse> {
+	checkQuickConnect(secret: string, requestOptions?: RequestOptions): Promise<QuickConnectCheckResponse> {
 		return this._post("/auth/quick-connect/check", {
 			body: { secret },
 			signal: requestOptions?.signal,
@@ -78,7 +78,7 @@ export class AuthClient extends BaseResource {
 		});
 	}
 
-	quickConnectAuthorize(code: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+	authorizeQuickConnect(code: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._post("/auth/quick-connect/authorize", {
 			body: { code },
 			signal: requestOptions?.signal,
@@ -97,7 +97,7 @@ export class AuthClient extends BaseResource {
 		});
 	}
 
-	quickConnectGenerate(requestOptions?: RequestOptions): Promise<QuickConnectGenerateResponse> {
+	generateQuickConnect(requestOptions?: RequestOptions): Promise<QuickConnectGenerateResponse> {
 		return this._post("/auth/quick-connect/generate", {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -106,7 +106,7 @@ export class AuthClient extends BaseResource {
 		});
 	}
 
-	quickConnectRedeem(code: string, requestOptions?: RequestOptions): Promise<LoginResponse> {
+	redeemQuickConnect(code: string, requestOptions?: RequestOptions): Promise<LoginResponse> {
 		return this._post("/auth/quick-connect/redeem", {
 			body: { code },
 			signal: requestOptions?.signal,
@@ -117,7 +117,7 @@ export class AuthClient extends BaseResource {
 
 	// Plugin-provided authentication
 	/** Public list: only providers whose plugin is enabled are returned. */
-	getPluginProviders(requestOptions?: RequestOptions): Promise<PluginLoginProvider[]> {
+	listPluginProviders(requestOptions?: RequestOptions): Promise<PluginLoginProvider[]> {
 		return this._get("/auth/providers", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -126,7 +126,7 @@ export class AuthClient extends BaseResource {
 	}
 
 	/** Signs in through an enabled plugin provider, reusing the core login response shape. */
-	pluginLogin(providerId: string, body: PluginLoginBody, requestOptions?: RequestOptions): Promise<LoginResponse> {
+	loginWithPluginProvider(providerId: string, body: PluginLoginBody, requestOptions?: RequestOptions): Promise<LoginResponse> {
 		return this._post(`/auth/providers/${this.segment(providerId)}/login`, {
 			body,
 			signal: requestOptions?.signal,
@@ -145,7 +145,7 @@ export class AuthClient extends BaseResource {
 		});
 	}
 
-	/** Finishes a redirect/device flow started with `beginPluginAuth` and returns the session like `pluginLogin`. */
+	/** Finishes a redirect/device flow started with `beginPluginAuth` and returns the session like `loginWithPluginProvider`. */
 	completePluginAuth(providerId: string, body: PluginAuthCompleteRequest, requestOptions?: RequestOptions): Promise<LoginResponse> {
 		return this._post(`/auth/providers/${this.segment(providerId)}/complete`, {
 			body,

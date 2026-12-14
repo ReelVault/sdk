@@ -7,10 +7,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class PeopleClient extends BaseResource {
-	getAll<F extends string>(
-		query?: PersonListQuery<F>,
-		requestOptions?: RequestOptions,
-	): Promise<Page<SelectFields<PersonByIdResponse, F>>> {
+	list<F extends string>(query?: PersonListQuery<F>, requestOptions?: RequestOptions): Promise<Page<SelectFields<PersonByIdResponse, F>>> {
 		return this._get("/people", {
 			query,
 			signal: requestOptions?.signal,
@@ -19,7 +16,7 @@ export class PeopleClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(
+	get<F extends string>(
 		personId: string,
 		query?: PersonByIdQuery<F>,
 		requestOptions?: RequestOptions,

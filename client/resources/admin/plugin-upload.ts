@@ -74,7 +74,7 @@ export class AdminPluginUploadClient extends BaseResource {
 		let refreshAttemptsLeft = normalizeCount(this.config.maxTokenRefreshAttempts, 1);
 
 		for (;;) {
-			const outcome = await this.sendArchiveOnce(file, onProgress, options, timeoutMs);
+			const outcome = await this.#sendArchiveOnce(file, onProgress, options, timeoutMs);
 			if (outcome.ok) return outcome.value;
 
 			const { error } = outcome;
@@ -95,7 +95,7 @@ export class AdminPluginUploadClient extends BaseResource {
 		}
 	}
 
-	private async sendArchiveOnce(
+	async #sendArchiveOnce(
 		file: File,
 		onProgress: ((uploadedBytes: number, totalBytes: number) => void) | undefined,
 		options: InstallPluginArchiveOptions | undefined,

@@ -38,7 +38,7 @@ describe("catalog list query serialization", () => {
 	test("grouping, folder order and unwatched-first reach the query string", async () => {
 		const { client, sent } = recordingClient({ data: [], groups: [] });
 
-		await client.metadata.getAll({
+		await client.metadata.list({
 			groupBy: "decade",
 			foldersFirst: true,
 			unwatchedFirst: true,
@@ -59,7 +59,7 @@ describe("catalog list query serialization", () => {
 	test("false modifiers are sent as false, not dropped", async () => {
 		const { client, sent } = recordingClient({ data: [] });
 
-		await client.metadata.getAll({ groupBy: "none", foldersFirst: false, unwatchedFirst: false });
+		await client.metadata.list({ groupBy: "none", foldersFirst: false, unwatchedFirst: false });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(url.searchParams.get("groupBy")).toBe("none");
@@ -84,7 +84,7 @@ describe("catalog list query serialization", () => {
 	test("resolution and language filters reach the catalog query", async () => {
 		const { client, sent } = recordingClient({ data: [] });
 
-		await client.metadata.getAll({ resolution: "1080p", audioLanguage: "en", subtitleLanguage: "de" });
+		await client.metadata.list({ resolution: "1080p", audioLanguage: "en", subtitleLanguage: "de" });
 
 		expect(sent).toEqual([
 			{
@@ -117,14 +117,14 @@ describe("catalog list query serialization", () => {
 	test("a legacy call without the new filters keeps its original query", async () => {
 		const { client, sent } = recordingClient({ data: [] });
 
-		await client.metadata.getAll({ limit: 1 });
+		await client.metadata.list({ limit: 1 });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/metadata?limit=1`, body: undefined }]);
 	});
 });
 
 describe("company title list", () => {
-	test("getMetadata returns the titles with their new-content fields", async () => {
+	test("listMetadata returns the titles with their new-content fields", async () => {
 		const title = {
 			id: "meta-1",
 			title: "Solaris",
@@ -133,7 +133,7 @@ describe("company title list", () => {
 		};
 		const { client, sent } = recordingClient([title]);
 
-		const result = await client.companies.getMetadata("company-1", { limit: 5 });
+		const result = await client.companies.listMetadata("company-1", { limit: 5 });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/company-1/metadata?limit=5`, body: undefined }]);
 		expect(result[0]?.id).toBe("meta-1");

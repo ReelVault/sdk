@@ -66,7 +66,7 @@ describe("retries", () => {
 	test("a POST without an idempotency key is never sent twice, so a job is not queued twice", async () => {
 		const { client, sent } = scriptedClient([unavailable, ok]);
 
-		const outcome = await client.admin.regenerateTrickplay({ scope: "titles", ids: ["t1"], force: false }).then(
+		const outcome = await client.admin.sidecars.bulkRegenerateTrickplay({ scope: "titles", ids: ["t1"], force: false }).then(
 			() => "resolved",
 			(error: unknown) => (error instanceof ReelVaultError ? error.status : "other"),
 		);
@@ -210,7 +210,7 @@ describe("token refresh", () => {
 			},
 		});
 
-		await Promise.all([client.catalog.getFilterOptions(), client.metadata.getAll({ limit: 1 })]);
+		await Promise.all([client.catalog.getFilterOptions(), client.metadata.list({ limit: 1 })]);
 
 		expect(refreshes).toBe(1);
 		expect(sent.slice(2).map((request) => request.authorization)).toEqual(["Bearer new", "Bearer new"]);

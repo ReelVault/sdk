@@ -43,7 +43,7 @@ describe("continue-watching query contract", () => {
 		for (const { sortBy, expected } of cases) {
 			const { client, sent } = recordingClient();
 
-			await client.me.getContinueWatching({ sortBy });
+			await client.me.listContinueWatching({ sortBy });
 
 			expect(sent[0]?.method).toBe("GET");
 			expect(new URL(sent[0]?.url ?? "").searchParams.get("sortBy")).toBe(expected);
@@ -54,8 +54,8 @@ describe("continue-watching query contract", () => {
 		const ascending = recordingClient();
 		const descending = recordingClient();
 
-		await ascending.client.me.getContinueWatching({ sortOrder: "asc" });
-		await descending.client.me.getContinueWatching({ sortOrder: "desc" });
+		await ascending.client.me.listContinueWatching({ sortOrder: "asc" });
+		await descending.client.me.listContinueWatching({ sortOrder: "desc" });
 
 		expect(new URL(ascending.sent[0]?.url ?? "").searchParams.get("sortOrder")).toBe("asc");
 		expect(new URL(descending.sent[0]?.url ?? "").searchParams.get("sortOrder")).toBe("desc");
@@ -65,8 +65,8 @@ describe("continue-watching query contract", () => {
 		const included = recordingClient();
 		const excluded = recordingClient();
 
-		await included.client.me.getContinueWatching({ includeDismissed: true });
-		await excluded.client.me.getContinueWatching({ includeDismissed: false });
+		await included.client.me.listContinueWatching({ includeDismissed: true });
+		await excluded.client.me.listContinueWatching({ includeDismissed: false });
 
 		expect(new URL(included.sent[0]?.url ?? "").searchParams.get("includeDismissed")).toBe("true");
 		expect(new URL(excluded.sent[0]?.url ?? "").searchParams.get("includeDismissed")).toBe("false");
@@ -75,7 +75,7 @@ describe("continue-watching query contract", () => {
 	test("serializes a combined sorting, limit and paused-title query", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.me.getContinueWatching({
+		await client.me.listContinueWatching({
 			sortBy: "addedAt",
 			sortOrder: "desc",
 			limit: 25,
@@ -90,7 +90,7 @@ describe("continue-watching query contract", () => {
 	test("omits parameters the caller did not supply", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.me.getContinueWatching({ sortBy: "title" });
+		await client.me.listContinueWatching({ sortBy: "title" });
 
 		expect(sent).toEqual([{ method: "GET", url: `${CW_URL}?sortBy=title`, body: undefined }]);
 	});
@@ -99,8 +99,8 @@ describe("continue-watching query contract", () => {
 		const noArguments = recordingClient();
 		const withoutLimit = recordingClient();
 
-		await noArguments.client.me.getContinueWatching();
-		await withoutLimit.client.me.getContinueWatching({ sortBy: "title" });
+		await noArguments.client.me.listContinueWatching();
+		await withoutLimit.client.me.listContinueWatching({ sortBy: "title" });
 
 		expect(noArguments.sent).toEqual([{ method: "GET", url: CW_URL, body: undefined }]);
 		expect(withoutLimit.sent).toEqual([{ method: "GET", url: `${CW_URL}?sortBy=title`, body: undefined }]);

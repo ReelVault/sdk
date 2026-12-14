@@ -8,7 +8,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class EpisodesClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: EpisodeListQuery<F>,
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<EpisodeByIdResponse, F>>> {
@@ -20,7 +20,7 @@ export class EpisodesClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(
+	get<F extends string>(
 		episodeId: string,
 		query?: EpisodeByIdQuery<F>,
 		requestOptions?: RequestOptions,

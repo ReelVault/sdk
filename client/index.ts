@@ -54,7 +54,6 @@ export type {
 	RequestOptions,
 	ResponseInterceptor,
 } from "./core/types";
-export type { DownloadBulkAction } from "./resources/downloads";
 export type { HistoryExport } from "./resources/me";
 export type { MarkerExportQuery } from "./resources/media";
 export type { UpNextEntry } from "./resources/metadata";

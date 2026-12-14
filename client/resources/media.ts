@@ -29,7 +29,7 @@ import type { RequestOptions } from "../core/types";
 export type MarkerExportQuery = MediaMarkerFilters;
 
 export class MediaFileClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: MediaFileListQuery<F>,
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<MediaFileListItem, F>>> {
@@ -41,7 +41,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(
+	get<F extends string>(
 		mediaFileId: string,
 		query?: MediaFileByIdQuery<F>,
 		requestOptions?: RequestOptions,
@@ -54,7 +54,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getArtifacts(mediaFileId: string, requestOptions?: RequestOptions): Promise<PlaybackArtifact[]> {
+	listArtifacts(mediaFileId: string, requestOptions?: RequestOptions): Promise<PlaybackArtifact[]> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/artifacts`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -77,7 +77,7 @@ export class MediaFileClient extends BaseResource {
 	}
 
 	/** Container chapters in playback order, separate from intro/credits markers. */
-	getChapters(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaChapter[]> {
+	listChapters(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaChapter[]> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/chapters`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -105,7 +105,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getAllMarkers(query?: MediaMarkerListQuery, requestOptions?: RequestOptions): Promise<Page<MediaMarker>> {
+	listMarkers(query?: MediaMarkerListQuery, requestOptions?: RequestOptions): Promise<Page<MediaMarker>> {
 		return this._get("/markers", {
 			query,
 			signal: requestOptions?.signal,
@@ -114,7 +114,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	getMarkers(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaMarker[]> {
+	listMarkersForMediaFile(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaMarker[]> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/markers`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -122,7 +122,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	setMarkers(mediaFileId: string, markers: readonly CreateMediaMarker[], requestOptions?: RequestOptions): Promise<MediaMarker[]> {
+	updateMarkers(mediaFileId: string, markers: readonly CreateMediaMarker[], requestOptions?: RequestOptions): Promise<MediaMarker[]> {
 		// Marker ranges are the server's call — an end that is not after its start answers with the server's problem details.
 		return this._post(`/media-files/${this.segment(mediaFileId)}/markers`, {
 			body: { markers },
@@ -158,7 +158,7 @@ export class MediaFileClient extends BaseResource {
 		});
 	}
 
-	refreshAll(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+	bulkRefreshAll(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post("/media-files/bulk-refresh", {
 			body: { all: true },
 			signal: requestOptions?.signal,

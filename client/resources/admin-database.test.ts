@@ -16,7 +16,7 @@ test("restoring a backup forwards the file name, the force flag and every path r
 		async ({ fileName, force, pathRemap }) => {
 			const { client, sent } = recordingClient();
 
-			await client.admin.restoreDatabase(fileName, { force, pathRemap });
+			await client.admin.database.restore(fileName, { force, pathRemap });
 
 			expect(sent).toHaveLength(1);
 			expect(sent[0]?.method).toBe("POST");
@@ -37,19 +37,19 @@ test("backup list, create and upload return the manifest status", async () => {
 	};
 
 	const listed = recordingClient([backup]);
-	const backups = await listed.client.admin.getDatabaseBackups();
+	const backups = await listed.client.admin.database.listBackups();
 
 	expect(backups).toEqual([backup]);
 	expect(backups[0]?.manifestStatus).toBe("valid");
 
 	const created = recordingClient(backup);
-	const createdBackup = await created.client.admin.createDatabaseBackup();
+	const createdBackup = await created.client.admin.database.createBackup();
 
 	expect(created.sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/database/backups`, body: undefined }]);
 	expect(createdBackup.manifestStatus).toBe("valid");
 
 	const uploaded = recordingClient(backup);
-	const uploadedBackup = await uploaded.client.admin.uploadDatabaseBackup(new Blob(["sqlite"]));
+	const uploadedBackup = await uploaded.client.admin.database.uploadBackup(new Blob(["sqlite"]));
 
 	expect(uploaded.sent[0]?.method).toBe("POST");
 	expect(uploaded.sent[0]?.url).toBe(`${BASE_URL}/admin/database/backups`);
@@ -59,7 +59,7 @@ test("backup list, create and upload return the manifest status", async () => {
 test("an omitted path remap is not sent", async () => {
 	const { client, sent } = recordingClient();
 
-	await client.admin.restoreDatabase("backup.sqlite");
+	await client.admin.database.restore("backup.sqlite");
 
 	expect(sent[0]?.body).toEqual({ fileName: "backup.sqlite", dryRun: false });
 });
@@ -67,8 +67,8 @@ test("an omitted path remap is not sent", async () => {
 test("the database integrity and migration status are read from their routes", async () => {
 	const { client, sent } = recordingClient();
 
-	await client.admin.getDatabaseIntegrity();
-	await client.admin.getDatabaseMigrations();
+	await client.admin.database.getIntegrity();
+	await client.admin.database.getMigrations();
 
 	expect(sent).toEqual([
 		{ method: "GET", url: `${BASE_URL}/admin/database/integrity`, body: undefined },
@@ -79,7 +79,7 @@ test("the database integrity and migration status are read from their routes", a
 test("database optimization posts without a body", async () => {
 	const { client, sent } = recordingClient();
 
-	await client.admin.optimizeDatabase();
+	await client.admin.database.optimize();
 
 	expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/admin/database/optimize`, body: undefined }]);
 });
@@ -87,7 +87,7 @@ test("database optimization posts without a body", async () => {
 test("a backup is deleted from its encoded route", async () => {
 	const { client, sent } = recordingClient();
 
-	await client.admin.deleteDatabaseBackup("backups/backup-1.sqlite");
+	await client.admin.database.deleteBackup("backups/backup-1.sqlite");
 
 	expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/admin/database/backups/backups%2Fbackup-1.sqlite`, body: undefined }]);
 });
@@ -95,7 +95,7 @@ test("a backup is deleted from its encoded route", async () => {
 test("a backup download uses the raw transport on its encoded route", async () => {
 	const { client, sent } = recordingClient();
 
-	const response = await client.admin.downloadDatabaseBackup("backups/backup-1.sqlite");
+	const response = await client.admin.database.downloadBackup("backups/backup-1.sqlite");
 
 	expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/database/backups/backups%2Fbackup-1.sqlite`, body: undefined }]);
 	expect(response).toBeInstanceOf(Response);
@@ -104,7 +104,7 @@ test("a backup download uses the raw transport on its encoded route", async () =
 test("the backup targets are listed from their route", async () => {
 	const { client, sent } = recordingClient();
 
-	await client.admin.getBackupTargets();
+	await client.admin.database.listBackupTargets();
 
 	expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/backup-targets`, body: undefined }]);
 });

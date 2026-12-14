@@ -23,24 +23,18 @@ describe("libraries client", () => {
 		]);
 	});
 
-	test("getById with siblings:true sends siblings=true, encodes the id and returns the full detail type", async () => {
+	test("getWithSiblings sends siblings=true, encodes the id and returns the full detail type", async () => {
 		const { client, sent } = recordingClient();
 
-		const detail = await client.libraries.getById("lib/1", { siblings: true });
+		const detail = await client.libraries.getWithSiblings("lib/1");
 		expectTypeOf(detail).toEqualTypeOf<LibraryDetail>();
 
-		const plain = await client.libraries.getById("lib/1", { include: ["paths"] });
+		const plain = await client.libraries.get("lib/1", { include: ["paths"] });
 		expectTypeOf(plain).toEqualTypeOf<LibraryByIdResponse>();
-
-		// A boolean-typed flag cannot prove the literal, so the return stays the plain by-id response.
-		const flag = true as boolean;
-		const widened = await client.libraries.getById("lib/1", { siblings: flag });
-		expectTypeOf(widened).toEqualTypeOf<LibraryByIdResponse>();
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/libraries/lib%2F1?siblings=true`, body: undefined },
 			{ method: "GET", url: `${BASE_URL}/libraries/lib%2F1?include=paths`, body: undefined },
-			{ method: "GET", url: `${BASE_URL}/libraries/lib%2F1?siblings=true`, body: undefined },
 		]);
 	});
 
@@ -75,18 +69,18 @@ describe("libraries client", () => {
 		expect((uploaded as Blob).type).toBe("image/png");
 	});
 
-	test("removeImage sends DELETE to the image route", async () => {
+	test("deleteImage sends DELETE to the image route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.libraries.removeImage("lib/1");
+		await client.libraries.deleteImage("lib/1");
 
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/libraries/lib%2F1/image`, body: undefined }]);
 	});
 
-	test("scanAll sends POST to the bulk-scan route with no body", async () => {
+	test("bulkScan sends POST to the bulk-scan route with no body", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.libraries.scanAll();
+		await client.libraries.bulkScan();
 
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/libraries/bulk-scan`, body: undefined }]);
 	});
@@ -99,38 +93,38 @@ describe("libraries client", () => {
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/libraries/lib%2F1/paths/path%2F2/scan`, body: undefined }]);
 	});
 
-	test("getIgnoredAssets sends GET to the sidecar-assets route", async () => {
+	test("listIgnoredAssets sends GET to the sidecar-assets route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.libraries.getIgnoredAssets("lib/1");
+		await client.libraries.listIgnoredAssets("lib/1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/libraries/lib%2F1/sidecar-assets`, body: undefined }]);
 	});
 });
 
 describe("media client", () => {
-	test("getById encodes the id as one segment and repeats each include value", async () => {
+	test("get encodes the id as one segment and repeats each include value", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.media.getById("file/1", { fields: "id,fileName", include: ["streams", "state"] });
+		await client.media.get("file/1", { fields: "id,fileName", include: ["streams", "state"] });
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/media-files/file%2F1?fields=id%2CfileName&include=streams&include=state`, body: undefined },
 		]);
 	});
 
-	test("getArtifacts sends GET to the artifacts route", async () => {
+	test("listArtifacts sends GET to the artifacts route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.media.getArtifacts("file/1");
+		await client.media.listArtifacts("file/1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/media-files/file%2F1/artifacts`, body: undefined }]);
 	});
 
-	test("getMarkers sends GET to the file's markers route", async () => {
+	test("listMarkersForMediaFile sends GET to the file's markers route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.media.getMarkers("file/1");
+		await client.media.listMarkersForMediaFile("file/1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/media-files/file%2F1/markers`, body: undefined }]);
 	});
@@ -163,10 +157,10 @@ describe("media client", () => {
 		]);
 	});
 
-	test("refreshAll sends {all:true} to the bulk-refresh route", async () => {
+	test("bulkRefreshAll sends {all:true} to the bulk-refresh route", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.media.refreshAll();
+		await client.media.bulkRefreshAll();
 
 		expect(sent).toEqual([{ method: "POST", url: `${BASE_URL}/media-files/bulk-refresh`, body: { all: true } }]);
 	});
@@ -204,10 +198,10 @@ describe("media client", () => {
 });
 
 describe("collections client", () => {
-	test("getAll sends paging, fields, the name filter and sorting to GET /collections", async () => {
+	test("list sends paging, fields, the name filter and sorting to GET /collections", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.collections.getAll({ page: 1, limit: 10, fields: "id,name", name: "Fav", sortBy: "name", sortOrder: "asc" });
+		await client.collections.list({ page: 1, limit: 10, fields: "id,name", name: "Fav", sortBy: "name", sortOrder: "asc" });
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("GET");
@@ -223,10 +217,10 @@ describe("collections client", () => {
 		]);
 	});
 
-	test("getById encodes the id as one segment and repeats each include value", async () => {
+	test("get encodes the id as one segment and repeats each include value", async () => {
 		const { client, sent } = recordingClient();
 
-		await client.collections.getById("col/1", { fields: "id,name", include: ["providers", "metadataCount"] });
+		await client.collections.get("col/1", { fields: "id,name", include: ["providers", "metadataCount"] });
 
 		expect(sent).toEqual([
 			{ method: "GET", url: `${BASE_URL}/collections/col%2F1?fields=id%2Cname&include=providers&include=metadataCount`, body: undefined },

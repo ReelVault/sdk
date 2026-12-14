@@ -6,7 +6,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class SeasonsClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: CursorPaginationQuery & FieldsQuery<F> & SeasonFilters & SeasonSorting,
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<Season, F>>> {
@@ -18,7 +18,7 @@ export class SeasonsClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(
+	get<F extends string>(
 		seasonId: string,
 		query?: SeasonByIdQuery<F>,
 		requestOptions?: RequestOptions,

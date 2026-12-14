@@ -15,7 +15,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class CollectionsClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: CursorPaginationQuery & FieldsQuery<F> & CollectionFilters & SortQuery,
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<CollectionWithRelations, F>>> {
@@ -27,7 +27,7 @@ export class CollectionsClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(
+	get<F extends string>(
 		collectionId: string,
 		query?: CollectionByIdQuery<F>,
 		requestOptions?: RequestOptions,

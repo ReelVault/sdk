@@ -55,7 +55,7 @@ export class DiscoverClient extends BaseResource {
 	}
 
 	/** Calendar of movies and episodes with release or air dates in the given UTC date range. */
-	getUpcoming(query?: UpcomingQuery, requestOptions?: RequestOptions): Promise<UpcomingPage> {
+	listUpcoming(query?: UpcomingQuery, requestOptions?: RequestOptions): Promise<UpcomingPage> {
 		return this._get("/calendar", {
 			query,
 			signal: requestOptions?.signal,
@@ -75,7 +75,7 @@ export class DiscoverClient extends BaseResource {
 	}
 
 	/** Server-wide top 10 by completed plays in the trailing week or month; `include` adds the asked `state`, `images`, `genres` or `rating` fragment per card, and `fields` projects each card. */
-	getTop10<F extends string = string>(
+	listTop10<F extends string = string>(
 		query?: Omit<Top10Query, "fields"> & FieldsQuery<F>,
 		requestOptions?: RequestOptions,
 	): Promise<Top10Response<F>> {

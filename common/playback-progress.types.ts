@@ -113,9 +113,6 @@ export const WatchStateBulkIdsSchema = t.Object(
 
 export type WatchStateBulkIds = typeof WatchStateBulkIdsSchema.static;
 
-/** Input of `setWatchStateBulk`: the ids plus the direction of the change. */
-export type WatchStateBulk = WatchStateBulkIds & { watched: boolean };
-
 export const WatchStateBulkResultSchema = t.Object(
 	{
 		updated: t.Integer({ minimum: 0 }),

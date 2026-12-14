@@ -38,14 +38,14 @@ import { ReelVaultClient } from "@reelvault/sdk/client";
 const api = new ReelVaultClient({ baseUrl: "http://localhost:3030" });
 
 await api.auth.login({ email: "me@example.com", password: "…" });
-const titles = await api.metadata.getAll({ limit: 20 });
+const titles = await api.metadata.list({ limit: 20 });
 ```
 
 #### How requests authenticate
 
 The URL builders (`apiUrl` and the methods built on it, such as
-`events.getWebSocketUrl()`, `downloads.getFileUrl()`, `images.getUrlById()`,
-`libraries.libraryIconUrl()` and the playback-session playlist/segment URLs)
+`events.getWebSocketUrl()`, `downloads.getFileUrl()`, `images.getUrl()`,
+`libraries.getLibraryIconUrl()` and the playback-session playlist/segment URLs)
 return a plain URL — credentials are never embedded in it, so whoever opens
 the URL must bring them:
 
@@ -140,14 +140,14 @@ bun link @reelvault/sdk
 
 ### Where things are
 
-| Folder | What is inside |
-|---|---|
-| `client/` | `ReelVaultClient`; one file per resource in `client/resources/` |
-| `common/` | Schemas and types shared by the server and the clients |
-| `plugin/` | `definePlugin`, the host API and the manifest |
-| `ui/` | Plugin UI kit and schema builders |
-| `testing/` | `PluginTestHost` |
-| `generated/`, `dist/` | Generated output, never edited by hand |
+| Folder                | What is inside                                                  |
+| --------------------- | --------------------------------------------------------------- |
+| `client/`             | `ReelVaultClient`; one file per resource in `client/resources/` |
+| `common/`             | Schemas and types shared by the server and the clients          |
+| `plugin/`             | `definePlugin`, the host API and the manifest                   |
+| `ui/`                 | Plugin UI kit and schema builders                               |
+| `testing/`            | `PluginTestHost`                                                |
+| `generated/`, `dist/` | Generated output, never edited by hand                          |
 
 A new shape starts in `common/`, then the client or plugin API uses it.
 

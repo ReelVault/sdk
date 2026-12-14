@@ -33,14 +33,14 @@ export class PluginsClient extends BaseResource {
 		const cleanPath = safePluginCallPath(path);
 		if (cleanPath instanceof Error) return Promise.reject(cleanPath);
 
-		return this.dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, method, options);
+		return this.#dispatchParsed(`/ext/${this.segment(pluginId)}/${cleanPath}`, method, options);
 	}
 
 	/** Dispatches the plugin's root route; the plugin owns the response schema and may return any JSON body. */
 	dispatch<TResponse = unknown>(pluginId: string, options?: PluginDispatchOptions): Promise<TResponse> {
 		const method = options?.method ?? "GET";
 
-		return this.dispatchParsed(`/ext/${this.segment(pluginId)}`, method, options);
+		return this.#dispatchParsed(`/ext/${this.segment(pluginId)}`, method, options);
 	}
 
 	/**
@@ -48,7 +48,7 @@ export class PluginsClient extends BaseResource {
 	 * serialize the body in `send`, so the raw body travels as given. `callRaw`
 	 * stays separate because `_requestRaw` needs a pre-serialized `BodyInit`.
 	 */
-	private dispatchParsed<TResponse>(
+	#dispatchParsed<TResponse>(
 		url: string,
 		method: NonNullable<PluginDispatchOptions["method"]>,
 		options?: PluginDispatchOptions,

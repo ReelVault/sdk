@@ -10,10 +10,10 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
  */
 
 describe("profile reads and writes", () => {
-	test("getAll sends paging, fields and filters as query values", async () => {
+	test("list sends paging, fields and filters as query values", async () => {
 		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
 
-		await client.profiles.getAll({ page: 1, limit: 20, fields: "hasPin,name", name: "Kids" });
+		await client.profiles.list({ page: 1, limit: 20, fields: "hasPin,name", name: "Kids" });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");
@@ -24,10 +24,10 @@ describe("profile reads and writes", () => {
 		expect(url.searchParams.get("name")).toBe("Kids");
 	});
 
-	test("getById projects the core row by fields and keeps the preferences fragment in the type", async () => {
+	test("get projects the core row by fields and keeps the preferences fragment in the type", async () => {
 		const { client, sent } = recordingClient({ hasPin: true });
 
-		const result = await client.profiles.getById("p/1", { fields: "hasPin", include: ["preferences"] });
+		const result = await client.profiles.get("p/1", { fields: "hasPin", include: ["preferences"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");

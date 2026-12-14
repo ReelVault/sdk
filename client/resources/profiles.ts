@@ -18,7 +18,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class ProfilesClient extends BaseResource {
-	getAll<F extends string>(
+	list<F extends string>(
 		query?: PaginationQuery & FieldsQuery<F> & ProfileFilters & ProfileSorting,
 		requestOptions?: RequestOptions,
 	): Promise<Page<SelectFields<ProfileWithPin, F>>> {
@@ -44,7 +44,7 @@ export class ProfilesClient extends BaseResource {
 		});
 	}
 
-	getById<F extends string>(id: string, query?: ProfileByIdQuery<F>, requestOptions?: RequestOptions): Promise<ProfileByIdResponse<F>> {
+	get<F extends string>(id: string, query?: ProfileByIdQuery<F>, requestOptions?: RequestOptions): Promise<ProfileByIdResponse<F>> {
 		return this._get<ProfileByIdResponse<F>>(`/me/profiles/${this.segment(id)}`, {
 			query,
 			signal: requestOptions?.signal,

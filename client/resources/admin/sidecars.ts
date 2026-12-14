@@ -63,7 +63,7 @@ export class AdminSidecarsClient extends BaseResource {
 	}
 
 	/** Removes the core trickplay previews of up to 500 media files at once. */
-	deleteTrickplayMany(
+	bulkDeleteTrickplay(
 		mediaFileIds: string[],
 		options: { dryRun?: boolean | undefined } = {},
 		requestOptions?: RequestOptions,
@@ -102,7 +102,7 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	migrateTrickplayStorage(
+	bulkMigrateTrickplayStorage(
 		body: TrickplayStorageMigrationRequest,
 		requestOptions?: RequestOptions,
 	): Promise<TrickplayStorageMigrationResult> {
@@ -114,7 +114,10 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	deleteOrphanTrickplayStorage(body: TrickplayOrphanDeleteRequest, requestOptions?: RequestOptions): Promise<TrickplayOrphanDeleteResult> {
+	bulkDeleteOrphanTrickplayStorage(
+		body: TrickplayOrphanDeleteRequest,
+		requestOptions?: RequestOptions,
+	): Promise<TrickplayOrphanDeleteResult> {
 		return this._post("/admin/derivatives/trickplay/orphans/bulk-delete", {
 			body,
 			signal: requestOptions?.signal,
@@ -123,7 +126,7 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	regenerateTrickplay(body: TrickplayRegenerateRequest, requestOptions?: RequestOptions): Promise<TrickplayRegenerationQueued> {
+	bulkRegenerateTrickplay(body: TrickplayRegenerateRequest, requestOptions?: RequestOptions): Promise<TrickplayRegenerationQueued> {
 		return this._post("/admin/trickplay/bulk-regenerate", {
 			body,
 			signal: requestOptions?.signal,
@@ -140,7 +143,7 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	generateAllTrickplay(requestOptions?: RequestOptions): Promise<EnqueuedCountResponse> {
+	bulkGenerateTrickplay(requestOptions?: RequestOptions): Promise<EnqueuedCountResponse> {
 		return this._post("/admin/trickplay/bulk-generate", {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -158,19 +161,28 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	refreshMetadata(metadataId?: string, metadataIds?: string[], requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
-		const body = metadataIds ? { metadataIds } : {};
-		if (!metadataIds && metadataId) {
-			return this._post("/admin/refresh-metadata", {
-				body: { metadataId },
-				signal: requestOptions?.signal,
-				timeout: requestOptions?.timeoutMs,
-				headers: requestOptions?.headers,
-			});
-		}
-
+	refreshMetadata(metadataId: string, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post("/admin/refresh-metadata", {
-			body,
+			body: { metadataId },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
+	}
+
+	bulkRefreshMetadata(metadataIds: string[], requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+		return this._post("/admin/refresh-metadata", {
+			body: { metadataIds },
+			signal: requestOptions?.signal,
+			timeout: requestOptions?.timeoutMs,
+			headers: requestOptions?.headers,
+		});
+	}
+
+	/** Queues a refresh of every title (empty body on the same route). */
+	refreshAllMetadata(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
+		return this._post("/admin/refresh-metadata", {
+			body: {},
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,
@@ -178,7 +190,7 @@ export class AdminSidecarsClient extends BaseResource {
 	}
 
 	// ─── Sidecars ─────────────────────────────────────────────────────────────
-	getOrphanSidecars(query?: OrphanSidecarsQuery, requestOptions?: RequestOptions): Promise<Page<OrphanSidecar>> {
+	listOrphanSidecars(query?: OrphanSidecarsQuery, requestOptions?: RequestOptions): Promise<Page<OrphanSidecar>> {
 		return this._get("/admin/sidecars/orphans", {
 			query,
 			signal: requestOptions?.signal,
@@ -187,7 +199,7 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	deleteOrphanSidecars(
+	bulkDeleteOrphanSidecars(
 		body: {
 			libraryId: string;
 			paths: string[];
@@ -203,7 +215,7 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	moveOrphanSidecars(
+	bulkMoveOrphanSidecars(
 		body: { libraryId: string; paths: string[]; targetFolder: string },
 		requestOptions?: RequestOptions,
 	): Promise<MovedOrphanSidecarsResponse> {
@@ -264,7 +276,7 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	getCurationFindings(query?: CurationFindingsQuery, requestOptions?: RequestOptions): Promise<Page<CurationFinding>> {
+	listCurationFindings(query?: CurationFindingsQuery, requestOptions?: RequestOptions): Promise<Page<CurationFinding>> {
 		return this._get("/admin/curation/findings", {
 			query,
 			signal: requestOptions?.signal,
@@ -273,7 +285,7 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	matchCurationFindings(body: CurationMatchBody, requestOptions?: RequestOptions): Promise<CurationMatchResult> {
+	bulkMatchCurationFindings(body: CurationMatchBody, requestOptions?: RequestOptions): Promise<CurationMatchResult> {
 		return this._post("/admin/curation/findings/bulk-match", {
 			body,
 			signal: requestOptions?.signal,
@@ -282,7 +294,7 @@ export class AdminSidecarsClient extends BaseResource {
 		});
 	}
 
-	blockCurationPaths(body: CurationBlockBody, requestOptions?: RequestOptions): Promise<CurationBlockResult> {
+	bulkBlockCurationPaths(body: CurationBlockBody, requestOptions?: RequestOptions): Promise<CurationBlockResult> {
 		return this._post("/admin/curation/findings/bulk-block", {
 			body,
 			signal: requestOptions?.signal,
@@ -301,7 +313,7 @@ export class AdminSidecarsClient extends BaseResource {
 	}
 
 	/** Ignores findings of one source until they are restored (`ignored: false`). */
-	ignoreCurationFindings(body: CurationIgnoreBody, requestOptions?: RequestOptions): Promise<BulkResult> {
+	bulkIgnoreCurationFindings(body: CurationIgnoreBody, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/admin/curation/findings/bulk-ignore", {
 			body,
 			signal: requestOptions?.signal,
@@ -311,7 +323,7 @@ export class AdminSidecarsClient extends BaseResource {
 	}
 
 	/** Searches the providers for the title parsed from a scan finding's file name; runs only when called. */
-	getCurationCandidates(query: CurationCandidatesQuery, requestOptions?: RequestOptions): Promise<CurationCandidatesResponse> {
+	listCurationCandidates(query: CurationCandidatesQuery, requestOptions?: RequestOptions): Promise<CurationCandidatesResponse> {
 		return this._get("/admin/curation/findings/candidates", {
 			query,
 			signal: requestOptions?.signal,

@@ -4,7 +4,7 @@ import type { RequestOptions } from "../core/types";
 import { appendQueryParams } from "../core/url";
 
 export class ImagesClient extends BaseResource {
-	getById(imageId: string, query?: ImageQuery, requestOptions?: RequestOptions): Promise<Blob> {
+	get(imageId: string, query?: ImageQuery, requestOptions?: RequestOptions): Promise<Blob> {
 		return this._get<Blob>(`/images/${this.segment(imageId)}`, {
 			query,
 			signal: requestOptions?.signal,
@@ -17,9 +17,9 @@ export class ImagesClient extends BaseResource {
 	 * Absolute image URL. It carries no credentials — loading it requires the session cookie (see `apiUrl`).
 	 * Query values go through the shared serializer, so a non-finite number refuses
 	 * with `ReelVaultValidationError` (path = the parameter name) instead of
-	 * reaching the wire as `width=NaN`, exactly like `getById`.
+	 * reaching the wire as `width=NaN`, exactly like `get`.
 	 */
-	getUrlById(imageId: string, query?: ImageQuery): string {
+	getUrl(imageId: string, query?: ImageQuery): string {
 		const url = this.apiUrl(`/images/${this.segment(imageId)}`);
 		if (query) appendQueryParams(url.searchParams, query);
 

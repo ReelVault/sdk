@@ -11,7 +11,7 @@ import { BaseResource } from "../../core/base-resource";
 import type { RequestOptions } from "../../core/types";
 
 export class AdminDatabaseClient extends BaseResource {
-	getDatabaseBackups(requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest[]> {
+	listBackups(requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest[]> {
 		return this._get("/admin/database/backups", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -19,7 +19,7 @@ export class AdminDatabaseClient extends BaseResource {
 		});
 	}
 
-	createDatabaseBackup(requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest> {
+	createBackup(requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest> {
 		return this._post("/admin/database/backups", {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -29,7 +29,7 @@ export class AdminDatabaseClient extends BaseResource {
 	}
 
 	/** Stores an uploaded SQLite backup; the server refuses it unless backup upload is turned on in system settings. */
-	uploadDatabaseBackup(file: Blob, requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest> {
+	uploadBackup(file: Blob, requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest> {
 		const body = new FormData();
 		body.set("file", file, "backup.sqlite");
 
@@ -42,7 +42,7 @@ export class AdminDatabaseClient extends BaseResource {
 	}
 
 	/** Runs SQLite's quick consistency check on the live database. */
-	getDatabaseIntegrity(requestOptions?: RequestOptions): Promise<DatabaseIntegrity> {
+	getIntegrity(requestOptions?: RequestOptions): Promise<DatabaseIntegrity> {
 		return this._get("/admin/database/integrity", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -51,7 +51,7 @@ export class AdminDatabaseClient extends BaseResource {
 	}
 
 	/** Lists the migrations this server ships and how many the database has applied. */
-	getDatabaseMigrations(requestOptions?: RequestOptions): Promise<DatabaseMigrationStatus> {
+	getMigrations(requestOptions?: RequestOptions): Promise<DatabaseMigrationStatus> {
 		return this._get("/admin/database/migrations", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -60,7 +60,7 @@ export class AdminDatabaseClient extends BaseResource {
 	}
 
 	/** Refreshes SQLite's planner statistics (`PRAGMA optimize`). */
-	optimizeDatabase(requestOptions?: RequestOptions): Promise<SuccessResponse> {
+	optimize(requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._post("/admin/database/optimize", {
 			body: undefined,
 			signal: requestOptions?.signal,
@@ -69,7 +69,7 @@ export class AdminDatabaseClient extends BaseResource {
 		});
 	}
 
-	deleteDatabaseBackup(fileName: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
+	deleteBackup(fileName: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._delete(`/admin/database/backups/${this.segment(fileName)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -77,7 +77,7 @@ export class AdminDatabaseClient extends BaseResource {
 		});
 	}
 
-	restoreDatabase(
+	restore(
 		fileName: string,
 		options: {
 			force?: boolean | undefined;
@@ -96,7 +96,7 @@ export class AdminDatabaseClient extends BaseResource {
 
 	// ─── Offsite backups ──────────────────────────────────────────────────────
 	/** Targets are configured via the `system.database.backupTargets` system setting; this lists them with their last run status. */
-	getBackupTargets(requestOptions?: RequestOptions): Promise<BackupTargetView[]> {
+	listBackupTargets(requestOptions?: RequestOptions): Promise<BackupTargetView[]> {
 		return this._get("/admin/backup-targets", {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -123,7 +123,7 @@ export class AdminDatabaseClient extends BaseResource {
 	}
 
 	/** Downloads a stored SQLite backup; `X-Backup-Manifest-Status` reports its manifest state. */
-	downloadDatabaseBackup(fileName: string, requestOptions?: RequestOptions): Promise<Response> {
+	downloadBackup(fileName: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/admin/database/backups/${this.segment(fileName)}`, {
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -132,7 +132,7 @@ export class AdminDatabaseClient extends BaseResource {
 	}
 
 	/** Read-only validation of a restore: row counts, migrations, streams, disk space and the path remap plan. */
-	previewDatabaseRestore(
+	previewRestore(
 		body: {
 			fileName: string;
 			force?: boolean | undefined;

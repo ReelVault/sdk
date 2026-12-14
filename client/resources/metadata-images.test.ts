@@ -49,10 +49,10 @@ describe("metadata image client", () => {
 		]);
 	});
 
-	test("getImageCandidates reads the encoded title's candidates route", async () => {
+	test("listImageCandidates reads the encoded title's candidates route", async () => {
 		const { client, sent } = recordingClient([{ providerId: "tmdb", type: "logo", url: "https://images.test/logo.png" }]);
 
-		const result = await client.metadata.getImageCandidates("meta/1");
+		const result = await client.metadata.listImageCandidates("meta/1");
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/metadata/meta%2F1/image-candidates`, body: undefined }]);
 		expect(result[0]?.url).toBe("https://images.test/logo.png");

@@ -6,7 +6,7 @@ import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client"
  * makes method, URL, query and body the observable result, so a route
  * regression fails here instead of at a consumer. The account, session,
  * two-factor, continue-watching, title-history and export methods, `rate`,
- * `setWatchStateBulk` and the preference writes are pinned in their own files.
+ * `bulkCreateWatchedHistory/bulkDeleteWatchedHistory` and the preference writes are pinned in their own files.
  */
 
 describe("me account and playback progress", () => {
@@ -78,10 +78,10 @@ describe("me account and playback progress", () => {
 });
 
 describe("me watched history, insights and wrapped", () => {
-	test("getWatchedHistory sends the cursor and repeats the include key", async () => {
+	test("listWatchedHistory sends the cursor and repeats the include key", async () => {
 		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
 
-		await client.me.getWatchedHistory({ cursor: "cur-1", limit: 20, include: ["metadata", "episode"] });
+		await client.me.listWatchedHistory({ cursor: "cur-1", limit: 20, include: ["metadata", "episode"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");
@@ -130,10 +130,10 @@ describe("me watched history, insights and wrapped", () => {
 });
 
 describe("me ratings, series and media-file preferences", () => {
-	test("getRatings sends paging, fields and include=metadata as query values", async () => {
+	test("listRatings sends paging, fields and include=metadata as query values", async () => {
 		const { client, sent } = recordingClient({ data: [], page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false });
 
-		await client.me.getRatings({ page: 1, limit: 20, fields: "id,title", include: ["metadata"] });
+		await client.me.listRatings({ page: 1, limit: 20, fields: "id,title", include: ["metadata"] });
 
 		const url = new URL(sent[0]?.url ?? "");
 		expect(sent[0]?.method).toBe("GET");
@@ -177,11 +177,11 @@ describe("me ratings, series and media-file preferences", () => {
 		expect(result.audioLanguage).toBe("en");
 	});
 
-	test("setNextUpMaxAgeDays puts the days back, null removing the limit", async () => {
+	test("updateNextUpMaxAgeDays puts the days back, null removing the limit", async () => {
 		const { client, sent } = recordingClient({ maxAgeDays: null });
 
-		await client.me.setNextUpMaxAgeDays(30);
-		await client.me.setNextUpMaxAgeDays(null);
+		await client.me.updateNextUpMaxAgeDays(30);
+		await client.me.updateNextUpMaxAgeDays(null);
 
 		expect(sent).toEqual([
 			{ method: "PUT", url: `${BASE_URL}/me/next-up/rules`, body: { maxAgeDays: 30 } },
