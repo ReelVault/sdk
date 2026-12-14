@@ -26,9 +26,12 @@ export class ImagesClient extends BaseResource {
 		return url.toString();
 	}
 
-	delete(imageId: string, deleteFile?: boolean, requestOptions?: RequestOptions): Promise<void> {
+	/**
+	 * Delete an image. The server always removes its physical file too, so
+	 * there is no metadata-only mode to ask for.
+	 */
+	delete(imageId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/images/${this.segment(imageId)}`, {
-			query: deleteFile ? { deleteFile: "true" } : undefined,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
 			headers: requestOptions?.headers,

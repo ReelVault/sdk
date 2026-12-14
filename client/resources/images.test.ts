@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { BASE_URL, binaryClient } from "../../tests/helpers/recording-client";
+import { BASE_URL, binaryClient, recordingClient } from "../../tests/helpers/recording-client";
 import { ReelVaultClient, ReelVaultValidationError } from "../index";
 
 // The URL builder serializes query values like every other client call: a
@@ -30,6 +30,22 @@ describe("images URL builder", () => {
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/images/img%2F1?width=256&height=128&quality=75`, body: undefined }]);
 		expect(result).toBeInstanceOf(Blob);
 		expect(await result.text()).toBe("png-bytes");
+	});
+
+	test("delete sends no deleteFile query — the server always removes the file", async () => {
+		const { client: deleting, sent } = recordingClient();
+
+		await deleting.images.delete("img/1");
+
+		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/images/img%2F1`, body: undefined }]);
+	});
+
+	test("delete takes request options as its second argument", async () => {
+		const { client: deleting, sent } = recordingClient();
+
+		await deleting.images.delete("img-1", { timeoutMs: 123 });
+
+		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/images/img-1`, body: undefined }]);
 	});
 
 	test("refuses a non-finite dimension as a validation error naming the parameter", () => {
