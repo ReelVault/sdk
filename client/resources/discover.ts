@@ -14,7 +14,7 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class DiscoverClient extends BaseResource {
-	/** Titles recommended to the active profile; `include: ["reasons"]` adds why each was picked, `["state"]`/`["images"]`/`["genres"]` that fragment per row. */
+	/** Titles recommended to the active profile; `include: ["reasons"]` adds why each was picked, `["state"]`/`["images"]`/`["genres"]`/`["rating"]` that fragment per row. */
 	listRecommendations<F extends string = string>(
 		query?: DiscoverListQuery & FieldsQuery<F>,
 		requestOptions?: RequestOptions,
@@ -27,7 +27,7 @@ export class DiscoverClient extends BaseResource {
 		});
 	}
 
-	/** Titles most reached by viewers on this server right now; `include` adds the asked `state`, `images` or `genres` fragment per row. */
+	/** Titles most reached by viewers on this server right now; `include` adds the asked `state`, `images`, `genres` or `rating` fragment per row. */
 	listTrending<F extends string = string>(
 		query?: DiscoverStateQuery & FieldsQuery<F>,
 		requestOptions?: RequestOptions,
@@ -40,7 +40,7 @@ export class DiscoverClient extends BaseResource {
 		});
 	}
 
-	/** Recently added titles, with the new-content call-outs; `include` adds the asked `state`, `images` or `genres` fragment per row. */
+	/** Recently added titles, with the new-content call-outs; `include` adds the asked `state`, `images`, `genres` or `rating` fragment per row. */
 	listRecentlyAdded<F extends string = string>(
 		query?: DiscoverStateQuery & FieldsQuery<F>,
 		requestOptions?: RequestOptions,
@@ -73,7 +73,7 @@ export class DiscoverClient extends BaseResource {
 		});
 	}
 
-	/** Server-wide top 10 by completed plays in the trailing week or month; `include` adds the asked `state`, `images` or `genres` fragment per card. */
+	/** Server-wide top 10 by completed plays in the trailing week or month; `include` adds the asked `state`, `images`, `genres` or `rating` fragment per card. */
 	getTop10(query?: Top10Query, requestOptions?: RequestOptions): Promise<Top10Response> {
 		return this._get("/discover/popular", {
 			query,
