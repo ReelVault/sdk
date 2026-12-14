@@ -7,7 +7,7 @@ import { BaseResource } from "../../core/base-resource";
 import type { RequestOptions } from "../../core/types";
 
 /** Audit keeps its legacy `page`/`limit`, `ipAddress` and `requestId` parameters alongside the shared query. */
-export type AdminAuditQueryParams = AdminAuditQuery &
+export type AdminAuditQueryParams<F extends string = string> = AdminAuditQuery<F> &
 	PaginationQuery & {
 		ipAddress?: string | undefined;
 		requestId?: string | undefined;
@@ -22,8 +22,8 @@ export class AdminLogsClient extends BaseResource {
 		});
 	}
 
-	getLogs(query?: AdminLogsQuery, requestOptions?: RequestOptions): Promise<AdminLogsPage> {
-		return this._get("/admin/logs", {
+	getLogs<F extends string = string>(query?: AdminLogsQuery<F>, requestOptions?: RequestOptions): Promise<AdminLogsPage<F>> {
+		return this._get<AdminLogsPage<F>>("/admin/logs", {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -53,8 +53,8 @@ export class AdminLogsClient extends BaseResource {
 		});
 	}
 
-	getAudit(query?: AdminAuditQueryParams, requestOptions?: RequestOptions): Promise<AdminAuditPage> {
-		return this._get("/admin/audit", {
+	getAudit<F extends string = string>(query?: AdminAuditQueryParams<F>, requestOptions?: RequestOptions): Promise<AdminAuditPage<F>> {
+		return this._get<AdminAuditPage<F>>("/admin/audit", {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,

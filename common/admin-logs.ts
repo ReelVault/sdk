@@ -1,3 +1,4 @@
+import type { SelectFields } from "./contract/fields";
 import { PaginationMetaSchema } from "./contract/pagination";
 import { t } from "./schema-t";
 
@@ -27,7 +28,10 @@ export const AdminLogsPageSchema = t.Object(
 	{ $id: "AdminLogsPage" },
 );
 
-export type AdminLogsPage = typeof AdminLogsPageSchema.static;
+/** A `GET /admin/logs` page with the caller's field projection applied to each row. */
+export type AdminLogsPage<F extends string = string> = Omit<typeof AdminLogsPageSchema.static, "data"> & {
+	data: Array<SelectFields<AdminLogEntry, F>>;
+};
 
 export const AdminLogFileInfoSchema = t.Object(
 	{

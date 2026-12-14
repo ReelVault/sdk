@@ -93,7 +93,7 @@ export const AdminAuditQuerySchema = t.Composite(
 	{ $id: "AdminAuditQuery" },
 );
 
-export type AdminAuditQuery = AdminQuery<typeof AdminAuditQuerySchema.static>;
+export type AdminAuditQuery<F extends string = string> = Omit<AdminQuery<typeof AdminAuditQuerySchema.static>, "fields"> & FieldsQuery<F>;
 
 /** `GET /admin/logs` — tail-window filters; `exclude` names levels to leave out. */
 export const AdminLogsQuerySchema = t.Composite(
@@ -112,7 +112,7 @@ export const AdminLogsQuerySchema = t.Composite(
 	{ $id: "AdminLogsQuery" },
 );
 
-export type AdminLogsQuery = AdminQuery<typeof AdminLogsQuerySchema.static>;
+export type AdminLogsQuery<F extends string = string> = Omit<AdminQuery<typeof AdminLogsQuerySchema.static>, "fields"> & FieldsQuery<F>;
 
 /** `GET /admin/downloads/jobs` — download queue filters across every profile. */
 export const AdminDownloadJobsQuerySchema = t.Composite(
