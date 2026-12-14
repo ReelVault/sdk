@@ -503,16 +503,77 @@ export function registerRoute(registered: PluginHttpRoute[], useCapability: UseC
 
 /** Provider ids are URL-safe and bounded, as in production. */
 const AUTH_PROVIDER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const AUTH_PROVIDER_METHOD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 const MAX_AUTH_PROVIDER_DISPLAY_NAME_LENGTH = 200;
+const MAX_AUTH_PROVIDER_METHODS = 8;
+const MAX_AUTH_PROVIDER_METHOD_FIELD_LENGTH = 512;
+
+/** Bounded trimmed text for a method descriptor field, as in production. */
+function boundedAuthProviderMethodText(value: unknown): string | undefined {
+	if (typeof value !== "string") return undefined;
+	const trimmed = value.trim();
+	if (trimmed.length === 0 || trimmed.length > MAX_AUTH_PROVIDER_METHOD_FIELD_LENGTH) return undefined;
+
+	return trimmed;
+}
+
+/**
+ * The production descriptor gates for a provider-supplied `getMethods`:
+ * 1–8 descriptors with unique bounded ids and display names, a known type,
+ * and a type matching a flow the provider actually implements. Production
+ * derives valid descriptors when `getMethods` is absent, so the caller only
+ * runs this when the provider supplies its own.
+ */
+function assertValidAuthProviderMethods(provider: PluginAuthProvider, hasPassword: boolean, hasInteractive: boolean): void {
+	let candidates: unknown;
+	try {
+		candidates = provider.getMethods?.();
+	} catch {
+		fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider methods could not be read");
+	}
+	if (!Array.isArray(candidates) || candidates.length === 0 || candidates.length > MAX_AUTH_PROVIDER_METHODS) {
+		fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider methods are invalid");
+	}
+
+	const seen = new Set<string>();
+	for (const raw of candidates as unknown[]) {
+		if (!isRecordValue(raw)) {
+			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method is invalid");
+		}
+		const id = boundedAuthProviderMethodText(raw.id);
+		const displayName = boundedAuthProviderMethodText(raw.displayName);
+		if (
+			!id ||
+			id.length > 64 ||
+			!AUTH_PROVIDER_METHOD_ID_PATTERN.test(id) ||
+			!displayName ||
+			displayName.length > MAX_AUTH_PROVIDER_DISPLAY_NAME_LENGTH
+		) {
+			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method is invalid");
+		}
+		if (raw.type !== "password" && raw.type !== "redirect" && raw.type !== "device") {
+			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method type is invalid");
+		}
+		// A method that advertises a flow the provider cannot serve would fail at
+		// login time; production refuses the registration instead, and so does the test host.
+		if (raw.type === "password" ? !hasPassword : !hasInteractive) {
+			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method has no matching flow");
+		}
+		if (seen.has(id)) {
+			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method id is duplicated");
+		}
+		seen.add(id);
+	}
+}
 
 /**
  * The production auth-provider registration gates, in production order: a
  * well-formed id and display name, function-valued `getMethods`/`mapClaims`
- * when present, `begin`/`complete` together, and at least one flow. The
- * stored provider is a frozen copy with trimmed id and name, as in
- * production, so later mutation of the plugin's object cannot rewrite the
- * registration. (Production also derives and freezes the advertised
- * methods at registration; the test host stores no method descriptors.)
+ * when present, `begin`/`complete` together, at least one flow, and — when
+ * `getMethods` is present — the descriptors it returns. The stored provider
+ * is a frozen copy with trimmed id and name, as in production, so later
+ * mutation of the plugin's object cannot rewrite the registration. The test
+ * host stores no method descriptors, so the validated list is discarded.
  */
 function checkedAuthProvider(provider: PluginAuthProvider): PluginAuthProvider {
 	// A plugin is a runtime value: gate on the unknown shape before trusting its fields.
@@ -545,6 +606,9 @@ function checkedAuthProvider(provider: PluginAuthProvider): PluginAuthProvider {
 	}
 	if (!(hasPassword || hasBegin || hasComplete)) {
 		fail("validation", "plugin.auth_provider_authenticate_invalid", "Plugin auth provider authenticate is missing");
+	}
+	if (provider.getMethods !== undefined) {
+		assertValidAuthProviderMethods(provider, hasPassword, hasBegin && hasComplete);
 	}
 
 	return Object.freeze({ ...provider, id: provider.id.trim(), displayName: provider.displayName.trim() });
