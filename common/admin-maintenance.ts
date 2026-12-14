@@ -67,6 +67,7 @@ export const MaintenanceStatusSchema = t.Object(
 		operationId: t.String(),
 		action: MaintenanceActionSchema,
 		stage: t.String(),
+		target: t.Optional(t.Union([t.Literal("server"), t.Literal("web")])),
 		percent: t.Optional(t.Integer({ minimum: 0, maximum: 100 })),
 		message: t.Optional(t.String()),
 		at: t.String({ format: "date-time" }),

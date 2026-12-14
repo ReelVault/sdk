@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { type MaintenanceAction, MaintenanceActionSchema } from "./admin-maintenance";
+import { type MaintenanceAction, MaintenanceActionSchema, MaintenanceStatusSchema } from "./admin-maintenance";
 import { REALTIME_SCHEMA_VERSION, type RealtimeEnvelope, type RealtimeEventMap } from "./realtime";
 
 /**
@@ -30,6 +30,19 @@ const combinedInstallFrame: RealtimeEventMap["maintenance:progress"] = {
 	action: "update-install-all",
 	stage: "queued",
 	at: "2026-12-04T10:00:00.000Z",
+	completed: false,
+	failed: false,
+};
+
+// Compile-time: the terminal frame carries its outcome flags and the install target.
+const terminalInstallFrame: RealtimeEventMap["maintenance:progress"] = {
+	operationId: "op-1",
+	action: "update-install-all",
+	stage: "completed",
+	target: "server",
+	at: "2026-12-04T10:05:00.000Z",
+	completed: true,
+	failed: false,
 };
 
 // Compile-time: listing every action here fails `check-types` when the shared maintenance union gains or loses one.
@@ -56,10 +69,18 @@ describe("maintenance progress frames", () => {
 				action,
 				stage: "queued",
 				at: "2026-12-04T10:00:00.000Z",
+				completed: false,
+				failed: false,
 			};
 
 			expect(Value.Check(MaintenanceActionSchema, frame.action)).toBe(true);
 		}
+	});
+
+	test("a terminal frame and its target satisfy the shared status schema", () => {
+		expect(Value.Check(MaintenanceStatusSchema, terminalInstallFrame)).toBe(true);
+		expect(Value.Check(MaintenanceStatusSchema, combinedInstallFrame)).toBe(true);
+		expect(Value.Check(MaintenanceStatusSchema, { ...terminalInstallFrame, target: "desktop" })).toBe(false);
 	});
 });
 

@@ -1,4 +1,4 @@
-import type { MaintenanceAction } from "./admin-maintenance";
+import type { MaintenanceStatus } from "./admin-maintenance";
 import type { DownloadStatus } from "./downloads";
 import { t } from "./schema-t";
 import type { TranscodeProgressResponse } from "./stream";
@@ -125,16 +125,8 @@ export interface RealtimeEventMap {
 		state: DownloadStatus;
 		[key: string]: unknown;
 	};
-	/** Admin-only stage updates. `action` is the shared `MaintenanceAction`, so every maintenance action reaches this event. */
-	"maintenance:progress": {
-		operationId: string;
-		action: MaintenanceAction;
-		target?: "server" | "web" | undefined;
-		stage: string;
-		percent?: number | undefined;
-		message?: string | undefined;
-		at: string;
-	};
+	/** Admin-only stage updates; the payload is the shared `MaintenanceStatus`, so the terminal `completed`/`failed` flags and the install `target` ride every frame. */
+	"maintenance:progress": MaintenanceStatus;
 	"plugin:enabled": {
 		pluginId?: string | undefined;
 		[key: string]: unknown;

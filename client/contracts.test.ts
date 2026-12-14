@@ -205,6 +205,14 @@ describe("path guard", () => {
 		await expect(attempt()).rejects.toThrow(ReelVaultValidationError);
 		expect(sent).toEqual([]);
 	});
+
+	test("an id that cannot be encoded is refused as a validation error instead of throwing from the encoder", async () => {
+		const { client, sent } = recordingClient();
+
+		await expect(client.metadata.getById("\uD800")).rejects.toThrow(ReelVaultValidationError);
+		await expect(client.plugins.call("\uD800", "reports")).rejects.toThrow(ReelVaultValidationError);
+		expect(sent).toEqual([]);
+	});
 });
 
 describe("plugin requests", () => {
@@ -214,6 +222,17 @@ describe("plugin requests", () => {
 		await client.plugins.call("org.example.plugin", "reports", { method: "DELETE", body: { ids: ["r1"] } });
 
 		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/ext/org.example.plugin/reports`, body: { ids: ["r1"] } }]);
+	});
+
+	test("a body that cannot be serialized rejects instead of throwing synchronously", async () => {
+		const { client, sent } = recordingClient();
+		const circular: Record<string, unknown> = { title: "loop" };
+		circular.self = circular;
+
+		await expect(client.plugins.call("org.example.plugin", "reports", { body: circular })).rejects.toThrow(TypeError);
+		await expect(client.plugins.call("org.example.plugin", "reports", { body: { count: 10n } })).rejects.toThrow(TypeError);
+		await expect(client.plugins.callRaw("org.example.plugin", "reports", { body: circular })).rejects.toThrow(TypeError);
+		expect(sent).toEqual([]);
 	});
 });
 
