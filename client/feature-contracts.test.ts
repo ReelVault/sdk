@@ -348,14 +348,14 @@ describe("1.3.0 admin and resource request contracts", () => {
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/workers/watchdog`, body: undefined }]);
 	});
 
-	test("a database backup is sent as a form to the upload route", async () => {
+	test("a database backup is sent as a form to the merged backups route", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.admin.uploadDatabaseBackup(new Blob(["sqlite"]));
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("POST");
-		expect(sent[0]?.url).toBe(`${BASE_URL}/admin/database/backups/upload`);
+		expect(sent[0]?.url).toBe(`${BASE_URL}/admin/database/backups`);
 		const form = sent[0]?.body as FormData;
 		expect(form).toBeInstanceOf(FormData);
 		expect([...form.keys()]).toEqual(["file"]);
@@ -365,14 +365,14 @@ describe("1.3.0 admin and resource request contracts", () => {
 		expect(await file.text()).toBe("sqlite");
 	});
 
-	test("a subtitle file is sent as a form to the subtitle upload route", async () => {
+	test("a subtitle file is sent as a form to the merged create route", async () => {
 		const { client, sent } = recordingClient();
 
 		await client.subtitles.upload({ mediaFileId: "file-1", language: "en", file: new Blob(["WEBVTT"]), fileName: "en.vtt" });
 
 		expect(sent).toHaveLength(1);
 		expect(sent[0]?.method).toBe("POST");
-		expect(sent[0]?.url).toBe(`${BASE_URL}/subtitles/upload`);
+		expect(sent[0]?.url).toBe(`${BASE_URL}/subtitles`);
 		const form = sent[0]?.body as FormData;
 		expect(form).toBeInstanceOf(FormData);
 		expect(form.get("mediaFileId")).toBe("file-1");
