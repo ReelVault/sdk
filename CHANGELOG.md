@@ -5,7 +5,7 @@
 - **The discover lists are core by default** - their rows carry the title core and add images, genres or state only when `include` asks for them.
 - **The watched history is core by default** - `GET /me/watched-history` returns the history row and adds its metadata, episode, season or backdrop only when `include` asks for them.
 - **The title progress is core by default** - `GET /me/playback-progress` returns the status and counts and adds the per-file or per-episode progress only when `include` asks for them.
-- **A profile is core by default** - `GET /me/profiles/:id` returns the profile row and adds each related part only when `include` asks for it.
+- **A profile is core by default** - `GET /me/profiles/:id` returns the profile row and adds each related part only when `include` asks for it; `fields` projects only the row, so the preferences fragment rides in full.
 - **A user is core by default** - `GET /admin/users/:id` returns the user row and adds its profiles only when `include` asks for them.
 - **A plugin is core by default** - `GET /plugins/:id` returns the plugin row and adds each related part only when `include` asks for it.
 - **A library is core by default** - `GET /libraries/:id` returns the library row and adds its actions, scan, health or paths only when `include` asks for them.
@@ -14,7 +14,7 @@
 - **Worker status and marker types are named** - `WorkerJobState`, `WorkerStatusFilter` and `MediaMarkerSource` are exported instead of repeating their literal unions in client signatures.
 - **The streaming session type leaves the SDK** - `StreamingSession` describes the server's in-memory FFmpeg session, so the SDK no longer exports it and its types no longer depend on Bun's subprocess type.
 - **The library scan and health reads are includes** - the global scan-progress and health routes are gone; `GET /libraries?include=scan,health` and `GET /libraries/:id?include=health` answer the same data, and the old paths stay served for 1.6 clients.
-- **A playback session is core by default** - `GET /playback-sessions/:id` returns the session row and adds its transcode progress or diagnostics only when `include` asks for them.
+- **A playback session is core by default** - `GET /playback-sessions/:id` returns the session row and adds its transcode progress or diagnostics only when `include` asks for them; `fields` projects only the row, so both fragments ride in full.
 - **Playback commands are a session action** - `POST /playback-sessions/:id/commands` replaces `/events/playback-sessions/:id/command`, and the old path stays served for 1.6 clients.
 - **Announcement writes are one upsert** - `PUT /admin/announcement` creates or patches the banner, replacing `POST`, and the old path stays served for 1.6 clients.
 - **A media file is core by default** - `GET /media-files/:id` and each `GET /media-files` row return the file row and add its streams, artifacts, chapters, state or actions only when `include` asks for them.
@@ -52,7 +52,7 @@
 - **A backup upload is one backups call** - `POST /admin/database/backups` takes the multipart `file`, replacing `/admin/database/backups/upload`, and `uploadDatabaseBackup` posts there.
 - **The provider list is one read** - `GET /providers` carries each provider's priority and enabled flag, replacing `GET /providers/configurations`, and `ProvidersClient.list()` returns the configuration rows.
 - **A catalog refresh takes a scope** - `POST /people/:id/refresh` and `POST /episodes/:id/refresh` take `{ scope: all | images }`, and `refreshImage` sends `scope: images`.
-- **Playback sessions can ask for SDR and switch in-session** - `CreatePlaybackSession` carries `forceSdr`, and `SwitchPlaybackSessionBody`/`SwitchPlaybackSessionResponse` describe the live switch, including the string `hdrStatus`, queue, segment modes and playlist URL.
+- **Playback sessions can ask for SDR and switch in-session** - `CreatePlaybackSession` carries `forceSdr`, `playbackSessions.create` returns the created session with its queue, segment modes, HDR status, subtitle delay and chapters, and `SwitchPlaybackSessionBody`/`SwitchPlaybackSessionResponse` describe the live switch, including the string `hdrStatus`, queue, segment modes and playlist URL.
 - **Library scans and worker operations report phases and counters** - scan progress and worker operations carry the scan phase plus total, analyzed, changed, skipped and failed file counts, and failed worker jobs carry typed `failure` details.
 - **Playback diagnostics and video streams carry color range** - diagnostics carry the source `colorRange` and the session `hdrStatus`, `audioFilters` and `audioFilterReason`, video streams carry `colorRange`, and smart-play responses carry `specialsCount`.
 - **Company titles and database backups carry their extra fields** - `companies.getMetadata` returns titles with their new-content fields, and database backup list, create and upload return `manifestStatus`.
