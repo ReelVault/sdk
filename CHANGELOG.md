@@ -194,6 +194,8 @@
 - **Admin user session limits are writable through the SDK** - `admin.updateUser` now carries `sessionLifetimeSeconds` and `sessionIdleSeconds` (as the named `AdminUpdateUser` body, with the `banReason` length limit), which the server already accepted and validated, so an administrator can set or clear a user's session policy from the client instead of only reading it back.
 - **A confirmed settings import or reset actually applies** - `admin.importSystemSettings` and `admin.resetSystemSettings` now send `dryRun: false`, so a confirmed import or reset applies the change instead of answering with a fresh preview. A bare `resetSystemSettings()` without a confirm token now gets the server's confirmation error instead of a preview; `previewSettingsReset` is the preview call.
 - **`metadata.getAll` no longer accepts a `facets` parameter it never used** - the list route never counted facets, so the parameter silently did nothing; facet counts are `metadata.getFacets(...)`.
+- **List limits refuse out-of-range values instead of clamping them** - `ClampedInteger` is replaced by `BoundedInteger(minimum, maximum, default)`; a discover, top-10, upcoming or up-next `limit` outside its range is now a validation error instead of being silently cut to the nearest bound.
+- **Deleting an image always removes its file** - the `deleteFile` argument of `images.delete` is removed; the server has always deleted the physical file with the image, so the flag only promised a metadata-only delete that never happened. Call `images.delete(imageId, requestOptions?)`.
 
 ### Performance
 
