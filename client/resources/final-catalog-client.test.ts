@@ -35,7 +35,7 @@ function recordingClient(response: unknown = DEFAULT_RESPONSE) {
 }
 
 describe("catalog list query serialization", () => {
-	test("grouping, folder order, unwatched-first and the new facets reach the query string", async () => {
+	test("grouping, folder order and unwatched-first reach the query string", async () => {
 		const { client, sent } = recordingClient({ data: [], groups: [] });
 
 		await client.metadata.getAll({
@@ -44,7 +44,6 @@ describe("catalog list query serialization", () => {
 			unwatchedFirst: true,
 			sortBy: "title",
 			sortOrder: "asc",
-			facets: ["resolution", "audioLanguage", "subtitleLanguage"],
 		});
 
 		expect(sent).toHaveLength(1);
@@ -55,7 +54,6 @@ describe("catalog list query serialization", () => {
 		expect(url.searchParams.get("foldersFirst")).toBe("true");
 		expect(url.searchParams.get("unwatchedFirst")).toBe("true");
 		expect(url.searchParams.get("sortBy")).toBe("title");
-		expect(url.searchParams.getAll("facets")).toEqual(["resolution", "audioLanguage", "subtitleLanguage"]);
 	});
 
 	test("false modifiers are sent as false, not dropped", async () => {

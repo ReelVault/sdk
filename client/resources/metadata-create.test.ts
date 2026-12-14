@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 describe("metadata create client", () => {
@@ -17,7 +17,7 @@ describe("metadata create client", () => {
 	test("create sends fields as a query when the caller projects the created title", async () => {
 		const { client, sent } = recordingClient({ id: "m-1", title: "Solaris" });
 
-		await client.metadata.create({ title: "Solaris", type: "movie", releaseDate: "1972-01-01" }, { fields: "id,title" });
+		const result = await client.metadata.create({ title: "Solaris", type: "movie", releaseDate: "1972-01-01" }, { fields: "id,title" });
 
 		expect(sent).toEqual([
 			{
@@ -26,5 +26,8 @@ describe("metadata create client", () => {
 				body: { title: "Solaris", type: "movie", releaseDate: "1972-01-01" },
 			},
 		]);
+		// The new-content call-outs are appended after the projection, so they stay typed though unselected.
+		expectTypeOf(result.newContent).toEqualTypeOf<"title" | "episodes" | null | undefined>();
+		expectTypeOf(result.latestMediaCreatedAt).toEqualTypeOf<string | null | undefined>();
 	});
 });

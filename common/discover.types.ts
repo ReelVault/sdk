@@ -8,6 +8,7 @@ import {
 	type MetadataNewContentFields,
 	MetadataNewContentFieldsSchema,
 	MetadataSchema,
+	type MetadataWithRelation,
 	MetadataWithRelationSchema,
 } from "./metadata.types";
 import { MetadataImageTypesQuerySchema } from "./metadata-images";
@@ -109,7 +110,12 @@ export const DiscoverMetadataSchema = t.Composite([MetadataWithRelationSchema, M
 	$id: "DiscoverMetadata",
 });
 
-export type DiscoverMetadata = typeof DiscoverMetadataSchema.static;
+/**
+ * The discover card under a field projection: `fields` projects only the relation
+ * row, while the new-content call-outs are appended after the projection and ride
+ * in full (at the default `F = string` this is the schema's static type).
+ */
+export type DiscoverMetadata<F extends string = string> = SelectFields<MetadataWithRelation, F> & MetadataNewContentFields;
 
 /** A core metadata row with its new-content call-out fields, as company title lists return it (no relations). */
 export const MetadataWithNewContentSchema = t.Composite([MetadataSchema, MetadataNewContentFieldsSchema], {
