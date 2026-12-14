@@ -1,6 +1,7 @@
-import type { FieldsQuery } from "./contract/fields";
-import { SessionSegmentModesSchema } from "./media-chapters";
+import type { FieldsQuery, SelectFields } from "./contract/fields";
+import { MediaChaptersResponseSchema, SessionSegmentModesSchema, SubtitleDelayFieldSchema } from "./media-chapters";
 import { t } from "./schema-t";
+import type { PlaybackDiagnostics, TranscodeProgressResponse } from "./stream";
 import {
 	HdrStatusSchema,
 	PlaybackDiagnosticsSchema,
@@ -45,7 +46,14 @@ export const HeartbeatBodySchema = t.Object(
 	{ $id: "HeartbeatBody" },
 );
 
-export type HeartbeatBody = typeof HeartbeatBodySchema.static;
+/**
+ * The heartbeat body as callers build it: like the schema's static type, but
+ * explicit `undefined` is accepted as an absent field, so raw player state
+ * needs no cleaning under `exactOptionalPropertyTypes`.
+ */
+export type HeartbeatBody = {
+	[K in keyof typeof HeartbeatBodySchema.static]?: (typeof HeartbeatBodySchema.static)[K] | undefined;
+};
 
 export const PlaybackSessionSchema = t.Object(
 	{
@@ -112,6 +120,32 @@ export const SwitchPlaybackSessionResponseSchema = t.Composite(
 
 export type SwitchPlaybackSessionResponse = typeof SwitchPlaybackSessionResponseSchema.static;
 
+/**
+ * `POST /playback-sessions` 201 response: the created session with its queue,
+ * segment modes and HDR status, the saved subtitle delay, and the file's
+ * chapters when it has any. The queue is spelled out like the switch response
+ * above instead of reusing `SessionQueueResponseSchema`, whose module imports
+ * this one.
+ */
+export const CreatePlaybackSessionResponseSchema = t.Composite(
+	[
+		PlaybackSessionSchema,
+		t.Object({
+			queue: t.Object({
+				position: t.Integer({ minimum: 1 }),
+				total: t.Integer({ minimum: 1 }),
+			}),
+		}),
+		SessionSegmentModesSchema,
+		MediaChaptersResponseSchema,
+		SubtitleDelayFieldSchema,
+		SessionHdrStatusSchema,
+	],
+	{ $id: "CreatePlaybackSessionResponse" },
+);
+
+export type CreatePlaybackSessionResponse = typeof CreatePlaybackSessionResponseSchema.static;
+
 /** The `include` values `GET /playback-sessions/:id` accepts; every fragment is off by default. */
 export type PlaybackSessionInclude = "transcode" | "diagnostics";
 
@@ -134,7 +168,15 @@ export const PlaybackSessionByIdResponseSchema = t.Composite(
 	{ $id: "PlaybackSessionByIdResponse" },
 );
 
-export type PlaybackSessionByIdResponse = typeof PlaybackSessionByIdResponseSchema.static;
+/**
+ * The by-id response under a field projection: `fields` projects only the core
+ * session while each `include` fragment rides in full (at the default
+ * `F = string` this is the schema's static type).
+ */
+export type PlaybackSessionByIdResponse<F extends string = string> = SelectFields<PlaybackSession, F> & {
+	transcode?: TranscodeProgressResponse | undefined;
+	diagnostics?: PlaybackDiagnostics | undefined;
+};
 
 /** Active playback session of the calling profile — the remote-control page's row. `durationSeconds` is the media file's duration, or `null` when it is unknown. */
 export const PlaybackSessionSummarySchema = t.Object(

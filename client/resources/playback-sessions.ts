@@ -1,10 +1,10 @@
 import type { PlaybackViewQuery, PlaybackViewResponse } from "@sdk/common/composite-views";
-import type { SelectFields } from "@sdk/common/contract/fields";
-import type { SessionQueueResponse } from "@sdk/common/episode-navigation";
 import type { ClosedCountResponse } from "@sdk/common/operation-results";
 import type {
 	CastUrlResponse,
 	CreatePlaybackSession,
+	CreatePlaybackSessionResponse,
+	HeartbeatBody,
 	MyPlaybackSessionsInclude,
 	MyPlaybackSessionsResponse,
 	PlaybackSessionByIdQuery,
@@ -41,10 +41,10 @@ export class PlaybackSessionsClient extends BaseResource {
 		body: CreatePlaybackSession,
 		options?: { idempotencyKey?: string },
 		requestOptions?: RequestOptions,
-	): Promise<SessionQueueResponse> {
+	): Promise<CreatePlaybackSessionResponse> {
 		// Validation and normalization (codec cleanup, ranges, defaults) live on
 		// the server contract — raw client state goes out as-is.
-		return this._post("/playback-sessions", {
+		return this._post<CreatePlaybackSessionResponse>("/playback-sessions", {
 			body,
 			headers: this.mergeCallHeaders({ "Idempotency-Key": options?.idempotencyKey ?? crypto.randomUUID() }, requestOptions?.headers),
 			signal: requestOptions?.signal,
@@ -57,8 +57,8 @@ export class PlaybackSessionsClient extends BaseResource {
 		sessionId: string,
 		query?: PlaybackSessionByIdQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<PlaybackSessionByIdResponse, F>> {
-		return this._get<SelectFields<PlaybackSessionByIdResponse, F>>(`/playback-sessions/${this.segment(sessionId)}`, {
+	): Promise<PlaybackSessionByIdResponse<F>> {
+		return this._get<PlaybackSessionByIdResponse<F>>(`/playback-sessions/${this.segment(sessionId)}`, {
 			query,
 			signal: requestOptions?.signal,
 			timeout: requestOptions?.timeoutMs,
@@ -161,17 +161,7 @@ export class PlaybackSessionsClient extends BaseResource {
 		});
 	}
 
-	keepAlive(
-		sessionId: string,
-		progress?: {
-			position?: number | null;
-			audioStreamIndex?: number | null;
-			subtitleId?: string | null;
-			duration?: number | null;
-			isPaused?: boolean | null;
-		},
-		requestOptions?: RequestOptions,
-	): Promise<StreamHeartbeatResponse> {
+	keepAlive(sessionId: string, progress?: HeartbeatBody, requestOptions?: RequestOptions): Promise<StreamHeartbeatResponse> {
 		// Optional piggy-backed playback progress — one request instead of
 		// heartbeat + progress-save on every interval.
 		return this._post<StreamHeartbeatResponse>(`/playback-sessions/${this.segment(sessionId)}/heartbeat`, {
