@@ -5,7 +5,7 @@ import { RefreshScopeSchema } from "./catalog-refresh";
 import { CollectionSchema, CollectionWithRelationsSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
 import { ResourceActionsSchema } from "./contract/actions";
-import type { FieldsQuery } from "./contract/fields";
+import type { FieldsQuery, SelectFields } from "./contract/fields";
 import { BooleanFilterSchema, MetadataResolutionFilterSchema } from "./contract/filters";
 import { GenreSchema } from "./genre.types";
 import { ImageSchema } from "./image.types";
@@ -185,7 +185,13 @@ export const MetadataByIdResponseSchema = t.Composite(
 	{ $id: "MetadataByIdResponse" },
 );
 
-export type MetadataByIdResponse = typeof MetadataByIdResponseSchema.static;
+/**
+ * The by-id response under a field projection: `fields` projects only the core
+ * row, while the new-content call-outs and every `include` fragment ride in full
+ * (at the default `F = string` this is the schema's static type).
+ */
+export type MetadataByIdResponse<F extends string = string> = SelectFields<Metadata, F> &
+	Omit<typeof MetadataByIdResponseSchema.static, keyof Metadata>;
 
 /** The `include` values `GET /metadata` accepts; every fragment is off by default. */
 export type MetadataListInclude = "state" | "actions" | "images" | "genres" | "rating";
@@ -210,7 +216,14 @@ export const MetadataListItemSchema = t.Composite(
 	{ $id: "MetadataListItem" },
 );
 
-export type MetadataListItem = typeof MetadataListItemSchema.static;
+/**
+ * The list row under a field projection: `fields` projects only the core row,
+ * while the new-content call-outs always ride and each `include` fragment stays
+ * optional — present only when the route actually loads it (at the default
+ * `F = string` this is the schema's static type).
+ */
+export type MetadataListItem<F extends string = string> = SelectFields<Metadata, F> &
+	Omit<typeof MetadataListItemSchema.static, keyof Metadata>;
 
 export const CreateMetadataSchema = t.Object(
 	{

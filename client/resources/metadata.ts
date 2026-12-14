@@ -2,10 +2,11 @@ import type { MetadataMergeResult } from "@sdk/common/admin-merge-split";
 import type { SuccessResponse } from "@sdk/common/api";
 import type { BulkDeleteResult } from "@sdk/common/bulk-delete";
 import type { BulkRefreshResult } from "@sdk/common/bulk-refresh";
-import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
-import type { FacetName, FacetQuery, IncludeQuery } from "@sdk/common/contract/filters";
+import type { FieldsQuery } from "@sdk/common/contract/fields";
+import type { FacetName, FacetQuery } from "@sdk/common/contract/filters";
 import type { FacetResults } from "@sdk/common/contract/page";
 import type { CursorPaginationQuery, PaginatedResponse, PaginationQuery } from "@sdk/common/contract/pagination";
+import type { DiscoverMetadata } from "@sdk/common/discover.types";
 import type { UpNextResponse } from "@sdk/common/episode-navigation";
 import type {
 	CreateMetadata,
@@ -18,7 +19,6 @@ import type {
 	MetadataListItem,
 	MetadataRefreshBody,
 	MetadataSorting,
-	MetadataWithRelation,
 	UpdateMetadata,
 } from "@sdk/common/metadata.types";
 import type { MetadataImageOption, MetadataImageType, SelectMetadataImage } from "@sdk/common/metadata-images";
@@ -30,17 +30,16 @@ import type { RequestOptions } from "../core/types";
 export type UpNextEntry = UpNextResponse["data"][number];
 
 export class MetadataClient extends BaseResource {
-	/** The core row by default; each `include` value adds only its own fragment (`state`, `actions`, `images` or `genres`). */
+	/** The core row by default, projected by `fields`; each `include` value adds only its own fragment (`state`, `actions`, `images`, `genres` or `rating`). Facet counts are `getFacets`. */
 	getAll<F extends string>(
 		query?: CursorPaginationQuery &
 			FieldsQuery<F> &
 			MetadataFilters &
 			MetadataSorting &
 			MetadataGrouping &
-			MetadataImageTypesQuery &
-			FacetQuery & { include?: MetadataListInclude[] | undefined },
+			MetadataImageTypesQuery & { include?: MetadataListInclude[] | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<MetadataListItem, F>>> {
+	): Promise<PaginatedResponse<MetadataListItem<F>>> {
 		return this._get("/metadata", {
 			query,
 			signal: requestOptions?.signal,
@@ -62,12 +61,12 @@ export class MetadataClient extends BaseResource {
 		});
 	}
 
-	/** The core row always; each `include` value adds only its own fragment. */
+	/** The core row always, projected by `fields`; each `include` fragment and the new-content call-outs ride in full. */
 	getById<F extends string>(
 		metadataId: string,
 		query?: MetadataByIdQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<MetadataByIdResponse, F>> {
+	): Promise<MetadataByIdResponse<F>> {
 		return this._get(`/metadata/${this.segment(metadataId)}`, {
 			query,
 			signal: requestOptions?.signal,
@@ -77,11 +76,7 @@ export class MetadataClient extends BaseResource {
 	}
 
 	/** Creates a title (admin only); the route answers 201 with the created title and its relations. */
-	create<F extends string>(
-		body: CreateMetadata,
-		query?: FieldsQuery<F>,
-		requestOptions?: RequestOptions,
-	): Promise<SelectFields<MetadataWithRelation, F>> {
+	create<F extends string>(body: CreateMetadata, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<DiscoverMetadata<F>> {
 		return this._post("/metadata", {
 			body,
 			query,
@@ -96,7 +91,7 @@ export class MetadataClient extends BaseResource {
 		body: UpdateMetadata,
 		query?: FieldsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<MetadataWithRelation, F>> {
+	): Promise<DiscoverMetadata<F>> {
 		return this._patch(`/metadata/${this.segment(metadataId)}`, {
 			body,
 			query,
@@ -111,7 +106,7 @@ export class MetadataClient extends BaseResource {
 		body: { providerId: string; externalId: string; overwriteLocked?: boolean | undefined },
 		query?: FieldsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<MetadataWithRelation, F>> {
+	): Promise<DiscoverMetadata<F>> {
 		return this._post(`/metadata/${this.segment(metadataId)}/rematch`, {
 			body,
 			query,
@@ -127,7 +122,7 @@ export class MetadataClient extends BaseResource {
 		body: { providerId: string; externalId: string },
 		query?: FieldsQuery<F>,
 		requestOptions?: RequestOptions,
-	): Promise<SelectFields<MetadataWithRelation, F>> {
+	): Promise<DiscoverMetadata<F>> {
 		return this._post(`/metadata/${this.segment(metadataId)}/provider-links`, {
 			body,
 			query,
@@ -231,9 +226,9 @@ export class MetadataClient extends BaseResource {
 
 	getSimilar<F extends string>(
 		metadataId: string,
-		query?: PaginationQuery & FieldsQuery<F> & IncludeQuery,
+		query?: PaginationQuery & FieldsQuery<F> & MetadataImageTypesQuery & { include?: Array<"state"> | undefined },
 		requestOptions?: RequestOptions,
-	): Promise<PaginatedResponse<SelectFields<MetadataWithRelation, F> & { state?: MetadataState }>> {
+	): Promise<PaginatedResponse<DiscoverMetadata<F> & { state?: MetadataState }>> {
 		return this._get(`/metadata/${this.segment(metadataId)}/similar`, {
 			query,
 			signal: requestOptions?.signal,
