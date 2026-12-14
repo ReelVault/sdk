@@ -1169,6 +1169,17 @@ describe("testing host matches the production contract", () => {
 			headers: {},
 			body: { "x-test": "1, 2" },
 		});
+		// A withheld credential is dropped before validation, like production: its value is never validated.
+		expect(
+			await host.callRoute("GET", "/me", {
+				user: { id: "u-1", role: "user" },
+				headers: { Authorization: "a\nb", "X-Ok": "1" },
+			}),
+		).toEqual({
+			status: 200,
+			headers: {},
+			body: { "x-ok": "1" },
+		});
 		await expect(host.callRoute("GET", "/me", { user: { id: "u-1", role: "user" }, headers: { "": "v" } })).rejects.toMatchObject({
 			category: "validation",
 			code: "plugin.route_request_invalid",
@@ -1188,6 +1199,24 @@ describe("testing host matches the production contract", () => {
 				path: "/me",
 				access: "user",
 				handler: () => ok({}, { headers: { "Set-Cookie": "a=b", "Content-Length": "999", "X-Ok": "1" } }),
+			}),
+		);
+
+		expect(await host.callRoute("GET", "/me", { user: { id: "u-1", role: "user" } })).toEqual({
+			status: 200,
+			headers: { "x-ok": "1" },
+			body: {},
+		});
+	});
+
+	test("callRoute drops a withheld response header without validating its value", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/me",
+				access: "user",
+				handler: () => ok({}, { headers: { "Set-Cookie": "a\nb", "X-Ok": "1" } }),
 			}),
 		);
 
@@ -1224,6 +1253,15 @@ describe("testing host matches the production contract", () => {
 				handler: () => ok({}, { headers: { "x-ok": "a\nb" } }),
 			}),
 		);
+		// A padded name is not a withheld match (the production filter does not trim), so validation still refuses it.
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/padded-withheld",
+				access: "user",
+				handler: () => ok({}, { headers: { " Set-Cookie ": "a=b" } }),
+			}),
+		);
 
 		expect(await host.callRoute("GET", "/merged", { user: { id: "u-1", role: "user" } })).toEqual({
 			status: 200,
@@ -1235,6 +1273,10 @@ describe("testing host matches the production contract", () => {
 			code: "plugin.route_response_invalid",
 		});
 		await expect(host.callRoute("GET", "/bad-value", { user: { id: "u-1", role: "user" } })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.route_response_invalid",
+		});
+		await expect(host.callRoute("GET", "/padded-withheld", { user: { id: "u-1", role: "user" } })).rejects.toMatchObject({
 			category: "validation",
 			code: "plugin.route_response_invalid",
 		});
@@ -2487,6 +2529,16 @@ describe("extension points added in 1.6", () => {
 		});
 
 		expect(seen).toEqual({ "x-invite": "code", "x-other": "1, 2" });
+
+		// A withheld credential is dropped before validation, like production: its value is never validated.
+		await host.runBeforeUserRegister({
+			email: viewer.email,
+			name: "Ada",
+			ip: null,
+			headers: { Cookie: "a\nb", "X-Ok": "1" },
+		});
+
+		expect(seen).toEqual({ "x-ok": "1" });
 	});
 
 	test("a registration candidate with an invalid header value refuses without blaming the header name", async () => {

@@ -59,23 +59,30 @@ const FORBIDDEN_PLUGIN_RESPONSE_HEADERS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Normalizes hand-built headers the way production's `Headers` does: names lower-cased, duplicate
- * spellings merged into one comma-joined value, and the `withheld` names dropped. An invalid name
- * or value refuses through `onInvalid` instead of surfacing the `Headers` constructor's own error.
+ * Normalizes hand-built headers the way production does. The `withheld` names are dropped first —
+ * matched on the raw name lower-cased, without trimming, exactly like the production filters — so a
+ * withheld header's value is never validated. The survivors then go through `Headers`: names
+ * lower-cased, duplicate spellings merged into one comma-joined value, values trimmed. An invalid
+ * surviving name or value refuses through `onInvalid` instead of surfacing the constructor's error.
  */
 export function normalizePluginHeaders(
 	headers: Readonly<Record<string, string>> | undefined,
 	withheld: ReadonlySet<string>,
 	onInvalid: (cause: Error) => never,
 ): Record<string, string> {
+	const survivors: Record<string, string> = {};
+	for (const [name, value] of Object.entries(headers ?? {})) {
+		if (!withheld.has(name.toLowerCase())) survivors[name] = value;
+	}
+
 	let normalized: Headers;
 	try {
-		normalized = new Headers(headers ?? {});
+		normalized = new Headers(survivors);
 	} catch (cause) {
 		return onInvalid(toError(cause));
 	}
 
-	return Object.fromEntries([...normalized.entries()].filter(([name]) => !withheld.has(name)));
+	return Object.fromEntries(normalized.entries());
 }
 
 function assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value: unknown): void {
