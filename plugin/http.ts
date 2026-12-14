@@ -35,11 +35,11 @@ export interface PluginHttpRequest<TBody = unknown, TQuery = Readonly<Record<str
 	/** Exact request bytes, bounded by the host. Use this for signature verification. */
 	rawBody?: Uint8Array | undefined;
 	/**
-	 * True for routes registered with `access: "public"`; omitted or false means
-	 * the route was registered by an authenticated user or admin. Optional so
-	 * handlers and fixtures written before public routes keep compiling.
+	 * True for routes registered with `access: "public"`; hosts always set it,
+	 * so a hand-built request (a fixture, a direct handler call in a test)
+	 * must pass it explicitly — `false` for an authenticated route.
 	 */
-	isPublic?: boolean | undefined;
+	isPublic: boolean;
 	/** Public routes always receive `{ id: "", role: "public" }`. */
 	user: PluginHttpUser;
 }

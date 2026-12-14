@@ -1259,7 +1259,7 @@ describe("testing host matches the production contract", () => {
 		);
 
 		const host = createPluginTestHost({ declaredCapabilities: ["httpPublicRoute"] });
-		let seen: { rawBody?: Uint8Array | undefined; isPublic?: boolean | undefined; user: { id: string; role: string } } | undefined;
+		let seen: { rawBody?: Uint8Array | undefined; isPublic: boolean; user: { id: string; role: string } } | undefined;
 		await host.routes.register(
 			route({
 				method: "POST",

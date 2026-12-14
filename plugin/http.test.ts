@@ -121,6 +121,7 @@ describe("plugin HTTP helpers", () => {
 				params: { id: "42" },
 				query: { name: "x" },
 				body: { count: 3 },
+				isPublic: false,
 				user: { id: "u-1", role: "user" },
 			}),
 		).toEqual({ status: 200, body: { id: "42", name: "x", nick: "", count: 3 } });
