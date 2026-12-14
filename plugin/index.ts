@@ -90,6 +90,7 @@ export type {
 	PluginContributions,
 	PluginDependency,
 	PluginManifest,
+	PluginManifestApiVersion,
 	PluginOperationContribution,
 	PluginOperationPhase,
 	PluginPermission,
@@ -157,11 +158,12 @@ export type {
 	PluginUiHost,
 	PluginUiPlayerContext,
 	PluginUiProfileContext,
+	PluginUiProtocolVersion,
 	PluginUiToastLevel,
 	PluginUiUserContext,
 } from "./ui-host";
 
-export { PLUGIN_UI_PROTOCOL_VERSION } from "./ui-host";
+export { PLUGIN_UI_PROTOCOL_VERSION, PLUGIN_UI_PROTOCOL_VERSION_RECORD } from "./ui-host";
 
 export type {
 	PluginDialogContribution,
@@ -196,6 +198,7 @@ export type {
 	PluginSchemaActionType,
 	PluginSchemaConditionOp,
 	PluginSchemaFieldInput,
+	PluginVersionRecord,
 } from "./vocabulary";
 
 export {
@@ -204,6 +207,10 @@ export {
 	PLUGIN_CSP_DIRECTIVE_SET,
 	PLUGIN_CSP_DIRECTIVES,
 	PLUGIN_DIALOG_SIZES,
+	PLUGIN_MANIFEST_API_VERSION_RECORDS,
+	PLUGIN_MANIFEST_API_VERSIONS,
+	PLUGIN_PROVIDER_KIND_RECORDS,
+	PLUGIN_PROVIDER_KINDS,
 	PLUGIN_SCHEMA_ACTION_TYPES,
 	PLUGIN_SCHEMA_CONDITION_OPS,
 	PLUGIN_SCHEMA_FIELD_INPUTS,

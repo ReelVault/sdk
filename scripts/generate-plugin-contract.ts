@@ -18,13 +18,17 @@ import {
 	PLUGIN_STORAGE_KEY_PATTERN,
 } from "../common/plugin-runtime-limits";
 import { PLUGIN_EVENT_NAMES } from "../plugin/events";
-import type { PluginManifest } from "../plugin/manifest";
 import type { PluginOperationId } from "../plugin/operations";
 import { PLUGIN_OPERATION_CAPABILITIES, PLUGIN_OPERATION_PHASES } from "../plugin/operations";
+import { PLUGIN_UI_PROTOCOL_VERSION, PLUGIN_UI_PROTOCOL_VERSION_RECORD } from "../plugin/ui-host";
 import {
 	PLUGIN_CAPABILITIES,
 	PLUGIN_CSP_DIRECTIVES,
 	PLUGIN_DIALOG_SIZES,
+	PLUGIN_MANIFEST_API_VERSION_RECORDS,
+	PLUGIN_MANIFEST_API_VERSIONS,
+	PLUGIN_PROVIDER_KIND_RECORDS,
+	PLUGIN_PROVIDER_KINDS,
 	PLUGIN_SCHEMA_ACTION_TYPES,
 	PLUGIN_SCHEMA_CONDITION_OPS,
 	PLUGIN_SCHEMA_FIELD_INPUTS,
@@ -33,14 +37,6 @@ import {
 	PLUGIN_TAB_HOST_NAMES,
 } from "../plugin/vocabulary";
 import { formatContractJson } from "./lib/format-contract-json";
-
-/** Manifest versions are a type union in `manifest.ts`, so keep this list checked against it. */
-type ManifestApiVersion = NonNullable<PluginManifest["apiVersion"]>;
-const MANIFEST_API_VERSIONS = [1, 2] as const satisfies readonly ManifestApiVersion[];
-type MissingApiVersions = Exclude<ManifestApiVersion, (typeof MANIFEST_API_VERSIONS)[number]>;
-type ExtraApiVersions = Exclude<(typeof MANIFEST_API_VERSIONS)[number], ManifestApiVersion>;
-type ApiVersionsAreExact = [MissingApiVersions, ExtraApiVersions] extends [never, never] ? true : false;
-const _apiVersionsAreExact: ApiVersionsAreExact = true;
 
 const operations = Object.keys(PLUGIN_OPERATION_CAPABILITIES)
 	.filter((id): id is PluginOperationId => id in PLUGIN_OPERATION_CAPABILITIES)
@@ -52,7 +48,12 @@ const operations = Object.keys(PLUGIN_OPERATION_CAPABILITIES)
 
 /** Deliberately no timestamp and no sdkVersion: the generated file must be byte-for-byte stable across version bumps — the package carries the version. */
 const contract = {
-	manifestApiVersions: [...MANIFEST_API_VERSIONS],
+	manifestApiVersions: [...PLUGIN_MANIFEST_API_VERSIONS],
+	manifestApiVersionRecords: PLUGIN_MANIFEST_API_VERSION_RECORDS.map((record) => ({ ...record })),
+	providerKinds: [...PLUGIN_PROVIDER_KINDS],
+	providerKindRecords: PLUGIN_PROVIDER_KIND_RECORDS.map((record) => ({ ...record })),
+	uiProtocolVersion: PLUGIN_UI_PROTOCOL_VERSION,
+	uiProtocolVersionRecord: { ...PLUGIN_UI_PROTOCOL_VERSION_RECORD },
 	capabilities: [...PLUGIN_CAPABILITIES],
 	operations,
 	events: [...PLUGIN_EVENT_NAMES],

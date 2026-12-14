@@ -4,7 +4,7 @@ import type { PluginOperationPhase } from "../plugin/manifest";
 import type { PluginOperationId } from "../plugin/operations";
 import type { PluginRoomMessage } from "../plugin/realtime";
 import type { PluginEnqueueOptions } from "../plugin/types";
-import type { PluginCapabilityName } from "../plugin/vocabulary";
+import type { PluginCapabilityName, PluginManifestApiVersion } from "../plugin/vocabulary";
 
 export interface EnqueuedPluginJob {
 	name: string;
@@ -21,6 +21,8 @@ export interface PluginOperationRegistration {
 /** Capabilities the plugin declares in `plugin.json`; an omitted set keeps the old permissive host. */
 export type PluginTestHostConfig = Readonly<Record<string, unknown>> & {
 	declaredCapabilities?: readonly PluginCapabilityName[] | undefined;
+	/** Manifest contract version exposed as `host.apiVersion`; defaults to the latest version in `PLUGIN_MANIFEST_API_VERSIONS`. */
+	apiVersion?: PluginManifestApiVersion | undefined;
 	/** Clock for room expiry, blob expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
 	now?: (() => number) | undefined;
 	/**

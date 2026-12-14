@@ -44,8 +44,18 @@ import type { PluginRealtime } from "./realtime";
 import type { PluginServices } from "./services";
 import type { PluginStorage } from "./storage";
 import type { SubtitleProvider } from "./subtitle-providers";
+import type { PluginCapabilityName, PluginManifestApiVersion } from "./vocabulary";
 
-export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
+/**
+ * Host surface present for every plugin, regardless of the capabilities its
+ * manifest declares. The capability-gated slots live on {@link PluginHost},
+ * which narrows each slot to required when the manifest declares it.
+ */
+export interface PluginHostBase<TConfig extends PluginConfig = PluginConfig> {
+	/** Manifest contract version the plugin was loaded under (an omitted manifest `apiVersion` resolves to the first version). */
+	readonly apiVersion: PluginManifestApiVersion;
+	/** Capabilities the plugin's manifest declares. */
+	readonly capabilities: readonly PluginCapabilityName[];
 	readonly logger: Logger;
 	readonly config: TConfig;
 	readonly media: {
@@ -57,8 +67,6 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 		listAllMediaFiles(options?: { limit?: number; offset?: number }): Promise<PluginMediaFileInfo[]>;
 		registerAnalyzer(analyzer: MediaAnalyzer): Promise<void>;
 	};
-	/** Optional capability `mediaWrite`; absent for plugins that do not declare it. */
-	readonly mediaWrite?: PluginMediaWrite | undefined;
 	readonly metadata: {
 		get(metadataId: string): Promise<MetadataItem | null>;
 		/** Bounded, offset-paged catalog titles. Without paging options the host applies a small default page. */
@@ -68,10 +76,6 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 		/** Batch form of {@link PluginHost.metadata.findByExternalId} (one lookup per id is a table scan). */
 		findManyByExternalIds(providerId: string, externalIds: readonly string[], type: ProviderMediaType): Promise<MetadataAvailability[]>;
 	};
-	/** Optional capability `metadataWrite`; absent for plugins that do not declare it. */
-	readonly metadataWrite?: PluginMetadataWrite | undefined;
-	/** Optional capability `historyRead`; absent for plugins that do not declare it. */
-	readonly history?: PluginHistory | undefined;
 	readonly artifacts: {
 		list(mediaFileId: string): Promise<PlaybackArtifact[]>;
 		write(artifact: PlaybackArtifactWrite): Promise<PlaybackArtifact>;
@@ -124,8 +128,6 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 		/** Genre catalogue from a provider (defaults to the highest-priority one that exposes it). */
 		getGenres(type: ProviderMediaType, providerId?: string): Promise<ProviderResultGenre[]>;
 	};
-	/** Optional capability `authProvider`; requires explicit administrator consent. */
-	readonly authProviders?: PluginAuthProviders | undefined;
 	readonly subtitles: {
 		register(provider: SubtitleProvider): Promise<void>;
 	};
@@ -146,8 +148,6 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 		register(route: PluginHttpRoute): Promise<void>;
 	};
 	readonly access: PluginAccess;
-	/** Optional capability `playbackAuthorize`; absent for plugins that do not declare it. */
-	readonly playback?: PluginPlaybackAuthorization | undefined;
 	readonly notifications: PluginNotifications;
 	/** Register an external delivery channel — requires the "notificationChannel" capability. */
 	readonly notificationChannels: PluginNotificationChannels;
@@ -173,15 +173,87 @@ export interface PluginHost<TConfig extends PluginConfig = PluginConfig> {
 	readonly services: PluginServices;
 }
 
-export interface ReelVaultPlugin<TConfig extends PluginConfig = PluginConfig> {
-	setup(host: PluginHost<TConfig>): void | Promise<void>;
+/**
+ * True only when `TCapabilities` is a concrete tuple that names
+ * `TCapability`. A broad capability array (whose `length` is `number`, as a
+ * plain {@link PluginManifest} carries) proves nothing is declared, so every
+ * gated slot stays optional — the pre-generic `PluginHost` behaviour.
+ */
+type DeclaresCapability<
+	TCapabilities extends readonly PluginCapabilityName[],
+	TCapability extends PluginCapabilityName,
+> = number extends TCapabilities["length"] ? false : TCapability extends TCapabilities[number] ? true : false;
+
+/** Capability `mediaWrite`; required when the manifest declares it, absent otherwise. */
+type MediaWriteSlot<TCapabilities extends readonly PluginCapabilityName[]> =
+	DeclaresCapability<TCapabilities, "mediaWrite"> extends true
+		? { readonly mediaWrite: PluginMediaWrite }
+		: { readonly mediaWrite?: PluginMediaWrite | undefined };
+
+/** Capability `metadataWrite`; required when the manifest declares it, absent otherwise. */
+type MetadataWriteSlot<TCapabilities extends readonly PluginCapabilityName[]> =
+	DeclaresCapability<TCapabilities, "metadataWrite"> extends true
+		? { readonly metadataWrite: PluginMetadataWrite }
+		: { readonly metadataWrite?: PluginMetadataWrite | undefined };
+
+/** Capability `historyRead`; required when the manifest declares it, absent otherwise. */
+type HistorySlot<TCapabilities extends readonly PluginCapabilityName[]> =
+	DeclaresCapability<TCapabilities, "historyRead"> extends true
+		? { readonly history: PluginHistory }
+		: { readonly history?: PluginHistory | undefined };
+
+/** Capability `authProvider`; required when the manifest declares it (it also requires explicit administrator consent), absent otherwise. */
+type AuthProvidersSlot<TCapabilities extends readonly PluginCapabilityName[]> =
+	DeclaresCapability<TCapabilities, "authProvider"> extends true
+		? { readonly authProviders: PluginAuthProviders }
+		: { readonly authProviders?: PluginAuthProviders | undefined };
+
+/** Capability `playbackAuthorize`; required when the manifest declares it, absent otherwise. */
+type PlaybackSlot<TCapabilities extends readonly PluginCapabilityName[]> =
+	DeclaresCapability<TCapabilities, "playbackAuthorize"> extends true
+		? { readonly playback: PluginPlaybackAuthorization }
+		: { readonly playback?: PluginPlaybackAuthorization | undefined };
+
+/**
+ * The plugin host. `TCapabilities` names the capabilities the manifest
+ * declares (as a tuple, e.g. `PluginHost<MyConfig, ["mediaWrite"]>`): a
+ * declared capability's slot is required, so `host.mediaWrite` needs no
+ * optional chaining or assertion. With no tuple — the default — every gated
+ * slot stays optional, exactly as before this generic existed.
+ */
+export type PluginHost<
+	TConfig extends PluginConfig = PluginConfig,
+	TCapabilities extends readonly PluginCapabilityName[] = [],
+> = PluginHostBase<TConfig> &
+	MediaWriteSlot<TCapabilities> &
+	MetadataWriteSlot<TCapabilities> &
+	HistorySlot<TCapabilities> &
+	AuthProvidersSlot<TCapabilities> &
+	PlaybackSlot<TCapabilities>;
+
+/**
+ * The plugin host for a manifest type: capabilities are derived from the
+ * manifest's own `capabilities` list, so a capability the manifest declares
+ * is non-optional on the host. A plain {@link PluginManifest} (a broad
+ * capability array) proves nothing and keeps every gated slot optional.
+ */
+export type PluginHostForManifest<
+	TConfig extends PluginConfig = PluginConfig,
+	TManifest extends { readonly capabilities: readonly PluginCapabilityName[] } = PluginManifest,
+> = PluginHost<TConfig, TManifest["capabilities"]>;
+
+export interface ReelVaultPlugin<TConfig extends PluginConfig = PluginConfig, TCapabilities extends readonly PluginCapabilityName[] = []> {
+	setup(host: PluginHost<TConfig, TCapabilities>): void | Promise<void>;
 	onEnable?(): void | Promise<void>;
 	onDisable?(): void | Promise<void>;
 	onUnload?(): void | Promise<void>;
 }
 
 /** A plugin that also carries its declarative config definition. */
-export type ConfiguredReelVaultPlugin<TConfig extends PluginConfig = PluginConfig> = ReelVaultPlugin<TConfig> & {
+export type ConfiguredReelVaultPlugin<
+	TConfig extends PluginConfig = PluginConfig,
+	TCapabilities extends readonly PluginCapabilityName[] = [],
+> = ReelVaultPlugin<TConfig, TCapabilities> & {
 	readonly config: ConfigDefinition;
 };
 
@@ -226,12 +298,14 @@ export interface PluginStatus {
 
 export type ProviderStatus = MetadataProviderStatus;
 
-export function definePlugin<TFields extends PluginConfigShape>(
+export function definePlugin<TFields extends PluginConfigShape, TCapabilities extends readonly PluginCapabilityName[] = []>(
 	config: ConfigDefinition<TFields>,
-	plugin: ReelVaultPlugin<InferConfig<TFields>>,
-): ConfiguredReelVaultPlugin<InferConfig<TFields>>;
+	plugin: ReelVaultPlugin<InferConfig<TFields>, TCapabilities>,
+): ConfiguredReelVaultPlugin<InferConfig<TFields>, TCapabilities>;
 
-export function definePlugin(plugin: ReelVaultPlugin): ReelVaultPlugin;
+export function definePlugin<TConfig extends PluginConfig = PluginConfig, TCapabilities extends readonly PluginCapabilityName[] = []>(
+	plugin: ReelVaultPlugin<TConfig, TCapabilities>,
+): ReelVaultPlugin<TConfig, TCapabilities>;
 
 export function definePlugin(
 	configOrPlugin: ConfigDefinition | ReelVaultPlugin,

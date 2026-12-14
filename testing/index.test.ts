@@ -70,6 +70,16 @@ function manualMarker(): MediaMarker {
 }
 
 describe("testing host matches the production contract", () => {
+	test("the host exposes its api version and declared capabilities", () => {
+		const declared = createPluginTestHost({ declaredCapabilities: ["storage", "mediaWrite"], apiVersion: 1 });
+		expect(declared.apiVersion).toBe(1);
+		expect(declared.capabilities).toEqual(["storage", "mediaWrite"]);
+
+		const permissive = createPluginTestHost();
+		expect(permissive.apiVersion).toBe(2);
+		expect(permissive.capabilities).toContain("mediaWrite");
+	});
+
 	test("markers are scoped to the plugin and emit media.markers.updated", async () => {
 		const host = hostWithMediaFile();
 		const events: Array<{ mediaFileId: string; markerCount: number }> = [];

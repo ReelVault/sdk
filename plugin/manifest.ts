@@ -1,10 +1,10 @@
 import type { PluginOperationId, PluginOperationPhase } from "../common/plugin-operations";
 import type { PluginEventName } from "./events";
 import type { PluginHttpMethod, PluginRouteAccess } from "./http";
-import type { PluginCapabilityName, PluginCspDirectives } from "./vocabulary";
+import type { PluginCapabilityName, PluginCspDirectives, PluginManifestApiVersion, PluginProviderKind } from "./vocabulary";
 
 export type { PluginOperationPhase } from "../common/plugin-operations";
-export type { PluginCapabilityName } from "./vocabulary";
+export type { PluginCapabilityName, PluginManifestApiVersion, PluginProviderKind } from "./vocabulary";
 
 /** A declared operation interception. The runtime registration must match it when `contributes` is present. */
 export interface PluginOperationContribution {
@@ -13,13 +13,7 @@ export interface PluginOperationContribution {
 	priority?: number | undefined;
 }
 
-/**
- * Provider contribution kinds. `"search"` and `"discovery"` are deprecated:
- * the server records them as consent metadata only and does not reconcile
- * them against runtime registrations, unlike the other kinds.
- */
-export type PluginProviderKind = "metadata" | "subtitle" | "analyzer" | "search" | "discovery" | "auth" | "notification";
-
+/** `"search"` and `"discovery"` provider kinds are deprecated since 1.7.0 and scheduled for removal in 2.0.0 (see `PLUGIN_PROVIDER_KIND_RECORDS`). */
 export interface PluginProviderContribution {
 	id: string;
 	kind: PluginProviderKind;
@@ -85,8 +79,8 @@ export interface PluginManifest {
 	 * deliberately not extendable.
 	 */
 	csp?: PluginCspDirectives | undefined;
-	/** Manifest contract version. Omitted means v1; plugins written for 1.4.0 declare `2`. */
-	apiVersion?: 1 | 2 | undefined;
+	/** Manifest contract version (see `PLUGIN_MANIFEST_API_VERSIONS`). Omitted means the first version; plugins written for 1.4.0 declare the second. */
+	apiVersion?: PluginManifestApiVersion | undefined;
 	/**
 	 * Isolation mode the plugin is authored for. 1.4.0 ships only the hardened
 	 * in-process model, so an omitted value (or `"in-process"`) is the default;

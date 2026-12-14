@@ -85,7 +85,8 @@ import type {
 	SpriteExtractionRequest,
 	SubtitleProvider,
 } from "../../plugin/types";
-import type { PluginCapabilityName } from "../../plugin/vocabulary";
+import type { PluginCapabilityName, PluginManifestApiVersion } from "../../plugin/vocabulary";
+import { PLUGIN_CAPABILITIES, PLUGIN_MANIFEST_API_VERSIONS } from "../../plugin/vocabulary";
 import { fail } from "../errors";
 import { asPromise, detach, TEST_PLUGIN_ID, timeoutFromConfig } from "../helpers";
 import { TestServiceRegistry } from "../service-registry";
@@ -167,6 +168,10 @@ const JOB_TIMEOUT_MS = 5 * 60_000;
 export class PluginTestHost implements PluginHost {
 	/** Every `host.logger` call (including hook failures the host isolates), in order. */
 	readonly logs: PluginTestHostLogEntry[] = [];
+	/** Manifest contract version from the host config, or the latest known version. */
+	readonly apiVersion: PluginManifestApiVersion;
+	/** Declared capabilities, or every capability when the host runs permissively (no `declaredCapabilities`). */
+	readonly capabilities: readonly PluginCapabilityName[];
 	readonly logger: Logger = createTestLogger(this.logs);
 	readonly config: Readonly<Record<string, unknown>> = {};
 	/** Every `host.http.fetch` call, recorded before a programmed responder answers it. */
@@ -640,6 +645,9 @@ export class PluginTestHost implements PluginHost {
 		this.accessPolicyTimeoutMs = timeoutFromConfig(config.accessPolicyTimeoutMs, ACCESS_POLICY_TIMEOUT_MS);
 		this.eventHandlerTimeoutMs = timeoutFromConfig(config.eventHandlerTimeoutMs, EVENT_HANDLER_TIMEOUT_MS);
 		this.declaredCapabilities = config.declaredCapabilities === undefined ? null : new Set(config.declaredCapabilities);
+		this.apiVersion =
+			config.apiVersion ?? PLUGIN_MANIFEST_API_VERSIONS[PLUGIN_MANIFEST_API_VERSIONS.length - 1] ?? PLUGIN_MANIFEST_API_VERSIONS[0] ?? 1;
+		this.capabilities = config.declaredCapabilities === undefined ? [...PLUGIN_CAPABILITIES] : [...config.declaredCapabilities];
 		this.now = typeof config.now === "function" ? config.now : Date.now;
 		const notificationsPerDay = config.notificationsPerDay;
 		this.notificationsPerDay =

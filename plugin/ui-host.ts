@@ -8,9 +8,15 @@
  */
 
 import type { RealtimeEventName, RealtimePayload } from "../common/realtime";
+import type { PluginVersionRecord } from "./vocabulary";
+
+/** Versioning metadata for {@link PLUGIN_UI_PROTOCOL_VERSION}. */
+export const PLUGIN_UI_PROTOCOL_VERSION_RECORD = { value: 2, since: "1.0.0" } as const satisfies PluginVersionRecord<2>;
 
 /** Version of the host context/host API contract handed to plugin elements. */
-export const PLUGIN_UI_PROTOCOL_VERSION = 2;
+export const PLUGIN_UI_PROTOCOL_VERSION = PLUGIN_UI_PROTOCOL_VERSION_RECORD.value;
+
+export type PluginUiProtocolVersion = typeof PLUGIN_UI_PROTOCOL_VERSION;
 
 export interface PluginUiUserContext {
 	id: string;

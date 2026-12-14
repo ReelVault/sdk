@@ -1,5 +1,18 @@
 {
 	"manifestApiVersions": [1, 2],
+	"manifestApiVersionRecords": [{ "value": 1, "since": "1.0.0" }, { "value": 2, "since": "1.4.0" }],
+	"providerKinds": ["metadata", "subtitle", "analyzer", "search", "discovery", "auth", "notification"],
+	"providerKindRecords": [
+		{ "value": "metadata", "since": "1.4.0" },
+		{ "value": "subtitle", "since": "1.4.0" },
+		{ "value": "analyzer", "since": "1.4.0" },
+		{ "value": "search", "since": "1.4.0", "deprecated": "1.7.0", "removedIn": "2.0.0" },
+		{ "value": "discovery", "since": "1.4.0", "deprecated": "1.7.0", "removedIn": "2.0.0" },
+		{ "value": "auth", "since": "1.4.0" },
+		{ "value": "notification", "since": "1.4.0" }
+	],
+	"uiProtocolVersion": 2,
+	"uiProtocolVersionRecord": { "value": 2, "since": "1.0.0" },
 	"capabilities": [
 		"metadataProvider",
 		"providerAccess",

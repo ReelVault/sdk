@@ -1,3 +1,4 @@
+import { PLUGIN_MANIFEST_API_VERSIONS } from "../plugin/vocabulary";
 import { ActionDecisionSchema } from "./contract/actions";
 import { PLUGIN_CAPABILITIES } from "./plugin-runtime-limits";
 import { t } from "./schema-t";
@@ -52,7 +53,7 @@ export type PluginGrantViewActions = typeof PluginGrantViewActionsSchema.static;
 export const PluginGrantViewSchema = t.Object(
 	{
 		pluginId: t.String({ minLength: 1, maxLength: 128 }),
-		apiVersion: t.Union([t.Literal(1), t.Literal(2)]),
+		apiVersion: t.Union(PLUGIN_MANIFEST_API_VERSIONS.map((version) => t.Literal(version))),
 		capabilities: t.Array(t.String()),
 		permissions: t.Array(PluginGrantViewPermissionsItemSchema),
 		currentHash: t.String(),
