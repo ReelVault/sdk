@@ -1,6 +1,108 @@
 import { describe, expect, test } from "bun:test";
+import { createPluginTestHost } from "../testing";
+import type { IsAssignable } from "../tests/helpers/is-assignable";
 import { checkProperty, custom } from "../tests/helpers/property.helper";
-import { defineConfig, field } from "./config";
+import { type ConfigDefinition, type ConfigField, defineConfig, field, type InferConfig, type PluginConfig } from "./config";
+import { definePlugin } from "./host";
+
+const typedConfig = defineConfig({
+	greeting: field.string({ label: "Greeting", default: "Hello" }),
+	retries: field.number({ label: "Retries", default: 3 }),
+	enabled: field.boolean({ label: "Enabled" }),
+	apiKey: field.secret({ label: "API key", required: true }),
+	mode: field.select({
+		label: "Mode",
+		default: "a",
+		options: [
+			{ label: "A", value: "a" },
+			{ label: "B", value: "b" },
+		],
+	}),
+	level: field.select({
+		label: "Level",
+		options: [
+			{ label: "Low", value: 1 },
+			{ label: "High", value: 2 },
+		],
+	}),
+});
+
+type TypedConfig = InferConfig<typeof typedConfig>;
+type TypedParsed = ReturnType<typeof typedConfig.parse>;
+
+/** The same field shape declared as an interface instead of an object literal. */
+interface TypedFields {
+	readonly greeting: ConfigField<string>;
+	readonly retries: ConfigField<number>;
+	readonly enabled: ConfigField<boolean | undefined>;
+	readonly apiKey: ConfigField<string | undefined>;
+	readonly mode: ConfigField<"a" | "b">;
+	readonly level: ConfigField<1 | 2 | undefined>;
+}
+
+const interfaceConfig = defineConfig<TypedFields>({
+	greeting: field.string({ label: "Greeting", default: "Hello" }),
+	retries: field.number({ label: "Retries", default: 3 }),
+	enabled: field.boolean({ label: "Enabled" }),
+	apiKey: field.secret({ label: "API key", required: true }),
+	mode: field.select({
+		label: "Mode",
+		default: "a",
+		options: [
+			{ label: "A", value: "a" },
+			{ label: "B", value: "b" },
+		],
+	}),
+	level: field.select({
+		label: "Level",
+		options: [
+			{ label: "Low", value: 1 },
+			{ label: "High", value: 2 },
+		],
+	}),
+});
+
+type InterfaceParsed = ReturnType<typeof interfaceConfig.parse>;
+
+let greetingSeen: string | undefined;
+const typedPlugin = definePlugin(typedConfig, {
+	setup(host) {
+		greetingSeen = host.config.greeting;
+	},
+});
+
+type PluginParsed = ReturnType<typeof typedPlugin.config.parse>;
+
+/**
+ * `parse` must return the exact inferred config — defaulted fields are not
+ * `undefined`, fields without a default are — through both `defineConfig`
+ * directly and the `config` carried by `definePlugin`. The broad
+ * `PluginConfig` record stays compatible for arbitrary-record consumers.
+ */
+const _typedParseProbes: [
+	IsAssignable<TypedParsed, TypedConfig>,
+	IsAssignable<TypedConfig, TypedParsed>,
+	IsAssignable<TypedParsed, PluginConfig>,
+	IsAssignable<TypedParsed["greeting"], string>,
+	IsAssignable<string, TypedParsed["greeting"]>,
+	IsAssignable<TypedParsed["enabled"], boolean | undefined>,
+	IsAssignable<boolean | undefined, TypedParsed["enabled"]>,
+	IsAssignable<TypedParsed["apiKey"], string | undefined>,
+	IsAssignable<TypedParsed["mode"], "a" | "b">,
+	IsAssignable<"a" | "b", TypedParsed["mode"]>,
+	IsAssignable<TypedParsed["level"], 1 | 2 | undefined>,
+	IsAssignable<1 | 2 | undefined, TypedParsed["level"]>,
+	IsAssignable<string | undefined, TypedParsed["greeting"]>,
+	IsAssignable<InterfaceParsed, TypedConfig>,
+	IsAssignable<TypedConfig, InterfaceParsed>,
+	IsAssignable<InterfaceParsed, PluginConfig>,
+	IsAssignable<typeof typedConfig, ConfigDefinition>,
+	IsAssignable<ConfigDefinition, typeof typedConfig>,
+	IsAssignable<PluginParsed, TypedConfig>,
+	IsAssignable<TypedConfig, PluginParsed>,
+	IsAssignable<string, PluginParsed["greeting"]>,
+	IsAssignable<string | undefined, PluginParsed["greeting"]>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, false, true, true, true, false];
 
 const HTTPS_URL = /^https:\/\//;
 const LOWERCASE_WORD = /^[a-z]+$/;
@@ -82,6 +184,38 @@ describe("plugin configuration parsing", () => {
 		expect(withDefault.parse({ token: "" }, { lenient: true })).toEqual({ token: "fallback" });
 		expect(withDefault.parse({ token: "" })).toEqual({ token: "" });
 		expect(() => withDefault.parse(["not-an-object"], { lenient: true })).toThrow("must be an object");
+	});
+
+	test("parse returns the exact inferred fields, applying defaults and keeping validation", () => {
+		expect(typedConfig.parse({}, { lenient: true })).toEqual({
+			greeting: "Hello",
+			retries: 3,
+			enabled: undefined,
+			apiKey: undefined,
+			mode: "a",
+			level: undefined,
+		});
+		expect(typedConfig.parse({ greeting: "Hi", retries: 5, enabled: true, apiKey: "secret", mode: "b", level: 2 })).toEqual({
+			greeting: "Hi",
+			retries: 5,
+			enabled: true,
+			apiKey: "secret",
+			mode: "b",
+			level: 2,
+		});
+		expect(() => typedConfig.parse({})).toThrow("is required");
+		expect(interfaceConfig.parse({}, { lenient: true })).toEqual(typedConfig.parse({}, { lenient: true }));
+	});
+
+	test("a plugin's parsed config feeds the test host without a cast", async () => {
+		const host = createPluginTestHost<TypedConfig>({ config: typedPlugin.config.parse({}, { lenient: true }) });
+		const greeting: string = host.config.greeting;
+
+		await typedPlugin.setup(host);
+
+		expect(greeting).toBe("Hello");
+		expect(greetingSeen).toBe("Hello");
+		expect(host.config).toEqual({ greeting: "Hello", retries: 3, enabled: undefined, apiKey: undefined, mode: "a", level: undefined });
 	});
 
 	test("a global pattern parses the same value the same way on every call", () => {

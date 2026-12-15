@@ -138,7 +138,14 @@ export const field = {
 
 export type PluginConfigShape = Record<string, ConfigField>;
 
-export type InferFields<TFields extends PluginConfigShape> = {
+/**
+ * Every field of `TFields` is a `ConfigField`. Stated as a mapped constraint
+ * (not `Record<string, ConfigField>`) so a field shape declared with an
+ * `interface` — which carries no implicit index signature — is accepted too.
+ */
+type ConfigFieldsShape<TFields> = { readonly [K in keyof TFields]: ConfigField };
+
+export type InferFields<TFields extends ConfigFieldsShape<TFields>> = {
 	readonly [K in keyof TFields]: TFields[K] extends ConfigField<infer TValue> ? TValue : never;
 };
 
@@ -147,7 +154,7 @@ export type InferFields<TFields extends PluginConfigShape> = {
  * `ConfigDefinition` returned by `defineConfig` or a bare field shape.
  */
 export type InferConfig<T> =
-	T extends ConfigDefinition<infer TFields> ? InferFields<TFields> : T extends PluginConfigShape ? InferFields<T> : never;
+	T extends ConfigDefinition<infer TFields> ? InferFields<TFields> : T extends ConfigFieldsShape<T> ? InferFields<T> : never;
 
 export interface PluginConfigParseOptions {
 	/**
@@ -165,13 +172,14 @@ export interface PluginConfigParseOptions {
 	lenient?: boolean | undefined;
 }
 
-export interface ConfigDefinition<TFields extends PluginConfigShape = PluginConfigShape> {
+export interface ConfigDefinition<TFields extends ConfigFieldsShape<TFields> = PluginConfigShape> {
 	/** The raw field specs (only the SDK and server read this). */
 	readonly fields: TFields;
 	/** Serialisable descriptors for the admin configuration form. */
 	readonly descriptors: readonly PluginConfigField[];
 	/**
-	 * Normalises stored values, applying defaults and per-type validation.
+	 * Normalises stored values, applying defaults and per-type validation, and
+	 * returns them typed as the inferred config (`InferConfig` of this definition).
 	 * A `required` field with no `default` refuses a missing value and (for
 	 * strings and numbers) an empty one; a field with a `default` keeps the
 	 * historical behaviour of falling back to it. A stored value of the wrong
@@ -181,11 +189,11 @@ export interface ConfigDefinition<TFields extends PluginConfigShape = PluginConf
 	 * Pass `{ lenient: true }` at load time to fall back to the default for
 	 * those violations too (see `PluginConfigParseOptions`).
 	 */
-	parse(value: unknown, options?: PluginConfigParseOptions): PluginConfig;
+	parse(value: unknown, options?: PluginConfigParseOptions): InferFields<TFields>;
 }
 
-export function defineConfig<TFields extends PluginConfigShape>(fields: TFields): ConfigDefinition<TFields> {
-	const descriptors = Object.entries(fields).map(([name, configField]) => toDescriptor(name, configField));
+export function defineConfig<TFields extends ConfigFieldsShape<TFields>>(fields: TFields): ConfigDefinition<TFields> {
+	const descriptors = Object.entries<ConfigField>(fields).map(([name, configField]) => toDescriptor(name, configField));
 
 	return {
 		fields,
@@ -216,15 +224,33 @@ function toDescriptor(name: string, configField: ConfigField): PluginConfigField
 	};
 }
 
-function parseConfig(fields: PluginConfigShape, value: unknown, lenient: boolean): PluginConfig {
+function parseConfig<TFields extends ConfigFieldsShape<TFields>>(fields: TFields, value: unknown, lenient: boolean): InferFields<TFields> {
 	if (!isRecord(value)) throw new Error("Plugin configuration must be an object");
 
 	const parsed: Record<string, unknown> = {};
-	for (const [name, configField] of Object.entries(fields)) {
+	for (const [name, configField] of Object.entries<ConfigField>(fields)) {
 		parsed[name] = parseField(name, configField, value[name], lenient);
 	}
 
+	if (!isParsedConfig(fields, parsed)) throw new Error("Plugin configuration could not be parsed");
+
 	return parsed;
+}
+
+/**
+ * Narrowing guard for the record `parseConfig` just built. `parseField` has
+ * already validated every value (throwing where the strict contract requires
+ * it); this verifies the dynamic-key loop populated exactly the declared
+ * fields, which is what makes the record the inferred config shape.
+ */
+function isParsedConfig<TFields extends ConfigFieldsShape<TFields>>(
+	fields: TFields,
+	parsed: Record<string, unknown>,
+): parsed is InferFields<TFields> {
+	const entries = Object.entries<ConfigField>(fields);
+	if (Object.keys(parsed).length !== entries.length) return false;
+
+	return entries.every(([name]) => Object.hasOwn(parsed, name));
 }
 
 function parseField(name: string, configField: ConfigField, raw: unknown, lenient: boolean): unknown {

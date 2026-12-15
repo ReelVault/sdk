@@ -8,7 +8,7 @@ import type { PlaybackArtifact, PlaybackArtifactWrite } from "../common/playback
 import type { PluginLifecycleState, PluginLoadPhase } from "../common/plugins";
 import type { PluginAccess } from "./access";
 import type { PluginAuthProviders } from "./auth-providers";
-import type { ConfigDefinition, InferConfig, PluginConfig, PluginConfigShape } from "./config";
+import type { ConfigDefinition, ConfigField, InferConfig, PluginConfig, PluginConfigShape } from "./config";
 import { isConfigDefinition } from "./config";
 import type { PluginEvents } from "./events";
 import type { PluginHooks } from "./hooks";
@@ -257,12 +257,18 @@ export interface ReelVaultPlugin<TConfig extends PluginConfig = PluginConfig, TC
 	onUnload?(): void | Promise<void>;
 }
 
-/** A plugin that also carries its declarative config definition. */
+/**
+ * A plugin that also carries its declarative config definition. `TFields` is
+ * the definition's field shape, so `plugin.config.parse(...)` returns the
+ * inferred config type; it defaults to the broad shape for plugins that
+ * genuinely accept arbitrary records.
+ */
 export type ConfiguredReelVaultPlugin<
 	TConfig extends PluginConfig = PluginConfig,
 	TCapabilities extends readonly PluginCapabilityName[] = [],
+	TFields extends { readonly [K in keyof TFields]: ConfigField } = PluginConfigShape,
 > = ReelVaultPlugin<TConfig, TCapabilities> & {
-	readonly config: ConfigDefinition;
+	readonly config: ConfigDefinition<TFields>;
 };
 
 export interface PluginModule {
@@ -308,10 +314,13 @@ export interface PluginStatus {
 
 export type ProviderStatus = MetadataProviderStatus;
 
-export function definePlugin<TFields extends PluginConfigShape, TCapabilities extends readonly PluginCapabilityName[] = []>(
+export function definePlugin<
+	TFields extends { readonly [K in keyof TFields]: ConfigField },
+	TCapabilities extends readonly PluginCapabilityName[] = [],
+>(
 	config: ConfigDefinition<TFields>,
 	plugin: ReelVaultPlugin<InferConfig<TFields>, TCapabilities>,
-): ConfiguredReelVaultPlugin<InferConfig<TFields>, TCapabilities>;
+): ConfiguredReelVaultPlugin<InferConfig<TFields>, TCapabilities, TFields>;
 
 export function definePlugin<TConfig extends PluginConfig = PluginConfig, TCapabilities extends readonly PluginCapabilityName[] = []>(
 	plugin: ReelVaultPlugin<TConfig, TCapabilities>,
