@@ -78,7 +78,7 @@ const getDateTime = (strictTimeZone: boolean) => {
 	};
 };
 
-const EMAIL_PATTERN =
+export const EMAIL_PATTERN =
 	/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
 
 const NOT_URI_FRAGMENT = /\/|:/;
