@@ -15,13 +15,20 @@ import {
 	PLUGIN_CONTRIBUTION_LIMITS,
 	PLUGIN_HOST_NAME_PATTERN,
 	PLUGIN_ID_PATTERN,
+	PLUGIN_MANIFEST_MAX_CONFLICTS,
 	PLUGIN_MANIFEST_MAX_CONTRIBUTIONS,
+	PLUGIN_MANIFEST_MAX_DEPENDENCIES,
 	PLUGIN_MANIFEST_MAX_EVENTS,
+	PLUGIN_MANIFEST_MAX_HOST_LENGTH,
+	PLUGIN_MANIFEST_MAX_HOSTS,
+	PLUGIN_MANIFEST_MAX_ID_LENGTH,
 	PLUGIN_MANIFEST_MAX_JOBS,
 	PLUGIN_MANIFEST_MAX_OPERATIONS,
+	PLUGIN_MANIFEST_MAX_PERMISSIONS,
 	PLUGIN_MANIFEST_MAX_PROVIDERS,
 	PLUGIN_MANIFEST_MAX_ROUTES,
 	PLUGIN_MANIFEST_MAX_SERVICES,
+	PLUGIN_MANIFEST_MAX_VERSION_LENGTH,
 	PLUGIN_OPERATION_ID_PATTERN,
 	PLUGIN_PROVIDER_KIND_MAXIMA,
 	PLUGIN_QUOTA_MAX,
@@ -229,6 +236,21 @@ describe("manifest grammar and quota bounds", () => {
 		// The global cap is the sum of the per-list maxima, so it can never make
 		// a per-kind maximum unreachable the way the old flat 128 did.
 		expect(PLUGIN_MANIFEST_MAX_CONTRIBUTIONS).toBe(64 + 64 + 896 + 64 + 64 + 32);
+	});
+
+	// The literals below are the server validator's own copies
+	// (`manifest-v2.validator.ts` MAX_HOSTS/MAX_HOST_LENGTH/MAX_DEPENDENCIES/
+	// MAX_ID_LENGTH/MAX_VERSION_LENGTH/MAX_PERMISSIONS) before they move here.
+	test("manifest list and id/version length caps match the server validator", () => {
+		expect(PLUGIN_MANIFEST_MAX_HOSTS).toBe(50);
+		expect(PLUGIN_MANIFEST_MAX_HOST_LENGTH).toBe(253);
+		expect(PLUGIN_MANIFEST_MAX_DEPENDENCIES).toBe(32);
+		expect(PLUGIN_MANIFEST_MAX_CONFLICTS).toBe(32);
+		expect(PLUGIN_MANIFEST_MAX_PERMISSIONS).toBe(32);
+		expect(PLUGIN_MANIFEST_MAX_ID_LENGTH).toBe(128);
+		expect(PLUGIN_MANIFEST_MAX_VERSION_LENGTH).toBe(64);
+		// provides/requires share the contributes.services bound in the validator.
+		expect(PLUGIN_MANIFEST_MAX_SERVICES).toBe(32);
 	});
 
 	test("the UI patterns are the server and checker grammars", () => {

@@ -89,6 +89,23 @@ export const PLUGIN_MANIFEST_MAX_ROUTES = PLUGIN_MAX_HTTP_ROUTES;
 export const PLUGIN_MANIFEST_MAX_JOBS = PLUGIN_MAX_JOBS + PLUGIN_MAX_SCHEDULED_TASKS;
 export const PLUGIN_MANIFEST_MAX_SERVICES = 32;
 
+/**
+ * Hard caps of the other manifest lists and id/version texts, carried here so
+ * the server validator, the author checker and the template preflight refuse
+ * the same manifests. `MAX_ID_LENGTH` bounds every identifier the validator
+ * checks as an id (plain contribution entries, operation/provider ids,
+ * dependency and conflict plugin ids, service ids); `MAX_VERSION_LENGTH`
+ * bounds dependency and service-contract versions (`provides`, `requires`,
+ * `contributes.services`). `provides`/`requires` share the services bound.
+ */
+export const PLUGIN_MANIFEST_MAX_PERMISSIONS = 32;
+export const PLUGIN_MANIFEST_MAX_HOSTS = 50;
+export const PLUGIN_MANIFEST_MAX_HOST_LENGTH = 253;
+export const PLUGIN_MANIFEST_MAX_DEPENDENCIES = 32;
+export const PLUGIN_MANIFEST_MAX_CONFLICTS = 32;
+export const PLUGIN_MANIFEST_MAX_ID_LENGTH = 128;
+export const PLUGIN_MANIFEST_MAX_VERSION_LENGTH = 64;
+
 /** Sum of every per-list contribution maximum; derived so the global cap can never undercut a per-kind maximum. */
 export const PLUGIN_MANIFEST_MAX_CONTRIBUTIONS =
 	PLUGIN_MANIFEST_MAX_OPERATIONS +

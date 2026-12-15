@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Type as t } from "@sinclair/typebox";
 import type { MediaMarker } from "../common";
-import { PLUGIN_MAX_BLOB_BYTES } from "../common/plugin-runtime-limits";
+import { PLUGIN_MAX_BLOB_BYTES, PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE } from "../common/plugin-runtime-limits";
 import type { PluginAuthProvider } from "../plugin/auth-providers";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
 import { ok, type PluginHttpResponse, type PluginHttpRoute, route, sse } from "../plugin/http";
@@ -12,6 +12,8 @@ import type { MetadataProvider, MetadataProviderContext, ProviderImageResult } f
 import { PluginServiceError } from "../plugin/services";
 import type { SubtitleProvider, SubtitleProviderContext } from "../plugin/subtitle-providers";
 import { createPluginManifestTestHost, createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
+import { type OperationHandlerTables, registerOperationHandler } from "./host/operations";
+import type { PluginOperationRegistration } from "./types";
 
 const candidate: ArtifactCreationCandidate = { mediaFileId: "mf-1", kind: "chapters", contentType: "application/json", size: 8 };
 
@@ -1424,6 +1426,78 @@ describe("testing host matches the production contract", () => {
 			{ id: "search.query", phase: "around" },
 			{ id: "search.query", phase: "after" },
 		]);
+	});
+
+	test("a second operation handler from the test plugin in one phase is refused as a duplicate", () => {
+		const host = createPluginTestHost();
+		host.operations.before("search.query", () => undefined);
+
+		expect(() => host.operations.before("search.query", () => undefined)).toThrow(
+			expect.objectContaining({
+				category: "conflict",
+				code: "plugin.operation_duplicate",
+				params: { operation: "search.query", phase: "before", plugin: "test-plugin" },
+			}),
+		);
+		// The refused handler was not registered; another phase or operation still is.
+		host.operations.after("search.query", () => undefined);
+		host.operations.before("recommendations.rank", (input) => input);
+		expect(host.registeredOperations).toEqual([
+			{ id: "search.query", phase: "before" },
+			{ id: "search.query", phase: "after" },
+			{ id: "recommendations.rank", phase: "before" },
+		]);
+	});
+
+	test("one phase accepts sixteen plugins and refuses the seventeenth, after the duplicate check", () => {
+		expect(PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE).toBe(16);
+		const tables: OperationHandlerTables = {};
+		const registered: PluginOperationRegistration[] = [];
+		for (let index = 0; index < 16; index++) {
+			registerOperationHandler(tables, registered, () => undefined, "search.query", {
+				phase: "before",
+				pluginId: `plugin-${index}`,
+				handler: () => undefined,
+			});
+		}
+		expect(registered).toHaveLength(16);
+
+		// Duplicate wins over the cap, as in the production bus insert order.
+		expect(() =>
+			registerOperationHandler(tables, registered, () => undefined, "search.query", {
+				phase: "before",
+				pluginId: "plugin-0",
+				handler: () => undefined,
+			}),
+		).toThrow(
+			expect.objectContaining({
+				category: "conflict",
+				code: "plugin.operation_duplicate",
+				params: { operation: "search.query", phase: "before", plugin: "plugin-0" },
+			}),
+		);
+		expect(() =>
+			registerOperationHandler(tables, registered, () => undefined, "search.query", {
+				phase: "before",
+				pluginId: "plugin-16",
+				handler: () => undefined,
+			}),
+		).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.operation_limit",
+				params: { operation: "search.query", phase: "before", max: 16 },
+			}),
+		);
+		expect(registered).toHaveLength(16);
+
+		// A different phase is unaffected by the full before phase.
+		registerOperationHandler(tables, registered, () => undefined, "search.query", {
+			phase: "around",
+			pluginId: "plugin-16",
+			handler: async (_input, next) => await next(),
+		});
+		expect(registered.at(-1)).toEqual({ id: "search.query", phase: "around" });
 	});
 
 	test("runOperation runs before, around and after handlers around the core call", async () => {

@@ -1,4 +1,5 @@
 import type { Logger } from "../../common/logger";
+import { PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE } from "../../common/plugin-runtime-limits";
 import {
 	PLUGIN_OPERATION_CAPABILITIES,
 	PLUGIN_OPERATION_PHASES,
@@ -16,21 +17,32 @@ import { deepFreeze, TEST_PLUGIN_ID, toError, withTimeout } from "../helpers";
 import type { PluginOperationRegistration } from "../types";
 import type { UseCapability } from "./registries";
 
+/** One registered handler, stamped with its plugin as the production bus stamps a contribution. */
+export interface OperationHandlerEntry<THandler> {
+	pluginId: string;
+	handler: THandler;
+}
+
 /** The handlers registered for one operation, per phase in registration order. */
 export interface OperationHandlers<TId extends PluginOperationId> {
-	before: Array<PluginBeforeHandler<TId>>;
-	around: Array<PluginAroundHandler<TId>>;
-	after: Array<PluginAfterHandler<TId>>;
+	before: Array<OperationHandlerEntry<PluginBeforeHandler<TId>>>;
+	around: Array<OperationHandlerEntry<PluginAroundHandler<TId>>>;
+	after: Array<OperationHandlerEntry<PluginAfterHandler<TId>>>;
 }
 
 /** Every operation's handler tables; an operation appears once a handler registers for it. */
 export type OperationHandlerTables = { [TId in PluginOperationId]?: OperationHandlers<TId> };
 
-/** One phase's registration, typed against the SDK handler for that phase. */
+/**
+ * One phase's registration, typed against the SDK handler for that phase.
+ * `pluginId` defaults to the test plugin; it exists so the registration
+ * helper can carry the production bus's per-plugin identity when its tables
+ * are driven directly.
+ */
 export type OperationRegistration<TId extends PluginOperationId> =
-	| { phase: "before"; handler: PluginBeforeHandler<TId> }
-	| { phase: "after"; handler: PluginAfterHandler<TId> }
-	| { phase: "around"; handler: PluginAroundHandler<TId> };
+	| { phase: "before"; handler: PluginBeforeHandler<TId>; pluginId?: string | undefined }
+	| { phase: "after"; handler: PluginAfterHandler<TId>; pluginId?: string | undefined }
+	| { phase: "around"; handler: PluginAroundHandler<TId>; pluginId?: string | undefined };
 
 function operationRejected(id: PluginOperationId, phase: PluginOperationPhase, error: PluginOperationRejection): PluginTestHostError {
 	return new PluginTestHostError("forbidden", "plugin.operation_rejected", error.message, error, {
@@ -44,6 +56,11 @@ function operationRejected(id: PluginOperationId, phase: PluginOperationPhase, e
  * Records one interception: the capability gate and the public registration
  * list stay as they were, but the handler is now kept for `runOperation`, and
  * a phase the operation does not expose is refused like production refuses it.
+ * Registration parity with the production bus `insert` follows: a plugin
+ * registering twice in one phase is refused (`plugin.operation_duplicate`,
+ * checked first) and a phase already carrying
+ * `PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE` handlers refuses the next one
+ * (`plugin.operation_limit`) — either refusal leaves the tables untouched.
  */
 export function registerOperationHandler<TId extends PluginOperationId>(
 	tables: OperationHandlerTables,
@@ -67,9 +84,28 @@ export function registerOperationHandler<TId extends PluginOperationId>(
 		// input shapes; reads through `id` recover the specific handler types.
 		Object.assign(tables, { [id]: entry });
 	}
-	if (registration.phase === "before") entry.before.push(registration.handler);
-	else if (registration.phase === "after") entry.after.push(registration.handler);
-	else entry.around.push(registration.handler);
+	const pluginId = registration.pluginId ?? TEST_PLUGIN_ID;
+	let entries: Array<{ pluginId: string }>;
+	if (registration.phase === "before") entries = entry.before;
+	else if (registration.phase === "after") entries = entry.after;
+	else entries = entry.around;
+	if (entries.some((registeredEntry) => registeredEntry.pluginId === pluginId)) {
+		fail("conflict", "plugin.operation_duplicate", `Plugin ${pluginId} already registers ${phase} on ${id}`, {
+			operation: id,
+			phase,
+			plugin: pluginId,
+		});
+	}
+	if (entries.length >= PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE) {
+		fail("validation", "plugin.operation_limit", `Operation ${id} has too many ${phase} handlers`, {
+			operation: id,
+			phase,
+			max: PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE,
+		});
+	}
+	if (registration.phase === "before") entry.before.push({ pluginId, handler: registration.handler });
+	else if (registration.phase === "after") entry.after.push({ pluginId, handler: registration.handler });
+	else entry.around.push({ pluginId, handler: registration.handler });
 	registered.push({ id, phase });
 }
 
@@ -97,7 +133,7 @@ export async function runOperation<TId extends PluginOperationId>(
 	}
 
 	let currentInput: PluginOperationInput<TId> = input;
-	for (const handler of handlers.before) {
+	for (const { handler } of handlers.before) {
 		const frozen = deepFreeze(structuredClone(currentInput));
 		try {
 			const transformed = await withTimeout(() => handler(frozen), timeoutMs);
@@ -110,7 +146,7 @@ export async function runOperation<TId extends PluginOperationId>(
 
 	const frozenInput = deepFreeze(structuredClone(currentInput));
 	let downstream: () => Promise<PluginOperationOutput<TId>> = async () => await execute(currentInput);
-	for (const handler of handlers.around) {
+	for (const { handler } of handlers.around) {
 		const inner = downstream;
 		downstream = async (): Promise<PluginOperationOutput<TId>> => {
 			let nextPromise: Promise<PluginOperationOutput<TId>> | undefined;
@@ -142,7 +178,7 @@ export async function runOperation<TId extends PluginOperationId>(
 	}
 	let currentOutput = await downstream();
 
-	for (const handler of handlers.after.toReversed()) {
+	for (const { handler } of handlers.after.toReversed()) {
 		const frozenOutput = deepFreeze(structuredClone(currentOutput));
 		try {
 			const transformed = await withTimeout(() => handler(frozenInput, frozenOutput), timeoutMs);

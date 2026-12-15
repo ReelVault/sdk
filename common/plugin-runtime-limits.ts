@@ -48,6 +48,14 @@ export const PLUGIN_MAX_SCHEDULED_TASKS = 32;
 export const PLUGIN_MAX_JOBS = 32;
 export const PLUGIN_MAX_HTTP_ROUTES = 64;
 
+/**
+ * Operation handlers one phase of one operation may carry across all plugins.
+ * The server bus and the test host enforce the same cap
+ * (`plugin.operation_limit`); one plugin may contribute only once per phase
+ * (`plugin.operation_duplicate`, checked first).
+ */
+export const PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE = 16;
+
 /** The server's plugin-job retry cap: attempts clamp into `1..PLUGIN_MAX_JOB_ATTEMPTS` at registration and enqueue. */
 export const PLUGIN_MAX_JOB_ATTEMPTS = 25;
 /** The server worker retry-delay ceiling (one day): fixed and exponential backoffs never wait longer than this. */
