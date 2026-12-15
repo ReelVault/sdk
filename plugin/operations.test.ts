@@ -3,6 +3,8 @@ import type { UniversalSearchResponse } from "../common";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import {
 	PLUGIN_OPERATION_CAPABILITIES,
+	PLUGIN_OPERATION_PHASE_LIST,
+	PLUGIN_OPERATION_PHASE_SET,
 	PLUGIN_OPERATION_PHASES,
 	type PluginAfterHandler,
 	type PluginAroundHandler,
@@ -118,6 +120,12 @@ describe("operation catalog", () => {
 		expect(PLUGIN_OPERATION_CAPABILITIES["trending.rank"]).toBe("discoveryHooks");
 		expect(PLUGIN_OPERATION_PHASES["recommendations.rank"]).toEqual(["before", "around", "after"]);
 		expect(PLUGIN_OPERATION_PHASES["trending.rank"]).toEqual(["before", "around", "after"]);
+	});
+
+	test("the flat phase list and set are the union of the per-operation phases", () => {
+		expect(PLUGIN_OPERATION_PHASE_LIST).toEqual(["before", "around", "after"]);
+		expect([...PLUGIN_OPERATION_PHASE_SET]).toEqual(["before", "around", "after"]);
+		expect(PLUGIN_OPERATION_PHASE_SET.has("during")).toBe(false);
 	});
 
 	test("rejecting an operation throws a distinguishable rejection", () => {

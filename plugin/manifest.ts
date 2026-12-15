@@ -6,6 +6,30 @@ import type { PluginCapabilityName, PluginCspDirectives, PluginManifestApiVersio
 export type { PluginOperationPhase } from "../common/plugin-operations";
 export type { PluginCapabilityName, PluginManifestApiVersion, PluginProviderKind } from "./vocabulary";
 
+/**
+ * Manifest grammar shared by the server validator, the author checker and
+ * the template preflight, so an id accepted in one place is accepted in all.
+ * `PLUGIN_ID_PATTERN` is the plugin id (also dependency/conflict ids);
+ * `PLUGIN_OPERATION_ID_PATTERN` is a dotted lowercase operation or provider
+ * contribution id. Neither pattern bounds length — callers keep their own
+ * length caps.
+ */
+export const PLUGIN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+export const PLUGIN_OPERATION_ID_PATTERN = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)*$/;
+
+/** Quota ceilings of one manifest, enforced identically by the server and the author checker. */
+export const PLUGIN_QUOTA_MAX_STORAGE_BYTES = 1024 * 1024 * 1024;
+export const PLUGIN_QUOTA_MAX_HTTP_REQUESTS_PER_MINUTE = 10_000;
+export const PLUGIN_QUOTA_MAX_CPU_MS_PER_CALL = 300_000;
+export const PLUGIN_QUOTA_MAX_MEMORY_BYTES = 512 * 1024 * 1024;
+
+export const PLUGIN_QUOTA_MAX = {
+	storageBytes: PLUGIN_QUOTA_MAX_STORAGE_BYTES,
+	httpRequestsPerMinute: PLUGIN_QUOTA_MAX_HTTP_REQUESTS_PER_MINUTE,
+	cpuMsPerCall: PLUGIN_QUOTA_MAX_CPU_MS_PER_CALL,
+	memoryBytes: PLUGIN_QUOTA_MAX_MEMORY_BYTES,
+} as const satisfies Readonly<Record<keyof NonNullable<PluginManifest["quotas"]>, number>>;
+
 /** A declared operation interception. The runtime registration must match it when `contributes` is present. */
 export interface PluginOperationContribution {
 	id: PluginOperationId;

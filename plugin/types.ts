@@ -31,6 +31,7 @@ export type { PluginFetch } from "./http";
 export type {
 	BackoffType,
 	PluginEnqueueOptions,
+	PluginJobBackoff,
 	PluginJobBatchItem,
 	PluginJobBatchOptions,
 	PluginJobContext,

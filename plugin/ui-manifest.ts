@@ -11,6 +11,15 @@ import type {
 export type { PluginDialogSize, PluginLocalizedText, PluginSlotName, PluginTabHostName } from "./vocabulary";
 
 /**
+ * UI manifest grammar shared by the server validator and the author checker:
+ * contribution ids, the single-segment page path mounted under
+ * `/plugins/<id>/page/`, and custom-element tag names.
+ */
+export const PLUGIN_UI_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+export const PLUGIN_UI_PAGE_PATH_PATTERN = /^[A-Za-z0-9._-]+$/;
+export const PLUGIN_UI_CUSTOM_ELEMENT_PATTERN = /^[a-z][a-z0-9._]*-[a-z0-9._-]*$/;
+
+/**
  * Plugin UI Manifest (`ui.json`)
  *
  * Declares where a plugin contributes UI. A surface renders either as a

@@ -1,13 +1,8 @@
-import {
-	PLUGIN_MAX_JOB_ATTEMPTS,
-	PLUGIN_MAX_JOB_RETRY_DELAY_MS,
-	PLUGIN_MAX_JOBS,
-	PLUGIN_MAX_SCHEDULED_TASKS,
-} from "../../common/plugin-runtime-limits";
+import { PLUGIN_MAX_JOB_ATTEMPTS, PLUGIN_MAX_JOBS, PLUGIN_MAX_SCHEDULED_TASKS } from "../../common/plugin-runtime-limits";
 import type { TaskTrigger } from "../../common/scheduled-tasks";
 import type {
-	BackoffType,
 	PluginEnqueueOptions,
+	PluginJobBackoff,
 	PluginJobBatchItem,
 	PluginJobBatchOptions,
 	PluginJobDefinition,
@@ -15,13 +10,12 @@ import type {
 	PluginJobRegistration,
 	PluginScheduledTaskDefinition,
 } from "../../plugin/jobs";
+import { computePluginJobRetryDelay, PLUGIN_BACKOFF_TYPE_SET } from "../../plugin/jobs";
 import { validateCronExpression } from "../../plugin/validation";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
 import { asPromise, TEST_PLUGIN_ID } from "../helpers";
 import type { EnqueuedPluginJob } from "../types";
-
-const PLUGIN_BACKOFF_TYPES: ReadonlySet<string> = new Set(["fixed", "exponential"]);
 
 function invalidJobOption(option: string, value: unknown): never {
 	return fail("validation", "plugin.job_options_invalid", `Plugin '${TEST_PLUGIN_ID}' job enqueue option '${option}' is invalid.`, {
@@ -39,11 +33,9 @@ function clampAttempts(value: number | undefined): number | undefined {
 }
 
 /** Validates one backoff into its normalized (floored, non-negative) form, refusing an unknown type or non-finite delay like the server. */
-export function normalizeBackoff(
-	backoff: { type: BackoffType; delayMs: number } | undefined,
-): { type: BackoffType; delayMs: number } | undefined {
+export function normalizeBackoff(backoff: PluginJobBackoff | undefined): PluginJobBackoff | undefined {
 	if (!backoff) return undefined;
-	if (!PLUGIN_BACKOFF_TYPES.has(backoff.type)) invalidJobOption("backoff.type", backoff.type);
+	if (!PLUGIN_BACKOFF_TYPE_SET.has(backoff.type)) invalidJobOption("backoff.type", backoff.type);
 	if (!Number.isFinite(backoff.delayMs)) invalidJobOption("backoff.delayMs", backoff.delayMs);
 
 	return { type: backoff.type, delayMs: Math.max(0, Math.floor(backoff.delayMs)) };
@@ -96,11 +88,10 @@ export function normalizeRetryAttempts(attempts: number | undefined): number {
 }
 
 /** The delay the server worker would wait after `attempt` (1-based) failed; the test host records it instead of sleeping. */
-export function retryDelayMs(backoff: { type: BackoffType; delayMs: number } | undefined, attempt: number): number {
+export function retryDelayMs(backoff: PluginJobBackoff | undefined, attempt: number): number {
 	if (!backoff) return 0;
-	if (backoff.type === "fixed") return Math.min(backoff.delayMs, PLUGIN_MAX_JOB_RETRY_DELAY_MS);
 
-	return Math.min(backoff.delayMs * 2 ** Math.max(0, attempt - 1), PLUGIN_MAX_JOB_RETRY_DELAY_MS);
+	return computePluginJobRetryDelay({ attempts: attempt, backoffType: backoff.type, backoffDelayMs: backoff.delayMs });
 }
 
 /** One active (pending or running) deduped job: the handle a duplicate enqueue returns instead of a second entry. */

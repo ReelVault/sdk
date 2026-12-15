@@ -85,6 +85,7 @@ export type {
 	RouteDefinition,
 } from "./http";
 export { created, fail, ok, PLUGIN_ROUTE_ACCESS_LEVEL_SET, PLUGIN_ROUTE_ACCESS_LEVELS, route, sse } from "./http";
+export { computePluginJobRetryDelay, PLUGIN_BACKOFF_TYPE_SET, PLUGIN_BACKOFF_TYPES } from "./jobs";
 export type {
 	PluginCapabilityName,
 	PluginContributions,
@@ -98,6 +99,15 @@ export type {
 	PluginProviderKind,
 	PluginRouteContribution,
 	PluginServiceContract,
+} from "./manifest";
+export {
+	PLUGIN_ID_PATTERN,
+	PLUGIN_OPERATION_ID_PATTERN,
+	PLUGIN_QUOTA_MAX,
+	PLUGIN_QUOTA_MAX_CPU_MS_PER_CALL,
+	PLUGIN_QUOTA_MAX_HTTP_REQUESTS_PER_MINUTE,
+	PLUGIN_QUOTA_MAX_MEMORY_BYTES,
+	PLUGIN_QUOTA_MAX_STORAGE_BYTES,
 } from "./manifest";
 export type {
 	OutgoingNotification,
@@ -121,7 +131,14 @@ export type {
 	SearchOperationInput,
 	TrendingRankInput,
 } from "./operations";
-export { PLUGIN_OPERATION_CAPABILITIES, PLUGIN_OPERATION_PHASES, PluginOperationRejection, rejectPluginOperation } from "./operations";
+export {
+	PLUGIN_OPERATION_CAPABILITIES,
+	PLUGIN_OPERATION_PHASE_LIST,
+	PLUGIN_OPERATION_PHASE_SET,
+	PLUGIN_OPERATION_PHASES,
+	PluginOperationRejection,
+	rejectPluginOperation,
+} from "./operations";
 export type { PluginPolicyRuleInput, PluginProfilePolicies } from "./profile-policies";
 
 export type { PluginRealtime, PluginRealtimeRooms, PluginRoom, PluginRoomMember, PluginRoomMessage, PluginRoomOptions } from "./realtime";
@@ -183,6 +200,8 @@ export type {
 	PluginUiManifest,
 	PluginUiManifestResponse,
 } from "./ui-manifest";
+
+export { PLUGIN_UI_CUSTOM_ELEMENT_PATTERN, PLUGIN_UI_ID_PATTERN, PLUGIN_UI_PAGE_PATH_PATTERN } from "./ui-manifest";
 
 export type {
 	PluginSchemaAction,

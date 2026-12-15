@@ -78,6 +78,11 @@ export const PLUGIN_OPERATION_PHASES = {
 	"trending.rank": ["before", "around", "after"],
 } as const satisfies Record<PluginOperationId, readonly PluginOperationPhase[]>;
 
+/** Every operation phase any operation exposes, in first-seen order (`before`, `around`, `after` today). */
+export const PLUGIN_OPERATION_PHASE_LIST: readonly PluginOperationPhase[] = [...new Set(Object.values(PLUGIN_OPERATION_PHASES).flat())];
+
+export const PLUGIN_OPERATION_PHASE_SET: ReadonlySet<string> = new Set(PLUGIN_OPERATION_PHASE_LIST);
+
 /** Stops the operation chain without counting the stop as a plugin failure. */
 export class PluginOperationRejection extends Error {
 	constructor(message: string) {

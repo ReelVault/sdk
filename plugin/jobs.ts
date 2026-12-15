@@ -1,7 +1,33 @@
 import type { Logger } from "../common/logger";
+import { PLUGIN_MAX_JOB_RETRY_DELAY_MS } from "../common/plugin-runtime-limits";
 import type { TaskTrigger } from "../common/scheduled-tasks";
 
-export type BackoffType = "fixed" | "exponential";
+/** Every job backoff type the host accepts, in declaration order. The server and the test host validate against this one list. */
+export const PLUGIN_BACKOFF_TYPES = ["fixed", "exponential"] as const;
+
+export type BackoffType = (typeof PLUGIN_BACKOFF_TYPES)[number];
+
+export const PLUGIN_BACKOFF_TYPE_SET: ReadonlySet<string> = new Set(PLUGIN_BACKOFF_TYPES);
+
+/** One job backoff declaration: the strategy and its base delay in milliseconds. */
+export interface PluginJobBackoff {
+	type: BackoffType;
+	delayMs: number;
+}
+
+/**
+ * The wait before the next run after attempt `attempts` (1-based) failed: a
+ * fixed backoff always waits `backoffDelayMs`, an exponential one waits
+ * `backoffDelayMs * 2 ** (attempts - 1)`. Both stop at
+ * {@link PLUGIN_MAX_JOB_RETRY_DELAY_MS}; there is no jitter. This is the
+ * server worker's retry-delay rule, shared so the test host records the same
+ * delays the server would wait.
+ */
+export function computePluginJobRetryDelay(options: { attempts: number; backoffType: BackoffType; backoffDelayMs: number }): number {
+	if (options.backoffType === "fixed") return Math.min(options.backoffDelayMs, PLUGIN_MAX_JOB_RETRY_DELAY_MS);
+
+	return Math.min(options.backoffDelayMs * 2 ** Math.max(0, options.attempts - 1), PLUGIN_MAX_JOB_RETRY_DELAY_MS);
+}
 
 export interface PluginJobContext<TData = unknown> {
 	taskId: string;
@@ -18,7 +44,7 @@ export interface PluginJobContext<TData = unknown> {
 
 export interface PluginJobOptions {
 	attempts?: number | undefined;
-	backoff?: { type: BackoffType; delayMs: number } | undefined;
+	backoff?: PluginJobBackoff | undefined;
 	removeOnComplete?: boolean | number | undefined;
 	removeOnFail?: boolean | number | undefined;
 	concurrency?: number | undefined;
@@ -32,7 +58,7 @@ export interface PluginEnqueueOptions {
 	priority?: number | undefined;
 	delayMs?: number | undefined;
 	attempts?: number | undefined;
-	backoff?: { type: BackoffType; delayMs: number } | undefined;
+	backoff?: PluginJobBackoff | undefined;
 }
 
 export interface PluginJobBatchItem<TData = unknown> {
