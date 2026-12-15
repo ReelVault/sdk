@@ -1,3 +1,4 @@
+import type { ApiKeyScope } from "../common/api-keys";
 import type { LogLevel } from "../common/logger";
 import type { PluginConfig } from "../plugin/config";
 import type { PluginHttpStream, PluginHttpUser } from "../plugin/http";
@@ -119,6 +120,15 @@ export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfi
 		| undefined;
 	/** Clock for room expiry, blob expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
 	now?: (() => number) | undefined;
+	/**
+	 * Whether the caller's active profile locks admin access, mirroring the
+	 * server's admin-profile policy: on `admin` routes, after the read-only
+	 * API-key and role gates pass, `callRoute` refuses a restricted profile
+	 * with `auth.admin_profile_restricted`. Receives the caller's
+	 * `profileId` (`undefined` when none is active, which production reads as
+	 * unrestricted); unset means no profile is restricted.
+	 */
+	isAdminProfileRestricted?: PluginTestHostAdminProfileRestrictedResolver | undefined;
 	limits?: PluginTestHostLimits | undefined;
 	/** Manifest contract version exposed as `host.apiVersion`; defaults to the latest version in `PLUGIN_MANIFEST_API_VERSIONS`. */
 	apiVersion?: PluginManifestApiVersion | undefined;
@@ -157,6 +167,29 @@ export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfi
  */
 export type PluginTestHostConfig<Config extends PluginConfig = PluginConfig> = PluginTestHostOptions<Config>;
 
+/**
+ * Decides whether a profile locks admin access for `callRoute`; see
+ * {@link PluginTestHostOptions.isAdminProfileRestricted}. Mirrors the
+ * server's `isAdminProfileRestricted(profileId)` check.
+ */
+export type PluginTestHostAdminProfileRestrictedResolver = (profileId: string | undefined) => boolean | Promise<boolean>;
+
+/**
+ * The caller a test supplies to `callRoute`: the production dispatch facts
+ * plus its test-only inputs. `apiKeyScope` is the caller's API-key scope and
+ * `storedRole` is the role stored on the user row (consulted on `admin`
+ * routes only when the session `role` is not `"admin"`, exactly like
+ * production); both default to the current behavior when unset (`full`
+ * scope, no stored role). Neither fact ever reaches the handler — it sees
+ * the plain {@link PluginHttpUser}, with `role` defaulted to `"user"` when
+ * the session carries none.
+ */
+export interface PluginTestHostRouteUser extends Omit<PluginHttpUser, "role"> {
+	role?: string | undefined;
+	apiKeyScope?: ApiKeyScope | undefined;
+	storedRole?: string | undefined;
+}
+
 /** Inputs a test supplies to `callRoute`; only method and path are required. */
 export interface PluginTestHostRouteRequest {
 	params?: Readonly<Record<string, string>> | undefined;
@@ -164,7 +197,7 @@ export interface PluginTestHostRouteRequest {
 	body?: unknown;
 	rawBody?: Uint8Array | undefined;
 	headers?: Readonly<Record<string, string>> | undefined;
-	user?: PluginHttpUser | undefined;
+	user?: PluginTestHostRouteUser | undefined;
 }
 
 /** The response the test host returns from `callRoute`. */

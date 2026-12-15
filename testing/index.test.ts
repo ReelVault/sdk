@@ -1638,6 +1638,186 @@ describe("testing host matches the production contract", () => {
 		});
 	});
 
+	test("callRoute refuses a read-only API key on an admin route before the role check, like production", async () => {
+		const host = createPluginTestHost();
+		const handled: string[] = [];
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/admin",
+				access: "admin",
+				handler: ({ user }) => {
+					handled.push(user.id);
+
+					return ok({ id: user.id });
+				},
+			}),
+		);
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/me",
+				access: "user",
+				handler: ({ user }) => {
+					handled.push(user.id);
+
+					return ok({ id: user.id });
+				},
+			}),
+		);
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/open",
+				access: "public",
+				handler: ({ user }) => {
+					handled.push(user.id);
+
+					return ok({ id: user.id });
+				},
+			}),
+		);
+
+		// A read-only key never acts as its creator-administrator, whatever the session role says.
+		await expect(host.callRoute("GET", "/admin", { user: { id: "a-1", role: "admin", apiKeyScope: "read_only" } })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "api_key.read_only",
+		});
+		await expect(host.callRoute("GET", "/admin", { user: { id: "a-1", role: "user", apiKeyScope: "read_only" } })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "api_key.read_only",
+		});
+		// Authentication is still checked first: no id means no caller, read-only key or not.
+		await expect(host.callRoute("GET", "/admin", { user: { id: "", role: "admin", apiKeyScope: "read_only" } })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.route_forbidden",
+		});
+		expect(handled).toEqual([]);
+		// The read-only gate is admin-route-scoped: user and public routes are unaffected.
+		expect(await host.callRoute("GET", "/me", { user: { id: "a-1", role: "admin", apiKeyScope: "read_only" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "a-1" },
+		});
+		expect(await host.callRoute("GET", "/open", { user: { id: "a-1", role: "admin", apiKeyScope: "read_only" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "" },
+		});
+		// A full-scope key on an admin caller passes, and the handler never sees the test-only facts.
+		expect(await host.callRoute("GET", "/admin", { user: { id: "a-1", role: "admin", apiKeyScope: "full", storedRole: "user" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "a-1" },
+		});
+	});
+
+	test("callRoute falls back to the stored role when the session role is not admin, like production", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/admin",
+				access: "admin",
+				handler: ({ user }) => ok({ id: user.id, role: user.role }),
+			}),
+		);
+
+		// No session role at all: the stored role admits the caller, and the handler sees production's
+		// defaulted `user` role, never the stored one.
+		expect(await host.callRoute("GET", "/admin", { user: { id: "a-1", storedRole: "admin" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "a-1", role: "user" },
+		});
+		// A non-admin session role still falls back to a stored admin role.
+		expect(await host.callRoute("GET", "/admin", { user: { id: "a-1", role: "user", storedRole: "admin" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "a-1", role: "user" },
+		});
+		await expect(host.callRoute("GET", "/admin", { user: { id: "u-1", role: "user", storedRole: "user" } })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.route_forbidden",
+			params: { access: "admin", method: "GET", path: "/admin" },
+		});
+		await expect(host.callRoute("GET", "/admin", { user: { id: "u-1" } })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.route_forbidden",
+		});
+		// A session admin role admits even when the stored role is not admin.
+		expect(await host.callRoute("GET", "/admin", { user: { id: "a-1", role: "admin", storedRole: "user" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "a-1", role: "admin" },
+		});
+	});
+
+	test("callRoute refuses an admin-profile-restricted caller on an admin route, like production", async () => {
+		const host = createPluginTestHost({
+			isAdminProfileRestricted: async (profileId) => profileId === "locked",
+		});
+		const handled: string[] = [];
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/admin",
+				access: "admin",
+				handler: ({ user }) => {
+					handled.push(user.id);
+
+					return ok({ id: user.id });
+				},
+			}),
+		);
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/me",
+				access: "user",
+				handler: ({ user }) => {
+					handled.push(user.id);
+
+					return ok({ id: user.id });
+				},
+			}),
+		);
+
+		await expect(host.callRoute("GET", "/admin", { user: { id: "a-1", role: "admin", profileId: "locked" } })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "auth.admin_profile_restricted",
+		});
+		// The role gate runs first: a non-admin on a restricted profile is a plain route refusal.
+		await expect(host.callRoute("GET", "/admin", { user: { id: "u-1", role: "user", profileId: "locked" } })).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.route_forbidden",
+		});
+		// The read-only gate runs before the profile check too.
+		await expect(
+			host.callRoute("GET", "/admin", { user: { id: "a-1", role: "admin", profileId: "locked", apiKeyScope: "read_only" } }),
+		).rejects.toMatchObject({
+			category: "forbidden",
+			code: "api_key.read_only",
+		});
+		expect(handled).toEqual([]);
+		// Unrestricted profiles (including no active profile) pass, on admin and user routes alike.
+		expect(await host.callRoute("GET", "/admin", { user: { id: "a-1", role: "admin", profileId: "open" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "a-1" },
+		});
+		expect(await host.callRoute("GET", "/admin", { user: { id: "a-1", role: "admin" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "a-1" },
+		});
+		expect(await host.callRoute("GET", "/me", { user: { id: "a-1", role: "admin", profileId: "locked" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { id: "a-1" },
+		});
+	});
+
 	test("callRoute drops the response headers production never sends", async () => {
 		const host = createPluginTestHost();
 		await host.routes.register(

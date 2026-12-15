@@ -1,11 +1,17 @@
 import { Value } from "@sinclair/typebox/value";
 import type { Logger } from "../../common/logger";
 import { PLUGIN_ROUTE_TIMEOUT_MS } from "../../common/plugin-runtime-limits";
-import type { PluginHttpMethod, PluginHttpRoute } from "../../plugin/http";
+import type { PluginHttpMethod, PluginHttpRoute, PluginHttpUser } from "../../plugin/http";
 import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefinition } from "../../plugin/jobs";
 import { fail, PluginTestHostError } from "../errors";
 import { isPluginHttpResponse, toError, withTimeout } from "../helpers";
-import type { PluginTestHostJobOptions, PluginTestHostRouteRequest, PluginTestHostRouteResponse } from "../types";
+import type {
+	PluginTestHostAdminProfileRestrictedResolver,
+	PluginTestHostJobOptions,
+	PluginTestHostRouteRequest,
+	PluginTestHostRouteResponse,
+	PluginTestHostRouteUser,
+} from "../types";
 import { jobWorkerId, normalizeRunAttempt, serializeJobData, taskWorkerId } from "./jobs";
 
 export function resolveRoute(
@@ -92,6 +98,24 @@ function assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value
 	}
 }
 
+/**
+ * The caller identity a handler (or the simulated request context) sees:
+ * public routes and missing callers are the explicit anonymous
+ * `{ id: "", role: "public" }`, and the test-only dispatch facts
+ * (`apiKeyScope`, `storedRole`) never cross into it — production forwards
+ * only id, role (defaulted to `"user"` when the session carries none) and
+ * the active profile.
+ */
+export function toPluginHttpUser(user: PluginTestHostRouteUser | undefined, isPublic: boolean): PluginHttpUser {
+	if (isPublic || !user) return { id: "", role: "public" };
+
+	return {
+		id: user.id,
+		role: user.role ?? "user",
+		...(user.profileId ? { profileId: user.profileId } : {}),
+	};
+}
+
 /** Resolves one registered route, validates the request and runs its handler under the route timeout budget. */
 export async function callRoute(
 	routes: readonly PluginHttpRoute[],
@@ -99,6 +123,7 @@ export async function callRoute(
 	path: string,
 	request: PluginTestHostRouteRequest = {},
 	routeTimeoutMs: number = PLUGIN_ROUTE_TIMEOUT_MS,
+	isAdminProfileRestricted?: PluginTestHostAdminProfileRestrictedResolver,
 ): Promise<PluginTestHostRouteResponse> {
 	const resolved = resolveRoute(routes, method, path);
 	if (!resolved) {
@@ -110,15 +135,36 @@ export async function callRoute(
 	// A missing user is an explicit anonymous caller ({ id: "", role: "public" }),
 	// never an invented signed-in one; public routes do not see a caller identity
 	// even when a session is present. A non-public route therefore refuses an
-	// anonymous (or empty-id) call exactly like production.
+	// anonymous (or empty-id) call exactly like production, which maps its
+	// codeless denials to `plugin.route_forbidden`.
 	const suppliedUser = request.user;
-	const user = isPublic || !suppliedUser ? { id: "", role: "public" } : suppliedUser;
-	if (!isPublic && (!suppliedUser?.id || (access === "admin" && suppliedUser.role !== "admin"))) {
-		fail("forbidden", "plugin.route_forbidden", `Plugin route ${method} ${path} requires ${access} access`, {
-			access,
-			method,
-			path,
-		});
+	const user = toPluginHttpUser(suppliedUser, isPublic);
+	if (!isPublic) {
+		if (!suppliedUser?.id) {
+			fail("forbidden", "plugin.route_forbidden", `Plugin route ${method} ${path} requires ${access} access`, {
+				access,
+				method,
+				path,
+			});
+		}
+		if (access === "admin") {
+			// Production order: a read-only API key never acts as its creator-administrator,
+			// before the role check; the stored role is the fallback when the session
+			// role is not admin; only then does the profile policy lock admin access.
+			if (suppliedUser.apiKeyScope === "read_only") {
+				fail("forbidden", "api_key.read_only", "This API key is read-only");
+			}
+			if (suppliedUser.role !== "admin" && suppliedUser.storedRole !== "admin") {
+				fail("forbidden", "plugin.route_forbidden", `Plugin route ${method} ${path} requires ${access} access`, {
+					access,
+					method,
+					path,
+				});
+			}
+			if (isAdminProfileRestricted && (await isAdminProfileRestricted(suppliedUser.profileId))) {
+				fail("forbidden", "auth.admin_profile_restricted", "This profile's policy does not allow admin access");
+			}
+		}
 	}
 	const params: Record<string, string> = { ...request.params, ...resolved.params };
 	const query: Readonly<Record<string, string>> = request.query ?? {};

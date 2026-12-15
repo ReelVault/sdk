@@ -100,6 +100,7 @@ import type {
 	PluginOperationRegistration,
 	PluginRealtimeCapture,
 	PluginRoomCapture,
+	PluginTestHostAdminProfileRestrictedResolver,
 	PluginTestHostFfmpegAnalyseResult,
 	PluginTestHostHttpCapture,
 	PluginTestHostHttpResponder,
@@ -121,6 +122,7 @@ import {
 	resolveRoute,
 	runJob as runJobDriver,
 	runTask as runTaskDriver,
+	toPluginHttpUser,
 } from "./driver";
 import { type ErasedEventHandler, emitPluginEvent } from "./events";
 import {
@@ -323,6 +325,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	private readonly notificationsPerDay: number;
 	private readonly jobTimeoutMs: number;
 	private readonly routeTimeoutMs: number;
+	private readonly isAdminProfileRestricted: PluginTestHostAdminProfileRestrictedResolver | undefined;
 	private readonly httpFetchResponders: readonly PluginTestHostHttpResponder[];
 	private readonly storageQuotaBytes: number | undefined;
 	private notificationQuotaDay = "";
@@ -754,6 +757,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			1;
 		this.capabilities = declaredCapabilities === undefined ? [...PLUGIN_CAPABILITIES] : [...declaredCapabilities];
 		this.now = typeof options.now === "function" ? options.now : Date.now;
+		this.isAdminProfileRestricted = options.isAdminProfileRestricted;
 		const notificationsPerDay = limits?.notificationsPerDay ?? options.notificationsPerDay;
 		this.notificationsPerDay =
 			typeof notificationsPerDay === "number" && Number.isFinite(notificationsPerDay) && notificationsPerDay >= 0
@@ -791,12 +795,12 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		if (resolved?.route.access === "public") {
 			this.requestContext = { user: { id: "", role: "public" }, isPublic: true };
 		} else if (request.user) {
-			this.requestContext = { user: request.user, profileId: request.user.profileId, isPublic: false };
+			this.requestContext = { user: toPluginHttpUser(request.user, false), profileId: request.user.profileId, isPublic: false };
 		} else {
 			this.requestContext = { user: { id: "", role: "public" }, isPublic: false };
 		}
 		try {
-			return await callRouteDriver(this.registeredRoutes, method, path, request, this.routeTimeoutMs);
+			return await callRouteDriver(this.registeredRoutes, method, path, request, this.routeTimeoutMs, this.isAdminProfileRestricted);
 		} finally {
 			this.requestContext = previous;
 		}

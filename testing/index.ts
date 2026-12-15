@@ -6,6 +6,7 @@ export type {
 	PluginOperationRegistration,
 	PluginRealtimeCapture,
 	PluginRoomCapture,
+	PluginTestHostAdminProfileRestrictedResolver,
 	PluginTestHostConfig,
 	PluginTestHostFfmpegAnalyseResult,
 	PluginTestHostHttpCapture,
@@ -21,4 +22,5 @@ export type {
 	PluginTestHostRequestContext,
 	PluginTestHostRouteRequest,
 	PluginTestHostRouteResponse,
+	PluginTestHostRouteUser,
 } from "./types";
