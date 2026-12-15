@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { Type as t } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { ApiErrorResponseSchema } from "../common/api";
-import type { PluginHttpMethod, PluginHttpRequest, PluginHttpStream, PluginRoutePathSegment } from "./http";
+import type { IsAssignable } from "../tests/helpers/is-assignable";
+import type { PluginHttpMethod, PluginHttpRequest, PluginHttpStream, PluginHttpUser, PluginRoutePathSegment } from "./http";
 import {
 	fail,
 	matchPluginRouteSegments,
@@ -17,6 +18,36 @@ import {
 	sse,
 } from "./http";
 import { PLUGIN_CAPABILITIES } from "./vocabulary";
+
+/** Compile probes: `bun run check-types` pins the caller identity's additive display-name fields. */
+type _HttpUserShape = IsAssignable<
+	{
+		id: string;
+		role: string;
+		name?: string | undefined;
+		profileId?: string | undefined;
+		profileName?: string | undefined;
+	},
+	PluginHttpUser
+>;
+type _HttpUserShapeExact = IsAssignable<
+	PluginHttpUser,
+	{
+		id: string;
+		role: string;
+		name?: string | undefined;
+		profileId?: string | undefined;
+		profileName?: string | undefined;
+	}
+>;
+type _HttpUserNameNotString = IsAssignable<{ id: string; role: string; name: number }, PluginHttpUser>;
+type _HttpUserProfileNameNotString = IsAssignable<{ id: string; role: string; profileName: number }, PluginHttpUser>;
+const _httpUserProbes: [_HttpUserShape, _HttpUserShapeExact, _HttpUserNameNotString, _HttpUserProfileNameNotString] = [
+	true,
+	true,
+	false,
+	false,
+];
 
 async function readStream(stream: PluginHttpStream | undefined): Promise<string> {
 	if (!(stream instanceof ReadableStream)) throw new Error("The SSE response has no readable stream");

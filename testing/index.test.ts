@@ -3387,6 +3387,46 @@ describe("testing host matches the production contract", () => {
 		});
 	});
 
+	test("callRoute forwards the caller and profile display names on authenticated routes and none on public routes", async () => {
+		const host = createPluginTestHost();
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/mine",
+				access: "user",
+				handler: ({ user }) => ok({ name: user.name ?? null, profileName: user.profileName ?? null }),
+			}),
+		);
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/open",
+				access: "public",
+				handler: ({ user }) => ok({ name: user.name ?? null, profileName: user.profileName ?? null }),
+			}),
+		);
+
+		expect(
+			await host.callRoute("GET", "/mine", { user: { id: "u-1", role: "user", name: "Ada", profileId: "p-1", profileName: "Kids" } }),
+		).toEqual({
+			status: 200,
+			headers: {},
+			body: { name: "Ada", profileName: "Kids" },
+		});
+		expect(await host.callRoute("GET", "/mine", { user: { id: "u-1", role: "user" } })).toEqual({
+			status: 200,
+			headers: {},
+			body: { name: null, profileName: null },
+		});
+		expect(
+			await host.callRoute("GET", "/open", { user: { id: "u-1", role: "admin", name: "Ada", profileId: "p-1", profileName: "Kids" } }),
+		).toEqual({
+			status: 200,
+			headers: {},
+			body: { name: null, profileName: null },
+		});
+	});
+
 	test("http.fetch answers from programmed responders and records every call", async () => {
 		const host = createPluginTestHost({
 			httpFetchResponders: [

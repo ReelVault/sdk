@@ -186,7 +186,8 @@ export type PluginTestHostAdminProfileRestrictedResolver = (profileId: string | 
  * production); both default to the current behavior when unset (`full`
  * scope, no stored role). Neither fact ever reaches the handler — it sees
  * the plain {@link PluginHttpUser}, with `role` defaulted to `"user"` when
- * the session carries none.
+ * the session carries none and the supplied `name`/`profileName` forwarded
+ * like production (public routes stay anonymous and drop them).
  */
 export interface PluginTestHostRouteUser extends Omit<PluginHttpUser, "role"> {
 	role?: string | undefined;

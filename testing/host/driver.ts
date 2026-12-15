@@ -99,8 +99,8 @@ function assertRoutePart(route: PluginHttpRoute, part: "params" | "query", value
  * public routes and missing callers are the explicit anonymous
  * `{ id: "", role: "public" }`, and the test-only dispatch facts
  * (`apiKeyScope`, `storedRole`) never cross into it — production forwards
- * only id, role (defaulted to `"user"` when the session carries none) and
- * the active profile.
+ * only id, role (defaulted to `"user"` when the session carries none), the
+ * caller's display name and the active profile (id and name).
  */
 export function toPluginHttpUser(user: PluginTestHostRouteUser | undefined, isPublic: boolean): PluginHttpUser {
 	if (isPublic || !user) return { id: "", role: "public" };
@@ -108,7 +108,9 @@ export function toPluginHttpUser(user: PluginTestHostRouteUser | undefined, isPu
 	return {
 		id: user.id,
 		role: user.role ?? "user",
+		...(user.name ? { name: user.name } : {}),
 		...(user.profileId ? { profileId: user.profileId } : {}),
+		...(user.profileName ? { profileName: user.profileName } : {}),
 	};
 }
 

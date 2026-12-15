@@ -33,11 +33,21 @@ export interface PluginHttpUser {
 	id: string;
 	role: string;
 	/**
+	 * The caller's display name (the account's `name`). Absent on `public`
+	 * routes, whose user is always the empty `{ id: "", role: "public" }`.
+	 */
+	name?: string | undefined;
+	/**
 	 * The caller's active profile on `user` and `admin` routes, when one is
 	 * active. Absent when no profile is active, and on `public` routes, whose
 	 * user is always the empty `{ id: "", role: "public" }` with no profile.
 	 */
 	profileId?: string | undefined;
+	/**
+	 * The active profile's display name (the profile's `name`), when one is
+	 * active. Absent with `profileId` and on `public` routes.
+	 */
+	profileName?: string | undefined;
 }
 
 export interface PluginHttpRequest<TBody = unknown, TQuery = Readonly<Record<string, string>>, TParams = Readonly<Record<string, string>>> {
@@ -58,7 +68,7 @@ export interface PluginHttpRequest<TBody = unknown, TQuery = Readonly<Record<str
 	 * must pass it explicitly — `false` for an authenticated route.
 	 */
 	isPublic: boolean;
-	/** Public routes always receive `{ id: "", role: "public" }`. */
+	/** Public routes always receive `{ id: "", role: "public" }` with no name or profile. */
 	user: PluginHttpUser;
 }
 
