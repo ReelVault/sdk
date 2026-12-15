@@ -1613,6 +1613,33 @@ describe("testing host matches the production contract", () => {
 		expect(Object.keys(tables)).toEqual([]);
 	});
 
+	test("runOperation refuses an unknown or inherited operation id instead of running the core call", async () => {
+		const host = createPluginTestHost();
+		let executions = 0;
+		const execute = (input: unknown) => {
+			executions += 1;
+
+			return Promise.resolve(input);
+		};
+		const run = host.runOperation.bind(host) as unknown as (
+			id: string,
+			input: unknown,
+			execute: (input: unknown) => Promise<unknown>,
+		) => Promise<unknown>;
+		for (const id of ["not-an-operation", "__proto__", "constructor", "toString"]) {
+			await expect(run(id, {}, execute)).rejects.toMatchObject({
+				category: "validation",
+				code: "plugin.operation_phase_unsupported",
+				params: { operation: id },
+			});
+		}
+		expect(executions).toBe(0);
+
+		// A catalogued id with no handlers still runs the core call directly.
+		await expect(run("search.query", { q: "x" }, execute)).resolves.toEqual({ q: "x" });
+		expect(executions).toBe(1);
+	});
+
 	test("one phase accepts sixteen plugins and refuses the seventeenth, after the duplicate check", () => {
 		expect(PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE).toBe(16);
 		const tables: OperationHandlerTables = {};

@@ -141,6 +141,14 @@ export function registerOperationHandler<TId extends PluginOperationId>(
  * operation with `plugin.operation_rejected`; any other failure or a timeout
  * is logged and skipped, so one handler cannot break the operation. A failing
  * `around` still runs the rest of the chain once, never twice.
+ * An id outside the catalog — plain unknown ids and inherited names such as
+ * `__proto__`, `constructor` or `toString` alike — refuses with
+ * `plugin.operation_phase_unsupported` before `execute` runs, like registration
+ * refuses it: the catalog is a closed union, so an unknown id is a caller bug
+ * (a typo in untyped code) and running the core call unintercepted would hide
+ * it. The driver runs every phase, so unlike registration the refusal params
+ * carry only the operation. A catalogued id with no handlers still runs
+ * `execute` directly.
  */
 export async function runOperation<TId extends PluginOperationId>(
 	tables: OperationHandlerTables,
@@ -150,6 +158,12 @@ export async function runOperation<TId extends PluginOperationId>(
 	input: PluginOperationInput<TId>,
 	execute: (input: PluginOperationInput<TId>) => Promise<PluginOperationOutput<TId>>,
 ): Promise<PluginOperationOutput<TId>> {
+	if (!isPluginOperationId(id)) {
+		const operation = String(id);
+		fail("validation", "plugin.operation_phase_unsupported", `Operation ${operation} is not a known plugin operation`, {
+			operation,
+		});
+	}
 	const handlers = tables[id];
 	if (!handlers || (handlers.before.length === 0 && handlers.around.length === 0 && handlers.after.length === 0)) {
 		return await execute(input);

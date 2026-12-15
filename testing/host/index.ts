@@ -895,6 +895,8 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	/**
 	 * Test driver: runs one operation through its registered `before`/`around`/`after`
 	 * handlers around `execute`, with the production bus's isolation and rejection rules.
+	 * An operation id outside the catalog refuses with `plugin.operation_phase_unsupported`
+	 * and `execute` does not run.
 	 */
 	async runOperation<TId extends PluginOperationId>(
 		id: TId,
