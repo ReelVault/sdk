@@ -24,6 +24,7 @@ import {
 	DefaultListBulkBodySchema,
 	MAX_PLAYLIST_ITEMS,
 	MAX_PLAYLISTS_PER_PROFILE,
+	PLAYLIST_REORDER_MAX_ITEMS,
 	PlaylistItemSchema,
 	PlaylistItemsQuerySchema,
 	PlaylistItemsResponseSchema,
@@ -141,6 +142,7 @@ describe("playlists", () => {
 	test("a profile may own 100 playlists, and a playlist holds 500 items", () => {
 		expect(MAX_PLAYLISTS_PER_PROFILE).toBe(100);
 		expect(MAX_PLAYLIST_ITEMS).toBe(500);
+		expect(PLAYLIST_REORDER_MAX_ITEMS).toBe(5000);
 	});
 
 	const playlist = {
@@ -249,11 +251,13 @@ describe("playlists", () => {
 		expect(Value.Check(AddPlaylistItemRequestSchema, {})).toBe(false);
 	});
 
-	test("a reorder lists each item id once, and at most 500 of them", () => {
+	test("a reorder lists each item id once, and at most the default-list page bound of them", () => {
 		expect(Value.Check(ReorderPlaylistItemsRequestSchema, { itemIds: ["item-2", "item-1"] })).toBe(true);
 		expect(Value.Check(ReorderPlaylistItemsRequestSchema, { itemIds: ids(MAX_PLAYLIST_ITEMS, "item") })).toBe(true);
+		expect(Value.Check(ReorderPlaylistItemsRequestSchema, { itemIds: ids(MAX_PLAYLIST_ITEMS + 1, "item") })).toBe(true);
+		expect(Value.Check(ReorderPlaylistItemsRequestSchema, { itemIds: ids(PLAYLIST_REORDER_MAX_ITEMS, "item") })).toBe(true);
 		expect(Value.Check(ReorderPlaylistItemsRequestSchema, { itemIds: ["item-1", "item-1"] })).toBe(false);
-		expect(Value.Check(ReorderPlaylistItemsRequestSchema, { itemIds: ids(MAX_PLAYLIST_ITEMS + 1, "item") })).toBe(false);
+		expect(Value.Check(ReorderPlaylistItemsRequestSchema, { itemIds: ids(PLAYLIST_REORDER_MAX_ITEMS + 1, "item") })).toBe(false);
 	});
 });
 

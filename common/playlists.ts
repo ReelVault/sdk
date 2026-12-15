@@ -5,11 +5,11 @@ import { type FacetResults, type Page, PageResponseSchema } from "./contract/pag
 import { PaginationQuerySchema } from "./contract/pagination";
 import { MetadataWithRelationSchema } from "./metadata.types";
 import { MetadataStateSchema } from "./metadata-state";
-import { MAX_PLAYLIST_ITEMS } from "./playlists.constants";
+import { PLAYLIST_REORDER_MAX_ITEMS } from "./playlists.constants";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
-export { MAX_PLAYLIST_ITEMS, MAX_PLAYLISTS_PER_PROFILE } from "./playlists.constants";
+export { MAX_PLAYLIST_ITEMS, MAX_PLAYLISTS_PER_PROFILE, PLAYLIST_REORDER_MAX_ITEMS } from "./playlists.constants";
 
 /**
  * `watchlist` is the profile's one system default list: always present, never deletable, and with no
@@ -171,10 +171,10 @@ export const AddPlaylistItemRequestSchema = t.Object(
 
 export type AddPlaylistItemRequest = typeof AddPlaylistItemRequestSchema.static;
 
-/** The item ids of one playlist in their new order. Each id appears once, and the list is capped at the item limit. */
+/** The item ids of one playlist in their new order. Each id appears once. The cap covers a full page of the uncapped default list; the server requires exactly the visible items. */
 export const ReorderPlaylistItemsRequestSchema = t.Object(
 	{
-		itemIds: t.Array(t.String({ minLength: 1 }), { maxItems: MAX_PLAYLIST_ITEMS, uniqueItems: true }),
+		itemIds: t.Array(t.String({ minLength: 1 }), { maxItems: PLAYLIST_REORDER_MAX_ITEMS, uniqueItems: true }),
 	},
 	{ $id: "ReorderPlaylistItemsRequest" },
 );
