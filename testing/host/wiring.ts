@@ -14,7 +14,8 @@ import { registerAuthProvider } from "./registries";
 
 /** The host state the capability wiring reads and the optional capabilities it fills. */
 export interface CapabilityWiringContext {
-	hasCapability(capability: PluginCapabilityName): boolean;
+	/** Whether the manifest declares the capability (grant or not — the gated calls refuse an ungranted one like the server). */
+	declaresCapability(capability: PluginCapabilityName): boolean;
 	useCapability(capability: PluginCapabilityName): void;
 	registeredAuthProviders: PluginAuthProvider[];
 	playbackAuthorizations: Array<{ sessionId: string; allowed: boolean }>;
@@ -30,30 +31,30 @@ export interface CapabilityWiringContext {
 export interface CapabilityWiringDeps {
 	gated: <T>(capability: PluginCapabilityName, work: () => T) => Promise<T>;
 	historyEntries: PluginHistoryEntry[];
-	/** The profile bound to the simulated request, read live so `setRequestProfile` can rebind or clear it. */
-	historyRequestProfile: () => string | undefined;
+	/** The shared simulated request context, read live so `setRequestContext`/`setRequestProfile` can rebind or clear it. */
+	requestContext: () => { profileId?: string | undefined; isPublic?: boolean | undefined } | undefined;
 	metadataItems: ReadonlyMap<string, MetadataItem>;
 }
 
 /** Installs the capabilities that exist only when the manifest declares them. */
 export function wireCapabilities(context: CapabilityWiringContext, deps: CapabilityWiringDeps): void {
-	if (context.hasCapability("mediaWrite")) context.mediaWrite = unsupportedMediaWrite();
-	if (context.hasCapability("metadataWrite")) context.metadataWrite = unsupportedMetadataWrite();
-	if (context.hasCapability("historyRead")) {
+	if (context.declaresCapability("mediaWrite")) context.mediaWrite = unsupportedMediaWrite();
+	if (context.declaresCapability("metadataWrite")) context.metadataWrite = unsupportedMetadataWrite();
+	if (context.declaresCapability("historyRead")) {
 		context.history = createHistoryCapability({
 			gated: deps.gated,
 			entries: deps.historyEntries,
-			requestProfile: deps.historyRequestProfile,
+			requestContext: deps.requestContext,
 			metadataItems: deps.metadataItems,
 		});
 	}
-	if (context.hasCapability("authProvider")) {
+	if (context.declaresCapability("authProvider")) {
 		context.authProviders = {
 			register: (provider: PluginAuthProvider): Promise<void> =>
 				registerAuthProvider(context.registeredAuthProviders, (capability) => context.useCapability(capability), provider),
 		};
 	}
-	if (context.hasCapability("playbackAuthorize")) {
+	if (context.declaresCapability("playbackAuthorize")) {
 		context.playback = {
 			authorize: (authorizeContext) =>
 				deps.gated("playbackAuthorize", () => {

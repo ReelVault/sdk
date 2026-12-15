@@ -9,14 +9,14 @@ import { fail } from "../errors";
 
 /**
  * What the history capability needs from the host: the gated capability check,
- * the stored entries, the profile bound to the simulated request, and the
- * seeded metadata whose genres feed `topGenres`.
+ * the stored entries, the simulated request context, and the seeded metadata
+ * whose genres feed `topGenres`.
  */
 export interface HistoryCapabilityContext {
 	gated: <T>(capability: PluginCapabilityName, work: () => T) => Promise<T>;
 	entries: readonly PluginHistoryEntry[];
-	/** The profile production would take from the request context; `undefined` simulates a background call. */
-	requestProfile: () => string | undefined;
+	/** The shared request context (`setRequestContext`); `undefined` simulates a background call. */
+	requestContext: () => { profileId?: string | undefined; isPublic?: boolean | undefined } | undefined;
 	metadataItems: ReadonlyMap<string, MetadataItem>;
 }
 
@@ -48,21 +48,27 @@ function parseSince(since: string | undefined): number | undefined {
 
 /**
  * The only profile a plugin may read: the one bound to the simulated request,
- * as in production (`plugin.history_context_required` without a binding,
- * `plugin.history_profile_forbidden` for a different profile).
+ * as in production (`plugin.history_context_required` without a profile-bound
+ * request — background, public, or no active profile — and
+ * `plugin.history_profile_forbidden` for a different profile). The legacy
+ * `setRequestProfile` binding sets only `profileId`, which still counts as
+ * profile-bound here, exactly as it did before the shared context existed.
  */
-function scopedProfileId(requested: string | undefined, bound: string | undefined): string {
-	if (bound === undefined) {
+function scopedProfileId(
+	requested: string | undefined,
+	context: { profileId?: string | undefined; isPublic?: boolean | undefined } | undefined,
+): string {
+	if (context?.profileId === undefined || context.isPublic) {
 		fail("forbidden", "plugin.history_context_required", "Plugin history requires a profile-bound request");
 	}
-	if (requested !== undefined && requested !== bound) {
+	if (requested !== undefined && requested !== context.profileId) {
 		fail("forbidden", "plugin.history_profile_forbidden", "Plugin history profile differs from the request profile");
 	}
 
-	return bound;
+	return context.profileId;
 }
 
-export function createHistoryCapability({ gated, entries, requestProfile, metadataItems }: HistoryCapabilityContext): PluginHistory {
+export function createHistoryCapability({ gated, entries, requestContext, metadataItems }: HistoryCapabilityContext): PluginHistory {
 	const read = async (options: {
 		profileId?: string | undefined;
 		limit?: number | undefined;
@@ -70,7 +76,7 @@ export function createHistoryCapability({ gated, entries, requestProfile, metada
 		since?: string | undefined;
 	}): Promise<PluginHistoryEntry[]> =>
 		await gated("historyRead", () => {
-			const profileId = scopedProfileId(options.profileId, requestProfile());
+			const profileId = scopedProfileId(options.profileId, requestContext());
 			const since = parseSince(options.since);
 			const offset = pageOffset(options.offset);
 			const limit = pageLimit(options.limit);
@@ -84,7 +90,7 @@ export function createHistoryCapability({ gated, entries, requestProfile, metada
 		});
 	const stats = async (options?: { profileId?: string | undefined }): Promise<PluginHistoryStats> =>
 		await gated("historyRead", () => {
-			const profileId = scopedProfileId(options?.profileId, requestProfile());
+			const profileId = scopedProfileId(options?.profileId, requestContext());
 			const counts = new Map<string, number>();
 			const genreCounts = new Map<string, number>();
 			let totalWatchTime = 0;

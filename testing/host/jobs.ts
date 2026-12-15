@@ -1,6 +1,7 @@
 import { PLUGIN_MAX_JOBS, PLUGIN_MAX_SCHEDULED_TASKS } from "../../common/plugin-runtime-limits";
 import type { TaskTrigger } from "../../common/scheduled-tasks";
 import type {
+	BackoffType,
 	PluginEnqueueOptions,
 	PluginJobBatchItem,
 	PluginJobBatchOptions,
@@ -14,6 +15,92 @@ import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
 import { asPromise, TEST_PLUGIN_ID } from "../helpers";
 import type { EnqueuedPluginJob } from "../types";
+
+/** The server's plugin retry cap (`MAX_PLUGIN_JOB_ATTEMPTS`); hoisting it into the shared limits is server batch 4. */
+export const MAX_PLUGIN_JOB_ATTEMPTS = 25;
+/** The server worker retry-delay ceiling (`MAX_RETRY_DELAY_MS`, one day). */
+const MAX_RETRY_DELAY_MS = 86_400_000;
+const PLUGIN_BACKOFF_TYPES: ReadonlySet<string> = new Set(["fixed", "exponential"]);
+
+function invalidJobOption(option: string, value: unknown): never {
+	return fail("validation", "plugin.job_options_invalid", `Plugin '${TEST_PLUGIN_ID}' job enqueue option '${option}' is invalid.`, {
+		plugin: TEST_PLUGIN_ID,
+		option,
+		value: String(value),
+	});
+}
+
+/** Floors and clamps into `[1, MAX]`; an absent or non-finite value reads as `undefined` (the server's registration clamp). */
+function clampAttempts(value: number | undefined): number | undefined {
+	if (value === undefined || !Number.isFinite(value)) return undefined;
+
+	return Math.min(MAX_PLUGIN_JOB_ATTEMPTS, Math.max(1, Math.floor(value)));
+}
+
+/** Validates one backoff into its normalized (floored, non-negative) form, refusing an unknown type or non-finite delay like the server. */
+export function normalizeBackoff(
+	backoff: { type: BackoffType; delayMs: number } | undefined,
+): { type: BackoffType; delayMs: number } | undefined {
+	if (!backoff) return undefined;
+	if (!PLUGIN_BACKOFF_TYPES.has(backoff.type)) invalidJobOption("backoff.type", backoff.type);
+	if (!Number.isFinite(backoff.delayMs)) invalidJobOption("backoff.delayMs", backoff.delayMs);
+
+	return { type: backoff.type, delayMs: Math.max(0, Math.floor(backoff.delayMs)) };
+}
+
+/**
+ * The server's enqueue normalization: a non-finite `attempts` refuses with
+ * `plugin.job_options_invalid`, a finite one clamps to 1–25, and the backoff
+ * is validated. `undefined` options stay `undefined`.
+ */
+export function normalizeEnqueueOptions(options: PluginEnqueueOptions | undefined): PluginEnqueueOptions | undefined {
+	if (!options) return undefined;
+	if (options.attempts !== undefined && !Number.isFinite(options.attempts)) invalidJobOption("attempts", options.attempts);
+	const backoff = normalizeBackoff(options.backoff);
+	const normalized: PluginEnqueueOptions = { ...options };
+	const attempts = clampAttempts(options.attempts);
+	if (attempts !== undefined) normalized.attempts = attempts;
+	if (backoff) normalized.backoff = backoff;
+
+	return normalized;
+}
+
+/** The server's registration clamp for a job definition's own options: attempts clamp silently, the backoff still validates. */
+function normalizeDefinitionOptions(options: PluginJobDefinition["options"]): PluginJobDefinition["options"] {
+	if (!options) return options;
+	const backoff = normalizeBackoff(options.backoff);
+	const attempts = clampAttempts(options.attempts);
+	const { attempts: _attempts, backoff: _backoff, ...rest } = options;
+
+	return {
+		...rest,
+		...(attempts === undefined ? {} : { attempts }),
+		...(backoff === undefined ? {} : { backoff }),
+	};
+}
+
+/** The attempt number a driver run reports: floored and clamped to the server's 1–25 retry range; a non-finite attempt refuses. */
+export function normalizeRunAttempt(attempt: number | undefined): number {
+	if (attempt === undefined) return 1;
+	if (!Number.isFinite(attempt)) invalidJobOption("attempt", attempt);
+
+	return clampAttempts(attempt) ?? 1;
+}
+
+/** Total runs for a retry simulation: the enqueue rules (refused when non-finite, clamped to 1–25). */
+export function normalizeRetryAttempts(attempts: number | undefined): number {
+	if (attempts !== undefined && !Number.isFinite(attempts)) invalidJobOption("attempts", attempts);
+
+	return clampAttempts(attempts) ?? 1;
+}
+
+/** The delay the server worker would wait after `attempt` (1-based) failed; the test host records it instead of sleeping. */
+export function retryDelayMs(backoff: { type: BackoffType; delayMs: number } | undefined, attempt: number): number {
+	if (!backoff) return 0;
+	if (backoff.type === "fixed") return Math.min(backoff.delayMs, MAX_RETRY_DELAY_MS);
+
+	return Math.min(backoff.delayMs * 2 ** Math.max(0, attempt - 1), MAX_RETRY_DELAY_MS);
+}
 
 export interface PluginJobRegistryState {
 	jobs: PluginJobDefinition[];
@@ -91,7 +178,7 @@ function normalizeStoredJob<TData, TResult>(
 	name: string,
 	triggers: TaskTrigger[],
 ): PluginJobDefinition<TData, TResult> {
-	const stored: PluginJobDefinition<TData, TResult> = { ...definition, name };
+	const stored: PluginJobDefinition<TData, TResult> = { ...definition, name, options: normalizeDefinitionOptions(definition.options) };
 	if (definition.triggers !== undefined) return { ...stored, triggers };
 
 	const schedule = definition.schedule;
@@ -257,9 +344,10 @@ export function enqueueJob(
 		}
 		const name = job.name;
 		const serialized = serializeJobData(data, name);
-		enqueuedJobs.push({ name, data: serialized, options });
+		const normalized = normalizeEnqueueOptions(options);
+		enqueuedJobs.push({ name, data: serialized, options: normalized });
 
-		return { id: crypto.randomUUID(), name, operationId: options?.operationId };
+		return { id: crypto.randomUUID(), name, operationId: normalized?.operationId };
 	});
 }
 
@@ -281,7 +369,7 @@ export function enqueueManyJobs(
 		const opId = commonOptions?.operationId ?? crypto.randomUUID();
 		// Every item is serialized before any is stored, so a bad item enqueues nothing.
 		const prepared = items.map((item) => {
-			const opts = { ...item.options, operationId: item.options?.operationId ?? opId };
+			const opts = normalizeEnqueueOptions({ ...item.options, operationId: item.options?.operationId ?? opId });
 
 			return { entry: { name, data: serializeJobData(item.data, name), options: opts }, operationId: opId };
 		});

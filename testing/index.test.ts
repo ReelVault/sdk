@@ -309,10 +309,11 @@ describe("testing host matches the production contract", () => {
 		expect(merged.apiVersion).toBe(2);
 		expect(merged.capabilities).toEqual(["storage"]);
 
-		// Explicit options override the manifest-derived values.
+		// Explicit options override the manifest-derived values; the resolved v2
+		// version grants nothing by default, so the override grants explicitly.
 		const overridden = createPluginManifestTestHost(
 			{ capabilities: ["storage"], apiVersion: 1 },
-			{ capabilities: { declared: ["markers"] }, apiVersion: 2 },
+			{ capabilities: { declared: ["markers"], granted: ["markers"] }, apiVersion: 2 },
 		);
 		expect(overridden.apiVersion).toBe(2);
 		expect(overridden.capabilities).toEqual(["markers"]);
@@ -3200,5 +3201,467 @@ describe("extension points", () => {
 				params: { id: "org.example.probe", range: "^2.0.0" },
 			}),
 		);
+	});
+
+	test("a v2 manifest grants nothing by default while undeclared capabilities refuse first", async () => {
+		const host = createPluginManifestTestHost({ apiVersion: 2, capabilities: ["storage"] });
+
+		expect(host.declaresCapability("storage")).toBe(true);
+		expect(host.hasCapability("storage")).toBe(false);
+		await expect(host.storage.set("k", 1)).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.capability_not_granted",
+			params: { capability: "storage" },
+		});
+		await expect(host.markers.list("mf-1")).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.capability_undeclared",
+			params: { capability: "markers" },
+		});
+		expect(() => host.useCapability("storage")).toThrow(expect.objectContaining({ code: "plugin.capability_not_granted" }));
+	});
+
+	test("explicit grants and the legacy flag decide which declared capabilities run", async () => {
+		const granted = createPluginTestHost({
+			manifest: { apiVersion: 2, capabilities: ["storage", "markers"] },
+			capabilities: { granted: ["storage"] },
+		});
+		expect(granted.hasCapability("storage")).toBe(true);
+		expect(granted.hasCapability("markers")).toBe(false);
+		await granted.storage.set("k", 1);
+		await expect(granted.markers.list("mf-1")).rejects.toMatchObject({
+			code: "plugin.capability_not_granted",
+			params: { capability: "markers" },
+		});
+
+		const denied = createPluginTestHost({ capabilities: { declared: ["storage"], granted: [] } });
+		await expect(denied.storage.set("k", 1)).rejects.toMatchObject({ code: "plugin.capability_not_granted" });
+
+		const legacy = createPluginTestHost({ capabilities: { declared: ["storage"], granted: [], legacyGrant: true } });
+		expect(legacy.hasCapability("storage")).toBe(true);
+		await legacy.storage.set("k", 1);
+
+		// A v1 manifest auto-grants its declarations, as the server does.
+		const v1 = createPluginManifestTestHost({ apiVersion: 1, capabilities: ["storage"] });
+		expect(v1.hasCapability("storage")).toBe(true);
+		await v1.storage.set("k", 1);
+
+		// Opting into grants without a manifest turns enforcement on just the same.
+		await expect(
+			createPluginTestHost({ capabilities: { declared: ["storage"], granted: ["markers"] } }).storage.set("k", 1),
+		).rejects.toMatchObject({
+			code: "plugin.capability_not_granted",
+		});
+	});
+
+	test("http.fetch enforces the declared hosts with the server's scheme, port and subdomain matching", async () => {
+		const host = createPluginTestHost({
+			http: { hosts: ["https://api.example.com:8443", "example.org"], responders: [() => ({ status: 200, body: "ok" })] },
+		});
+
+		expect((await host.http.fetch("https://api.example.com:8443/items")).status).toBe(200);
+		expect((await host.http.fetch("https://sub.example.org/items")).status).toBe(200);
+		await expect(host.http.fetch("https://api.example.com/items")).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.http.host_not_declared",
+			params: { host: "api.example.com" },
+		});
+		await expect(host.http.fetch("http://sub.example.org/items")).resolves.toMatchObject({ status: 200 });
+		await expect(host.http.fetch("https://other.example.net/items")).rejects.toMatchObject({
+			code: "plugin.http.host_not_declared",
+			params: { host: "other.example.net" },
+		});
+		// Denied attempts are recorded, like every other fetch.
+		expect(host.httpRequests.map((request) => request.url)).toContain("https://other.example.net/items");
+	});
+
+	test("http.fetch host enforcement derives from the manifest version like the server", async () => {
+		const responders = [() => ({ status: 200, body: "ok" })];
+
+		// A v2 manifest without hosts grants none (the capability is granted explicitly here).
+		const v2 = createPluginManifestTestHost(
+			{ apiVersion: 2, capabilities: ["httpFetch"] },
+			{ capabilities: { granted: ["httpFetch"] }, http: { responders } },
+		);
+		await expect(v2.http.fetch("https://api.example.com/")).rejects.toMatchObject({ code: "plugin.http.host_not_declared" });
+
+		// An explicit empty list grants nothing even without a manifest.
+		const empty = createPluginTestHost({ http: { hosts: [], responders } });
+		await expect(empty.http.fetch("https://api.example.com/")).rejects.toMatchObject({ code: "plugin.http.host_not_declared" });
+
+		// A v1 manifest (or no manifest at all) keeps the unrestricted legacy path.
+		const v1 = createPluginManifestTestHost({ apiVersion: 1, capabilities: ["httpFetch"] }, { http: { responders } });
+		expect((await v1.http.fetch("https://anything.example.net/")).status).toBe(200);
+	});
+
+	test("http.fetch enforces the per-minute quota on the injected clock and spends it before responders", async () => {
+		let current = Date.parse("2026-01-01T00:00:00.000Z");
+		const host = createPluginTestHost({
+			now: () => current,
+			http: { requestsPerMinute: 2, responders: [() => ({ status: 200, body: "ok" })] },
+		});
+
+		await host.http.fetch("https://api.example.com/a");
+		await host.http.fetch("https://api.example.com/b");
+		await expect(host.http.fetch("https://api.example.com/c")).rejects.toMatchObject({
+			category: "too_many_requests",
+			code: "plugin.http.rate_limited",
+			params: { plugin: "test-plugin", max: 2, retryAfterSeconds: 60 },
+		});
+
+		current += 60_000;
+		expect((await host.http.fetch("https://api.example.com/d")).status).toBe(200);
+
+		// The manifest quota derives the same budget for a manifest host.
+		const fromManifest = createPluginManifestTestHost(
+			{ apiVersion: 2, capabilities: ["httpFetch"], hosts: ["api.example.com"], quotas: { httpRequestsPerMinute: 1 } },
+			{ capabilities: { granted: ["httpFetch"] }, http: { responders: [() => ({ status: 200, body: "ok" })] } },
+		);
+		await fromManifest.http.fetch("https://api.example.com/a");
+		await expect(fromManifest.http.fetch("https://api.example.com/b")).rejects.toMatchObject({
+			code: "plugin.http.rate_limited",
+			params: { max: 1 },
+		});
+	});
+
+	test("the shared request context scopes profile policies and history like the server", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["historyRead", "profilePolicy"] });
+		host.profilePolicies.defineRule({ key: "cap", type: "boolean", default: true });
+		host.setHistoryEntries([
+			{
+				mediaFileId: "mf-1",
+				metadataId: "md-1",
+				profileId: "profile-1",
+				watchedAt: "2026-01-01T00:00:00Z",
+				position: 5,
+				duration: 10,
+				completed: false,
+			},
+		]);
+		const history = host.history;
+		if (!history) throw new Error("history capability was not created");
+
+		// Background (no context): policy reads are trusted, history refuses.
+		expect((await host.profilePolicies.getForProfile("profile-1")).rules["plugin.test-plugin.cap"]).toBe(true);
+		expect((await host.profilePolicies.getForProfile("profile-2")).rules["plugin.test-plugin.cap"]).toBe(true);
+		await expect(history.read({})).rejects.toMatchObject({ code: "plugin.history_context_required" });
+
+		host.setRequestContext({ profileId: "profile-1", user: { id: "u-1", role: "user" } });
+		expect((await host.profilePolicies.getForProfile("profile-1")).rules["plugin.test-plugin.cap"]).toBe(true);
+		await expect(host.profilePolicies.getForProfile("profile-2")).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.profile_policy_profile_forbidden",
+		});
+		expect(await history.read({ profileId: "profile-1" })).toHaveLength(1);
+		await expect(history.read({ profileId: "profile-2" })).rejects.toMatchObject({ code: "plugin.history_profile_forbidden" });
+
+		// A public request has no profile to act for, for either capability.
+		host.setRequestContext({ user: { id: "", role: "public" }, isPublic: true });
+		await expect(host.profilePolicies.getForProfile("profile-1")).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.profile_policy_context_required",
+		});
+		await expect(history.read({})).rejects.toMatchObject({ code: "plugin.history_context_required" });
+
+		// A profile without a user is not a profile-bound policy request either.
+		host.setRequestContext({ profileId: "profile-1" });
+		await expect(host.profilePolicies.getForProfile("profile-1")).rejects.toMatchObject({ code: "plugin.profile_policy_context_required" });
+		// The legacy profile-only binding still scopes history, as it did before.
+		expect(await history.read({})).toHaveLength(1);
+
+		host.setRequestContext(undefined);
+		expect((await host.profilePolicies.getForProfile("profile-2")).rules["plugin.test-plugin.cap"]).toBe(true);
+		await expect(history.read({})).rejects.toMatchObject({ code: "plugin.history_context_required" });
+
+		// The alias sets and clears only the profile of the shared context.
+		host.setRequestProfile("profile-1");
+		expect(await history.read({})).toHaveLength(1);
+		host.setRequestProfile(undefined);
+		await expect(history.read({})).rejects.toMatchObject({ code: "plugin.history_context_required" });
+	});
+
+	test("callRoute binds the request context for its handler and restores it afterwards", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["historyRead", "profilePolicy", "httpRoute"] });
+		host.profilePolicies.defineRule({ key: "cap", type: "boolean", default: true });
+		host.setHistoryEntries([
+			{
+				mediaFileId: "mf-1",
+				metadataId: "md-1",
+				profileId: "profile-1",
+				watchedAt: "2026-01-01T00:00:00Z",
+				position: 5,
+				duration: 10,
+				completed: false,
+			},
+		]);
+		const history = host.history;
+		if (!history) throw new Error("history capability was not created");
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/mine",
+				access: "user",
+				handler: async () =>
+					ok({
+						watched: (await history.read({})).length,
+						cap: (await host.profilePolicies.getForProfile("profile-1")).rules["plugin.test-plugin.cap"],
+					}),
+			}),
+		);
+
+		const result = await host.callRoute("GET", "/mine", { user: { id: "u-1", role: "user", profileId: "profile-1" } });
+		expect(result.body).toEqual({ watched: 1, cap: true });
+		// The manual (background) binding is back once the handler returns.
+		await expect(history.read({})).rejects.toMatchObject({ code: "plugin.history_context_required" });
+	});
+
+	test("runJob reports the requested attempt clamped to the server retry range", async () => {
+		const host = createPluginTestHost();
+		await host.jobs.register({ name: "attempts", handler: async (job: PluginJobContext) => job.attempt });
+
+		expect(await host.runJob("attempts", null)).toBe(1);
+		expect(await host.runJob("attempts", null, { attempt: 3 })).toBe(3);
+		expect(await host.runJob("attempts", null, { attempt: 0 })).toBe(1);
+		expect(await host.runJob("attempts", null, { attempt: 999 })).toBe(25);
+		await expect(host.runJob("attempts", null, { attempt: Number.NaN })).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.job_options_invalid",
+			params: { plugin: "test-plugin", option: "attempt", value: "NaN" },
+		});
+	});
+
+	test("job registration and enqueue clamp attempts and validate backoff like the server", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register({
+			name: "retrying",
+			options: { attempts: 999, backoff: { type: "fixed", delayMs: 1500.9 } },
+			handler: async () => "ok",
+		});
+
+		expect(host.registeredJobs[0]?.options).toEqual({ attempts: 25, backoff: { type: "fixed", delayMs: 1500 } });
+
+		await registration.enqueue(null, { attempts: 999, backoff: { type: "exponential", delayMs: -5 } });
+		expect(host.enqueuedJobs[0]?.options).toEqual({ attempts: 25, backoff: { type: "exponential", delayMs: 0 } });
+		await expect(registration.enqueue(null, { attempts: Number.NaN })).rejects.toMatchObject({
+			code: "plugin.job_options_invalid",
+			params: { plugin: "test-plugin", option: "attempts", value: "NaN" },
+		});
+		expect(() =>
+			host.jobs.register({
+				name: "bad-backoff",
+				options: { backoff: { type: "random", delayMs: 10 } as unknown as { type: "fixed"; delayMs: number } },
+				handler: async () => "ok",
+			}),
+		).toThrow(
+			expect.objectContaining({
+				code: "plugin.job_options_invalid",
+				params: { plugin: "test-plugin", option: "backoff.type", value: "random" },
+			}),
+		);
+		await expect(registration.enqueue(null, { backoff: { type: "fixed", delayMs: Number.POSITIVE_INFINITY } })).rejects.toMatchObject({
+			code: "plugin.job_options_invalid",
+			params: { option: "backoff.delayMs" },
+		});
+	});
+
+	test("runJobWithRetries records attempts and would-be delays without sleeping", async () => {
+		const host = createPluginTestHost();
+		const seen: number[] = [];
+		await host.jobs.register({
+			name: "flaky",
+			options: { attempts: 3, backoff: { type: "exponential", delayMs: 1000 } },
+			handler: (job: PluginJobContext) => {
+				seen.push(job.attempt);
+				if (job.attempt < 3) throw new Error(`fail ${job.attempt}`);
+
+				return `ok-${job.attempt}`;
+			},
+		});
+
+		const result = await host.runJobWithRetries("flaky", null);
+		expect(seen).toEqual([1, 2, 3]);
+		expect(result).toEqual({ attemptsRun: [1, 2, 3], results: ["ok-3"], delaysMs: [1000, 2000] });
+	});
+
+	test("runJobWithRetries returns the final failure and honors option overrides and a start attempt", async () => {
+		const host = createPluginTestHost();
+		await host.jobs.register({
+			name: "broken",
+			options: { attempts: 1 },
+			handler: () => {
+				throw new Error("always broken");
+			},
+		});
+
+		const exhausted = await host.runJobWithRetries("broken", null, { attempts: 2, backoff: { type: "fixed", delayMs: 250 } });
+		expect(exhausted.attemptsRun).toEqual([1, 2]);
+		expect(exhausted.delaysMs).toEqual([250]);
+		expect(exhausted.results).toEqual([]);
+		expect(exhausted.error).toBeInstanceOf(Error);
+		expect((exhausted.error as Error).message).toBe("always broken");
+
+		const late = await host.runJobWithRetries("broken", null, { attempts: 3, attempt: 2, backoff: { type: "exponential", delayMs: 1000 } });
+		expect(late.attemptsRun).toEqual([2, 3]);
+		expect(late.delaysMs).toEqual([2000]);
+
+		await expect(host.runJobWithRetries("broken", null, { attempts: Number.NaN })).rejects.toMatchObject({
+			code: "plugin.job_options_invalid",
+		});
+	});
+
+	test("a route called without a user is an explicit anonymous caller, never a fabricated one", async () => {
+		const host = createPluginTestHost();
+		const calls: string[] = [];
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/me",
+				access: "user",
+				handler: ({ user }) => {
+					calls.push("me");
+
+					return ok(user);
+				},
+			}),
+		);
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/open",
+				access: "public",
+				handler: ({ user, isPublic }) => {
+					calls.push("open");
+
+					return ok({ user, isPublic });
+				},
+			}),
+		);
+
+		await expect(host.callRoute("GET", "/me")).rejects.toMatchObject({ code: "plugin.route_forbidden" });
+		await expect(host.callRoute("GET", "/me", { user: { id: "", role: "user" } })).rejects.toMatchObject({
+			code: "plugin.route_forbidden",
+		});
+		expect(calls).toEqual([]);
+
+		expect(await host.callRoute("GET", "/open")).toEqual({
+			status: 200,
+			headers: {},
+			body: { user: { id: "", role: "public" }, isPublic: true },
+		});
+		expect(calls).toEqual(["open"]);
+	});
+
+	test("flush waits for detached marker emissions that are still in flight", async () => {
+		const host = hostWithMediaFile();
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		let seen = false;
+		host.events.on("media.markers.updated", async () => {
+			await gate;
+			seen = true;
+		});
+
+		await host.markers.set("mf-1", [{ type: "intro", startSeconds: 0, endSeconds: 5 }]);
+		expect(seen).toBe(false);
+
+		const flushing = host.flush();
+		release();
+		await flushing;
+		expect(seen).toBe(true);
+	});
+
+	test("dispose detaches subscriptions, disposes entities once and refuses later calls", async () => {
+		const host = hostWithMediaFile();
+		const disposed: string[] = [];
+		await host.providers.register(
+			fakeProvider({
+				id: "p1",
+				dispose: () => {
+					disposed.push("provider");
+				},
+			}),
+		);
+		await host.subtitles.register(
+			fakeSubtitleProvider({
+				id: "s1",
+				dispose: () => {
+					disposed.push("subtitle");
+					throw new Error("subtitle dispose failed");
+				},
+			}),
+		);
+		await host.media.registerAnalyzer({
+			id: "a1",
+			name: "A1",
+			version: "1",
+			analyze: () => undefined,
+			dispose: () => {
+				disposed.push("analyzer");
+			},
+		});
+		await host.jobs.register({ name: "sync", handler: async () => "ok" });
+		let events = 0;
+		host.events.on("media.markers.updated", () => {
+			events++;
+		});
+
+		await host.dispose();
+
+		// Reverse order, and the throwing subtitle disposal does not stop the rest.
+		expect(disposed).toEqual(["analyzer", "subtitle", "provider"]);
+		expect(host.logs).toContainEqual(expect.objectContaining({ level: "error", message: "Plugin capability disposal failed" }));
+
+		await host.dispose();
+		expect(disposed).toEqual(["analyzer", "subtitle", "provider"]);
+
+		await expect(host.storage.set("k", 1)).rejects.toMatchObject({
+			category: "forbidden",
+			code: "plugin.scope_disposed",
+			params: { capability: "storage" },
+		});
+		expect(() => host.useCapability("storage")).toThrow(expect.objectContaining({ code: "plugin.scope_disposed" }));
+		expect(() => host.events.on("media.markers.updated", () => undefined)).toThrow(
+			expect.objectContaining({ code: "plugin.scope_disposed" }),
+		);
+		await expect(host.callRoute("GET", "/missing")).rejects.toMatchObject({ code: "plugin.scope_disposed" });
+		await expect(host.runJob("sync", null)).rejects.toMatchObject({ code: "plugin.scope_disposed", params: { capability: "jobs" } });
+		await expect(host.runBeforeSeek({ sessionId: "s-1", position: 1 })).rejects.toMatchObject({ code: "plugin.scope_disposed" });
+
+		// Detached subscriptions no longer deliver.
+		await host.emit("media.markers.updated", { mediaFileId: "mf-1", markerCount: 1 });
+		expect(events).toBe(0);
+	});
+
+	test("dispose drains in-flight detached emissions before disposing entities", async () => {
+		const host = hostWithMediaFile();
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		let seen = false;
+		const order: string[] = [];
+		host.events.on("media.markers.updated", async () => {
+			await gate;
+			seen = true;
+			order.push("event");
+		});
+		await host.providers.register(
+			fakeProvider({
+				id: "p1",
+				dispose: () => {
+					order.push("dispose");
+				},
+			}),
+		);
+
+		await host.markers.set("mf-1", [{ type: "intro", startSeconds: 0, endSeconds: 5 }]);
+		const disposing = host.dispose();
+		release();
+		await disposing;
+
+		expect(seen).toBe(true);
+		expect(order).toEqual(["event", "dispose"]);
 	});
 });

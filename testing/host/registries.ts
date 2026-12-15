@@ -864,8 +864,23 @@ export function readProfilePolicies(
 	defined: readonly PluginPolicyRuleInput[],
 	gated: Gated,
 	profileId: string,
+	requestContext: () => { profileId?: string | undefined; user?: { id: string } | undefined; isPublic?: boolean | undefined } | undefined,
 ): Promise<{ id: null; name: null; rules: EffectiveProfilePolicy["rules"] }> {
 	return gated("profilePolicy", () => {
+		// The server's request scoping: a background call (no context) is trusted
+		// plugin code and may name any profile; a request-bound call must act for
+		// its own profile — public, user-less or profile-less requests refuse
+		// with `plugin.profile_policy_context_required`, another profile with
+		// `plugin.profile_policy_profile_forbidden`.
+		const context = requestContext();
+		if (context !== undefined) {
+			if (context.isPublic || !context.user?.id || !context.profileId) {
+				fail("forbidden", "plugin.profile_policy_context_required", "Plugin profile policy requires a profile-bound request");
+			}
+			if (profileId !== context.profileId) {
+				fail("forbidden", "plugin.profile_policy_profile_forbidden", "Plugin profile policy profile differs from the request profile");
+			}
+		}
 		// Production resolves stored values over the rule defaults; the seeded
 		// per-profile rules play the stored values here.
 		const rules: EffectiveProfilePolicy["rules"] = {};
@@ -884,6 +899,65 @@ export function readProfilePolicies(
 export interface HttpFetchContext {
 	captures: PluginTestHostHttpCapture[];
 	responders: readonly PluginTestHostHttpResponder[];
+	/** The quota/host gate, run after recording and before any responder answers — a refusal spends quota like the server. */
+	assertRequestAllowed?: ((capture: PluginTestHostHttpCapture) => void) | undefined;
+}
+
+const DEFAULT_PROTOCOL_PORTS: Readonly<Record<string, string>> = { "http:": "80", "https:": "443" };
+const EXPLICIT_PORT = /:\d+$/;
+
+function effectivePort(url: URL): string {
+	if (url.port !== "") return url.port;
+
+	return DEFAULT_PROTOCOL_PORTS[url.protocol] ?? "";
+}
+
+/** One manifest host grant: a hostname, plus a scheme and/or port only when the entry writes them (the server's reading). */
+function parseDeclaredHost(entry: string): { hostname: string; protocol?: string | undefined; port?: string | undefined } | undefined {
+	const trimmed = entry.trim();
+	if (trimmed === "") return undefined;
+
+	const schemeEnd = trimmed.indexOf("://");
+	const authority = schemeEnd === -1 ? trimmed : trimmed.slice(schemeEnd + 3);
+	const hostPort = authority.split("/")[0] ?? "";
+
+	let url: URL;
+	try {
+		url = new URL(schemeEnd === -1 ? `https://${trimmed}` : trimmed);
+	} catch {
+		return undefined;
+	}
+
+	const hostname = url.hostname.toLowerCase();
+	if (hostname === "") return undefined;
+
+	return {
+		hostname,
+		protocol: schemeEnd === -1 ? undefined : url.protocol,
+		port: EXPLICIT_PORT.test(hostPort) ? effectivePort(url) : undefined,
+	};
+}
+
+/**
+ * Whether `url` is covered by the declared hosts, with the server's matching:
+ * a grant covers its hostname and subdomains; a written scheme or port must
+ * match (an omitted port reads as the scheme default), an omitted one matches
+ * any. An empty list grants nothing; a malformed entry grants nothing.
+ */
+export function isDeclaredHttpHostAllowed(url: URL, declaredHosts: readonly string[]): boolean {
+	if (declaredHosts.length === 0) return false;
+
+	const hostname = url.hostname.toLowerCase();
+	const port = effectivePort(url);
+
+	return declaredHosts.some((entry) => {
+		const declared = parseDeclaredHost(entry);
+		if (!declared) return false;
+		if (!(hostname === declared.hostname || hostname.endsWith(`.${declared.hostname}`))) return false;
+		if (declared.protocol !== undefined && declared.protocol !== url.protocol) return false;
+
+		return declared.port === undefined || declared.port === port;
+	});
 }
 
 /** The caller's body as capture text; a stream is left unconsumed (and reads empty) rather than drained here. */
@@ -967,6 +1041,7 @@ export async function fetchHttp(gated: Gated, context: HttpFetchContext, input: 
 	if (signal?.aborted) throw abortReason(signal);
 
 	context.captures.push(capture);
+	context.assertRequestAllowed?.(capture);
 	for (const responder of context.responders) {
 		if (signal?.aborted) throw abortReason(signal);
 

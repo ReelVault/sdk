@@ -4,7 +4,7 @@ import type { PluginHttpStream, PluginHttpUser } from "../plugin/http";
 import type { PluginOperationPhase } from "../plugin/manifest";
 import type { PluginOperationId } from "../plugin/operations";
 import type { PluginRoomMessage } from "../plugin/realtime";
-import type { PluginEnqueueOptions } from "../plugin/types";
+import type { BackoffType, PluginEnqueueOptions } from "../plugin/types";
 import type { PluginCapabilityName, PluginManifestApiVersion } from "../plugin/vocabulary";
 
 export interface EnqueuedPluginJob {
@@ -29,7 +29,9 @@ export interface PluginTestHostManifestOptions {
 	apiVersion?: PluginManifestApiVersion | undefined;
 	/** Capabilities the plugin declares in `plugin.json`; they gate host methods exactly like the deprecated flat `declaredCapabilities`. */
 	capabilities?: readonly PluginCapabilityName[] | undefined;
-	quotas?: { storageBytes?: number | undefined } | undefined;
+	/** Outbound HTTP host grants, with the server's matching (a grant covers its subdomains; a written scheme/port must match). */
+	hosts?: readonly string[] | undefined;
+	quotas?: { storageBytes?: number | undefined; httpRequestsPerMinute?: number | undefined } | undefined;
 }
 
 /** Per-call budgets and quotas of the test host; see the flat deprecated aliases for the meaning of each field. */
@@ -82,8 +84,39 @@ export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfi
 	config?: Config | undefined;
 	/** Manifest facts to derive defaults from (declared capabilities, `apiVersion`, storage quota), each overridable explicitly. */
 	manifest?: PluginTestHostManifestOptions | undefined;
-	capabilities?: { declared?: readonly PluginCapabilityName[] | undefined } | undefined;
-	http?: { responders?: readonly PluginTestHostHttpResponder[] | undefined } | undefined;
+	/**
+	 * Declared/granted capabilities, following the server's consent model:
+	 * an undeclared capability refuses with `plugin.capability_undeclared`, a
+	 * declared-but-not-granted one with `plugin.capability_not_granted`.
+	 * Opting in is explicit — setting `granted` or `legacyGrant` (or a v2
+	 * manifest, see the constructor) turns grant enforcement on; without
+	 * either, the host keeps its permissive legacy behavior (declared gates
+	 * only, and no declared set at all allows everything).
+	 */
+	capabilities?:
+		| {
+				declared?: readonly PluginCapabilityName[] | undefined;
+				/** Capabilities an administrator granted; defaults to none when grant enforcement is on. */
+				granted?: readonly PluginCapabilityName[] | undefined;
+				/** Legacy v1 auto-grant: every declared capability is usable, as on the server for `apiVersion: 1`. */
+				legacyGrant?: boolean | undefined;
+		  }
+		| undefined;
+	http?:
+		| {
+				responders?: readonly PluginTestHostHttpResponder[] | undefined;
+				/**
+				 * Declared outbound hosts (server matching). When set — including
+				 * `[]`, which grants nothing — a fetch outside the list refuses with
+				 * `plugin.http.host_not_declared`. Unset derives from the manifest
+				 * (a v2 manifest without hosts grants none, a v1/omitted one is
+				 * unrestricted); with no manifest at all fetches stay unrestricted.
+				 */
+				hosts?: readonly string[] | undefined;
+				/** Outbound requests per fixed one-minute window before `plugin.http.rate_limited`; unset (or the manifest quota) means unbounded. */
+				requestsPerMinute?: number | undefined;
+		  }
+		| undefined;
 	/** Clock for room expiry, blob expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
 	now?: (() => number) | undefined;
 	limits?: PluginTestHostLimits | undefined;
@@ -168,6 +201,35 @@ export interface PluginRoomCapture {
 /** Optional driver inputs for `runJob`; the registration API is unchanged. */
 export interface PluginTestHostJobOptions {
 	operationId?: string | undefined;
+	/** The attempt number the handler sees (floored, clamped to 1–25 like the server's retry cap); defaults to 1. */
+	attempt?: number | undefined;
+}
+
+/** Optional driver inputs for `runJobWithRetries`; `attempts`/`backoff` override the job definition's own options. */
+export interface PluginTestHostJobRetryOptions extends PluginTestHostJobOptions {
+	/** Total runs including the first (floored, clamped to 1–25, refused when non-finite — the server's enqueue rules). */
+	attempts?: number | undefined;
+	backoff?: { type: BackoffType; delayMs: number } | undefined;
+}
+
+/** What `runJobWithRetries` ran: every attempt number, each successful result, and the delays that would have been waited between attempts (recorded, never slept). */
+export interface PluginTestHostJobRetryResult {
+	readonly attemptsRun: readonly number[];
+	readonly results: readonly unknown[];
+	readonly delaysMs: readonly number[];
+	/** Present when the last attempt failed; intermediate failures are consumed by the retry loop. */
+	readonly error?: unknown;
+}
+
+/**
+ * The simulated request `history` and `profilePolicies.getForProfile` are
+ * scoped to, set with `setRequestContext`. `undefined` (the default) is the
+ * background case: history refuses, policy reads are trusted.
+ */
+export interface PluginTestHostRequestContext {
+	profileId?: string | undefined;
+	user?: PluginHttpUser | undefined;
+	isPublic?: boolean | undefined;
 }
 
 /** One outbound HTTP call recorded by the test host, as `host.http.fetch` received it. */

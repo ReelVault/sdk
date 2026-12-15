@@ -92,7 +92,7 @@ import type {
 import type { PluginCapabilityName, PluginManifestApiVersion } from "../../plugin/vocabulary";
 import { PLUGIN_CAPABILITIES, PLUGIN_MANIFEST_API_VERSIONS } from "../../plugin/vocabulary";
 import { fail } from "../errors";
-import { asPromise, detach, TEST_PLUGIN_ID, timeoutFromConfig } from "../helpers";
+import { asPromise, TEST_PLUGIN_ID, timeoutFromConfig } from "../helpers";
 import { TestServiceRegistry } from "../service-registry";
 import type {
 	EnqueuedPluginJob,
@@ -103,15 +103,24 @@ import type {
 	PluginTestHostHttpCapture,
 	PluginTestHostHttpResponder,
 	PluginTestHostJobOptions,
+	PluginTestHostJobRetryOptions,
+	PluginTestHostJobRetryResult,
 	PluginTestHostLogEntry,
 	PluginTestHostManifestOptions,
 	PluginTestHostOptions,
+	PluginTestHostRequestContext,
 	PluginTestHostRouteRequest,
 	PluginTestHostRouteResponse,
 } from "../types";
 import { checkPluginAccess } from "./access";
 import { deleteArtifactsByKind, writeArtifact } from "./artifacts";
-import { callRoute as callRouteDriver, normalizePluginHeaders, runJob as runJobDriver, runTask as runTaskDriver } from "./driver";
+import {
+	callRoute as callRouteDriver,
+	normalizePluginHeaders,
+	resolveRoute,
+	runJob as runJobDriver,
+	runTask as runTaskDriver,
+} from "./driver";
 import { type ErasedEventHandler, emitPluginEvent } from "./events";
 import {
 	assertFrameExtractionRequest,
@@ -121,7 +130,18 @@ import {
 	toFfmpegAnalyseResult,
 } from "./ffmpeg";
 import { createHooksCapability, type Hook, runPluginHook } from "./hooks";
-import { enqueueJob, enqueueManyJobs, type PluginJobRegistryState, registerJob, registerScheduledTask } from "./jobs";
+import {
+	enqueueJob,
+	enqueueManyJobs,
+	jobWorkerId,
+	normalizeBackoff,
+	normalizeRetryAttempts,
+	normalizeRunAttempt,
+	type PluginJobRegistryState,
+	registerJob,
+	registerScheduledTask,
+	retryDelayMs,
+} from "./jobs";
 import { clearMarkers, listMarkers, setMarkers } from "./markers";
 import { type OperationHandlerTables, registerOperationHandler, runOperation as runOperationDriver } from "./operations";
 import { createRealtimeCapability, type TestRoomEntry } from "./realtime";
@@ -139,6 +159,7 @@ import {
 	getMetadataProviderDetails,
 	getMetadataProviderGenres,
 	getMetadataProviderSeasonDetails,
+	isDeclaredHttpHostAllowed,
 	listAllMediaFiles,
 	listEpisodeFilesBySeason,
 	listMetadataItems,
@@ -188,7 +209,11 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		fetch: (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
 			fetchHttp(
 				(capability, work) => this.gated(capability, work),
-				{ captures: this.httpRequests, responders: this.httpFetchResponders },
+				{
+					captures: this.httpRequests,
+					responders: this.httpFetchResponders,
+					assertRequestAllowed: (capture) => this.assertHttpRequestAllowed(capture),
+				},
 				input,
 				init,
 			),
@@ -253,7 +278,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	private ffmpegSpriteResult: ExtractedSprite | null = null;
 	private readonly metadataItems = new Map<string, MetadataItem>();
 	private readonly historyEntries: PluginHistoryEntry[] = [];
-	private historyRequestProfileId: string | undefined;
+	private requestContext: PluginTestHostRequestContext | undefined;
 	private readonly storedValues = new Map<string, string>();
 	private readonly storageLocks = new Map<string, Promise<unknown>>();
 	private readonly storedBlobs = new Map<string, StoredBlob>();
@@ -283,6 +308,16 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	private readonly accessPolicyTimeoutMs: number;
 	private readonly eventHandlerTimeoutMs: number;
 	private readonly declaredCapabilities: ReadonlySet<PluginCapabilityName> | null;
+	/** Granted capabilities when grant enforcement is on and not legacy; `null` reads as every declared capability usable. */
+	private readonly grantedCapabilities: ReadonlySet<PluginCapabilityName> | null;
+	private readonly legacyGrant: boolean;
+	/** Declared outbound hosts when enforced (`[]` grants none); `undefined` leaves fetches unrestricted, like a legacy v1 manifest. */
+	private readonly httpHosts: readonly string[] | undefined;
+	private readonly httpRequestsPerMinute: number | undefined;
+	private httpQuotaWindowStart: number | undefined;
+	private httpQuotaCount = 0;
+	private disposed = false;
+	private readonly detachedPromises = new Set<Promise<unknown>>();
 	private readonly now: () => number;
 	private readonly notificationsPerDay: number;
 	private readonly jobTimeoutMs: number;
@@ -407,7 +442,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 					runBeforeArtifactCreate: (candidate) => this.runBeforeArtifactCreate(candidate),
 					assertKnownMediaFile: (mediaFileId, code) => this.assertKnownMediaFile(mediaFileId, code),
 					emitArtifactCreated: (stored) => {
-						detach(
+						this.trackDetached(
 							this.emit("artifact.created", {
 								mediaFileId: stored.mediaFileId,
 								artifactId: stored.id,
@@ -520,6 +555,8 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	 * channel stays visible to the test.
 	 */
 	async deliverToChannels(notification: OutgoingNotification): Promise<void> {
+		this.assertNotDisposed("notificationChannel");
+
 		const results = await Promise.allSettled(
 			this.registeredChannels.map(async (channel) => channel.deliver(structuredClone(notification))),
 		);
@@ -604,7 +641,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 				setMarkers(
 					this.storedMarkers,
 					(id, code) => this.assertKnownMediaFile(id, code),
-					(id, markerCount) => detach(this.emit("media.markers.updated", { mediaFileId: id, markerCount })),
+					(id, markerCount) => this.trackDetached(this.emit("media.markers.updated", { mediaFileId: id, markerCount })),
 					mediaFileId,
 					markers,
 				),
@@ -614,7 +651,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 				clearMarkers(
 					this.storedMarkers,
 					(id, code) => this.assertKnownMediaFile(id, code),
-					(id, markerCount) => detach(this.emit("media.markers.updated", { mediaFileId: id, markerCount })),
+					(id, markerCount) => this.trackDetached(this.emit("media.markers.updated", { mediaFileId: id, markerCount })),
 					mediaFileId,
 				);
 			}),
@@ -627,7 +664,13 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	readonly profilePolicies: PluginProfilePolicies = {
 		defineRule: (rule) => defineProfilePolicyRule(this.definedPolicyRules, (capability) => this.useCapability(capability), rule),
 		getForProfile: (profileId) =>
-			readProfilePolicies(this.profilePolicyRules, this.definedPolicyRules, (capability, work) => this.gated(capability, work), profileId),
+			readProfilePolicies(
+				this.profilePolicyRules,
+				this.definedPolicyRules,
+				(capability, work) => this.gated(capability, work),
+				profileId,
+				() => this.requestContext,
+			),
 	};
 
 	readonly events = {
@@ -673,6 +716,35 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			EVENT_HANDLER_TIMEOUT_MS,
 		);
 		this.declaredCapabilities = declaredCapabilities === undefined ? null : new Set(declaredCapabilities);
+		// Grant simulation, server-shaped but opt-in (see PluginTestHostOptions.capabilities):
+		// an explicit granted/legacyGrant always turns enforcement on; a manifest whose
+		// resolved version is explicitly 2 grants nothing by default; every other shape
+		// (v1 or omitted manifest version, no manifest) keeps the legacy auto-grant, so
+		// existing declared-only tests keep working unchanged.
+		const explicitManifestVersion = options.apiVersion ?? manifest?.apiVersion;
+		const grantOption = options.capabilities;
+		if (grantOption?.legacyGrant === true) {
+			this.legacyGrant = true;
+			this.grantedCapabilities = null;
+		} else if (grantOption?.granted !== undefined || grantOption?.legacyGrant !== undefined) {
+			this.legacyGrant = false;
+			this.grantedCapabilities = new Set(grantOption.granted ?? []);
+		} else if (manifest !== undefined && explicitManifestVersion === 2) {
+			this.legacyGrant = false;
+			this.grantedCapabilities = new Set();
+		} else {
+			this.legacyGrant = true;
+			this.grantedCapabilities = null;
+		}
+		// Declared hosts: an explicit list (including []) wins, then the manifest's,
+		// then a v2 manifest's empty grant; anything else stays unrestricted.
+		const httpHosts = options.http?.hosts ?? manifest?.hosts ?? (manifest !== undefined && explicitManifestVersion === 2 ? [] : undefined);
+		this.httpHosts = httpHosts === undefined ? undefined : [...httpHosts];
+		const httpRequestsPerMinute = options.http?.requestsPerMinute ?? manifest?.quotas?.httpRequestsPerMinute;
+		this.httpRequestsPerMinute =
+			typeof httpRequestsPerMinute === "number" && Number.isFinite(httpRequestsPerMinute) && httpRequestsPerMinute >= 0
+				? Math.floor(httpRequestsPerMinute)
+				: undefined;
 		this.apiVersion =
 			options.apiVersion ??
 			manifest?.apiVersion ??
@@ -700,18 +772,39 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		wireCapabilities(this, {
 			gated: (capability, work) => this.gated(capability, work),
 			historyEntries: this.historyEntries,
-			historyRequestProfile: () => this.historyRequestProfileId,
+			requestContext: () => this.requestContext,
 			metadataItems: this.metadataItems,
 		});
 	}
 
-	/** Test driver: resolves one registered route, validates the request and runs its handler. */
+	/**
+	 * Test driver: resolves one registered route, validates the request and runs
+	 * its handler. The simulated request context is bound for the handler (and
+	 * restored afterwards), so `history` and `profilePolicies` inside a handler
+	 * see the caller the way production's request context scopes them.
+	 */
 	async callRoute(method: PluginHttpMethod, path: string, request: PluginTestHostRouteRequest = {}): Promise<PluginTestHostRouteResponse> {
-		return await callRouteDriver(this.registeredRoutes, method, path, request, this.routeTimeoutMs);
+		const resolved = resolveRoute(this.registeredRoutes, method, path);
+		this.assertNotDisposed(resolved?.route.access === "public" ? "httpPublicRoute" : "httpRoute");
+		const previous = this.requestContext;
+		if (resolved?.route.access === "public") {
+			this.requestContext = { user: { id: "", role: "public" }, isPublic: true };
+		} else if (request.user) {
+			this.requestContext = { user: request.user, profileId: request.user.profileId, isPublic: false };
+		} else {
+			this.requestContext = { user: { id: "", role: "public" }, isPublic: false };
+		}
+		try {
+			return await callRouteDriver(this.registeredRoutes, method, path, request, this.routeTimeoutMs);
+		} finally {
+			this.requestContext = previous;
+		}
 	}
 
-	/** Test driver: runs a registered job handler with a production-shaped context. */
+	/** Test driver: runs a registered job handler once with a production-shaped context. */
 	async runJob(name: string, data: unknown, options?: PluginTestHostJobOptions): Promise<unknown> {
+		this.assertNotDisposed("jobs");
+
 		return await runJobDriver(
 			this.registeredJobs,
 			this.logger,
@@ -725,6 +818,39 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	}
 
 	/**
+	 * Test driver: runs a job through its retry budget without sleeping — each
+	 * failure immediately runs the next attempt, and the delay the worker would
+	 * have waited (the server's fixed/exponential formula) is recorded in the
+	 * result instead of being waited out. The budget and backoff come from the
+	 * job definition's options, overridden by `options`; a final failure is
+	 * returned as `error`, not thrown, so the run stays assertable.
+	 */
+	async runJobWithRetries(name: string, data: unknown, options: PluginTestHostJobRetryOptions = {}): Promise<PluginTestHostJobRetryResult> {
+		this.assertNotDisposed("jobs");
+		const job = this.registeredJobs.find(
+			(candidate) => candidate.name === name || (candidate.name !== undefined && jobWorkerId(candidate.name) === name),
+		);
+		const totalAttempts = normalizeRetryAttempts(options.attempts ?? job?.options?.attempts);
+		const backoff = normalizeBackoff(options.backoff ?? job?.options?.backoff);
+		const startAttempt = Math.min(totalAttempts, normalizeRunAttempt(options.attempt));
+		const attemptsRun: number[] = [];
+		const results: unknown[] = [];
+		const delaysMs: number[] = [];
+
+		for (let attempt = startAttempt; ; attempt++) {
+			attemptsRun.push(attempt);
+			try {
+				results.push(await this.runJob(name, data, { operationId: options.operationId, attempt }));
+
+				return { attemptsRun, results, delaysMs };
+			} catch (error) {
+				if (attempt >= totalAttempts) return { attemptsRun, results, delaysMs, error };
+				delaysMs.push(retryDelayMs(backoff, attempt));
+			}
+		}
+	}
+
+	/**
 	 * Test driver: runs one operation through its registered `before`/`around`/`after`
 	 * handlers around `execute`, with the production bus's isolation and rejection rules.
 	 */
@@ -733,24 +859,178 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		input: PluginOperationInput<TId>,
 		execute: (input: PluginOperationInput<TId>) => Promise<PluginOperationOutput<TId>>,
 	): Promise<PluginOperationOutput<TId>> {
+		this.assertNotDisposed();
+
 		return await runOperationDriver(this.operationTables, this.logger, this.hookTimeoutMs, id, input, execute);
 	}
 
 	/** Test driver: runs a registered scheduled task's handler under the job timeout budget. */
 	async runTask(id: string): Promise<unknown> {
+		this.assertNotDisposed("jobs");
+
 		return await runTaskDriver(this.registeredTasks, id, this.jobTimeoutMs);
 	}
 
 	useCapability(capability: PluginCapabilityName): void {
+		this.assertNotDisposed(capability);
 		if (this.declaredCapabilities && !this.declaredCapabilities.has(capability)) {
 			fail("validation", "plugin.capability_undeclared", `Plugin uses capability '${capability}' that is missing from plugin.json`, {
 				capability,
 			});
 		}
+		if (!this.legacyGrant && this.grantedCapabilities && !this.grantedCapabilities.has(capability)) {
+			fail(
+				"validation",
+				"plugin.capability_not_granted",
+				`Plugin uses capability '${capability}' that was not granted by an administrator`,
+				{
+					capability,
+				},
+			);
+		}
 	}
 
+	/** Whether the capability is currently usable: declared and (legacy-granted or granted), as on the server. */
 	hasCapability(capability: PluginCapabilityName): boolean {
+		if (!this.declaresCapability(capability)) return false;
+
+		return this.legacyGrant || (this.grantedCapabilities?.has(capability) ?? false);
+	}
+
+	/** Whether the manifest (or options) declares the capability at all, granted or not. */
+	declaresCapability(capability: PluginCapabilityName): boolean {
 		return this.declaredCapabilities?.has(capability) ?? false;
+	}
+
+	private assertNotDisposed(capability?: PluginCapabilityName): void {
+		if (!this.disposed) return;
+		fail(
+			"forbidden",
+			"plugin.scope_disposed",
+			capability === undefined ? "Plugin scope is disposed" : `Plugin scope is disposed; capability '${capability}' is no longer usable`,
+			capability === undefined ? undefined : { capability },
+		);
+	}
+
+	/**
+	 * The HTTP gate after the capability check, in the server's order: the
+	 * per-minute quota is spent first (a fixed window on the injected clock,
+	 * refused with `plugin.http.rate_limited`), then the declared hosts decide
+	 * (`plugin.http.host_not_declared`). No real network is involved either way.
+	 */
+	private assertHttpRequestAllowed(capture: PluginTestHostHttpCapture): void {
+		if (this.httpRequestsPerMinute !== undefined) {
+			const now = this.now();
+			if (this.httpQuotaWindowStart === undefined || now - this.httpQuotaWindowStart >= 60_000) {
+				this.httpQuotaWindowStart = now;
+				this.httpQuotaCount = 0;
+			}
+			if (this.httpQuotaCount >= this.httpRequestsPerMinute) {
+				fail("too_many_requests", "plugin.http.rate_limited", `Plugin '${TEST_PLUGIN_ID}' exceeded its HTTP request quota`, {
+					plugin: TEST_PLUGIN_ID,
+					max: this.httpRequestsPerMinute,
+					retryAfterSeconds: Math.ceil((this.httpQuotaWindowStart + 60_000 - now) / 1000),
+				});
+			}
+			this.httpQuotaCount++;
+		}
+		if (this.httpHosts === undefined) return;
+
+		let url: URL;
+		try {
+			url = new URL(capture.url);
+		} catch {
+			fail("forbidden", "plugin.http.host_not_declared", `Plugin fetch to '${capture.url}' is outside the hosts declared in its manifest`, {
+				host: capture.url,
+			});
+		}
+		if (!isDeclaredHttpHostAllowed(url, this.httpHosts)) {
+			fail(
+				"forbidden",
+				"plugin.http.host_not_declared",
+				`Plugin fetch to '${url.hostname}' is outside the hosts declared in its manifest`,
+				{
+					host: url.hostname,
+				},
+			);
+		}
+	}
+
+	private trackDetached(promise: Promise<unknown>): void {
+		// emit isolates handler failures, so this only needs settlement tracking;
+		// the holder hands the wrapper its own promise for the settle-time delete.
+		const holder: { tracked?: Promise<void> | undefined } = {};
+		const tracked = (async (): Promise<void> => {
+			try {
+				await promise;
+			} catch {
+				// emit isolates handler failures, so there is nothing to handle here.
+			} finally {
+				if (holder.tracked) this.detachedPromises.delete(holder.tracked);
+			}
+		})();
+		holder.tracked = tracked;
+		this.detachedPromises.add(tracked);
+	}
+
+	/** Waits until every detached emission (artifact/marker events) has settled, including ones handlers detach in turn. */
+	async flush(): Promise<void> {
+		while (this.detachedPromises.size > 0) {
+			await Promise.allSettled(this.detachedPromises);
+		}
+	}
+
+	/**
+	 * Unloads the simulated plugin scope, like the server's cleanup: every
+	 * later capability call refuses with `plugin.scope_disposed`, subscriptions
+	 * (events, hooks, operations, rooms) are detached, in-flight detached
+	 * emissions are drained, and registered providers/subtitle providers/
+	 * analyzers are disposed in reverse order (a failing disposal is logged,
+	 * never blocking the rest). Idempotent: a second call does nothing.
+	 */
+	async dispose(): Promise<void> {
+		if (this.disposed) return;
+		this.disposed = true;
+
+		this.eventHandlers.clear();
+		for (const hooks of [
+			this.beforeArtifactCreateHooks,
+			this.beforeMediaRecognitionHooks,
+			this.beforeMetadataSaveHooks,
+			this.beforeUserRegisterHooks,
+			this.beforeUserLoginHooks,
+			this.beforeUserCreateHooks,
+			this.beforeProfileCreateHooks,
+			this.beforeStreamInitHooks,
+			this.beforeSeekHooks,
+			this.beforeDownloadQueueHooks,
+			this.beforeNotificationCreateHooks,
+			this.beforeLibraryCreateHooks,
+			this.beforeSettingsUpdateHooks,
+		]) {
+			hooks.clear();
+		}
+		for (const handlers of Object.values(this.operationTables)) {
+			handlers.before.length = 0;
+			handlers.around.length = 0;
+			handlers.after.length = 0;
+		}
+		this.testRooms.clear();
+		this.onlineRoomUsers.clear();
+
+		await this.flush();
+
+		const entities = [...this.registeredProviders, ...this.registeredSubtitleProviders, ...this.registeredMediaAnalyzers].toReversed();
+		for (const entity of entities) {
+			try {
+				await entity.dispose?.();
+			} catch (error) {
+				this.logger.error("Plugin capability disposal failed", error instanceof Error ? error : new Error(String(error)), {
+					pluginId: TEST_PLUGIN_ID,
+					entityId: entity.id,
+				});
+			}
+		}
 	}
 
 	/**
@@ -844,15 +1124,31 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	}
 
 	/**
-	 * Test driver: binds the profile `history.read`/`history.stats` may read,
-	 * the way production takes it from the request context. Without a binding
-	 * history refuses with `plugin.history_context_required` (the background
-	 * case: a job or task has no request to bind), and a different requested
-	 * profile refuses with `plugin.history_profile_forbidden`. Pass
-	 * `undefined` to clear the binding again.
+	 * Test driver: binds the shared simulated request context that `history`
+	 * and `profilePolicies.getForProfile` are scoped to, the way production
+	 * takes it from the plugin request context. Pass `undefined` for the
+	 * background case (no request): history refuses with
+	 * `plugin.history_context_required`, policy reads are trusted.
+	 */
+	setRequestContext(context: PluginTestHostRequestContext | undefined): void {
+		this.requestContext =
+			context === undefined
+				? undefined
+				: {
+						profileId: context.profileId,
+						user: context.user === undefined ? undefined : { ...context.user },
+						isPublic: context.isPublic,
+					};
+	}
+
+	/**
+	 * Test driver: the legacy profile-only binding, kept as an alias of
+	 * {@link setRequestContext} — it sets (or, with `undefined`, clears) only
+	 * the profile of the shared context, leaving any bound user/public flag.
 	 */
 	setRequestProfile(profileId: string | undefined): void {
-		this.historyRequestProfileId = profileId;
+		if (this.requestContext === undefined && profileId === undefined) return;
+		this.requestContext = { ...this.requestContext, profileId };
 	}
 
 	/** Seeds markers owned by the user or another plugin so scoping can be tested. */
@@ -902,6 +1198,8 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	}
 
 	private async runHook<TCandidate>(name: string, hooks: ReadonlySet<Hook<TCandidate>>, candidate: TCandidate): Promise<TCandidate> {
+		this.assertNotDisposed("eventHandler");
+
 		return await runPluginHook(name, hooks, candidate, { timeoutMs: this.hookTimeoutMs, logger: this.logger });
 	}
 
@@ -999,6 +1297,8 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 
 	/** First denial wins; a throwing or slow policy fails closed, as it does in production. */
 	async checkAccess(context: PluginAccessContext): Promise<PluginAccessDenial | undefined> {
+		this.assertNotDisposed("accessPolicy");
+
 		return await checkPluginAccess(this.registeredAccessPolicies, context, this.accessPolicyTimeoutMs);
 	}
 }
@@ -1010,12 +1310,14 @@ export function createPluginTestHost<Config extends PluginConfig = PluginConfig>
 }
 
 /**
- * A test host derived from a manifest: its declared capabilities, `apiVersion`
- * and storage quota come from the manifest unless `options` overrides them.
- * Unlike {@link createPluginTestHost} without a manifest, this is never
- * permissive — a manifest that declares no capabilities gates every
- * capability-gated host method off. Grant simulation is not modeled yet, so
- * declared is also what is permitted, as with `declaredCapabilities`.
+ * A test host derived from a manifest: its declared capabilities, `apiVersion`,
+ * HTTP hosts/quotas and storage quota come from the manifest unless `options`
+ * overrides them. Unlike {@link createPluginTestHost} without a manifest, this
+ * is never permissive — a manifest that declares no capabilities gates every
+ * capability-gated host method off. Grants follow the server: a v2 manifest
+ * grants nothing by default (pass `capabilities: { granted }` or
+ * `legacyGrant: true` to opt in), while a v1/omitted-version manifest
+ * auto-grants its declarations.
  */
 export function createPluginManifestTestHost<Config extends PluginConfig = PluginConfig>(
 	manifest: PluginTestHostManifestOptions,

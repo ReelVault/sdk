@@ -6,7 +6,7 @@ import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefiniti
 import { fail, PluginTestHostError } from "../errors";
 import { isPluginHttpResponse, toError, withTimeout } from "../helpers";
 import type { PluginTestHostJobOptions, PluginTestHostRouteRequest, PluginTestHostRouteResponse } from "../types";
-import { jobWorkerId, serializeJobData, taskWorkerId } from "./jobs";
+import { jobWorkerId, normalizeRunAttempt, serializeJobData, taskWorkerId } from "./jobs";
 
 export function resolveRoute(
 	routes: readonly PluginHttpRoute[],
@@ -107,11 +107,13 @@ export async function callRoute(
 	const { route } = resolved;
 	const access = route.access;
 	const isPublic = access === "public";
-	// Public routes do not see a caller identity even when a session is present.
-	// A missing user stays anonymous, so a non-public route refuses the call
-	// exactly like production instead of inventing a signed-in caller.
-	const user = isPublic ? { id: "", role: "public" } : (request.user ?? { id: "", role: "user" });
-	if (!isPublic && (!user.id || (access === "admin" && user.role !== "admin"))) {
+	// A missing user is an explicit anonymous caller ({ id: "", role: "public" }),
+	// never an invented signed-in one; public routes do not see a caller identity
+	// even when a session is present. A non-public route therefore refuses an
+	// anonymous (or empty-id) call exactly like production.
+	const suppliedUser = request.user;
+	const user = isPublic || !suppliedUser ? { id: "", role: "public" } : suppliedUser;
+	if (!isPublic && (!suppliedUser?.id || (access === "admin" && suppliedUser.role !== "admin"))) {
 		fail("forbidden", "plugin.route_forbidden", `Plugin route ${method} ${path} requires ${access} access`, {
 			access,
 			method,
@@ -187,7 +189,7 @@ export async function runJob(
 		taskId,
 		name: jobName,
 		data: serializeJobData(data, jobName),
-		attempt: 1,
+		attempt: normalizeRunAttempt(options?.attempt),
 		signal: controller.signal,
 		logger,
 		updateProgress: (percent: number): Promise<void> => {
