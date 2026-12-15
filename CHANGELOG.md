@@ -184,6 +184,8 @@
 
 ### Fixes
 
+- **Admin session limits use JSON integers** - the `AdminUpdateUser` body schema declares `sessionLifetimeSeconds` and `sessionIdleSeconds` as whole numbers or `null`, matching the server's JSON body, instead of accepting numeric strings the server refuses.
+- **Validation errors live in the common contract** - `ReelVaultValidationError` and `ValidationFieldError` are exported from `@reelvault/sdk/common` (and still from `@reelvault/sdk/client`), so shared quick-connect helpers no longer depend on the client transport.
 - **A base URL with credentials refuses** - a `baseUrl` carrying a username or password (`https://user:pass@host`) now refuses with `ReelVaultValidationError` (path `baseUrl`) at construction and on use, instead of leaking the credentials into every API URL, WebSocket URL and error `url`.
 - **An unserializable request body is a validation error** - a body JSON cannot write (a cycle or a `BigInt`) now refuses with `ReelVaultValidationError` naming the `body` instead of a bare `TypeError` from `JSON.stringify`; the refusal names the method and target URL like every other validation refusal.
 - **Plugin and test-host errors copy their params** - `PluginServiceError` and `PluginTestHostError` keep a JSON-safe own copy of `params`, so later caller mutation or a cyclic/BigInt value no longer makes their `toJSON()`/`JSON.stringify` throw. A key named `__proto__` stays an ordinary own entry in the copy, and `ReelVaultError.params` keeps it the same way.

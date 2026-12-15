@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import { ReelVaultValidationError } from "../client/core/errors";
 import { checkProperty, custom } from "../tests/helpers/property.helper";
 import {
@@ -17,6 +18,19 @@ import {
 describe("quick connect code length", () => {
 	test("the server issues codes of eight characters", () => {
 		expect(QUICK_CONNECT_CODE_LENGTH).toBe(8);
+	});
+});
+
+describe("quick connect module dependencies", () => {
+	test("bundles without pulling in the client layer", async () => {
+		const result = await Bun.build({
+			entrypoints: [join(import.meta.dir, "quick-connect.ts")],
+			target: "browser",
+			metafile: true,
+		});
+
+		if (!result.metafile) throw new Error("Bun.build returned no metafile for quick-connect.ts");
+		expect(Object.keys(result.metafile.inputs).filter((source) => source.includes("/client/"))).toEqual([]);
 	});
 });
 

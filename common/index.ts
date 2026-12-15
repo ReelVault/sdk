@@ -95,5 +95,6 @@ export * from "./subtitles";
 export * from "./title-history.types";
 export * from "./user.types";
 export * from "./user-ratings.types";
+export * from "./validation-error";
 export * from "./watched-history.types";
 export * from "./workers";

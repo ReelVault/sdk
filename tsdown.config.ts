@@ -188,6 +188,7 @@ export default defineConfig({
 		"./common/two-factor.ts",
 		"./common/user-ratings.types.ts",
 		"./common/user.types.ts",
+		"./common/validation-error.ts",
 		"./common/watched-history.types.ts",
 		"./common/worker-definitions.ts",
 		"./common/workers.ts",

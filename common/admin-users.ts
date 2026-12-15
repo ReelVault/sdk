@@ -125,8 +125,8 @@ export const AdminUpdateUserSchema = t.Object(
 		role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
 		banned: t.Optional(t.Boolean()),
 		banReason: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
-		sessionLifetimeSeconds: t.Optional(t.Nullable(t.IntegerString({ minimum: 60 }))),
-		sessionIdleSeconds: t.Optional(t.Nullable(t.IntegerString({ minimum: 60 }))),
+		sessionLifetimeSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
+		sessionIdleSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),
 	},
 	{ $id: "AdminUpdateUser" },
 );

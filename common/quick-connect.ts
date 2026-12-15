@@ -1,4 +1,4 @@
-import { ReelVaultValidationError } from "../client/core/errors";
+import { ReelVaultValidationError } from "./validation-error";
 
 /** Length of a quick connect code without its separator. The server issues eight characters, shown as two groups of four. */
 export const QUICK_CONNECT_CODE_LENGTH = 8;
