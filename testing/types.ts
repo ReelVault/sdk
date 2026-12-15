@@ -22,8 +22,8 @@ export interface PluginOperationRegistration {
 
 /**
  * The manifest facts the test host derives its defaults from. A full
- * `PluginManifest` is assignable to this shape; only `storageBytes` of the
- * quotas is read (HTTP quota/hosts simulation is a later batch).
+ * `PluginManifest` is assignable to this shape; of the quotas, `storageBytes`
+ * and `httpRequestsPerMinute` are read, as are the declared HTTP `hosts`.
  */
 export interface PluginTestHostManifestOptions {
 	/** Manifest contract version exposed as `host.apiVersion`. */

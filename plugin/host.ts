@@ -105,7 +105,7 @@ export interface PluginHostBase<TConfig extends PluginConfig = PluginConfig> {
 			options?: {
 				timeoutMs?: number | undefined;
 				captureStdout?: boolean | undefined;
-				/** Cap for captured stdout bytes (default 64 MiB). */
+				/** Cap for captured stdout bytes (server default 10 MiB; an explicit positive finite value overrides it). */
 				maxStdoutBytes?: number | undefined;
 				useHardwareDecode?: boolean | undefined;
 			},
