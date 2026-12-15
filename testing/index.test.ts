@@ -220,7 +220,9 @@ describe("testing host matches the production contract", () => {
 		expect(declared.capabilities).toEqual(["storage", "mediaWrite"]);
 
 		const permissive = createPluginTestHost();
-		expect(permissive.apiVersion).toBe(2);
+		// No manifest and no explicit version: an omitted manifest `apiVersion`
+		// resolves to the first version, as on the server host.
+		expect(permissive.apiVersion).toBe(1);
 		expect(permissive.capabilities).toContain("mediaWrite");
 	});
 
@@ -321,6 +323,18 @@ describe("testing host matches the production contract", () => {
 		expect(overridden.capabilities).toEqual(["markers"]);
 		expect(await overridden.markers.list("mf-1")).toEqual([]);
 		await expect(overridden.storage.list()).rejects.toMatchObject({ code: "plugin.capability_undeclared" });
+	});
+
+	test("a manifest without apiVersion reports version 1 like the server host, an explicit v2 reports 2", async () => {
+		const omitted = createPluginManifestTestHost({ capabilities: ["storage"] });
+		expect(omitted.apiVersion).toBe(1);
+		expect(omitted.capabilities).toEqual(["storage"]);
+		// Omitted version is the v1 legacy grant: declared capabilities are usable.
+		expect(await omitted.storage.list()).toEqual([]);
+
+		const explicitV2 = createPluginManifestTestHost({ capabilities: ["storage"], apiVersion: 2 });
+		expect(explicitV2.apiVersion).toBe(2);
+		expect(explicitV2.capabilities).toEqual(["storage"]);
 	});
 
 	test("options.manifest derives the same defaults in createPluginTestHost", async () => {

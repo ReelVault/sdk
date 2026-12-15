@@ -130,7 +130,11 @@ export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfi
 	 */
 	isAdminProfileRestricted?: PluginTestHostAdminProfileRestrictedResolver | undefined;
 	limits?: PluginTestHostLimits | undefined;
-	/** Manifest contract version exposed as `host.apiVersion`; defaults to the latest version in `PLUGIN_MANIFEST_API_VERSIONS`. */
+	/**
+	 * Manifest contract version exposed as `host.apiVersion`; defaults to the
+	 * first version in `PLUGIN_MANIFEST_API_VERSIONS` when neither this nor the
+	 * manifest sets it, matching an omitted manifest `apiVersion`.
+	 */
 	apiVersion?: PluginManifestApiVersion | undefined;
 
 	/** Deprecated alias for `capabilities: { declared }` (or `manifest.capabilities`); kept for compatibility. */

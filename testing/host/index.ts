@@ -769,12 +769,9 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			typeof httpRequestsPerMinute === "number" && Number.isFinite(httpRequestsPerMinute) && httpRequestsPerMinute >= 0
 				? Math.floor(httpRequestsPerMinute)
 				: undefined;
-		this.apiVersion =
-			options.apiVersion ??
-			manifest?.apiVersion ??
-			PLUGIN_MANIFEST_API_VERSIONS[PLUGIN_MANIFEST_API_VERSIONS.length - 1] ??
-			PLUGIN_MANIFEST_API_VERSIONS[0] ??
-			1;
+		// An omitted manifest `apiVersion` resolves to the first version, as the
+		// server host reports it; only an explicit version reports later ones.
+		this.apiVersion = options.apiVersion ?? manifest?.apiVersion ?? PLUGIN_MANIFEST_API_VERSIONS[0] ?? 1;
 		this.capabilities = declaredCapabilities === undefined ? [...PLUGIN_CAPABILITIES] : [...declaredCapabilities];
 		this.now = typeof options.now === "function" ? options.now : Date.now;
 		this.isAdminProfileRestricted = options.isAdminProfileRestricted;
