@@ -84,7 +84,7 @@ export type {
 	PluginRouteAccess,
 	RouteDefinition,
 } from "./http";
-export { created, fail, ok, PLUGIN_ROUTE_ACCESS_LEVEL_SET, PLUGIN_ROUTE_ACCESS_LEVELS, route, sse } from "./http";
+export { created, fail, ok, PLUGIN_HTTP_METHODS, PLUGIN_ROUTE_ACCESS_LEVEL_SET, PLUGIN_ROUTE_ACCESS_LEVELS, route, sse } from "./http";
 export { computePluginJobRetryDelay, PLUGIN_BACKOFF_TYPE_SET, PLUGIN_BACKOFF_TYPES } from "./jobs";
 export type {
 	PluginCapabilityName,

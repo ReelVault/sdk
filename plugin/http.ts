@@ -8,7 +8,9 @@ import type { ErrorCode } from "../common/errors";
  */
 export type PluginFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
-export type PluginHttpMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
+export const PLUGIN_HTTP_METHODS = ["DELETE", "GET", "PATCH", "POST", "PUT"] as const;
+
+export type PluginHttpMethod = (typeof PLUGIN_HTTP_METHODS)[number];
 
 /**
  * Route authorization levels (enforced by the host on every request):

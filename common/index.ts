@@ -94,6 +94,7 @@ export * from "./stream.types";
 export * from "./subtitle.types";
 export * from "./subtitles";
 export * from "./title-history.types";
+export * from "./type.utils";
 export * from "./user.types";
 export * from "./user-ratings.types";
 export * from "./validation-error";

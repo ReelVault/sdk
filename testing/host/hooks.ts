@@ -1,4 +1,5 @@
 import type { Logger } from "../../common/logger";
+import { isRecord } from "../../common/type.utils";
 import type {
 	BeforeArtifactCreateHook,
 	BeforeDownloadQueueHook,
@@ -258,8 +259,4 @@ function valuesEqual(left: unknown, right: unknown, seen = new WeakMap<object, W
 		Object.keys(left).length === Object.keys(right).length &&
 		Object.keys(left).every((key) => Object.hasOwn(right, key) && valuesEqual(left[key], right[key], seen))
 	);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }

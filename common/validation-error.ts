@@ -1,3 +1,5 @@
+import { isRecord } from "./type.utils";
+
 export interface ValidationFieldError {
 	path: string;
 	message: string;
@@ -153,8 +155,4 @@ function readOptionString(options: unknown, field: string): string | undefined {
 	const value = readOption(options, field);
 
 	return typeof value === "string" ? value : undefined;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }

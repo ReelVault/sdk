@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { Type as t } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { ApiErrorResponseSchema } from "../common/api";
-import type { PluginHttpRequest, PluginHttpStream } from "./http";
-import { fail, ok, route, sse } from "./http";
+import type { PluginHttpMethod, PluginHttpRequest, PluginHttpStream } from "./http";
+import { fail, ok, PLUGIN_HTTP_METHODS, route, sse } from "./http";
 import { PLUGIN_CAPABILITIES } from "./vocabulary";
 
 async function readStream(stream: PluginHttpStream | undefined): Promise<string> {
@@ -22,6 +22,21 @@ async function readStream(stream: PluginHttpStream | undefined): Promise<string>
 }
 
 describe("plugin HTTP helpers", () => {
+	test("PLUGIN_HTTP_METHODS pins the exact methods a plugin route may declare", () => {
+		const methods: readonly PluginHttpMethod[] = PLUGIN_HTTP_METHODS;
+
+		expect(methods).toEqual(["DELETE", "GET", "PATCH", "POST", "PUT"]);
+		expect(methods).not.toContain("FETCH");
+	});
+
+	test("every declared method is accepted by route()", () => {
+		for (const method of PLUGIN_HTTP_METHODS) {
+			const definition = route({ method, path: "/items", access: "user", handler: () => ok(null) });
+
+			expect(definition.method).toBe(method);
+		}
+	});
+
 	test("sse emits one data frame per event with the event-stream content type", async () => {
 		const response = sse(
 			(async function* () {

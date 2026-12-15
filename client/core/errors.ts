@@ -9,6 +9,7 @@
 
 import type { ApiProblemError } from "@sdk/common/api";
 import { type ErrorCode, isErrorCode } from "@sdk/common/errors";
+import { isRecord } from "@sdk/common/type.utils";
 
 export { ReelVaultValidationError, type ValidationFieldError } from "@sdk/common/validation-error";
 
@@ -470,8 +471,4 @@ function getErrorErrors(data: unknown): readonly ApiProblemError[] | undefined {
 	}
 
 	return errors.length > 0 ? errors : undefined;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }

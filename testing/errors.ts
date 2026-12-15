@@ -1,4 +1,5 @@
 import type { ErrorCode } from "../common/errors";
+import { isRecord } from "../common/type.utils";
 
 type ErrorCategory = "validation" | "not_found" | "forbidden" | "conflict" | "too_many_requests" | "internal";
 
@@ -145,10 +146,6 @@ function serializedCauseValue(cause: Error): Record<string, unknown> {
 	} catch {
 		return safeErrorLeaf(cause);
 	}
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function fail(

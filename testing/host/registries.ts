@@ -12,6 +12,7 @@ import {
 	PLUGIN_PROFILE_POLICY_RULE_MAX_LABEL_LENGTH,
 } from "../../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
+import { isRecord } from "../../common/type.utils";
 import type { PluginAccessPolicy } from "../../plugin/access";
 import type { PluginAuthProvider } from "../../plugin/auth-providers";
 import type { PluginEventHandler, PluginEventName } from "../../plugin/events";
@@ -559,10 +560,6 @@ function assertNotificationCandidate(candidate: NotificationCreationCandidate, o
 	}
 }
 
-function isRecordValue(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /**
  * Deep equality for notification `data` against the pre-hook snapshot. Hooks
  * run on a clone, so an unchanged candidate never shares identity with the
@@ -590,7 +587,7 @@ function notificationDataEquals(left: unknown, right: unknown, seen = new WeakMa
 		);
 	}
 
-	if (!(isRecordValue(left) && isRecordValue(right))) return false;
+	if (!(isRecord(left) && isRecord(right))) return false;
 	const leftKeys = Object.keys(left);
 
 	return (

@@ -1,3 +1,4 @@
+import { isRecord } from "../common/type.utils";
 import type { PluginHttpResponse } from "../plugin/http";
 import type { PluginMediaWrite, PluginMetadataWrite } from "../plugin/types";
 import type { PluginCapabilityName } from "../plugin/vocabulary";
@@ -69,10 +70,6 @@ export function deepFreeze<T>(value: T): T {
 	}
 
 	return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function isPluginHttpResponse(value: unknown): value is PluginHttpResponse {

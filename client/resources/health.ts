@@ -1,4 +1,5 @@
 import type { HealthLive, HealthStatus } from "@sdk/common/health";
+import { isRecord } from "@sdk/common/type.utils";
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultError } from "../core/errors";
 import type { QueryParams, RequestOptions } from "../core/types";
@@ -85,8 +86,4 @@ function isSubsystemStatus(value: unknown): boolean {
 	if (value.status !== "healthy" && value.status !== "degraded" && value.status !== "unavailable") return false;
 
 	return value.message === undefined || typeof value.message === "string";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }

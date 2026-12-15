@@ -15,6 +15,7 @@ import {
 	PLUGIN_PROFILE_POLICY_RULE_MAX_ARRAY_ITEMS,
 	PLUGIN_PROFILE_POLICY_RULE_MAX_STRING_LENGTH,
 } from "../common/plugin-runtime-limits";
+import { isRecord } from "../common/type.utils";
 import type { PluginAuthMethod, PluginAuthProvider } from "./auth-providers";
 import type { FrameExtractionRequest, SpriteExtractionRequest } from "./media-analysis";
 import type { PluginPolicyRuleInput } from "./profile-policies";
@@ -141,10 +142,6 @@ function isCronFieldValid(field: string, min: number, max: number): boolean {
 	return true;
 }
 
-function isRecordValue(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /** Bounded trimmed text for an auth method descriptor field, or `undefined` when blank or over-long. */
 function boundedAuthMethodText(value: unknown): string | undefined {
 	if (typeof value !== "string") return undefined;
@@ -198,7 +195,7 @@ function checkedAuthProviderMethods(
 	const seen = new Set<string>();
 	const methods: PluginAuthMethod[] = [];
 	for (const raw of candidates as unknown[]) {
-		if (!isRecordValue(raw)) return methodsRefusal("Plugin auth provider method is invalid");
+		if (!isRecord(raw)) return methodsRefusal("Plugin auth provider method is invalid");
 		const id = boundedAuthMethodText(raw.id);
 		const displayName = boundedAuthMethodText(raw.displayName);
 		if (
@@ -240,7 +237,7 @@ function checkedAuthProviderMethods(
 export function validatePluginAuthProviderRegistration(provider: PluginAuthProvider): PluginAuthProviderRegistrationValidation {
 	// A plugin is a runtime value: gate on the unknown shape before trusting its fields.
 	const candidate: unknown = provider;
-	if (!isRecordValue(candidate) || typeof candidate.id !== "string" || !PLUGIN_AUTH_PROVIDER_ID_PATTERN.test(candidate.id)) {
+	if (!isRecord(candidate) || typeof candidate.id !== "string" || !PLUGIN_AUTH_PROVIDER_ID_PATTERN.test(candidate.id)) {
 		return authProviderRefusal("plugin.auth_provider_id_invalid", "Plugin auth provider id is invalid");
 	}
 	if (

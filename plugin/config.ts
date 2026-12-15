@@ -1,3 +1,4 @@
+import { isRecord } from "../common/type.utils";
 import type { PluginLocalizedText } from "./vocabulary";
 
 /**
@@ -351,8 +352,4 @@ function parseNumberField(name: string, configField: ConfigField, raw: unknown, 
 	}
 
 	return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
