@@ -65,6 +65,28 @@ export const PLUGIN_FFMPEG_MAX_SPRITE_WIDTH = 1920;
 export const PLUGIN_FFMPEG_MAX_SPRITE_HEIGHT = 1080;
 export const PLUGIN_FFMPEG_MAX_SPRITE_PIXELS = 16_000_000;
 
+/**
+ * Registration bounds of one plugin auth provider. The server bus and the
+ * test host validate against the same numbers (`plugin/validation.ts`); the
+ * server must not keep its own copy.
+ */
+export const PLUGIN_AUTH_PROVIDER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+export const PLUGIN_AUTH_PROVIDER_METHOD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+export const PLUGIN_AUTH_PROVIDER_MAX_METHOD_ID_LENGTH = 64;
+export const PLUGIN_AUTH_PROVIDER_MAX_DISPLAY_NAME_LENGTH = 200;
+export const PLUGIN_AUTH_PROVIDER_MAX_METHODS = 8;
+export const PLUGIN_AUTH_PROVIDER_MAX_FIELD_LENGTH = 512;
+
+/**
+ * Bounds of one plugin profile-policy rule. The server registry and the test
+ * host validate a rule's default against the same numbers
+ * (`plugin/validation.ts`); neither side keeps its own copy.
+ */
+export const PLUGIN_PROFILE_POLICY_RULE_MAX_STRING_LENGTH = 200;
+export const PLUGIN_PROFILE_POLICY_RULE_MAX_ARRAY_ITEMS = 500;
+export const PLUGIN_PROFILE_POLICY_RULE_MAX_LABEL_LENGTH = 120;
+export const PLUGIN_PROFILE_POLICY_RULE_MAX_DESCRIPTION_LENGTH = 500;
+
 export const PLUGIN_HOOK_TIMEOUT_MS = 5_000;
 export const PLUGIN_ACCESS_POLICY_TIMEOUT_MS = 1_000;
 export const PLUGIN_EVENT_HANDLER_TIMEOUT_MS = 5_000;

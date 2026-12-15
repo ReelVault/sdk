@@ -1,3 +1,4 @@
+import { PLUGIN_PROFILE_POLICY_RULE_MAX_DESCRIPTION_LENGTH, PLUGIN_PROFILE_POLICY_RULE_MAX_LABEL_LENGTH } from "./plugin-runtime-limits";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
@@ -34,8 +35,8 @@ export const ProfilePolicyRuleDefinitionSchema = t.Object(
 		/** `core`, or the id of the plugin that defined the rule. */
 		source: t.String(),
 		/** Display text a plugin supplies; clients translate core rules by `key` and fall back to these, then to the key. */
-		label: t.Optional(t.String({ maxLength: 120 })),
-		description: t.Optional(t.String({ maxLength: 500 })),
+		label: t.Optional(t.String({ maxLength: PLUGIN_PROFILE_POLICY_RULE_MAX_LABEL_LENGTH })),
+		description: t.Optional(t.String({ maxLength: PLUGIN_PROFILE_POLICY_RULE_MAX_DESCRIPTION_LENGTH })),
 		/** Another boolean rule that must be on for this one to matter (`content.allowedRatings` needs `content.restrictRatings`). */
 		dependsOn: t.Optional(t.String()),
 	},

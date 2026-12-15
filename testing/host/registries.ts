@@ -8,6 +8,8 @@ import {
 	PLUGIN_MAX_MEDIA_ANALYZERS,
 	PLUGIN_MAX_PROVIDERS,
 	PLUGIN_MAX_SUBTITLE_PROVIDERS,
+	PLUGIN_PROFILE_POLICY_RULE_MAX_DESCRIPTION_LENGTH,
+	PLUGIN_PROFILE_POLICY_RULE_MAX_LABEL_LENGTH,
 } from "../../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
 import type { PluginAccessPolicy } from "../../plugin/access";
@@ -33,6 +35,7 @@ import type {
 	ProviderSeasonResult,
 } from "../../plugin/providers";
 import type { SubtitleProvider, SubtitleProviderContext } from "../../plugin/subtitle-providers";
+import { validatePluginAuthProviderRegistration, validatePluginProfilePolicyRuleDefault } from "../../plugin/validation";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
 import { TEST_PLUGIN_ID, toError, unsupported } from "../helpers";
@@ -463,117 +466,22 @@ export function registerRoute(registered: PluginHttpRoute[], useCapability: UseC
 	return Promise.resolve();
 }
 
-/** Provider ids are URL-safe and bounded, as in production. */
-const AUTH_PROVIDER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const AUTH_PROVIDER_METHOD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
-const MAX_AUTH_PROVIDER_DISPLAY_NAME_LENGTH = 200;
-const MAX_AUTH_PROVIDER_METHODS = 8;
-const MAX_AUTH_PROVIDER_METHOD_FIELD_LENGTH = 512;
-
-/** Bounded trimmed text for a method descriptor field, as in production. */
-function boundedAuthProviderMethodText(value: unknown): string | undefined {
-	if (typeof value !== "string") return undefined;
-	const trimmed = value.trim();
-	if (trimmed.length === 0 || trimmed.length > MAX_AUTH_PROVIDER_METHOD_FIELD_LENGTH) return undefined;
-
-	return trimmed;
-}
-
 /**
- * The production descriptor gates for a provider-supplied `getMethods`:
- * 1–8 descriptors with unique bounded ids and display names, a known type,
- * and a type matching a flow the provider actually implements. Production
- * derives valid descriptors when `getMethods` is absent, so the caller only
- * runs this when the provider supplies its own.
- */
-function assertValidAuthProviderMethods(provider: PluginAuthProvider, hasPassword: boolean, hasInteractive: boolean): void {
-	let candidates: unknown;
-	try {
-		candidates = provider.getMethods?.();
-	} catch {
-		fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider methods could not be read");
-	}
-	if (!Array.isArray(candidates) || candidates.length === 0 || candidates.length > MAX_AUTH_PROVIDER_METHODS) {
-		fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider methods are invalid");
-	}
-
-	const seen = new Set<string>();
-	for (const raw of candidates as unknown[]) {
-		if (!isRecordValue(raw)) {
-			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method is invalid");
-		}
-		const id = boundedAuthProviderMethodText(raw.id);
-		const displayName = boundedAuthProviderMethodText(raw.displayName);
-		if (
-			!id ||
-			id.length > 64 ||
-			!AUTH_PROVIDER_METHOD_ID_PATTERN.test(id) ||
-			!displayName ||
-			displayName.length > MAX_AUTH_PROVIDER_DISPLAY_NAME_LENGTH
-		) {
-			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method is invalid");
-		}
-		if (raw.type !== "password" && raw.type !== "redirect" && raw.type !== "device") {
-			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method type is invalid");
-		}
-		// A method that advertises a flow the provider cannot serve would fail at
-		// login time; production refuses the registration instead, and so does the test host.
-		if (raw.type === "password" ? !hasPassword : !hasInteractive) {
-			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method has no matching flow");
-		}
-		if (seen.has(id)) {
-			fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider method id is duplicated");
-		}
-		seen.add(id);
-	}
-}
-
-/**
- * The production auth-provider registration gates, in production order: a
- * well-formed id and display name, function-valued `getMethods`/`mapClaims`
- * when present, `begin`/`complete` together, at least one flow, and — when
- * `getMethods` is present — the descriptors it returns. The stored provider
- * is a frozen copy with trimmed id and name, as in production, so later
- * mutation of the plugin's object cannot rewrite the registration. The test
- * host stores no method descriptors, so the validated list is discarded.
+ * The production auth-provider registration gates run through the shared
+ * validator (`plugin/validation.ts`), so the test host refuses exactly the
+ * definitions production refuses, with the production codes and messages.
+ * The stored provider is a frozen copy with trimmed id and name, as in
+ * production, so later mutation of the plugin's object cannot rewrite the
+ * registration. The test host stores no method descriptors, so the
+ * validated (or derived) list is discarded.
  */
 function checkedAuthProvider(provider: PluginAuthProvider): PluginAuthProvider {
-	// A plugin is a runtime value: gate on the unknown shape before trusting its fields.
-	const candidate: unknown = provider;
-	if (typeof candidate !== "object" || candidate === null || Array.isArray(candidate)) {
-		fail("validation", "plugin.auth_provider_id_invalid", "Plugin auth provider id is invalid");
-	}
-	if (typeof provider.id !== "string" || !AUTH_PROVIDER_ID_PATTERN.test(provider.id)) {
-		fail("validation", "plugin.auth_provider_id_invalid", "Plugin auth provider id is invalid");
-	}
-	if (
-		typeof provider.displayName !== "string" ||
-		provider.displayName.trim().length === 0 ||
-		provider.displayName.trim().length > MAX_AUTH_PROVIDER_DISPLAY_NAME_LENGTH
-	) {
-		fail("validation", "plugin.auth_provider_name_invalid", "Plugin auth provider display name is invalid");
-	}
-	if (provider.getMethods !== undefined && typeof provider.getMethods !== "function") {
-		fail("validation", "plugin.auth_provider_methods_invalid", "Plugin auth provider getMethods is invalid");
-	}
-	if (provider.mapClaims !== undefined && typeof provider.mapClaims !== "function") {
-		fail("validation", "plugin.auth_provider_claims_invalid", "Plugin auth provider mapClaims is invalid");
+	const validation = validatePluginAuthProviderRegistration(provider);
+	if (!validation.ok) {
+		fail("validation", validation.refusal.code, validation.refusal.message);
 	}
 
-	const hasPassword = typeof provider.authenticate === "function";
-	const hasBegin = typeof provider.begin === "function";
-	const hasComplete = typeof provider.complete === "function";
-	if (hasBegin !== hasComplete) {
-		fail("validation", "plugin.auth_provider_flow_invalid", "Plugin auth provider begin/complete must be implemented together");
-	}
-	if (!(hasPassword || hasBegin || hasComplete)) {
-		fail("validation", "plugin.auth_provider_authenticate_invalid", "Plugin auth provider authenticate is missing");
-	}
-	if (provider.getMethods !== undefined) {
-		assertValidAuthProviderMethods(provider, hasPassword, hasBegin && hasComplete);
-	}
-
-	return Object.freeze({ ...provider, id: provider.id.trim(), displayName: provider.displayName.trim() });
+	return validation.provider;
 }
 
 export function registerAuthProvider(
@@ -783,57 +691,16 @@ export function registerEventHandler<TEvent extends PluginEventName>(
 	eventHandlers.set(event, handlers);
 }
 
-/** The production policy-rule value bounds: a string (or one list item) is at most 200 chars, a list at most 500 items. */
-const MAX_POLICY_STRING_LENGTH = 200;
-const MAX_POLICY_STRING_ARRAY_ITEMS = 500;
-
 /**
- * The production registration checks, in production order: the default must
- * pass the rule's own validation — the same gates production applies with
- * `validate(default) === null` (finite number inside `[min, max]`, string of
- * at most 200 chars, enum default among its options, string array of trimmed
- * non-empty items) — the key must be new, and the display text is cut to the
- * editor's lengths. A mismatch is refused here, not at first use.
+ * The production profile-policy rule default gates run through the shared
+ * validator (`plugin/validation.ts`): the default must pass the rule's own
+ * validation, in production order, and a mismatch is refused here, not at
+ * first use.
  */
 function assertProfilePolicyRuleDefault(rule: PluginPolicyRuleInput): void {
-	const mismatch = (): never =>
-		fail("validation", "profile_policy.rule_invalid_default", "Profile policy rule default does not match its type", {
-			key: rule.key,
-		});
-
-	switch (rule.type) {
-		case "boolean":
-			if (typeof rule.default !== "boolean") mismatch();
-			break;
-		case "number":
-			if (
-				typeof rule.default !== "number" ||
-				!Number.isFinite(rule.default) ||
-				rule.default < (rule.min ?? Number.MIN_SAFE_INTEGER) ||
-				rule.default > (rule.max ?? Number.MAX_SAFE_INTEGER)
-			) {
-				mismatch();
-			}
-			break;
-		case "string":
-			if (typeof rule.default !== "string" || rule.default.length > MAX_POLICY_STRING_LENGTH) mismatch();
-			break;
-		case "enum":
-			if (typeof rule.default !== "string" || !rule.options?.length || !rule.options.includes(rule.default)) mismatch();
-			break;
-		case "string_array": {
-			const value: unknown = rule.default;
-			if (
-				!Array.isArray(value) ||
-				value.length > MAX_POLICY_STRING_ARRAY_ITEMS ||
-				value.some((item: unknown) => typeof item !== "string" || item.trim().length === 0 || item.trim().length > MAX_POLICY_STRING_LENGTH)
-			) {
-				mismatch();
-			}
-			break;
-		}
-		default:
-			mismatch();
+	const refusal = validatePluginProfilePolicyRuleDefault(rule);
+	if (refusal !== null) {
+		fail("validation", refusal.code, refusal.message, { key: rule.key });
 	}
 }
 
@@ -851,8 +718,8 @@ export function defineProfilePolicyRule(
 		...rule,
 		default: Array.isArray(rule.default) ? [...rule.default] : rule.default,
 		...(rule.options ? { options: [...rule.options] } : {}),
-		...(rule.label ? { label: rule.label.slice(0, 120) } : {}),
-		...(rule.description ? { description: rule.description.slice(0, 500) } : {}),
+		...(rule.label ? { label: rule.label.slice(0, PLUGIN_PROFILE_POLICY_RULE_MAX_LABEL_LENGTH) } : {}),
+		...(rule.description ? { description: rule.description.slice(0, PLUGIN_PROFILE_POLICY_RULE_MAX_DESCRIPTION_LENGTH) } : {}),
 	};
 	defined.push(stored);
 
