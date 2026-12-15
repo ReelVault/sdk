@@ -59,7 +59,7 @@ Rules:
 ## Standards
 
 - Entry points are the stable surface (`package.json` `exports`): `.`, `./client`,
-  `./common`, `./common/images`, `./plugin`, `./ui`, `./ui/schema`, `./testing`,
+  `./common`, `./common/fields`, `./common/images`, `./plugin`, `./ui`, `./ui/schema`, `./testing`,
   plus deep `./<area>/*`. There is no compat entry point: the frozen 1.6
   details-view DTOs live in the server's compat layer, not in the SDK.
   Adding/removing/renaming an entry point is Tier 3.

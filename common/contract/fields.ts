@@ -25,7 +25,7 @@ export type FieldPath<T> =
 					}[keyof T & string]
 				: never;
 
-type JoinPaths<Paths extends readonly string[], Result extends string = ""> = Paths extends readonly [
+export type JoinPaths<Paths extends readonly string[], Result extends string = ""> = Paths extends readonly [
 	infer Head extends string,
 	...infer Tail extends string[],
 ]
@@ -76,7 +76,10 @@ export type RequireFields<T, S extends string> = ParseFields<T, Split<S>>;
  * re-claimed at this single boundary so `SelectFields`/`RequireFields` receive
  * the exact paths type.
  */
-function assertJoinedPaths<Paths extends readonly string[]>(_value: string, _witness?: Partial<Paths>): asserts _value is JoinPaths<Paths> {
+export function assertJoinedPaths<Paths extends readonly string[]>(
+	_value: string,
+	_witness?: Partial<Paths>,
+): asserts _value is JoinPaths<Paths> {
 	// Runtime strings are not verifiable against the literal union.
 }
 

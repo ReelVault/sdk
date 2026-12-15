@@ -6,6 +6,7 @@ const SERVER_ONLY_SOURCES = ["node_modules/elysia/", "node_modules/@sinclair/typ
 
 /** Modules whose plain values (limits, value lists, code formatting) the web UI reads at run time. */
 const CLIENT_VALUE_MODULES = [
+	"common/fields.ts",
 	"common/playlists.constants.ts",
 	"common/contract/filter-values.ts",
 	"common/quick-connect.ts",

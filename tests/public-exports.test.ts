@@ -14,13 +14,40 @@ import {
 	type ValidationFieldError,
 } from "../client";
 import { BoundedInteger, EntitySchema } from "../common";
+import {
+	assertJoinedPaths,
+	defineFields,
+	type FieldPath,
+	type FieldsConfig,
+	type FieldsQuery,
+	type JoinPaths,
+	type RequireFields,
+	type SelectFields,
+} from "../common/fields";
 import { t } from "../common/schema-t";
 import type { PluginEventPayload, PluginLocalizedText, ProviderImageType } from "../plugin";
 import type { code as codeBuilder } from "../ui";
 import type { IsAssignable } from "./helpers/is-assignable";
 
 // Type probes: `bun run check-types` fails when one of these names stops being exported.
+interface FieldRow {
+	id: string;
+	title: string;
+	genres: Array<{ id: string; name: string }>;
+}
+
 const _entryProbes: [
+	IsAssignable<JoinPaths<["id", "genres.name"]>, "id,genres.name">,
+	IsAssignable<"id,genres.name", JoinPaths<["id", "genres.name"]>>,
+	IsAssignable<FieldPath<FieldRow>, "id" | "title" | "genres" | "genres.id" | "genres.name">,
+	IsAssignable<"id" | "title" | "genres" | "genres.id" | "genres.name", FieldPath<FieldRow>>,
+	IsAssignable<SelectFields<FieldRow, "id">, { id: string }>,
+	IsAssignable<{ id: string }, SelectFields<FieldRow, "id">>,
+	IsAssignable<RequireFields<FieldRow, "id">, { id: string }>,
+	IsAssignable<{ id: string }, RequireFields<FieldRow, "id">>,
+	IsAssignable<FieldsConfig, { fields: string[]; relations: Record<string, string[]> }>,
+	IsAssignable<{ fields: string[]; relations: Record<string, string[]> }, FieldsConfig>,
+	IsAssignable<FieldsQuery<"id,title">, { fields?: "id,title" | undefined }>,
 	IsAssignable<ProviderImageType, "poster" | "backdrop" | "logo">,
 	IsAssignable<PluginEventPayload<"user.logged-in">["userId"], string>,
 	IsAssignable<Record<string, string>, HeadersInput>,
@@ -31,7 +58,7 @@ const _entryProbes: [
 	IsAssignable<HttpRequestSpec, object>,
 	IsAssignable<RequestOptions, { signal?: AbortSignal | undefined; timeoutMs?: number | undefined }>,
 	IsAssignable<typeof codeBuilder, (value: PluginLocalizedText) => unknown>,
-] = [true, true, true, true, true, true, true, true, true, true];
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 
 test("the client entry exposes its extension points and retry helpers", () => {
 	expect(typeof BaseResource).toBe("function");
@@ -39,6 +66,12 @@ test("the client entry exposes its extension points and retry helpers", () => {
 	expect(isRetryableStatus(503)).toBe(true);
 	expect(isRetryableStatus(404)).toBe(false);
 	expect(isRetryableError(new Error("boom"))).toBe(false);
+});
+
+test("the fields entry exposes the pure field helpers without the common barrel", () => {
+	expect(typeof defineFields).toBe("function");
+	expect(typeof assertJoinedPaths).toBe("function");
+	expect(defineFields<FieldRow>()("id", "genres.name")).toBe("id,genres.name");
 });
 
 test("the common entry exposes the schema helpers", () => {

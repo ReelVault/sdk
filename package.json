@@ -109,6 +109,16 @@
 				"default": "./dist/testing/index.cjs"
 			}
 		},
+		"./common/fields": {
+			"import": {
+				"types": "./dist/common/fields.d.mts",
+				"default": "./dist/common/fields.mjs"
+			},
+			"require": {
+				"types": "./dist/common/fields.d.cts",
+				"default": "./dist/common/fields.cjs"
+			}
+		},
 		"./common/images": {
 			"import": {
 				"types": "./dist/common/images.d.mts",
