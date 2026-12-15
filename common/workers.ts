@@ -9,8 +9,12 @@ import { WireTimestamp } from "./schema-utils";
 /** Lifecycle of a worker job. */
 export const WORKER_JOB_STATES = ["pending", "running", "completed", "failed", "cancelled"] as const;
 
+// Explicit tuples, not `.map(t.Literal)`: an array union widens to `TUnion<TLiteral<...>[]>` in the
+// emitted declarations, which collapses Elysia's derived types to `never` in consumers. This applies
+// to WorkerOperationStatusSchema and WorkerStatusFilterSchema below as well; the parity test in
+// workers.test.ts pins these literals to WORKER_JOB_STATES.
 export const WorkerJobStateSchema = t.Union(
-	WORKER_JOB_STATES.map((state) => t.Literal(state)),
+	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],
 	{ $id: "WorkerJobState" },
 );
 
@@ -90,7 +94,7 @@ export type WorkerOperationItemsSummary = typeof WorkerOperationItemsSummarySche
 export type WorkerOperationJobsResponse = Page<WorkerJob> & { summary: WorkerOperationItemsSummary };
 
 export const WorkerOperationStatusSchema = t.Union(
-	WORKER_JOB_STATES.map((state) => t.Literal(state)),
+	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],
 	{ $id: "WorkerOperationStatus" },
 );
 
@@ -102,7 +106,7 @@ export type WorkerOperationStatus = typeof WorkerOperationStatusSchema.static;
  * `WorkerJobStateSchema` union.
  */
 export const WorkerStatusFilterSchema = t.Union(
-	[...WORKER_JOB_STATES, "active"].map((state) => t.Literal(state)),
+	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled"), t.Literal("active")],
 	{ $id: "WorkerStatusFilter" },
 );
 

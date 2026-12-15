@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { WORKER_JOB_STATES as WORKER_JOB_STATES_BARREL } from "./index";
 import {
@@ -24,6 +25,9 @@ describe("worker job states", () => {
 		expect(literalValues(WorkerJobStateSchema)).toEqual([...WORKER_JOB_STATES]);
 		expect(literalValues(WorkerOperationStatusSchema)).toEqual([...WORKER_JOB_STATES]);
 		expect(literalValues(WorkerStatusFilterSchema)).toEqual([...WORKER_JOB_STATES, "active"]);
+		expect(WorkerJobStateSchema.$id).toBe("WorkerJobState");
+		expect(WorkerOperationStatusSchema.$id).toBe("WorkerOperationStatus");
+		expect(WorkerStatusFilterSchema.$id).toBe("WorkerStatusFilter");
 	});
 
 	test("the exported types are the array's element union and each schema's static type", () => {
@@ -33,6 +37,12 @@ describe("worker job states", () => {
 		expectTypeOf<typeof WorkerJobStateSchema.static>().toEqualTypeOf<WorkerJobState>();
 		expectTypeOf<typeof WorkerOperationStatusSchema.static>().toEqualTypeOf<WorkerOperationStatus>();
 		expectTypeOf<typeof WorkerStatusFilterSchema.static>().toEqualTypeOf<WorkerStatusFilter>();
+		// Tuple unions, not array-mapped unions: `TUnion<TLiteral<...>[]>` collapses to `never` for
+		// consumers of the emitted declarations (see media-markers.ts).
+		type WorkerStateLiterals = [TLiteral<"pending">, TLiteral<"running">, TLiteral<"completed">, TLiteral<"failed">, TLiteral<"cancelled">];
+		expectTypeOf<(typeof WorkerJobStateSchema)["anyOf"]>().toEqualTypeOf<WorkerStateLiterals>();
+		expectTypeOf<(typeof WorkerOperationStatusSchema)["anyOf"]>().toEqualTypeOf<WorkerStateLiterals>();
+		expectTypeOf<(typeof WorkerStatusFilterSchema)["anyOf"]>().toEqualTypeOf<[...WorkerStateLiterals, TLiteral<"active">]>();
 	});
 
 	test("the schemas accept only their own values", () => {

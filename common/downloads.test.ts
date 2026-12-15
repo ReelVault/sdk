@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { BulkResultSchema } from "./contract/bulk";
 import {
@@ -61,6 +62,17 @@ describe("download statuses", () => {
 		expect([...DOWNLOAD_STATUSES]).toEqual(["pending", "processing", "completed", "failed", "cancelled"]);
 		expect(new Set(DOWNLOAD_STATUSES).size).toBe(DOWNLOAD_STATUSES.length);
 		expect(DOWNLOAD_STATUSES_BARREL).toBe(DOWNLOAD_STATUSES);
+	});
+
+	test("the schema is a literal tuple union matching the runtime array, not an array-mapped union", () => {
+		const literalValues = (schema: { anyOf: Array<{ const: string }> }): string[] => schema.anyOf.map((entry) => entry.const);
+
+		expect(literalValues(DownloadStatusSchema)).toEqual([...DOWNLOAD_STATUSES]);
+		expect(DownloadStatusSchema.$id).toBe("DownloadStatus");
+		expectTypeOf<typeof DownloadStatusSchema.static>().toEqualTypeOf<DownloadStatus>();
+		expectTypeOf<(typeof DownloadStatusSchema)["anyOf"]>().toEqualTypeOf<
+			[TLiteral<"pending">, TLiteral<"processing">, TLiteral<"completed">, TLiteral<"failed">, TLiteral<"cancelled">]
+		>();
 	});
 
 	test("the DownloadStatus type is the array's element union and the schema accepts only its values", () => {

@@ -10,8 +10,11 @@ import { WireTimestamp } from "./schema-utils";
 /** Lifecycle of an offline download job. */
 export const DOWNLOAD_STATUSES = ["pending", "processing", "completed", "failed", "cancelled"] as const;
 
+// Explicit tuple, not `.map(t.Literal)`: an array union widens to `TUnion<TLiteral<...>[]>` in the
+// emitted declarations, which collapses Elysia's derived types to `never` in consumers.
+// The parity test in downloads.test.ts pins these literals to DOWNLOAD_STATUSES.
 export const DownloadStatusSchema = t.Union(
-	DOWNLOAD_STATUSES.map((status) => t.Literal(status)),
+	[t.Literal("pending"), t.Literal("processing"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],
 	{ $id: "DownloadStatus" },
 );
 
