@@ -2,6 +2,7 @@
 
 ### Features
 
+- **The SDK states the current API contract version** - `API_CONTRACT_VERSION` (`"1.7.0"`) is exported from `@reelvault/sdk/common` (and its contract version module); `/server` reports the current contract while `/health` reports the oldest one the server still answers.
 - **Plugin jobs own their identity** - `host.jobs.register` returns a `PluginJobRegistration` handle (`id`, `name`, `triggerIds`, `enqueue`, `enqueueMany`) and the server assigns job and trigger ids; schedule triggers can be passed as `triggers` or `schedule`, `TaskTrigger.id` is optional, and a handler's return value is a stored job result rather than an operation id. `host.tasks.register` stays as a deprecated adapter for existing plugins.
 - **Pure field helpers have a browser-safe entry** - `@reelvault/sdk/common/fields` exposes `defineFields`, `assertJoinedPaths`, `FieldPath`, `JoinPaths`, `SelectFields`, `RequireFields`, `FieldsConfig` and `FieldsQuery` without pulling typebox, elysia or server code, so clients can import field projections instead of copying them.
 - **Plugins can declare seasonal looks** - `ui.json` takes `seasonalEvents` (or `seasonalEventFiles`, one JSON file per event) with a `from`/`to` day range and image or falling-particle decorations placed on named host anchors; a decoration's `setting` ties it to a boolean of the plugin configuration.

@@ -26,6 +26,7 @@ export * from "./contract/actions";
 export * from "./contract/bulk";
 export * from "./contract/filters";
 export * from "./contract/page";
+export * from "./contract/version";
 export * from "./discover.types";
 export * from "./discovery";
 export * from "./downloads";

@@ -106,6 +106,7 @@ export default defineConfig({
 		"./common/contract/page.ts",
 		"./common/contract/pagination.ts",
 		"./common/contract/sorting.ts",
+		"./common/contract/version.ts",
 		"./common/discover.types.ts",
 		"./common/discovery.ts",
 		"./common/downloads.ts",

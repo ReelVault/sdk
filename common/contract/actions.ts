@@ -62,7 +62,10 @@ export type ResourceActions = typeof ResourceActionsSchema.static;
 export const ServerInfoSchema = t.Object(
 	{
 		version: t.String({ description: "Server release, for example `1.7.0`." }),
-		apiContractVersion: t.String({ description: "Version of the HTTP contract the server implements." }),
+		apiContractVersion: t.String({
+			description:
+				"The current (newest) API contract version the server implements, for example `1.7.0`. The oldest contract it still answers is `apiContractVersion` of `GET /health`.",
+		}),
 		minWebVersion: t.String({ description: "Oldest web client the server still serves." }),
 		status: t.String({ description: "Aggregate health: `ok`, `degraded` or `down`." }),
 		/** Present only with `include=capabilities`. */

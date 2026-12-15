@@ -9,6 +9,7 @@ import {
 	ServerInfoSchema,
 	SetupStateSchema,
 } from "./actions";
+import { API_CONTRACT_VERSION } from "./version";
 
 /** Server-owned permissions, action decisions and the server state resources. */
 
@@ -78,7 +79,7 @@ describe("resource actions", () => {
 });
 
 describe("server state resources", () => {
-	const server = { version: "1.7.0", apiContractVersion: "1.7.0", minWebVersion: "1.7.0", status: "ok" };
+	const server = { version: "1.7.0", apiContractVersion: API_CONTRACT_VERSION, minWebVersion: "1.7.0", status: "ok" };
 	const navigation = { admin: ["dashboard"], user: ["home"], hidden: [], pluginPages: [] };
 
 	test("the server core carries version, contract, minimum web version and status; capabilities only on include", () => {
