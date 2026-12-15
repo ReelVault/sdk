@@ -106,7 +106,7 @@ export function retryDelayMs(backoff: { type: BackoffType; delayMs: number } | u
 /** One active (pending or running) deduped job: the handle a duplicate enqueue returns instead of a second entry. */
 export interface ActiveDedupeJob {
 	id: string;
-	operationId: string | undefined;
+	operationId: string;
 	/** `JSON.stringify` of the serialized data, so a driver run can release the entry it ran. */
 	dataKey: string;
 }
@@ -410,7 +410,6 @@ export function enqueueJob(
 		const name = job.name;
 		const serialized = serializeJobData(data, name);
 		const normalized = normalizeEnqueueOptions(options);
-		const operationId = normalized?.operationId;
 		const dedupeKey = normalized?.dedupeKey;
 		if (dedupeKey) {
 			// Production keeps the existing pending/running row: a duplicate returns
@@ -418,8 +417,12 @@ export function enqueueJob(
 			const existing = state.activeDedupeJobs.get(dedupeMapKey(jobWorkerId(name), dedupeKey));
 			if (existing) return { id: existing.id, name, operationId: existing.operationId };
 		}
+		// Production always attaches the queued row to an operation, generating
+		// one when the caller omits it, so the handle and stored entry carry the
+		// effective id — including on a later dedupe hit.
+		const operationId = normalized?.operationId ?? crypto.randomUUID();
 		const id = crypto.randomUUID();
-		enqueuedJobs.push({ name, data: serialized, options: normalized });
+		enqueuedJobs.push({ name, data: serialized, options: { ...normalized, operationId } });
 		if (dedupeKey) {
 			state.activeDedupeJobs.set(dedupeMapKey(jobWorkerId(name), dedupeKey), { id, operationId, dataKey: dedupeDataKey(serialized) });
 		}

@@ -799,6 +799,49 @@ describe("testing host matches the production contract", () => {
 		expect(host.enqueuedJobs).toEqual([{ name: "sync", data: { id: "a" }, options: { dedupeKey: "sync:a", operationId: "op-first" } }]);
 	});
 
+	test("an omitted operationId is generated on enqueue and shared with a dedupe hit, like the server", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register({ name: "sync", handler: async () => undefined });
+
+		const first = await registration.enqueue({ id: "a" }, { dedupeKey: "sync:a" });
+		const duplicate = await host.jobs.enqueue("sync", { id: "a-again" }, { dedupeKey: "sync:a", operationId: "op-other" });
+
+		expect(typeof first.operationId).toBe("string");
+		expect(first.operationId?.length ?? 0).toBeGreaterThan(0);
+		expect(duplicate).toEqual(first);
+		expect(host.enqueuedJobs).toHaveLength(1);
+		expect(host.enqueuedJobs[0]?.options?.operationId).toBe(first.operationId);
+
+		const separate = await registration.enqueue({ id: "b" });
+		expect(typeof separate.operationId).toBe("string");
+		expect(separate.operationId).not.toBe(first.operationId);
+		expect(separate.id).not.toBe(first.id);
+		expect(host.enqueuedJobs[1]?.options?.operationId).toBe(separate.operationId);
+	});
+
+	test("enqueueMany without an operationId generates one shared operation and dedupe hits return the existing row's", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register({ name: "sync", handler: async () => undefined });
+
+		const pending = await registration.enqueue({ id: "pending" }, { dedupeKey: "sync:pending" });
+		const handles = await registration.enqueueMany([
+			{ data: { id: "pending-again" }, options: { dedupeKey: "sync:pending" } },
+			{ data: { id: "a" }, options: { dedupeKey: "sync:a" } },
+			{ data: { id: "a-again" }, options: { dedupeKey: "sync:a" } },
+		]);
+
+		expect(typeof pending.operationId).toBe("string");
+		expect(pending.operationId?.length ?? 0).toBeGreaterThan(0);
+		expect(handles[0]).toEqual(pending);
+		expect(handles[1]?.id).toBe(handles[2]?.id);
+		expect(handles[2]?.operationId).toBe(handles[1]?.operationId);
+		expect(typeof handles[1]?.operationId).toBe("string");
+		expect(handles[1]?.operationId?.length ?? 0).toBeGreaterThan(0);
+		expect(handles[1]?.operationId).not.toBe(pending.operationId);
+		expect(host.enqueuedJobs.map((job) => job.data)).toEqual([{ id: "pending" }, { id: "a" }]);
+		expect(host.enqueuedJobs[1]?.options?.operationId).toBe(handles[1]?.operationId);
+	});
+
 	test("dedupeKey is scoped to its job and jobs without a key are never deduped", async () => {
 		const host = createPluginTestHost();
 		const sync = await host.jobs.register({ name: "sync", handler: async () => undefined });
@@ -3860,8 +3903,14 @@ describe("extension points", () => {
 
 		expect(host.registeredJobs[0]?.options).toEqual({ attempts: 25, backoff: { type: "fixed", delayMs: 1500 } });
 
-		await registration.enqueue(null, { attempts: 999, backoff: { type: "exponential", delayMs: -5 } });
-		expect(host.enqueuedJobs[0]?.options).toEqual({ attempts: 25, backoff: { type: "exponential", delayMs: 0 } });
+		const handle = await registration.enqueue(null, { attempts: 999, backoff: { type: "exponential", delayMs: -5 } });
+		expect(typeof handle.operationId).toBe("string");
+		expect(handle.operationId?.length ?? 0).toBeGreaterThan(0);
+		expect(host.enqueuedJobs[0]?.options).toEqual({
+			attempts: 25,
+			backoff: { type: "exponential", delayMs: 0 },
+			operationId: handle.operationId,
+		});
 		await expect(registration.enqueue(null, { attempts: Number.NaN })).rejects.toMatchObject({
 			code: "plugin.job_options_invalid",
 			params: { plugin: "test-plugin", option: "attempts", value: "NaN" },
