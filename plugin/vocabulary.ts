@@ -1,43 +1,9 @@
-import { PLUGIN_CAPABILITIES } from "../common/plugin-runtime-limits";
+import { PLUGIN_CAPABILITIES, type PluginVersionRecord } from "../common/plugin-runtime-limits";
 
-export type { PluginCapabilityName } from "../common/plugin-runtime-limits";
-export { PLUGIN_CAPABILITIES } from "../common/plugin-runtime-limits";
+export type { PluginCapabilityName, PluginManifestApiVersion, PluginVersionRecord } from "../common/plugin-runtime-limits";
+export { PLUGIN_CAPABILITIES, PLUGIN_MANIFEST_API_VERSION_RECORDS, PLUGIN_MANIFEST_API_VERSIONS } from "../common/plugin-runtime-limits";
 
 export const PLUGIN_CAPABILITY_SET: ReadonlySet<string> = new Set(PLUGIN_CAPABILITIES);
-
-/**
- * Versioning metadata for one plugin-vocabulary value. `since` is the SDK
- * version that introduced `value`; `deprecated` and `removedIn` are set only
- * when the value is deprecated or scheduled for removal, so consumers can
- * warn or refuse before the removing release instead of discovering the
- * break at upgrade time.
- */
-export interface PluginVersionRecord<TValue> {
-	readonly value: TValue;
-	/** SDK version that introduced `value`. */
-	readonly since: string;
-	/** SDK version that deprecated `value`, when deprecated. */
-	readonly deprecated?: string | undefined;
-	/** SDK version scheduled to remove `value`, when a removal is scheduled. */
-	readonly removedIn?: string | undefined;
-}
-
-/**
- * Manifest contract versions in introduction order. This record list is the
- * single source for the manifest `apiVersion` type, the generated plugin
- * contract and the grant-view schema: add a version here only.
- */
-export const PLUGIN_MANIFEST_API_VERSION_RECORDS = [
-	{ value: 1, since: "1.0.0" },
-	{ value: 2, since: "1.4.0" },
-] as const satisfies ReadonlyArray<PluginVersionRecord<number>>;
-
-export type PluginManifestApiVersion = (typeof PLUGIN_MANIFEST_API_VERSION_RECORDS)[number]["value"];
-
-/** Every manifest contract version, derived from {@link PLUGIN_MANIFEST_API_VERSION_RECORDS}. */
-export const PLUGIN_MANIFEST_API_VERSIONS: readonly PluginManifestApiVersion[] = PLUGIN_MANIFEST_API_VERSION_RECORDS.map(
-	(record) => record.value,
-);
 
 /**
  * Provider contribution kinds in declaration order, with the versioning

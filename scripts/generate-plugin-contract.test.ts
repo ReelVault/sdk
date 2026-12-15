@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { PLUGIN_STORAGE_KEY_PATTERN } from "../common/plugin-runtime-limits";
+import {
+	PLUGIN_MANIFEST_API_VERSION_RECORDS,
+	PLUGIN_MANIFEST_API_VERSIONS,
+	PLUGIN_STORAGE_KEY_PATTERN,
+} from "../common/plugin-runtime-limits";
 import contract from "../generated/plugin-contract.json";
 import { PLUGIN_EVENT_NAMES } from "../plugin/events";
 import type { PluginOperationId } from "../plugin/operations";
@@ -11,8 +15,6 @@ import {
 	PLUGIN_CAPABILITIES,
 	PLUGIN_CSP_DIRECTIVES,
 	PLUGIN_DIALOG_SIZES,
-	PLUGIN_MANIFEST_API_VERSION_RECORDS,
-	PLUGIN_MANIFEST_API_VERSIONS,
 	PLUGIN_PROVIDER_KIND_RECORDS,
 	PLUGIN_PROVIDER_KINDS,
 	PLUGIN_SCHEMA_ACTION_TYPES,
@@ -28,7 +30,7 @@ const TIMESTAMP_KEY = /timestamp|generatedAt|createdAt/i;
 
 /**
  * Literal spellings of the manifest version set in a manifest context; the
- * records in `plugin/vocabulary.ts` are the only allowed source. Manifest-only
+ * records in `common/plugin-runtime-limits.ts` are the only allowed source. Manifest-only
  * patterns, so unrelated unions such as a grid column count stay out of it.
  */
 const MANIFEST_VERSION_LITERAL_PATTERNS = [
@@ -100,14 +102,14 @@ describe("generated plugin contract", () => {
 		expect(contract.uiProtocolVersionRecord).toEqual({ ...PLUGIN_UI_PROTOCOL_VERSION_RECORD });
 	});
 
-	test("manifest api versions have a single literal source in the vocabulary", async () => {
+	test("manifest api versions have a single literal source in common/plugin-runtime-limits", async () => {
 		const projectRoot = join(import.meta.dir, "..");
-		const vocabularyPath = join(projectRoot, "plugin/vocabulary.ts");
+		const recordsPath = join(projectRoot, "common/plugin-runtime-limits.ts");
 		const scanned = [
 			...(await collectTypeScriptFiles(join(projectRoot, "plugin"))),
 			join(projectRoot, "common/plugin-grants.ts"),
 			join(projectRoot, "scripts/generate-plugin-contract.ts"),
-		].filter((path) => path !== vocabularyPath && !path.endsWith(".test.ts"));
+		].filter((path) => path !== recordsPath && !path.endsWith(".test.ts"));
 		const offenders: string[] = [];
 
 		for (const path of scanned) {

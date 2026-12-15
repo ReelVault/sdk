@@ -10,6 +10,8 @@ import {
 	PLUGIN_EVENT_HANDLER_TIMEOUT_MS as EVENT_HANDLER_TIMEOUT_MS,
 	PLUGIN_HOOK_TIMEOUT_MS as HOOK_TIMEOUT_MS,
 	PLUGIN_MAX_STORAGE_KEYS as MAX_STORAGE_KEYS,
+	PLUGIN_MANIFEST_API_VERSIONS,
+	type PluginManifestApiVersion,
 	PLUGIN_ROUTE_TIMEOUT_MS as ROUTE_TIMEOUT_MS,
 } from "../../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
@@ -90,8 +92,8 @@ import type {
 	SpriteExtractionRequest,
 	SubtitleProvider,
 } from "../../plugin/types";
-import type { PluginCapabilityName, PluginManifestApiVersion } from "../../plugin/vocabulary";
-import { PLUGIN_CAPABILITIES, PLUGIN_MANIFEST_API_VERSIONS } from "../../plugin/vocabulary";
+import type { PluginCapabilityName } from "../../plugin/vocabulary";
+import { PLUGIN_CAPABILITIES } from "../../plugin/vocabulary";
 import { fail } from "../errors";
 import { asPromise, TEST_PLUGIN_ID, timeoutFromConfig } from "../helpers";
 import { TestServiceRegistry } from "../service-registry";

@@ -1,12 +1,13 @@
 import type { ApiKeyScope } from "../common/api-keys";
 import type { LogLevel } from "../common/logger";
+import type { PluginManifestApiVersion } from "../common/plugin-runtime-limits";
 import type { PluginConfig } from "../plugin/config";
 import type { PluginHttpStream, PluginHttpUser } from "../plugin/http";
 import type { PluginOperationPhase } from "../plugin/manifest";
 import type { PluginOperationId } from "../plugin/operations";
 import type { PluginRoomMessage } from "../plugin/realtime";
 import type { BackoffType, PluginEnqueueOptions } from "../plugin/types";
-import type { PluginCapabilityName, PluginManifestApiVersion } from "../plugin/vocabulary";
+import type { PluginCapabilityName } from "../plugin/vocabulary";
 
 export interface EnqueuedPluginJob {
 	name: string;

@@ -1,3 +1,4 @@
+import type { PluginManifestApiVersion } from "../common/plugin-runtime-limits";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import type { PluginConfig } from "./config";
 import type { PluginManifest } from "./manifest";
@@ -12,7 +13,7 @@ import type {
 	PluginMetadataPatch,
 	PluginMetadataWrite,
 } from "./types";
-import type { PluginCapabilityName, PluginManifestApiVersion } from "./vocabulary";
+import type { PluginCapabilityName } from "./vocabulary";
 
 /**
  * Write-capability contracts are compile-time probes: `bun run check-types`

@@ -5,6 +5,7 @@ import type { CreateMediaMarker, MediaMarker } from "../common/media-markers";
 import type { MetadataItem } from "../common/metadata";
 import type { MetadataProviderStatus } from "../common/metadata-providers";
 import type { PlaybackArtifact, PlaybackArtifactWrite } from "../common/playback";
+import type { PluginManifestApiVersion } from "../common/plugin-runtime-limits";
 import type { PluginLifecycleState, PluginLoadPhase } from "../common/plugins";
 import type { PluginAccess } from "./access";
 import type { PluginAuthProviders } from "./auth-providers";
@@ -52,7 +53,7 @@ import type { PluginRealtime } from "./realtime";
 import type { PluginServices } from "./services";
 import type { PluginStorage } from "./storage";
 import type { SubtitleProvider } from "./subtitle-providers";
-import type { PluginCapabilityName, PluginManifestApiVersion } from "./vocabulary";
+import type { PluginCapabilityName } from "./vocabulary";
 
 /**
  * Host surface present for every plugin, regardless of the capabilities its

@@ -1,5 +1,5 @@
-import { PLUGIN_MANIFEST_API_VERSIONS } from "../plugin/vocabulary";
 import { ActionDecisionSchema } from "./contract/actions";
+import { PLUGIN_MANIFEST_API_VERSIONS } from "./plugin-runtime-limits";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 

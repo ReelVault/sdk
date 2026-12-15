@@ -1,9 +1,13 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
-import { PLUGIN_MANIFEST_API_VERSIONS, type PluginManifestApiVersion } from "../plugin/vocabulary";
 import { type ApprovePluginGrantBody, ApprovePluginGrantBodySchema, PluginGrantViewSchema } from "./plugin-grants";
-import { PLUGIN_CAPABILITIES, type PluginCapabilityName } from "./plugin-runtime-limits";
+import {
+	PLUGIN_CAPABILITIES,
+	PLUGIN_MANIFEST_API_VERSIONS,
+	type PluginCapabilityName,
+	type PluginManifestApiVersion,
+} from "./plugin-runtime-limits";
 
 const literalValues = (schema: { anyOf: Array<{ const: string | number }> }): Array<string | number> =>
 	schema.anyOf.map((entry) => entry.const);

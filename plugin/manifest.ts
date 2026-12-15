@@ -1,4 +1,5 @@
 import type { PluginOperationId, PluginOperationPhase } from "../common/plugin-operations";
+import type { PluginManifestApiVersion } from "../common/plugin-runtime-limits";
 import {
 	PLUGIN_MAX_HTTP_ROUTES,
 	PLUGIN_MAX_JOBS,
@@ -9,10 +10,11 @@ import {
 } from "../common/plugin-runtime-limits";
 import type { PluginEventName } from "./events";
 import type { PluginHttpMethod, PluginRouteAccess } from "./http";
-import type { PluginCapabilityName, PluginCspDirectives, PluginManifestApiVersion, PluginProviderKind } from "./vocabulary";
+import type { PluginCapabilityName, PluginCspDirectives, PluginProviderKind } from "./vocabulary";
 
 export type { PluginOperationPhase } from "../common/plugin-operations";
-export type { PluginCapabilityName, PluginManifestApiVersion, PluginProviderKind } from "./vocabulary";
+export type { PluginManifestApiVersion } from "../common/plugin-runtime-limits";
+export type { PluginCapabilityName, PluginProviderKind } from "./vocabulary";
 
 /**
  * Manifest grammar shared by the server validator, the author checker and
