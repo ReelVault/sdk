@@ -54,10 +54,18 @@ function operationRejected(id: PluginOperationId, phase: PluginOperationPhase, e
 	});
 }
 
+function isPluginOperationId(id: unknown): id is PluginOperationId {
+	return typeof id === "string" && Object.hasOwn(PLUGIN_OPERATION_PHASES, id);
+}
+
 /**
  * Records one interception: the capability gate and the public registration
  * list stay as they were, but the handler is now kept for `runOperation`, and
  * a phase the operation does not expose is refused like production refuses it.
+ * An id outside the catalog — including inherited names such as `__proto__`,
+ * `constructor` or `toString`, which a plain index would resolve to prototype
+ * members — refuses with the same code before the capability check, leaving
+ * the tables untouched.
  * Registration parity with the production bus `insert` follows: a plugin
  * registering twice in one phase is refused (`plugin.operation_duplicate`,
  * checked first) and a phase already carrying
@@ -74,8 +82,15 @@ export function registerOperationHandler<TId extends PluginOperationId>(
 	id: TId,
 	registration: OperationRegistration<TId>,
 ): void {
-	checkCapability(PLUGIN_OPERATION_CAPABILITIES[id]);
 	const { phase } = registration;
+	if (!isPluginOperationId(id)) {
+		const operation = String(id);
+		fail("validation", "plugin.operation_phase_unsupported", `Operation ${operation} does not expose the ${phase} phase`, {
+			operation,
+			phase,
+		});
+	}
+	checkCapability(PLUGIN_OPERATION_CAPABILITIES[id]);
 	if (!PLUGIN_OPERATION_PHASES[id].includes(phase)) {
 		fail("validation", "plugin.operation_phase_unsupported", `Operation ${id} does not expose the ${phase} phase`, {
 			operation: id,

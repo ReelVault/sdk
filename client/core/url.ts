@@ -65,6 +65,19 @@ export function encodePathSegment(value: string | number): string {
 const MAX_NORMALIZED_BASE_ENTRIES = 16;
 const normalizedBases = new Map<string, string>();
 
+/** Refuses a base address without echoing it: the echoed value would put any credentials the base carries into every serialized error. */
+function refuseBaseUrl(): never {
+	throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: undefined }]);
+}
+
+function baseOf(baseUrl: string | (() => string)): string {
+	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
+
+	if (typeof base !== "string") refuseBaseUrl();
+
+	return normalizedBaseOf(base);
+}
+
 /**
  * The normalized base address, without trailing slashes. A functional
  * `baseUrl` is only known here, so the resolved value is checked at every use:
@@ -90,19 +103,6 @@ const normalizedBases = new Map<string, string>();
  * or userinfo (the URL carries no credentials; they would leak into every
  * link, socket URL and error) refuse too.
  */
-/** Refuses a base address without echoing it: the echoed value would put any credentials the base carries into every serialized error. */
-function refuseBaseUrl(): never {
-	throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: undefined }]);
-}
-
-function baseOf(baseUrl: string | (() => string)): string {
-	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
-
-	if (typeof base !== "string") refuseBaseUrl();
-
-	return normalizedBaseOf(base);
-}
-
 function normalizedBaseOf(base: string): string {
 	const cached = normalizedBases.get(base);
 	if (cached !== undefined) return cached;

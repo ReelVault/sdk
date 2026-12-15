@@ -1571,6 +1571,48 @@ describe("testing host matches the production contract", () => {
 		]);
 	});
 
+	test("an unknown or inherited operation id refuses with plugin.operation_phase_unsupported instead of a TypeError", () => {
+		const host = createPluginTestHost();
+		for (const id of ["not-an-operation", "__proto__", "constructor", "toString"]) {
+			expect(() => host.operations.before(id as never, () => undefined)).toThrow(
+				expect.objectContaining({
+					category: "validation",
+					code: "plugin.operation_phase_unsupported",
+					params: { operation: id, phase: "before" },
+				}),
+			);
+		}
+		expect(host.registeredOperations).toEqual([]);
+	});
+
+	test("registerOperationHandler refuses an unknown id before the capability check and leaves the tables untouched", () => {
+		const tables: OperationHandlerTables = {};
+		const registered: PluginOperationRegistration[] = [];
+		let capabilityChecked = false;
+		const attempt = (id: string) =>
+			registerOperationHandler(
+				tables,
+				registered,
+				() => {
+					capabilityChecked = true;
+				},
+				id as never,
+				{ phase: "before", handler: () => undefined },
+			);
+		for (const id of ["not-an-operation", "__proto__", "constructor", "toString"]) {
+			expect(() => attempt(id)).toThrow(
+				expect.objectContaining({
+					category: "validation",
+					code: "plugin.operation_phase_unsupported",
+					params: { operation: id, phase: "before" },
+				}),
+			);
+		}
+		expect(capabilityChecked).toBe(false);
+		expect(registered).toEqual([]);
+		expect(Object.keys(tables)).toEqual([]);
+	});
+
 	test("one phase accepts sixteen plugins and refuses the seventeenth, after the duplicate check", () => {
 		expect(PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE).toBe(16);
 		const tables: OperationHandlerTables = {};
