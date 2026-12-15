@@ -367,7 +367,8 @@ describe("testing host matches the production contract", () => {
 
 		const known = hostWithMediaFile();
 		await expect(known.markers.set("mf-1", [{ type: "intro", startSeconds: 30, endSeconds: 10 }])).rejects.toMatchObject({
-			code: "plugin.marker_invalid_range",
+			category: "validation",
+			code: "plugin.marker_invalid",
 		});
 	});
 
@@ -773,6 +774,18 @@ describe("testing host matches the production contract", () => {
 		]);
 		expect(handles.map((handle) => handle.operationId)).toEqual(["op-1", "op-1"]);
 		expect(await host.runJob(registration.id, { id: "d" })).toBe("cleaned d");
+	});
+
+	test("enqueueMany handles carry each item's effective operationId, like the server batch", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register({ name: "sync", handler: async () => undefined });
+
+		const handles = await registration.enqueueMany([{ data: { id: "a" }, options: { operationId: "op-custom" } }, { data: { id: "b" } }], {
+			operationId: "op-batch",
+		});
+
+		expect(handles.map((handle) => handle.operationId)).toEqual(["op-custom", "op-batch"]);
+		expect(host.enqueuedJobs.map((job) => job.options?.operationId)).toEqual(["op-custom", "op-batch"]);
 	});
 
 	test("named jobs stay addressable by name while legacy trigger ids are normalized", async () => {
@@ -1845,8 +1858,8 @@ describe("testing host matches the production contract", () => {
 		expect(host.jobProgress).toEqual([{ name: "sync", taskId: "test-job-1", percent: 50 }]);
 		expect(await host.runJob("sync", { ids: [3] }, { operationId: "op-1" })).toMatchObject({ operationId: "op-1" });
 		await expect(host.runJob("missing", null)).rejects.toMatchObject({
-			category: "not_found",
-			code: "plugin.job_not_found",
+			category: "validation",
+			code: "plugin.job_not_registered",
 			params: { job: "missing" },
 		});
 	});
@@ -1867,11 +1880,15 @@ describe("testing host matches the production contract", () => {
 		const host = createPluginTestHost();
 
 		await expect(host.jobs.enqueue("ghost", {})).rejects.toMatchObject({
-			category: "not_found",
-			code: "plugin.job_not_found",
+			category: "validation",
+			code: "plugin.job_not_registered",
 			params: { job: "ghost" },
 		});
-		await expect(host.jobs.enqueueMany("ghost", [{ data: {} }])).rejects.toMatchObject({ code: "plugin.job_not_found" });
+		await expect(host.jobs.enqueueMany("ghost", [{ data: {} }])).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.job_not_registered",
+			params: { job: "ghost" },
+		});
 		expect(host.enqueuedJobs).toEqual([]);
 	});
 
@@ -2831,12 +2848,12 @@ describe("testing host matches the production contract", () => {
 		expect(() => host.profilePolicies.defineRule({ key: "cap", type: "number", default: "high" })).toThrow(
 			expect.objectContaining({
 				category: "validation",
-				code: "plugin.profile_policy_rule_invalid_default",
+				code: "profile_policy.rule_invalid_default",
 				params: { key: "cap" },
 			}),
 		);
 		expect(() => host.profilePolicies.defineRule({ key: "mode", type: "enum", default: "a" })).toThrow(
-			expect.objectContaining({ code: "plugin.profile_policy_rule_invalid_default" }),
+			expect.objectContaining({ code: "profile_policy.rule_invalid_default" }),
 		);
 
 		expect(
@@ -2849,7 +2866,7 @@ describe("testing host matches the production contract", () => {
 			}),
 		).toBe("plugin.test-plugin.cap");
 		expect(() => host.profilePolicies.defineRule({ key: "cap", type: "boolean", default: false })).toThrow(
-			expect.objectContaining({ code: "plugin.profile_policy_rule_duplicate" }),
+			expect.objectContaining({ code: "profile_policy.rule_duplicate" }),
 		);
 		expect(host.definedPolicyRules[0]?.label).toHaveLength(120);
 		expect(host.definedPolicyRules[0]?.description).toHaveLength(500);
@@ -2866,7 +2883,7 @@ describe("testing host matches the production contract", () => {
 	test("profile policy rules refuse defaults production validation rejects, and copy their options", () => {
 		const host = createPluginTestHost();
 		const refused = (rule: Parameters<typeof host.profilePolicies.defineRule>[0]) =>
-			expect.objectContaining({ category: "validation", code: "plugin.profile_policy_rule_invalid_default", params: { key: rule.key } });
+			expect.objectContaining({ category: "validation", code: "profile_policy.rule_invalid_default", params: { key: rule.key } });
 
 		expect(() => host.profilePolicies.defineRule({ key: "mode", type: "enum", default: "other", options: ["auto", "manual"] })).toThrow(
 			refused({ key: "mode", type: "enum", default: "other" }),

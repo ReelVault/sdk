@@ -181,7 +181,7 @@ export async function runJob(
 	jobTimeoutMs?: number,
 ): Promise<unknown> {
 	const job = jobs.find((candidate) => candidate.name === name || (candidate.name !== undefined && jobWorkerId(candidate.name) === name));
-	if (job?.name === undefined) fail("not_found", "plugin.job_not_found", `Plugin job "${name}" is not registered`, { job: name });
+	if (job?.name === undefined) fail("validation", "plugin.job_not_registered", `Plugin job "${name}" is not registered`, { job: name });
 	const jobName = job.name;
 	const taskId = nextTaskId();
 	const controller = new AbortController();

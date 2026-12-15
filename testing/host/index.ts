@@ -1,3 +1,4 @@
+import type { ErrorCode } from "../../common/errors";
 import type { Logger, LogLevel, LogMeta } from "../../common/logger";
 import type { PluginMediaFile } from "../../common/media";
 import type { CreateMediaMarker, MediaMarker } from "../../common/media-markers";
@@ -1175,7 +1176,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		return { values: this.storedValues, blobs: this.storedBlobs, maxBytes: this.storageQuotaBytes, now: () => this.now() };
 	}
 
-	private assertKnownMediaFile(mediaFileId: string, code = "media_file.not_found"): void {
+	private assertKnownMediaFile(mediaFileId: string, code: ErrorCode = "media_file.not_found"): void {
 		if (!this.mediaFiles.has(mediaFileId)) {
 			fail("not_found", code, `Media file "${mediaFileId}" does not exist`);
 		}

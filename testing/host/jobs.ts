@@ -1,4 +1,9 @@
-import { PLUGIN_MAX_JOBS, PLUGIN_MAX_SCHEDULED_TASKS } from "../../common/plugin-runtime-limits";
+import {
+	PLUGIN_MAX_JOB_ATTEMPTS,
+	PLUGIN_MAX_JOB_RETRY_DELAY_MS,
+	PLUGIN_MAX_JOBS,
+	PLUGIN_MAX_SCHEDULED_TASKS,
+} from "../../common/plugin-runtime-limits";
 import type { TaskTrigger } from "../../common/scheduled-tasks";
 import type {
 	BackoffType,
@@ -16,10 +21,6 @@ import { fail } from "../errors";
 import { asPromise, TEST_PLUGIN_ID } from "../helpers";
 import type { EnqueuedPluginJob } from "../types";
 
-/** The server's plugin retry cap (`MAX_PLUGIN_JOB_ATTEMPTS`); hoisting it into the shared limits is server batch 4. */
-export const MAX_PLUGIN_JOB_ATTEMPTS = 25;
-/** The server worker retry-delay ceiling (`MAX_RETRY_DELAY_MS`, one day). */
-const MAX_RETRY_DELAY_MS = 86_400_000;
 const PLUGIN_BACKOFF_TYPES: ReadonlySet<string> = new Set(["fixed", "exponential"]);
 
 function invalidJobOption(option: string, value: unknown): never {
@@ -34,7 +35,7 @@ function invalidJobOption(option: string, value: unknown): never {
 function clampAttempts(value: number | undefined): number | undefined {
 	if (value === undefined || !Number.isFinite(value)) return undefined;
 
-	return Math.min(MAX_PLUGIN_JOB_ATTEMPTS, Math.max(1, Math.floor(value)));
+	return Math.min(PLUGIN_MAX_JOB_ATTEMPTS, Math.max(1, Math.floor(value)));
 }
 
 /** Validates one backoff into its normalized (floored, non-negative) form, refusing an unknown type or non-finite delay like the server. */
@@ -97,9 +98,9 @@ export function normalizeRetryAttempts(attempts: number | undefined): number {
 /** The delay the server worker would wait after `attempt` (1-based) failed; the test host records it instead of sleeping. */
 export function retryDelayMs(backoff: { type: BackoffType; delayMs: number } | undefined, attempt: number): number {
 	if (!backoff) return 0;
-	if (backoff.type === "fixed") return Math.min(backoff.delayMs, MAX_RETRY_DELAY_MS);
+	if (backoff.type === "fixed") return Math.min(backoff.delayMs, PLUGIN_MAX_JOB_RETRY_DELAY_MS);
 
-	return Math.min(backoff.delayMs * 2 ** Math.max(0, attempt - 1), MAX_RETRY_DELAY_MS);
+	return Math.min(backoff.delayMs * 2 ** Math.max(0, attempt - 1), PLUGIN_MAX_JOB_RETRY_DELAY_MS);
 }
 
 export interface PluginJobRegistryState {
@@ -379,7 +380,7 @@ export function enqueueJob(
 		requireCapability("jobs");
 		const job = resolveJob(registeredJobs, nameOrId);
 		if (job?.name === undefined) {
-			fail("not_found", "plugin.job_not_found", `Plugin job "${nameOrId}" is not registered`, { job: nameOrId });
+			fail("validation", "plugin.job_not_registered", `Plugin job "${nameOrId}" is not registered`, { job: nameOrId });
 		}
 		const name = job.name;
 		const serialized = serializeJobData(data, name);
@@ -402,7 +403,7 @@ export function enqueueManyJobs(
 		requireCapability("jobs");
 		const job = resolveJob(registeredJobs, nameOrId);
 		if (job?.name === undefined) {
-			fail("not_found", "plugin.job_not_found", `Plugin job "${nameOrId}" is not registered`, { job: nameOrId });
+			fail("validation", "plugin.job_not_registered", `Plugin job "${nameOrId}" is not registered`, { job: nameOrId });
 		}
 		const name = job.name;
 		const opId = commonOptions?.operationId ?? crypto.randomUUID();
@@ -410,7 +411,7 @@ export function enqueueManyJobs(
 		const prepared = items.map((item) => {
 			const opts = normalizeEnqueueOptions({ ...item.options, operationId: item.options?.operationId ?? opId });
 
-			return { entry: { name, data: serializeJobData(item.data, name), options: opts }, operationId: opId };
+			return { entry: { name, data: serializeJobData(item.data, name), options: opts }, operationId: opts?.operationId ?? opId };
 		});
 		for (const { entry } of prepared) enqueuedJobs.push(entry);
 

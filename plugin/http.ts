@@ -20,7 +20,11 @@ export type PluginHttpMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
  * Every route must declare exactly one level: the host refuses to register
  * a route without one.
  */
-export type PluginRouteAccess = "admin" | "public" | "user";
+export const PLUGIN_ROUTE_ACCESS_LEVELS = ["admin", "public", "user"] as const;
+
+export const PLUGIN_ROUTE_ACCESS_LEVEL_SET: ReadonlySet<string> = new Set(PLUGIN_ROUTE_ACCESS_LEVELS);
+
+export type PluginRouteAccess = (typeof PLUGIN_ROUTE_ACCESS_LEVELS)[number];
 
 export interface PluginHttpUser {
 	id: string;

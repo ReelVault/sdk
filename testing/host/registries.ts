@@ -1,3 +1,4 @@
+import type { ErrorCode } from "../../common/errors";
 import type { Logger } from "../../common/logger";
 import type { PluginMediaFile as CommonPluginMediaFile } from "../../common/media";
 import type { MetadataItem } from "../../common/metadata";
@@ -13,7 +14,7 @@ import type { PluginAccessPolicy } from "../../plugin/access";
 import type { PluginAuthProvider } from "../../plugin/auth-providers";
 import type { PluginEventHandler, PluginEventName } from "../../plugin/events";
 import type { NotificationCreationCandidate } from "../../plugin/hooks";
-import type { PluginHttpRoute } from "../../plugin/http";
+import { PLUGIN_ROUTE_ACCESS_LEVEL_SET, type PluginHttpRoute } from "../../plugin/http";
 import type { MediaAnalyzer } from "../../plugin/media-analysis";
 import type { PluginEpisodeMediaFile, PluginMediaFileInfo, PluginMediaRevision } from "../../plugin/media-write";
 import type { PluginAdminNotification, PluginNotification, PluginNotificationChannel } from "../../plugin/notifications";
@@ -50,7 +51,7 @@ export type Gated = <T>(capability: PluginCapabilityName, work: () => T) => Prom
 function assertEntityRegistrable(
 	registered: ReadonlyArray<{ id: string }>,
 	entity: { id: string; name: string; version: string },
-	limitCode: string,
+	limitCode: ErrorCode,
 	limit: number,
 ): void {
 	if (registered.length >= limit) {
@@ -382,7 +383,6 @@ function routesConflict(left: PluginHttpRoute, right: PluginHttpRoute): boolean 
 }
 
 const PLUGIN_ROUTE_METHODS: ReadonlySet<string> = new Set(["DELETE", "GET", "PATCH", "POST", "PUT"]);
-const PLUGIN_ROUTE_ACCESS_LEVELS: ReadonlySet<string> = new Set(["admin", "public", "user"]);
 const routeParameterNamePattern = /^[A-Za-z][A-Za-z0-9_]*$/;
 const routePathSegmentPattern = /^[A-Za-z0-9._-]+$/;
 
@@ -426,7 +426,7 @@ function assertRouteRegistrable(route: PluginHttpRoute): void {
 	if (!PLUGIN_ROUTE_METHODS.has(route.method)) {
 		fail("validation", "plugin.route_method_unsupported", "Unsupported plugin HTTP method");
 	}
-	if (!PLUGIN_ROUTE_ACCESS_LEVELS.has(route.access)) {
+	if (!PLUGIN_ROUTE_ACCESS_LEVEL_SET.has(route.access)) {
 		fail("validation", "plugin.route_access_invalid", "Plugin HTTP route access must be declared as 'admin', 'public' or 'user'");
 	}
 	if (typeof route.handler !== "function") {
@@ -797,7 +797,7 @@ const MAX_POLICY_STRING_ARRAY_ITEMS = 500;
  */
 function assertProfilePolicyRuleDefault(rule: PluginPolicyRuleInput): void {
 	const mismatch = (): never =>
-		fail("validation", "plugin.profile_policy_rule_invalid_default", "Profile policy rule default does not match its type", {
+		fail("validation", "profile_policy.rule_invalid_default", "Profile policy rule default does not match its type", {
 			key: rule.key,
 		});
 
@@ -845,7 +845,7 @@ export function defineProfilePolicyRule(
 	useCapability("profilePolicy");
 	assertProfilePolicyRuleDefault(rule);
 	if (defined.some((existing) => existing.key === rule.key)) {
-		fail("validation", "plugin.profile_policy_rule_duplicate", "Profile policy rule is already defined", { key: rule.key });
+		fail("validation", "profile_policy.rule_duplicate", "Profile policy rule is already defined", { key: rule.key });
 	}
 	const stored: PluginPolicyRuleInput = {
 		...rule,

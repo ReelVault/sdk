@@ -1,3 +1,4 @@
+import type { ErrorCode } from "../../common/errors";
 import type { PlaybackArtifact, PlaybackArtifactWrite } from "../../common/playback";
 import { playbackArtifactKinds } from "../../common/playback.constants";
 import {
@@ -21,7 +22,7 @@ export interface ArtifactsCapabilityContext {
 	storedArtifacts: Map<string, PlaybackArtifact[]>;
 	artifactContents: Map<string, Uint8Array>;
 	runBeforeArtifactCreate: (candidate: ArtifactCreationCandidate) => Promise<ArtifactCreationCandidate>;
-	assertKnownMediaFile: (mediaFileId: string, code?: string) => void;
+	assertKnownMediaFile: (mediaFileId: string, code?: ErrorCode) => void;
 	emitArtifactCreated: (artifact: PlaybackArtifact) => void;
 }
 

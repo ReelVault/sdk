@@ -1,12 +1,14 @@
+import type { ErrorCode } from "../common/errors";
+
 type ErrorCategory = "validation" | "not_found" | "forbidden" | "conflict" | "too_many_requests" | "internal";
 
 /** A production-shaped error: code and category are what a plugin can branch on. */
 export class PluginTestHostError extends Error {
 	readonly category: ErrorCategory;
-	readonly code: string;
+	readonly code: ErrorCode;
 	readonly params?: Readonly<Record<string, string | number>> | undefined;
 
-	constructor(category: ErrorCategory, code: string, message: string, cause?: Error, params?: Record<string, string | number>) {
+	constructor(category: ErrorCategory, code: ErrorCode, message: string, cause?: Error, params?: Record<string, string | number>) {
 		super(message, cause === undefined ? undefined : { cause });
 		this.name = "PluginTestHostError";
 		this.category = category;
@@ -151,7 +153,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function fail(
 	category: ErrorCategory,
-	code: string,
+	code: ErrorCode,
 	message: string,
 	causeOrParams?: Error | Record<string, string | number>,
 	params?: Record<string, string | number>,

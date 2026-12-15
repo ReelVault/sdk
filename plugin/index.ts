@@ -84,7 +84,7 @@ export type {
 	PluginRouteAccess,
 	RouteDefinition,
 } from "./http";
-export { created, fail, ok, route, sse } from "./http";
+export { created, fail, ok, PLUGIN_ROUTE_ACCESS_LEVEL_SET, PLUGIN_ROUTE_ACCESS_LEVELS, route, sse } from "./http";
 export type {
 	PluginCapabilityName,
 	PluginContributions,

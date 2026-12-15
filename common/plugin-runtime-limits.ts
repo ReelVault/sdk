@@ -48,6 +48,11 @@ export const PLUGIN_MAX_SCHEDULED_TASKS = 32;
 export const PLUGIN_MAX_JOBS = 32;
 export const PLUGIN_MAX_HTTP_ROUTES = 64;
 
+/** The server's plugin-job retry cap: attempts clamp into `1..PLUGIN_MAX_JOB_ATTEMPTS` at registration and enqueue. */
+export const PLUGIN_MAX_JOB_ATTEMPTS = 25;
+/** The server worker retry-delay ceiling (one day): fixed and exponential backoffs never wait longer than this. */
+export const PLUGIN_MAX_JOB_RETRY_DELAY_MS = 86_400_000;
+
 /**
  * Bounds of one ffmpeg frame/sprite extraction request. The server capability
  * and the test host validate against the same numbers

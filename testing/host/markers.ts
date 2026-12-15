@@ -1,3 +1,4 @@
+import type { ErrorCode } from "../../common/errors";
 import type { CreateMediaMarker, MediaMarker } from "../../common/media-markers";
 import { fail } from "../errors";
 import { TEST_PLUGIN_ID } from "../helpers";
@@ -11,7 +12,7 @@ export function listMarkers(storedMarkers: Map<string, MediaMarker[]>, mediaFile
 
 export function setMarkers(
 	storedMarkers: Map<string, MediaMarker[]>,
-	assertKnownMediaFile: (mediaFileId: string, code?: string) => void,
+	assertKnownMediaFile: (mediaFileId: string, code?: ErrorCode) => void,
 	onMarkersUpdated: (mediaFileId: string, markerCount: number) => void,
 	mediaFileId: string,
 	markers: readonly CreateMediaMarker[],
@@ -21,7 +22,7 @@ export function setMarkers(
 	const saved: MediaMarker[] = markers
 		.map((marker) => {
 			if (marker.startSeconds < 0 || marker.endSeconds < marker.startSeconds) {
-				fail("validation", "plugin.marker_invalid_range", "A marker needs 0 <= startSeconds <= endSeconds");
+				fail("validation", "plugin.marker_invalid", "A marker needs 0 <= startSeconds <= endSeconds");
 			}
 
 			return {
@@ -47,7 +48,7 @@ export function setMarkers(
 
 export function clearMarkers(
 	storedMarkers: Map<string, MediaMarker[]>,
-	assertKnownMediaFile: (mediaFileId: string, code?: string) => void,
+	assertKnownMediaFile: (mediaFileId: string, code?: ErrorCode) => void,
 	onMarkersUpdated: (mediaFileId: string, markerCount: number) => void,
 	mediaFileId: string,
 ): void {
