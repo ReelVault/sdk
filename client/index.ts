@@ -53,9 +53,11 @@ export type {
 	RequestOptions,
 	ResponseInterceptor,
 } from "./core/types";
+export { imageUrl } from "./resources/images";
 export type { HistoryExport } from "./resources/me";
 export type { MarkerExportQuery } from "./resources/media";
 export type { UpNextEntry } from "./resources/metadata";
 export type { PlaylistItemsWithCardsResponse, PlaylistItemWithCard } from "./resources/playlists";
 export type { PluginDispatchOptions } from "./resources/plugins";
+export { pluginUiAssetUrl } from "./resources/plugins";
 export type { GetServerOptions, ServerInclude } from "./resources/server";

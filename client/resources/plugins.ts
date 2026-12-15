@@ -4,6 +4,37 @@ import { BaseResource } from "../core/base-resource";
 import { serializeBody } from "../core/body";
 import { ReelVaultValidationError } from "../core/errors";
 import type { RequestOptions } from "../core/types";
+import { encodePathSegment } from "../core/url";
+import { assertValidPath } from "../core/validation";
+
+/**
+ * The versioned path of a static asset of a plugin's UI bundle, for frontends
+ * that build the URL themselves (an `<img>`/`<script>` src, a custom player)
+ * without a client instance: prepend the server base address to use it. The
+ * `pluginId` is encoded as one path segment and the asset path passes the
+ * same namespace guard as `PluginsClient.getUiAsset` — a path that could
+ * escape `/v1/plugins/ui/<pluginId>/` refuses with `ReelVaultValidationError`
+ * thrown synchronously, like every other synchronous URL builder. Loading
+ * the URL requires the session cookie (see `PluginsClient.getUiAssetUrl`).
+ */
+export function pluginUiAssetUrl(pluginId: string, path: string): string {
+	return `/v1${pluginUiAssetPath(pluginId, path, "GET")}`;
+}
+
+/**
+ * The one plugin UI asset resource path (no `/v1` prefix): the encoded
+ * `pluginId` segment plus the guarded asset path. `method`/`url` name the
+ * attempted dispatch in a refusal, exactly as `getUiAsset` reports it.
+ */
+function pluginUiAssetPath(pluginId: string, path: string, method: string, url?: string): string {
+	const cleanPath = safePluginCallPath(path, method, url);
+	if (cleanPath instanceof Error) throw cleanPath;
+
+	const resourcePath = `/plugins/ui/${encodePathSegment(pluginId)}/${cleanPath}`;
+	assertValidPath(resourcePath, { method, url });
+
+	return resourcePath;
+}
 
 /** Options shared by the plugin route dispatch methods, plus per-request transport options. */
 export interface PluginDispatchOptions extends RequestOptions {
@@ -135,6 +166,20 @@ export class PluginsClient extends BaseResource {
 			requestOptions,
 		});
 	}
+
+	/**
+	 * Absolute URL of a static asset of a plugin's UI bundle, for links the
+	 * caller opens itself (a module script, an image). It carries no
+	 * credentials — loading it requires the session cookie, like
+	 * `ImagesClient.getUrl`. The path passes the same `getUiAsset` guard, and
+	 * a refusal throws `ReelVaultValidationError` synchronously naming the
+	 * attempted URL, like every other synchronous URL builder. Without a
+	 * client instance, {@link pluginUiAssetUrl} builds the versioned path.
+	 */
+	getUiAssetUrl(pluginId: string, path: string): string {
+		const attempt = `/plugins/ui/${this.segment(pluginId)}/${withoutLeadingSlash(path)}`;
+		return this.apiUrl(pluginUiAssetPath(pluginId, path, "GET", this.urlForValidation(attempt))).toString();
+	}
 }
 
 const URL_SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:/i;
@@ -167,8 +212,8 @@ function withoutLeadingSlash(path: string): string {
  * decoded once and rejected when it collapses to `.`/`..` or smuggles a `/`
  * or `\` (`%2e%2e`, `%2f`, `%5c` and kin): the server's routing collapses
  * percent-encoded dot segments before matching, so they would escape the
- * namespace exactly like a literal `..`. Dots inside a file name
- * (`app.min.js`) are not dot segments and pass. Controls are refused raw
+ * namespace exactly like a literal `..`. Dots inside a segment
+ * (`a..b`, `app.min.js`) are not dot segments and pass. Controls are refused raw
  * or decoded alike: the URL parser strips tab/LF/CR from the whole address
  * before resolving dot segments, so `.\t.` re-forms `..` only in the parser
  * — after this guard — and no other C0/C1 control belongs in a path either.
@@ -189,7 +234,6 @@ function safePluginCallPath(path: string, method: string, url: string | undefine
 	if (
 		cleanPath.length === 0 ||
 		cleanPath.startsWith("/") ||
-		cleanPath.includes("..") ||
 		cleanPath.includes("\\") ||
 		cleanPath.includes("?") ||
 		cleanPath.includes("#") ||
@@ -210,7 +254,7 @@ function safePluginCallPath(path: string, method: string, url: string | undefine
 		} catch {
 			return refuse();
 		}
-		if (decoded === "." || decoded.includes("..") || decoded.includes("/") || decoded.includes("\\") || hasControlCharacters(decoded)) {
+		if (decoded === "." || decoded === ".." || decoded.includes("/") || decoded.includes("\\") || hasControlCharacters(decoded)) {
 			return refuse();
 		}
 	}

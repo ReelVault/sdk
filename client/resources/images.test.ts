@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { BASE_URL, binaryClient, recordingClient } from "../../tests/helpers/recording-client";
-import { ReelVaultClient, ReelVaultValidationError } from "../index";
+import { imageUrl, ReelVaultClient, ReelVaultValidationError } from "../index";
 
 // The URL builder serializes query values like every other client call: a
 // non-finite width must refuse locally with the parameter path, not reach an
@@ -15,6 +15,20 @@ describe("images URL builder", () => {
 		expect(client.images.getUrl("img-1", { width: 256, height: 128, quality: 75 })).toBe(
 			"https://reelvault.test/v1/images/img-1?width=256&height=128&quality=75",
 		);
+	});
+
+	test("the pure helper builds the versioned path with the id as one segment, like getUrl", () => {
+		expect(imageUrl("img-1")).toBe("/v1/images/img-1");
+		expect(imageUrl("img/1")).toBe("/v1/images/img%2F1");
+		expect(imageUrl("a..b")).toBe("/v1/images/a..b");
+		expect(client.images.getUrl("img/1")).toBe("https://reelvault.test/v1/images/img%2F1");
+	});
+
+	test("the pure helper refuses an id getUrl refuses", () => {
+		for (const imageId of ["", ".", "..", "%2e%2e", ".%2e", "\uD800"]) {
+			expect(() => imageUrl(imageId)).toThrow(ReelVaultValidationError);
+			expect(() => client.images.getUrl(imageId)).toThrow(ReelVaultValidationError);
+		}
 	});
 
 	test("omits absent dimensions", () => {

@@ -655,7 +655,8 @@ describe("auth and plugin routes", () => {
 	test("percent-encoded dot segments and separators are rejected before a request", async () => {
 		const { client, sent } = recordingClient({});
 
-		for (const path of ["%2e%2e/config.json", ".%2e%2e/admin", "%2e./admin", "%2e%2e%2fadmin", "dist%5csecret.js", "%zz/config.json"]) {
+		// `.%2e%2e` decodes to `...` — dots inside a segment, not a dot segment — so it passes (see plugins-client.test.ts).
+		for (const path of ["%2e%2e/config.json", "%2e./admin", "%2e%2e%2fadmin", "dist%5csecret.js", "%zz/config.json"]) {
 			await expect(client.plugins.call("p-1", path)).rejects.toThrow("Plugin path must be relative");
 			await expect(client.plugins.getUiAsset("p-1", path)).rejects.toThrow("Plugin path must be relative");
 		}
