@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { Type as t } from "@sinclair/typebox";
 import type { MediaMarker } from "../common";
-import { PLUGIN_MAX_BLOB_BYTES, PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE } from "../common/plugin-runtime-limits";
+import {
+	PLUGIN_MAX_BLOB_BYTES,
+	PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE,
+	PLUGIN_MEDIA_DEFAULT_LIMIT,
+	PLUGIN_MEDIA_MAX_LIMIT,
+	PLUGIN_METADATA_DEFAULT_LIMIT,
+	PLUGIN_METADATA_MAX_LIMIT,
+} from "../common/plugin-runtime-limits";
 import type { PluginAuthProvider } from "../plugin/auth-providers";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
 import { ok, type PluginHttpResponse, type PluginHttpRoute, route, sse } from "../plugin/http";
@@ -1667,6 +1674,39 @@ describe("testing host matches the production contract", () => {
 		});
 	});
 
+	test("the shared plugin page bounds are the server catalog bounds", () => {
+		expect(PLUGIN_METADATA_DEFAULT_LIMIT).toBe(50);
+		expect(PLUGIN_METADATA_MAX_LIMIT).toBe(200);
+		expect(PLUGIN_MEDIA_DEFAULT_LIMIT).toBe(10_000);
+		expect(PLUGIN_MEDIA_MAX_LIMIT).toBe(10_000);
+	});
+
+	test("metadata.list applies the production page bounds: default 50, maximum 200, limit at least 1", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["metadataRead"] });
+		for (let index = 0; index < 205; index += 1) {
+			const id = `bulk-${String(index).padStart(3, "0")}`;
+			host.setMetadataItem({ id, type: "movie", title: `Title ${id}`, releaseDate: "2020-01-01", contentRating: null, externalIds: [] });
+		}
+
+		const defaultPage = await host.metadata.list();
+		expect(defaultPage).toHaveLength(50);
+		expect(defaultPage[0]?.id).toBe("bulk-000");
+		expect(defaultPage.at(-1)?.id).toBe("bulk-049");
+
+		const capped = await host.metadata.list({ limit: 10_000 });
+		expect(capped).toHaveLength(200);
+		expect(capped.at(-1)?.id).toBe("bulk-199");
+
+		expect(await host.metadata.list({ limit: Number.NaN })).toHaveLength(50);
+		expect((await host.metadata.list({ limit: 0 })).map((item) => item.id)).toEqual(["bulk-000"]);
+
+		const negativeOffset = await host.metadata.list({ offset: -3 });
+		expect(negativeOffset).toHaveLength(50);
+		expect(negativeOffset[0]?.id).toBe("bulk-000");
+
+		expect((await host.metadata.list({ limit: 1.9, offset: 1.9 })).map((item) => item.id)).toEqual(["bulk-001"]);
+	});
+
 	test("history is absent without historyRead and reads only the supplied profile", async () => {
 		const closed = createPluginTestHost({ declaredCapabilities: [] });
 		expect(closed.history).toBeUndefined();
@@ -2930,7 +2970,45 @@ describe("testing host matches the production contract", () => {
 				mediaType: "movie",
 			},
 		]);
-		expect(await host.media.listAllMediaFiles({ limit: 0 })).toEqual([]);
+		// The server clamps limit into 1..10000, so 0 returns the first row, not an empty page.
+		expect(await host.media.listAllMediaFiles({ limit: 0 })).toEqual([
+			{
+				mediaFileId: "f1",
+				metadataId: "md-1",
+				filePath: "/library/1.mkv",
+				fileName: "1.mkv",
+				durationSeconds: 100,
+				mediaType: "movie",
+			},
+		]);
+	});
+
+	test("listAllMediaFiles applies the production page bounds: default and maximum 10000, limit at least 1", async () => {
+		const host = createPluginTestHost();
+		const files = Array.from({ length: 10_001 }, (_, index) => {
+			const number = index + 1;
+
+			return {
+				mediaFileId: `f${number}`,
+				metadataId: `md-${number}`,
+				filePath: `/library/${number}.mkv`,
+				fileName: `${number}.mkv`,
+				durationSeconds: 100,
+				mediaType: "movie" as const,
+			};
+		});
+		host.setAllMediaFiles(files);
+
+		const defaultPage = await host.media.listAllMediaFiles();
+		expect(defaultPage).toHaveLength(10_000);
+		expect(defaultPage[0]?.mediaFileId).toBe("f1");
+		expect(defaultPage.at(-1)?.mediaFileId).toBe("f10000");
+
+		expect(await host.media.listAllMediaFiles({ limit: 20_000 })).toHaveLength(10_000);
+		expect(await host.media.listAllMediaFiles({ limit: Number.NaN })).toHaveLength(10_000);
+		expect((await host.media.listAllMediaFiles({ limit: 0 })).map((file) => file.mediaFileId)).toEqual(["f1"]);
+		expect((await host.media.listAllMediaFiles({ offset: -2, limit: 2 })).map((file) => file.mediaFileId)).toEqual(["f1", "f2"]);
+		expect((await host.media.listAllMediaFiles({ limit: 1.9, offset: 1.9 })).map((file) => file.mediaFileId)).toEqual(["f2"]);
 	});
 
 	test("setEpisodeFilesBySeason returns the seeded episode files", async () => {

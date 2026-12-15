@@ -71,13 +71,13 @@ export interface PluginHostBase<TConfig extends PluginConfig = PluginConfig> {
 		/** Technical fingerprint used for freshness checks (e.g. analysis caches keyed on source revision). */
 		getRevision(mediaFileId: string): Promise<PluginMediaRevision | null>;
 		listEpisodeFilesBySeason(): Promise<Map<string, PluginEpisodeMediaFile[]>>;
-		/** Optional paging — without it the full library is returned (full table scan). */
+		/** Optional paging — without it one bounded page of up to 10,000 files is returned; `limit` clamps to 1..10,000 and `offset` to 0 or more. */
 		listAllMediaFiles(options?: { limit?: number; offset?: number }): Promise<PluginMediaFileInfo[]>;
 		registerAnalyzer(analyzer: MediaAnalyzer): Promise<void>;
 	};
 	readonly metadata: {
 		get(metadataId: string): Promise<MetadataItem | null>;
-		/** Bounded, offset-paged catalog titles. Without paging options the host applies a small default page. */
+		/** Bounded, offset-paged catalog titles. Without paging options the host applies a default page of 50; `limit` clamps to 1..200 and `offset` to 0 or more. */
 		list(options?: { limit?: number; offset?: number }): Promise<MetadataItem[]>;
 		/** Library title linked to a provider's external id, with file availability. */
 		findByExternalId(providerId: string, externalId: string, type: ProviderMediaType): Promise<MetadataAvailability | null>;

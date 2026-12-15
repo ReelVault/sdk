@@ -4,10 +4,15 @@ import type { PluginMediaFile as CommonPluginMediaFile } from "../../common/medi
 import type { MetadataItem } from "../../common/metadata";
 import type { MetadataProviderStatus } from "../../common/metadata-providers";
 import {
+	clampPluginPageOptions,
 	PLUGIN_MAX_HTTP_ROUTES,
 	PLUGIN_MAX_MEDIA_ANALYZERS,
 	PLUGIN_MAX_PROVIDERS,
 	PLUGIN_MAX_SUBTITLE_PROVIDERS,
+	PLUGIN_MEDIA_DEFAULT_LIMIT,
+	PLUGIN_MEDIA_MAX_LIMIT,
+	PLUGIN_METADATA_DEFAULT_LIMIT,
+	PLUGIN_METADATA_MAX_LIMIT,
 	PLUGIN_PROFILE_POLICY_RULE_MAX_DESCRIPTION_LENGTH,
 	PLUGIN_PROFILE_POLICY_RULE_MAX_LABEL_LENGTH,
 } from "../../common/plugin-runtime-limits";
@@ -298,10 +303,12 @@ export function listAllMediaFiles(
 	options?: { limit?: number; offset?: number },
 ): Promise<PluginMediaFileInfo[]> {
 	return gated("mediaRead", () => {
-		const offset = options?.offset ?? 0;
-		const end = options?.limit === undefined ? undefined : offset + options.limit;
+		const page = clampPluginPageOptions(options, {
+			defaultLimit: PLUGIN_MEDIA_DEFAULT_LIMIT,
+			maxLimit: PLUGIN_MEDIA_MAX_LIMIT,
+		});
 
-		return structuredClone(seededMediaFiles.slice(offset, end));
+		return structuredClone(seededMediaFiles.slice(page.offset, page.offset + page.limit));
 	});
 }
 
@@ -323,10 +330,12 @@ export function listMetadataItems(
 	options: { limit?: number; offset?: number },
 ): Promise<MetadataItem[]> {
 	return gated("metadataRead", () => {
-		const offset = options.offset ?? 0;
-		const end = options.limit === undefined ? undefined : offset + options.limit;
+		const page = clampPluginPageOptions(options, {
+			defaultLimit: PLUGIN_METADATA_DEFAULT_LIMIT,
+			maxLimit: PLUGIN_METADATA_MAX_LIMIT,
+		});
 
-		return structuredClone([...metadataItems.values()].slice(offset, end));
+		return structuredClone([...metadataItems.values()].slice(page.offset, page.offset + page.limit));
 	});
 }
 

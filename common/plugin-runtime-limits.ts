@@ -34,6 +34,38 @@ export const PLUGIN_ROOM_TTL_MS = 12 * 60 * 60 * 1000;
 export const PLUGIN_HISTORY_DEFAULT_LIMIT = 100;
 export const PLUGIN_HISTORY_MAX_LIMIT = 5000;
 
+/** Bounds of one `metadata.list` page; the server host and the test host enforce the same numbers. */
+export const PLUGIN_METADATA_DEFAULT_LIMIT = 50;
+export const PLUGIN_METADATA_MAX_LIMIT = 200;
+
+/**
+ * Bounds of one `media.listAllMediaFiles` page, default included: the server
+ * host and the test host enforce the same numbers, and the default equals the
+ * maximum (an unpaged call returns up to one full bounded page, not the whole
+ * library beyond the cap).
+ */
+export const PLUGIN_MEDIA_DEFAULT_LIMIT = 10_000;
+export const PLUGIN_MEDIA_MAX_LIMIT = 10_000;
+
+/**
+ * The one offset/limit normalization both catalog listings share, matching the
+ * server host exactly: an absent or NaN limit reads as `defaultLimit`, the
+ * limit is truncated toward zero and clamped into `1..maxLimit` (so `0` still
+ * returns one row), and a non-finite or negative offset reads as `0` after
+ * truncation toward zero.
+ */
+export function clampPluginPageOptions(
+	options: { limit?: number | undefined; offset?: number | undefined } | undefined,
+	bounds: { defaultLimit: number; maxLimit: number },
+): { limit: number; offset: number } {
+	const requestedLimit = options?.limit ?? bounds.defaultLimit;
+	const limit = Math.min(Math.max(Math.trunc(Number.isNaN(requestedLimit) ? bounds.defaultLimit : requestedLimit), 1), bounds.maxLimit);
+	const requestedOffset = options?.offset ?? 0;
+	const offset = Number.isFinite(requestedOffset) ? Math.max(0, Math.trunc(requestedOffset)) : 0;
+
+	return { limit, offset };
+}
+
 /**
  * Registration caps per plugin scope — how many providers, subtitle
  * providers, analyzers, scheduled tasks, jobs and HTTP routes one plugin may
