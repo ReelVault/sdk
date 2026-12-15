@@ -258,7 +258,7 @@ describe("download routes", () => {
 	test("smart plan reads the plan route and pin sends a bounded body", async () => {
 		const { client, sent } = recordingClient({ metadataId: "meta-1", total: 10, downloaded: 2, remaining: 8, progress: "20%", queue: [] });
 
-		await client.downloads.getSmartPlan("meta/1", { limit: 5 });
+		await client.downloads.getSmartPlan({ metadataId: "meta/1", count: 5 });
 		await client.downloads.pin("job/1", true);
 
 		expect(sent.map((request) => `${request.method} ${request.url}`)).toEqual([

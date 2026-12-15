@@ -4,6 +4,7 @@ import { BulkResultSchema } from "./contract/bulk";
 import {
 	AutoDeletePreviewSchema,
 	BulkDownloadsBodySchema,
+	DownloadPlanQuerySchema,
 	DownloadsListItemSchema,
 	DownloadsListQuerySchema,
 	DownloadsListResponseSchema,
@@ -137,6 +138,15 @@ describe("smart download contracts", () => {
 
 	test("rejects a queue entry without its identifiers", () => {
 		expect(Value.Check(SmartDownloadPlanSchema, { ...plan, queue: [{ episodeId: "ep-3" }] })).toBe(false);
+	});
+
+	test("bounds the plan query count to 1..20 and requires the series id", () => {
+		expect(Value.Check(DownloadPlanQuerySchema, { metadataId: "meta-1" })).toBe(true);
+		expect(Value.Check(DownloadPlanQuerySchema, { metadataId: "meta-1", count: 20 })).toBe(true);
+		expect(Value.Check(DownloadPlanQuerySchema, { metadataId: "meta-1", count: 0 })).toBe(false);
+		expect(Value.Check(DownloadPlanQuerySchema, { metadataId: "meta-1", count: 21 })).toBe(false);
+		expect(Value.Check(DownloadPlanQuerySchema, { count: 5 })).toBe(false);
+		expect(Value.Check(DownloadPlanQuerySchema, { metadataId: "", count: 5 })).toBe(false);
 	});
 
 	test("caps the bounded queue window of the next-episodes scope", () => {

@@ -106,11 +106,16 @@ export const SetupStateSchema = t.Object(
 
 export type SetupState = typeof SetupStateSchema.static;
 
-/** `GET /me/permissions`: the decisions the server enforces for the active profile. */
+/**
+ * `GET /me/permissions`: the decisions the server enforces for the active profile.
+ * `capabilities` is the same `ServerCapabilities` shape as `GET /capabilities`; the
+ * schema stays open so an older client ignores a flag a future server adds, while its
+ * static type names only the four current flags.
+ */
 export const MePermissionsSchema = t.Object(
 	{
 		permissions: t.Array(PermissionSchema),
-		capabilities: t.Record(t.String(), t.Boolean()),
+		capabilities: ServerCapabilitiesSchema,
 		profileSelectionRequired: t.Boolean(),
 	},
 	{ $id: "MePermissions" },

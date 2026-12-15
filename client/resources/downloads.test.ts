@@ -1,7 +1,9 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { DownloadPlanQuery } from "../../common/downloads";
 import type { SentRequest } from "../../tests/helpers/recording-client";
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient, ReelVaultError } from "../index";
+import type { DownloadsClient } from "./downloads";
 
 /**
  * Transport pins for the download routes without a pin yet: a recording
@@ -85,6 +87,10 @@ describe("download routes", () => {
 
 		await expect(pending).rejects.toBeInstanceOf(ReelVaultError);
 		await expect(pending).rejects.toMatchObject({ status: 500, code: "download.failed" });
+	});
+
+	test("getSmartPlan is typed by the named bounded plan query", () => {
+		expectTypeOf<Parameters<DownloadsClient["getSmartPlan"]>[0]>().toEqualTypeOf<DownloadPlanQuery>();
 	});
 
 	test("getFileUrl builds the absolute encoded file path without a query", () => {

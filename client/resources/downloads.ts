@@ -5,6 +5,7 @@ import type {
 	AutoDeletePreview,
 	DownloadJob,
 	DownloadJobQuery,
+	DownloadPlanQuery,
 	DownloadsListItem,
 	DownloadsListPage,
 	DownloadsListQuery,
@@ -109,10 +110,10 @@ export class DownloadsClient extends BaseResource {
 		});
 	}
 
-	/** Previews the smart-download queue of a series without enqueuing anything. */
-	getSmartPlan(metadataId: string, query?: { limit?: number | undefined }, requestOptions?: RequestOptions): Promise<SmartDownloadPlan> {
+	/** Previews the smart-download queue of a series without enqueuing anything; `count` bounds the planned window to 1..20. */
+	getSmartPlan(query: DownloadPlanQuery, requestOptions?: RequestOptions): Promise<SmartDownloadPlan> {
 		return this._get("/me/downloads/plan", {
-			query: { metadataId, count: query?.limit },
+			query,
 			requestOptions,
 		});
 	}

@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
+import type { ServerCapabilities } from "../capabilities";
 import {
 	ActionDecisionSchema,
 	MeNavigationSchema,
+	type MePermissions,
 	MePermissionsSchema,
 	PermissionSchema,
 	ResourceActionsSchema,
@@ -12,6 +14,12 @@ import {
 import { API_CONTRACT_VERSION } from "./version";
 
 /** Server-owned permissions, action decisions and the server state resources. */
+
+type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+// Compile-time pin: capabilities are the named server flags, so an unknown future key is not part of the type.
+const capabilitiesTypeChecks: Equal<MePermissions["capabilities"], ServerCapabilities> = true;
+const capabilityKeyChecks: Equal<keyof MePermissions["capabilities"], "trickplay" | "downloads" | "cast" | "discovery"> = true;
 
 const allPermissions = [
 	"admin.access",
@@ -100,12 +108,24 @@ describe("server state resources", () => {
 		).toBe(true);
 	});
 
-	test("permissions are the server-owned union and capabilities are booleans", () => {
-		const permissions = { permissions: allPermissions, capabilities: { downloads: true }, profileSelectionRequired: false };
+	test("permissions are the server-owned union and capabilities are the named server flags", () => {
+		const capabilities = { trickplay: true, downloads: true, cast: false, discovery: true };
+		const permissions = { permissions: allPermissions, capabilities, profileSelectionRequired: false };
 
 		expect(Value.Check(MePermissionsSchema, permissions)).toBe(true);
 		expect(Value.Check(MePermissionsSchema, { ...permissions, permissions: ["admin.all"] })).toBe(false);
-		expect(Value.Check(MePermissionsSchema, { ...permissions, capabilities: { downloads: "yes" } })).toBe(false);
+		expect(
+			Value.Check(MePermissionsSchema, {
+				...permissions,
+				capabilities: { trickplay: true, downloads: "yes", cast: false, discovery: true },
+			}),
+		).toBe(false);
+		expect(Value.Check(MePermissionsSchema, { ...permissions, capabilities: { trickplay: true, downloads: true, cast: false } })).toBe(
+			false,
+		);
+		expect(Value.Check(MePermissionsSchema, { ...permissions, capabilities: { ...capabilities, futureFlag: true } })).toBe(true);
+		expect(capabilitiesTypeChecks).toBe(true);
+		expect(capabilityKeyChecks).toBe(true);
 	});
 
 	test("navigation needs every list", () => {
