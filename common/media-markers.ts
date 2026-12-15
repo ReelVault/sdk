@@ -16,9 +16,18 @@ export const mediaMarkerSources = ["automatic", "manual", "plugin"] as const;
 
 export type MediaMarkerSource = (typeof mediaMarkerSources)[number];
 
-const MediaMarkerTypeSchema = t.Union(mediaMarkerTypes.map((type) => t.Literal(type)));
+// Explicit tuples, not `.map(t.Literal)`: an array union widens to `TUnion<TLiteral<...>[]>` in the
+// emitted declarations, which collapses Elysia's derived body/response types to `never` in consumers.
+// The parity test in media-markers.test.ts pins these literals to the arrays above.
+const MediaMarkerTypeSchema = t.Union([
+	t.Literal("intro"),
+	t.Literal("credits"),
+	t.Literal("recap"),
+	t.Literal("chapter"),
+	t.Literal("highlight"),
+]);
 
-const MediaMarkerSourceSchema = t.Union(mediaMarkerSources.map((source) => t.Literal(source)));
+const MediaMarkerSourceSchema = t.Union([t.Literal("automatic"), t.Literal("manual"), t.Literal("plugin")]);
 
 export const MediaMarkerSchema = t.Object(
 	{
