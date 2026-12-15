@@ -6,7 +6,7 @@ import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefiniti
 import { fail, PluginTestHostError } from "../errors";
 import { isPluginHttpResponse, toError, withTimeout } from "../helpers";
 import type { PluginTestHostJobOptions, PluginTestHostRouteRequest, PluginTestHostRouteResponse } from "../types";
-import { serializeJobData } from "./jobs";
+import { jobWorkerId, serializeJobData, taskWorkerId } from "./jobs";
 
 export function resolveRoute(
 	routes: readonly PluginHttpRoute[],
@@ -178,14 +178,15 @@ export async function runJob(
 	options?: PluginTestHostJobOptions,
 	jobTimeoutMs?: number,
 ): Promise<unknown> {
-	const job = jobs.find((candidate) => candidate.name === name);
-	if (!job) fail("not_found", "plugin.job_not_found", `Plugin job "${name}" is not registered`, { job: name });
+	const job = jobs.find((candidate) => candidate.name === name || (candidate.name !== undefined && jobWorkerId(candidate.name) === name));
+	if (job?.name === undefined) fail("not_found", "plugin.job_not_found", `Plugin job "${name}" is not registered`, { job: name });
+	const jobName = job.name;
 	const taskId = nextTaskId();
 	const controller = new AbortController();
 	const context: PluginJobContext = {
 		taskId,
-		name,
-		data: serializeJobData(data, name),
+		name: jobName,
+		data: serializeJobData(data, jobName),
 		attempt: 1,
 		signal: controller.signal,
 		logger,
@@ -239,15 +240,13 @@ export async function runJob(
  * `plugin.job_timeout` (params `{ task }`, as `runJob` answers `{ job }`)
  * instead of hanging the test.
  */
-export async function runTask(
-	tasks: readonly PluginScheduledTaskDefinition[],
-	id: string,
-	timeoutMs?: number,
-): Promise<string | undefined> {
-	const task = tasks.find((candidate) => candidate.id === id);
+export async function runTask(tasks: readonly PluginScheduledTaskDefinition[], id: string, timeoutMs?: number): Promise<unknown> {
+	const task = tasks.find(
+		(candidate) => candidate.id === id || (candidate.id !== undefined && taskWorkerId(candidate.id) === taskWorkerId(id)),
+	);
 	if (!task) fail("not_found", "plugin.task_not_found", `Plugin scheduled task "${id}" is not registered`, { task: id });
 
-	const running = (async (): Promise<string | undefined> => await task.run())();
+	const running = (async (): Promise<unknown> => await task.run())();
 	if (timeoutMs === undefined) return await running;
 
 	let timer: ReturnType<typeof setTimeout> | undefined;

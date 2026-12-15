@@ -31,10 +31,14 @@ export type { PluginFetch } from "./http";
 export type {
 	BackoffType,
 	PluginEnqueueOptions,
+	PluginJobBatchItem,
+	PluginJobBatchOptions,
 	PluginJobContext,
 	PluginJobDefinition,
 	PluginJobHandle,
 	PluginJobOptions,
+	PluginJobRegistration,
+	PluginJobSchedule,
 	PluginScheduledTaskDefinition,
 } from "./jobs";
 export type {

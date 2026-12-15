@@ -6,7 +6,6 @@ import {
 	PLUGIN_MAX_HTTP_ROUTES,
 	PLUGIN_MAX_MEDIA_ANALYZERS,
 	PLUGIN_MAX_PROVIDERS,
-	PLUGIN_MAX_SCHEDULED_TASKS,
 	PLUGIN_MAX_SUBTITLE_PROVIDERS,
 } from "../../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
@@ -15,7 +14,6 @@ import type { PluginAuthProvider } from "../../plugin/auth-providers";
 import type { PluginEventHandler, PluginEventName } from "../../plugin/events";
 import type { NotificationCreationCandidate } from "../../plugin/hooks";
 import type { PluginHttpRoute } from "../../plugin/http";
-import type { PluginScheduledTaskDefinition } from "../../plugin/jobs";
 import type { MediaAnalyzer } from "../../plugin/media-analysis";
 import type { PluginEpisodeMediaFile, PluginMediaFileInfo, PluginMediaRevision } from "../../plugin/media-write";
 import type { PluginAdminNotification, PluginNotification, PluginNotificationChannel } from "../../plugin/notifications";
@@ -363,42 +361,6 @@ export function findManyMetadataAvailability(
 			.map((externalId) => findMetadataAvailability(metadataItems, mediaFiles, providerId, externalId, type))
 			.filter((availability): availability is MetadataAvailability => availability !== null),
 	);
-}
-
-export function registerScheduledTask(
-	registered: PluginScheduledTaskDefinition[],
-	useCapability: UseCapability,
-	task: PluginScheduledTaskDefinition,
-): Promise<void> {
-	useCapability("jobs");
-	if (!(task.id && task.name)) {
-		fail("validation", "plugin.scheduled_task_invalid", "Plugin scheduled task must have id and name");
-	}
-	// Production lets the scope collect duplicates and refuses the second at
-	// activation, when the worker registry answers `worker.already_registered`
-	// under the namespaced id, wrapped as `plugin.scheduled_task_failed`. The
-	// test host registers and activates in one phase, so it refuses here,
-	// right after the id/name gate.
-	if (registered.some((existing) => existing.id === task.id)) {
-		const taskId = task.id.startsWith(`${TEST_PLUGIN_ID}:`) ? task.id : `${TEST_PLUGIN_ID}:${task.id}`;
-		fail(
-			"validation",
-			"plugin.scheduled_task_failed",
-			`Plugin '${TEST_PLUGIN_ID}' scheduled task registration failed: Worker "${taskId}" is already registered`,
-			{ plugin: TEST_PLUGIN_ID },
-		);
-	}
-	if (registered.length >= PLUGIN_MAX_SCHEDULED_TASKS) {
-		fail(
-			"validation",
-			"plugin.registration_limit.scheduled_tasks",
-			`Plugin registration limit of ${PLUGIN_MAX_SCHEDULED_TASKS} reached (plugin.registration_limit.scheduled_tasks)`,
-			{ limit: PLUGIN_MAX_SCHEDULED_TASKS },
-		);
-	}
-	registered.push(task);
-
-	return Promise.resolve();
 }
 
 /**

@@ -8,6 +8,7 @@ import { LibraryScanProgressResponseSchema } from "./library-scan";
 import { WatchStateBulkIdsSchema } from "./playback-progress.types";
 import { PluginValidationIssueSchema } from "./plugin-catalog";
 import { PluginBulkStateBodySchema } from "./plugins";
+import { TaskTriggerSchema } from "./scheduled-tasks";
 import { type PlaybackDecisionContract, PlaybackDecisionSchema } from "./stream";
 import type { PlaybackDecision } from "./stream.types";
 
@@ -38,6 +39,14 @@ describe("trickplay regeneration request", () => {
 	test("a titles request needs ids, and an unknown scope is refused", () => {
 		expect(Value.Check(TrickplayRegenerateRequestSchema, { scope: "titles", id: "title-1" })).toBe(false);
 		expect(Value.Check(TrickplayRegenerateRequestSchema, { scope: "all", id: "x" })).toBe(false);
+	});
+});
+
+describe("task triggers", () => {
+	test("accept a trigger without a server-assigned id", () => {
+		expect(Value.Check(TaskTriggerSchema, { type: "daily", timeOfDay: "03:00" })).toBe(true);
+		expect(Value.Check(TaskTriggerSchema, { id: "server-trigger", type: "interval", intervalMinutes: 15 })).toBe(true);
+		expect(Value.Check(TaskTriggerSchema, { id: 1, type: "startup" })).toBe(false);
 	});
 });
 

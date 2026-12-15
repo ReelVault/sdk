@@ -10,7 +10,8 @@ export type TaskTriggerType = Static<typeof TaskTriggerTypeSchema>;
 
 export const TaskTriggerSchema = t.Object(
 	{
-		id: t.String(),
+		/** Server-owned trigger id; plugins and clients may omit it on input and the server assigns one. */
+		id: t.Optional(t.String()),
 		type: TaskTriggerTypeSchema,
 		timeOfDay: t.Optional(t.String()),
 		dayOfWeek: t.Optional(t.Integer({ minimum: 0, maximum: 6 })),

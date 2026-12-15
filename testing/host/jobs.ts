@@ -1,5 +1,14 @@
-import { PLUGIN_MAX_JOBS } from "../../common/plugin-runtime-limits";
-import type { PluginEnqueueOptions, PluginJobDefinition, PluginJobHandle } from "../../plugin/jobs";
+import { PLUGIN_MAX_JOBS, PLUGIN_MAX_SCHEDULED_TASKS } from "../../common/plugin-runtime-limits";
+import type { TaskTrigger } from "../../common/scheduled-tasks";
+import type {
+	PluginEnqueueOptions,
+	PluginJobBatchItem,
+	PluginJobBatchOptions,
+	PluginJobDefinition,
+	PluginJobHandle,
+	PluginJobRegistration,
+	PluginScheduledTaskDefinition,
+} from "../../plugin/jobs";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { fail } from "../errors";
 import { asPromise, TEST_PLUGIN_ID } from "../helpers";
@@ -15,6 +24,29 @@ const CRON_RANGES: ReadonlyArray<readonly [number, number]> = [
 ];
 const CRON_NUMBER_PATTERN = /^\d+$/;
 const CRON_FIELD_SEPARATOR = /\s+/;
+
+export interface PluginJobRegistryState {
+	jobs: PluginJobDefinition[];
+	tasks: PluginScheduledTaskDefinition[];
+	jobCount: number;
+	taskCount: number;
+	triggerCount: number;
+}
+
+export function jobWorkerId(name: string): string {
+	return `${TEST_PLUGIN_ID}:${name}`;
+}
+
+export function taskWorkerId(id: string): string {
+	return id.startsWith(`${TEST_PLUGIN_ID}:`) ? id : `${TEST_PLUGIN_ID}:${id}`;
+}
+
+function hasWorker(state: PluginJobRegistryState, workerId: string): boolean {
+	return (
+		state.jobs.some((job) => job.name !== undefined && jobWorkerId(job.name) === workerId) ||
+		state.tasks.some((task) => task.id !== undefined && taskWorkerId(task.id) === workerId)
+	);
+}
 
 function invalidCronExpression(expression: string): never {
 	return fail("validation", "worker.cron_invalid", `Invalid cron expression: ${expression}`, { expression });
@@ -50,31 +82,90 @@ function assertCronExpression(expression: string): void {
 	}
 }
 
-export function registerJob(
-	registeredJobs: PluginJobDefinition[],
-	useCapability: (capability: PluginCapabilityName) => void,
-	definition: PluginJobDefinition,
-): Promise<void> {
-	useCapability("jobs");
-	if (!definition.name) {
+function nextTriggers(
+	triggers: readonly TaskTrigger[] | undefined,
+	state: PluginJobRegistryState,
+): { triggers: TaskTrigger[]; ids: string[] } {
+	const normalized: TaskTrigger[] = [];
+	const ids: string[] = [];
+
+	for (const trigger of triggers ?? []) {
+		let id = trigger.id;
+		if (id === undefined || id.length === 0) {
+			do {
+				state.triggerCount += 1;
+				id = `trigger-${state.triggerCount}`;
+			} while (ids.includes(id));
+		}
+		normalized.push({ ...trigger, id });
+		ids.push(id);
+	}
+
+	return { triggers: normalized, ids };
+}
+
+function nextJobName(state: PluginJobRegistryState): string {
+	let name: string;
+	do {
+		state.jobCount += 1;
+		name = `job-${state.jobCount}`;
+	} while (hasWorker(state, jobWorkerId(name)));
+
+	return name;
+}
+
+function nextTaskId(state: PluginJobRegistryState): string {
+	let id: string;
+	do {
+		state.taskCount += 1;
+		id = `task-${state.taskCount}`;
+	} while (hasWorker(state, taskWorkerId(id)));
+
+	return id;
+}
+
+function normalizeStoredJob<TData, TResult>(
+	definition: PluginJobDefinition<TData, TResult>,
+	name: string,
+	triggers: TaskTrigger[],
+): PluginJobDefinition<TData, TResult> {
+	const stored: PluginJobDefinition<TData, TResult> = { ...definition, name };
+	if (definition.triggers !== undefined) return { ...stored, triggers };
+
+	const schedule = definition.schedule;
+	if (schedule === undefined) return stored;
+	if (schedule.triggers !== undefined) return { ...stored, schedule: { ...schedule, triggers } };
+	if (schedule.defaultTriggers !== undefined) return { ...stored, schedule: { ...schedule, defaultTriggers: triggers } };
+
+	return stored;
+}
+
+export function registerJob<TData = unknown, TResult = unknown>(
+	state: PluginJobRegistryState,
+	enqueuedJobs: EnqueuedPluginJob[],
+	requireCapability: (capability: PluginCapabilityName) => void,
+	definition: PluginJobDefinition<TData, TResult>,
+): Promise<PluginJobRegistration<TData>> {
+	requireCapability("jobs");
+	if (definition.name !== undefined && (typeof definition.name !== "string" || definition.name.length === 0)) {
 		fail("validation", "plugin.job_name_required", "Plugin job name must be non-empty");
 	}
+	const name = definition.name ?? nextJobName(state);
 	// Production refuses a job without a handler function right after the
 	// name check, before its schedule is validated.
 	if (typeof definition.handler !== "function") {
-		fail(
-			"validation",
-			"plugin.job_handler_missing",
-			`Plugin '${TEST_PLUGIN_ID}' job '${definition.name}' is missing a valid 'handler' function.`,
-			{ plugin: TEST_PLUGIN_ID, job: definition.name },
-		);
+		fail("validation", "plugin.job_handler_missing", `Plugin '${TEST_PLUGIN_ID}' job '${name}' is missing a valid 'handler' function.`, {
+			plugin: TEST_PLUGIN_ID,
+			job: name,
+		});
 	}
 	// Production validates the schedule between the name and duplicate checks.
 	if (definition.schedule?.cron) assertCronExpression(definition.schedule.cron);
-	if (registeredJobs.some((job) => job.name === definition.name)) {
-		fail("validation", "plugin.job_duplicate", `Plugin job ${definition.name} is registered more than once`, { job: definition.name });
+	const workerId = jobWorkerId(name);
+	if (hasWorker(state, workerId)) {
+		fail("validation", "plugin.job_duplicate", `Plugin job ${name} is registered more than once`, { job: name });
 	}
-	if (registeredJobs.length >= PLUGIN_MAX_JOBS) {
+	if (state.jobs.length >= PLUGIN_MAX_JOBS) {
 		fail(
 			"validation",
 			"plugin.registration_limit.jobs",
@@ -84,15 +175,70 @@ export function registerJob(
 			},
 		);
 	}
-	registeredJobs.push(definition);
+	const { triggers, ids } = nextTriggers(
+		definition.triggers ?? definition.schedule?.triggers ?? definition.schedule?.defaultTriggers,
+		state,
+	);
+	state.jobs.push(normalizeStoredJob(definition, name, triggers));
+
+	return Promise.resolve({
+		id: workerId,
+		name,
+		triggerIds: ids,
+		enqueue: (data, options) => enqueueJob(enqueuedJobs, state.jobs, (capability) => requireCapability(capability), name, data, options),
+		enqueueMany: (items, commonOptions) =>
+			enqueueManyJobs(enqueuedJobs, state.jobs, (capability) => requireCapability(capability), name, items, commonOptions),
+	});
+}
+
+export function registerScheduledTask(
+	state: PluginJobRegistryState,
+	requireCapability: (capability: PluginCapabilityName) => void,
+	task: PluginScheduledTaskDefinition,
+): Promise<void> {
+	requireCapability("jobs");
+	if (task.id !== undefined && (typeof task.id !== "string" || task.id.length === 0)) {
+		fail("validation", "plugin.scheduled_task_invalid", "Plugin scheduled task id must be non-empty when provided");
+	}
+	if (task.name !== undefined && (typeof task.name !== "string" || task.name.length === 0)) {
+		fail("validation", "plugin.scheduled_task_invalid", "Plugin scheduled task name must be non-empty when provided");
+	}
+	const taskId = task.id ?? nextTaskId(state);
+	const workerId = taskWorkerId(taskId);
+	// Production lets the scope collect duplicates and refuses the second at
+	// activation, when the worker registry answers `worker.already_registered`
+	// under the namespaced id, wrapped as `plugin.scheduled_task_failed`. The
+	// test host registers and activates in one phase, so it refuses here,
+	// right after the id/name gate.
+	if (hasWorker(state, workerId)) {
+		fail(
+			"validation",
+			"plugin.scheduled_task_failed",
+			`Plugin '${TEST_PLUGIN_ID}' scheduled task registration failed: Worker "${workerId}" is already registered`,
+			{ plugin: TEST_PLUGIN_ID },
+		);
+	}
+	if (state.tasks.length >= PLUGIN_MAX_SCHEDULED_TASKS) {
+		fail(
+			"validation",
+			"plugin.registration_limit.scheduled_tasks",
+			`Plugin registration limit of ${PLUGIN_MAX_SCHEDULED_TASKS} reached (plugin.registration_limit.scheduled_tasks)`,
+			{ limit: PLUGIN_MAX_SCHEDULED_TASKS },
+		);
+	}
+	const { triggers } = nextTriggers(task.defaultTriggers, state);
+	const stored: PluginScheduledTaskDefinition = {
+		...task,
+		id: taskId,
+		...(task.defaultTriggers === undefined ? {} : { defaultTriggers: triggers }),
+	};
+	state.tasks.push(stored);
 
 	return Promise.resolve();
 }
 
-function assertJobRegistered(registeredJobs: readonly PluginJobDefinition[], name: string): void {
-	if (!registeredJobs.some((job) => job.name === name)) {
-		fail("not_found", "plugin.job_not_found", `Plugin job "${name}" is not registered`, { job: name });
-	}
+function resolveJob(registeredJobs: readonly PluginJobDefinition[], nameOrId: string): PluginJobDefinition | undefined {
+	return registeredJobs.find((job) => job.name === nameOrId || (job.name !== undefined && jobWorkerId(job.name) === nameOrId));
 }
 
 function assertJsonLikeData(value: unknown, ancestors: Set<object>): void {
@@ -136,14 +282,18 @@ export function serializeJobData(data: unknown, jobName: string): unknown {
 export function enqueueJob(
 	enqueuedJobs: EnqueuedPluginJob[],
 	registeredJobs: readonly PluginJobDefinition[],
-	useCapability: (capability: PluginCapabilityName) => void,
-	name: string,
+	requireCapability: (capability: PluginCapabilityName) => void,
+	nameOrId: string,
 	data: unknown,
 	options?: PluginEnqueueOptions,
 ): Promise<PluginJobHandle> {
 	return asPromise(() => {
-		useCapability("jobs");
-		assertJobRegistered(registeredJobs, name);
+		requireCapability("jobs");
+		const job = resolveJob(registeredJobs, nameOrId);
+		if (job?.name === undefined) {
+			fail("not_found", "plugin.job_not_found", `Plugin job "${nameOrId}" is not registered`, { job: nameOrId });
+		}
+		const name = job.name;
 		const serialized = serializeJobData(data, name);
 		enqueuedJobs.push({ name, data: serialized, options });
 
@@ -154,14 +304,18 @@ export function enqueueJob(
 export function enqueueManyJobs(
 	enqueuedJobs: EnqueuedPluginJob[],
 	registeredJobs: readonly PluginJobDefinition[],
-	useCapability: (capability: PluginCapabilityName) => void,
-	name: string,
-	items: Array<{ data: unknown; options?: PluginEnqueueOptions }>,
-	commonOptions?: { operationId?: string; reference?: { type: string; id: string } },
+	requireCapability: (capability: PluginCapabilityName) => void,
+	nameOrId: string,
+	items: readonly PluginJobBatchItem[],
+	commonOptions?: PluginJobBatchOptions,
 ): Promise<PluginJobHandle[]> {
 	return asPromise(() => {
-		useCapability("jobs");
-		assertJobRegistered(registeredJobs, name);
+		requireCapability("jobs");
+		const job = resolveJob(registeredJobs, nameOrId);
+		if (job?.name === undefined) {
+			fail("not_found", "plugin.job_not_found", `Plugin job "${nameOrId}" is not registered`, { job: nameOrId });
+		}
+		const name = job.name;
 		const opId = commonOptions?.operationId ?? crypto.randomUUID();
 		// Every item is serialized before any is stored, so a bad item enqueues nothing.
 		const prepared = items.map((item) => {

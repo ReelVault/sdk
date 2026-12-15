@@ -65,8 +65,11 @@ import type {
 	PluginHistory,
 	PluginHistoryEntry,
 	PluginHost,
+	PluginJobBatchItem,
+	PluginJobBatchOptions,
 	PluginJobDefinition,
 	PluginJobHandle,
+	PluginJobRegistration,
 	PluginMediaFileInfo,
 	PluginMediaRevision,
 	PluginMediaWrite,
@@ -116,7 +119,7 @@ import {
 	toFfmpegAnalyseResult,
 } from "./ffmpeg";
 import { createHooksCapability, type Hook, runPluginHook } from "./hooks";
-import { enqueueJob, enqueueManyJobs, registerJob } from "./jobs";
+import { enqueueJob, enqueueManyJobs, type PluginJobRegistryState, registerJob, registerScheduledTask } from "./jobs";
 import { clearMarkers, listMarkers, setMarkers } from "./markers";
 import { type OperationHandlerTables, registerOperationHandler, runOperation as runOperationDriver } from "./operations";
 import { createRealtimeCapability, type TestRoomEntry } from "./realtime";
@@ -146,7 +149,6 @@ import {
 	registerMetadataProvider,
 	registerNotificationChannel,
 	registerRoute,
-	registerScheduledTask,
 	registerSubtitleProvider,
 	resolveMetadataProviderDetails,
 	searchMetadataProviders,
@@ -193,6 +195,13 @@ export class PluginTestHost implements PluginHost {
 	readonly registeredMediaAnalyzers: MediaAnalyzer[] = [];
 	readonly registeredJobs: PluginJobDefinition[] = [];
 	readonly registeredTasks: PluginScheduledTaskDefinition[] = [];
+	private readonly jobRegistry: PluginJobRegistryState = {
+		jobs: this.registeredJobs,
+		tasks: this.registeredTasks,
+		jobCount: 0,
+		taskCount: 0,
+		triggerCount: 0,
+	};
 	readonly registeredRoutes: PluginHttpRoute[] = [];
 	readonly registeredAccessPolicies: PluginAccessPolicy[] = [];
 	readonly registeredOperations: PluginOperationRegistration[] = [];
@@ -442,21 +451,19 @@ export class PluginTestHost implements PluginHost {
 	};
 
 	readonly jobs = {
-		register: <TData = unknown, TResult = unknown>(definition: PluginJobDefinition<TData, TResult>): Promise<void> =>
-			registerJob(this.registeredJobs, (capability) => this.useCapability(capability), definition),
+		register: <TData = unknown, TResult = unknown>(
+			definition: PluginJobDefinition<TData, TResult>,
+		): Promise<PluginJobRegistration<TData>> =>
+			registerJob(this.jobRegistry, this.enqueuedJobs, (capability) => this.useCapability(capability), definition),
 		enqueue: (name: string, data: unknown, options?: PluginEnqueueOptions): Promise<PluginJobHandle> =>
 			enqueueJob(this.enqueuedJobs, this.registeredJobs, (capability) => this.useCapability(capability), name, data, options),
-		enqueueMany: (
-			name: string,
-			items: Array<{ data: unknown; options?: PluginEnqueueOptions }>,
-			commonOptions?: { operationId?: string; reference?: { type: string; id: string } },
-		): Promise<PluginJobHandle[]> =>
+		enqueueMany: (name: string, items: readonly PluginJobBatchItem[], commonOptions?: PluginJobBatchOptions): Promise<PluginJobHandle[]> =>
 			enqueueManyJobs(this.enqueuedJobs, this.registeredJobs, (capability) => this.useCapability(capability), name, items, commonOptions),
 	};
 
 	readonly tasks = {
 		register: (task: PluginScheduledTaskDefinition): Promise<void> =>
-			registerScheduledTask(this.registeredTasks, (capability) => this.useCapability(capability), task),
+			registerScheduledTask(this.jobRegistry, (capability) => this.useCapability(capability), task),
 	};
 
 	readonly routes = {
@@ -708,7 +715,7 @@ export class PluginTestHost implements PluginHost {
 	}
 
 	/** Test driver: runs a registered scheduled task's handler under the job timeout budget. */
-	async runTask(id: string): Promise<string | undefined> {
+	async runTask(id: string): Promise<unknown> {
 		return await runTaskDriver(this.registeredTasks, id, this.jobTimeoutMs);
 	}
 

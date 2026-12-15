@@ -642,6 +642,80 @@ describe("testing host matches the production contract", () => {
 		expect(host.registeredTasks.map((task) => task.id)).toEqual(["nightly", "nightly-2"]);
 	});
 
+	test("registers a job with server-owned identity and trigger ids", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register<{ id: string }, string>({
+			title: "Nightly cleanup",
+			triggers: [{ type: "daily", timeOfDay: "03:00" }],
+			handler: async (job) => `cleaned ${job.data.id}`,
+		});
+
+		expect(registration.id).toBe("test-plugin:job-1");
+		expect(registration.name).toBe("job-1");
+		expect(registration.triggerIds).toEqual(["trigger-1"]);
+		expect(host.registeredJobs[0]?.triggers).toEqual([{ id: "trigger-1", type: "daily", timeOfDay: "03:00" }]);
+
+		await registration.enqueue({ id: "a" }, { dedupeKey: "a" });
+		const handles = await registration.enqueueMany([{ data: { id: "b" } }, { data: { id: "c" } }], { operationId: "op-1" });
+		expect(host.enqueuedJobs.map((job) => [job.name, job.data])).toEqual([
+			["job-1", { id: "a" }],
+			["job-1", { id: "b" }],
+			["job-1", { id: "c" }],
+		]);
+		expect(handles.map((handle) => handle.operationId)).toEqual(["op-1", "op-1"]);
+		expect(await host.runJob(registration.id, { id: "d" })).toBe("cleaned d");
+	});
+
+	test("named jobs stay addressable by name while legacy trigger ids are normalized", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register({
+			name: "sync",
+			schedule: { cron: "0 9 * * 1-5", defaultTriggers: [{ type: "startup" }] },
+			handler: async () => "ok",
+		});
+
+		expect(registration.id).toBe("test-plugin:sync");
+		expect(registration.triggerIds).toEqual(["trigger-1"]);
+		expect(host.registeredJobs[0]?.schedule?.defaultTriggers).toEqual([{ id: "trigger-1", type: "startup" }]);
+
+		await registration.enqueue(null);
+		await host.jobs.enqueue("sync", { legacy: true });
+		expect(host.enqueuedJobs.map((job) => job.name)).toEqual(["sync", "sync"]);
+		expect(host.enqueuedJobs[1]?.data).toEqual({ legacy: true });
+		expect(await host.runJob("sync", null)).toBe("ok");
+	});
+
+	test("legacy scheduled tasks register without caller-invented ids", async () => {
+		const host = createPluginTestHost();
+		await host.tasks.register({
+			defaultTriggers: [{ type: "interval", intervalMinutes: 30 }],
+			run: async () => "refreshed",
+		});
+
+		const task = host.registeredTasks[0];
+		expect(task?.id).toBe("task-1");
+		expect(task?.defaultTriggers).toEqual([{ id: "trigger-1", type: "interval", intervalMinutes: 30 }]);
+		expect(await host.runTask("task-1")).toBe("refreshed");
+	});
+
+	test("jobs and scheduled tasks share one worker namespace", async () => {
+		const host = createPluginTestHost();
+		await host.jobs.register({ name: "cleanup-intros", handler: async () => undefined });
+		expect(() => host.tasks.register({ id: "cleanup-intros", name: "Cleanup", run: async () => undefined })).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.scheduled_task_failed",
+				params: { plugin: "test-plugin" },
+			}),
+		);
+
+		const reverse = createPluginTestHost();
+		await reverse.tasks.register({ id: "cleanup-intros", name: "Cleanup", run: async () => undefined });
+		expect(() => reverse.jobs.register({ name: "cleanup-intros", handler: async () => undefined })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.job_duplicate", params: { job: "cleanup-intros" } }),
+		);
+	});
+
 	test("concurrent registrations of one provider id register exactly once", async () => {
 		const host = createPluginTestHost();
 		let release!: () => void;

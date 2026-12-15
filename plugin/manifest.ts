@@ -43,6 +43,11 @@ export interface PluginContributions {
 	events?: PluginEventName[] | undefined;
 	providers?: PluginProviderContribution[] | undefined;
 	routes?: PluginRouteContribution[] | undefined;
+	/**
+	 * Legacy job names declared by old manifests. New plugins register jobs
+	 * through `host.jobs.register(...)` and omit this list; the server generates
+	 * job identities and only reads old declarations for compatibility.
+	 */
 	jobs?: string[] | undefined;
 	/** Relative path to the UI bundle, starting with `"./"`. */
 	ui?: string | undefined;

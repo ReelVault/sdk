@@ -13,7 +13,15 @@ import { isConfigDefinition } from "./config";
 import type { PluginEvents } from "./events";
 import type { PluginHooks } from "./hooks";
 import type { PluginFetch, PluginHttpRoute } from "./http";
-import type { PluginEnqueueOptions, PluginJobDefinition, PluginJobHandle, PluginScheduledTaskDefinition } from "./jobs";
+import type {
+	PluginEnqueueOptions,
+	PluginJobBatchItem,
+	PluginJobBatchOptions,
+	PluginJobDefinition,
+	PluginJobHandle,
+	PluginJobRegistration,
+	PluginScheduledTaskDefinition,
+} from "./jobs";
 import type { PluginManifest } from "./manifest";
 import type { ExtractedFrame, ExtractedSprite, FrameExtractionRequest, MediaAnalyzer, SpriteExtractionRequest } from "./media-analysis";
 import type {
@@ -132,15 +140,15 @@ export interface PluginHostBase<TConfig extends PluginConfig = PluginConfig> {
 		register(provider: SubtitleProvider): Promise<void>;
 	};
 	readonly jobs: {
-		register<TData = unknown, TResult = unknown>(definition: PluginJobDefinition<TData, TResult>): Promise<void>;
+		/** Registers a job and returns its server-owned identity and enqueue helpers. */
+		register<TData = unknown, TResult = unknown>(definition: PluginJobDefinition<TData, TResult>): Promise<PluginJobRegistration<TData>>;
+		/** Legacy name-based enqueue for jobs registered with `name`. */
 		enqueue(name: string, data: unknown, options?: PluginEnqueueOptions): Promise<PluginJobHandle>;
-		enqueueMany(
-			name: string,
-			items: Array<{ data: unknown; options?: PluginEnqueueOptions }>,
-			commonOptions?: { operationId?: string; reference?: { type: string; id: string } },
-		): Promise<PluginJobHandle[]>;
+		/** Legacy name-based batch enqueue for jobs registered with `name`. */
+		enqueueMany(name: string, items: readonly PluginJobBatchItem[], commonOptions?: PluginJobBatchOptions): Promise<PluginJobHandle[]>;
 	};
 	readonly tasks: {
+		/** @deprecated Use `host.jobs.register` with `triggers`; legacy 1.6/1.7 adapter. */
 		register(task: PluginScheduledTaskDefinition): Promise<void>;
 	};
 	/** Registers inbound HTTP routes exposed by the plugin. Outbound requests use the fetch client in provider contexts. */
@@ -276,6 +284,7 @@ export interface PluginRuntime {
 	providerIds: string[];
 	subtitleProviderIds: string[];
 	analyzerIds: string[];
+	/** Registered worker names, including scheduled tasks. */
 	jobNames: string[];
 	error?: string | undefined;
 	errorCode?: ErrorCode | undefined;
@@ -290,6 +299,7 @@ export interface PluginStatus {
 	state: PluginLifecycleState;
 	providers: number;
 	subtitleProviders: number;
+	/** Registered worker jobs, including scheduled tasks. */
 	jobs: number;
 	error?: string;
 	errorCode?: ErrorCode;
