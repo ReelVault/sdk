@@ -205,6 +205,7 @@ export type {
 	PluginSchemaActionType,
 	PluginSchemaConditionOp,
 	PluginSchemaFieldInput,
+	PluginSchemaNodeType,
 	PluginVersionRecord,
 } from "./vocabulary";
 export {

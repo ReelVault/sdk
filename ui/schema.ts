@@ -20,7 +20,7 @@
  */
 
 import type { PluginSchemaField, PluginSchemaFieldNode, PluginSchemaNode, PluginUiSchemaSurface } from "../plugin/ui-node.types";
-import type { PluginLocalizedText } from "../plugin/vocabulary";
+import type { PluginLocalizedText, PluginSchemaNodeType } from "../plugin/vocabulary";
 
 export function defineSchema(surface: PluginUiSchemaSurface): PluginUiSchemaSurface {
 	return surface;
@@ -89,7 +89,7 @@ export const grid = (children: PluginSchemaNode[], options: { columns?: 1 | 2 | 
 });
 
 const titledContainer = (
-	type: "card" | "section",
+	type: Extract<PluginSchemaNodeType, "card"> | Extract<PluginSchemaNodeType, "section">,
 	children: PluginSchemaNode[],
 	options: { title?: PluginLocalizedText; description?: PluginLocalizedText } = {},
 ): PluginSchemaNode => ({

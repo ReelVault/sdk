@@ -159,6 +159,8 @@ export const PLUGIN_SCHEMA_NODE_TYPES = [
 	"if",
 ] as const;
 
+export type PluginSchemaNodeType = (typeof PLUGIN_SCHEMA_NODE_TYPES)[number];
+
 export const PLUGIN_SCHEMA_FIELD_INPUTS = ["text", "textarea", "number", "select", "switch", "checkbox", "secret", "date"] as const;
 
 export type PluginSchemaFieldInput = (typeof PLUGIN_SCHEMA_FIELD_INPUTS)[number];
