@@ -1,4 +1,12 @@
 import type { PluginOperationId, PluginOperationPhase } from "../common/plugin-operations";
+import {
+	PLUGIN_MAX_HTTP_ROUTES,
+	PLUGIN_MAX_JOBS,
+	PLUGIN_MAX_MEDIA_ANALYZERS,
+	PLUGIN_MAX_PROVIDERS,
+	PLUGIN_MAX_SCHEDULED_TASKS,
+	PLUGIN_MAX_SUBTITLE_PROVIDERS,
+} from "../common/plugin-runtime-limits";
 import type { PluginEventName } from "./events";
 import type { PluginHttpMethod, PluginRouteAccess } from "./http";
 import type { PluginCapabilityName, PluginCspDirectives, PluginManifestApiVersion, PluginProviderKind } from "./vocabulary";
@@ -17,6 +25,20 @@ export type { PluginCapabilityName, PluginManifestApiVersion, PluginProviderKind
 export const PLUGIN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 export const PLUGIN_OPERATION_ID_PATTERN = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)*$/;
 
+/**
+ * Catalog integrity grammar of the `checksum`/`signature` manifest fields and
+ * the hostname grammar of `hosts` entries. These literals were carried
+ * verbatim by the server validator and the plugins author checker; consumers
+ * import them from here instead of keeping private copies. The checksum is
+ * `sha256-` plus 64 lowercase hex chars; the signature is unpadded base64url
+ * of 32-512 chars. The host pattern matches a bare hostname only — callers
+ * parse scheme/port/credentials out first (for example via `URL.hostname`),
+ * exactly as the server validator does.
+ */
+export const PLUGIN_CHECKSUM_PATTERN = /^sha256-[a-f0-9]{64}$/;
+export const PLUGIN_SIGNATURE_PATTERN = /^[A-Za-z0-9_-]{32,512}$/;
+export const PLUGIN_HOST_NAME_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
+
 /** Quota ceilings of one manifest, enforced identically by the server and the author checker. */
 export const PLUGIN_QUOTA_MAX_STORAGE_BYTES = 1024 * 1024 * 1024;
 export const PLUGIN_QUOTA_MAX_HTTP_REQUESTS_PER_MINUTE = 10_000;
@@ -29,6 +51,63 @@ export const PLUGIN_QUOTA_MAX = {
 	cpuMsPerCall: PLUGIN_QUOTA_MAX_CPU_MS_PER_CALL,
 	memoryBytes: PLUGIN_QUOTA_MAX_MEMORY_BYTES,
 } as const satisfies Readonly<Record<keyof NonNullable<PluginManifest["quotas"]>, number>>;
+
+/**
+ * Maximum declared entries per provider kind in `contributes.providers`.
+ * Kinds with a runtime registration cap reuse it (`metadata`, `subtitle`,
+ * `analyzer`); the remaining kinds have no runtime count cap — auth providers
+ * and notification channels refuse only duplicate ids, and the deprecated
+ * `search`/`discovery` kinds are consent metadata that is never reconciled —
+ * so their manifest bound is the provider registration ceiling. Because the
+ * server reconciles declared providers against runtime registrations, the
+ * per-kind maxima must never sit below the runtime caps, or a plugin that
+ * registers legally could not declare what it registers.
+ */
+export const PLUGIN_PROVIDER_KIND_MAXIMA: Readonly<Record<PluginProviderKind, number>> = {
+	metadata: PLUGIN_MAX_PROVIDERS,
+	subtitle: PLUGIN_MAX_SUBTITLE_PROVIDERS,
+	analyzer: PLUGIN_MAX_MEDIA_ANALYZERS,
+	search: PLUGIN_MAX_PROVIDERS,
+	discovery: PLUGIN_MAX_PROVIDERS,
+	auth: PLUGIN_MAX_PROVIDERS,
+	notification: PLUGIN_MAX_PROVIDERS,
+};
+
+/** All provider kinds share one `contributes.providers` list, so its cap is the sum of the per-kind maxima. */
+export const PLUGIN_MANIFEST_MAX_PROVIDERS: number = Object.values(PLUGIN_PROVIDER_KIND_MAXIMA).reduce((total, max) => total + max, 0);
+
+/**
+ * Contribution list maxima of one manifest. Routes reuse the runtime route
+ * cap; jobs reuse the job plus scheduled-task caps because the manifest jobs
+ * list reconciles against job and scheduled-task registrations together.
+ * Operations, events and services have no runtime registration cap, so their
+ * maxima stay at the bounds the server validator already enforced.
+ */
+export const PLUGIN_MANIFEST_MAX_OPERATIONS = 64;
+export const PLUGIN_MANIFEST_MAX_EVENTS = 64;
+export const PLUGIN_MANIFEST_MAX_ROUTES = PLUGIN_MAX_HTTP_ROUTES;
+export const PLUGIN_MANIFEST_MAX_JOBS = PLUGIN_MAX_JOBS + PLUGIN_MAX_SCHEDULED_TASKS;
+export const PLUGIN_MANIFEST_MAX_SERVICES = 32;
+
+/** Sum of every per-list contribution maximum; derived so the global cap can never undercut a per-kind maximum. */
+export const PLUGIN_MANIFEST_MAX_CONTRIBUTIONS =
+	PLUGIN_MANIFEST_MAX_OPERATIONS +
+	PLUGIN_MANIFEST_MAX_EVENTS +
+	PLUGIN_MANIFEST_MAX_PROVIDERS +
+	PLUGIN_MANIFEST_MAX_ROUTES +
+	PLUGIN_MANIFEST_MAX_JOBS +
+	PLUGIN_MANIFEST_MAX_SERVICES;
+
+/** Contribution maxima of one manifest, enforced identically by the server validator, the author checker and the template preflight. */
+export const PLUGIN_CONTRIBUTION_LIMITS = {
+	operations: PLUGIN_MANIFEST_MAX_OPERATIONS,
+	events: PLUGIN_MANIFEST_MAX_EVENTS,
+	providers: PLUGIN_MANIFEST_MAX_PROVIDERS,
+	routes: PLUGIN_MANIFEST_MAX_ROUTES,
+	jobs: PLUGIN_MANIFEST_MAX_JOBS,
+	services: PLUGIN_MANIFEST_MAX_SERVICES,
+	total: PLUGIN_MANIFEST_MAX_CONTRIBUTIONS,
+} as const;
 
 /** A declared operation interception. The runtime registration must match it when `contributes` is present. */
 export interface PluginOperationContribution {

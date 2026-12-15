@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { UniversalSearchResponse } from "../common";
+import { PluginOperationPhaseSchema } from "../common/plugin-operations";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import {
 	PLUGIN_OPERATION_CAPABILITIES,
@@ -126,6 +127,15 @@ describe("operation catalog", () => {
 		expect(PLUGIN_OPERATION_PHASE_LIST).toEqual(["before", "around", "after"]);
 		expect([...PLUGIN_OPERATION_PHASE_SET]).toEqual(["before", "around", "after"]);
 		expect(PLUGIN_OPERATION_PHASE_SET.has("during")).toBe(false);
+	});
+
+	test("the phase schema union is exactly the shared phase list, in order", () => {
+		const schemaValues = PluginOperationPhaseSchema.anyOf.map((option) => option.const);
+		expect(schemaValues).toEqual(["before", "around", "after"]);
+		expect(schemaValues).toEqual([...PLUGIN_OPERATION_PHASE_LIST]);
+		for (const phases of Object.values(PLUGIN_OPERATION_PHASES)) {
+			expect([...phases]).toEqual([...PLUGIN_OPERATION_PHASE_LIST]);
+		}
 	});
 
 	test("rejecting an operation throws a distinguishable rejection", () => {

@@ -1,4 +1,4 @@
-import type { PluginOperationId, PluginOperationPhase } from "../common/plugin-operations";
+import { PLUGIN_OPERATION_PHASE_LIST, type PluginOperationId, type PluginOperationPhase } from "../common/plugin-operations";
 import type { UniversalSearchResponse } from "../common/search";
 import type { PluginCapabilityName } from "./vocabulary";
 
@@ -73,13 +73,13 @@ export const PLUGIN_OPERATION_CAPABILITIES = {
 
 /** Which phases an operation exposes. A `before`-only operation never runs `after` handlers. */
 export const PLUGIN_OPERATION_PHASES = {
-	"search.query": ["before", "around", "after"],
-	"recommendations.rank": ["before", "around", "after"],
-	"trending.rank": ["before", "around", "after"],
+	"search.query": PLUGIN_OPERATION_PHASE_LIST,
+	"recommendations.rank": PLUGIN_OPERATION_PHASE_LIST,
+	"trending.rank": PLUGIN_OPERATION_PHASE_LIST,
 } as const satisfies Record<PluginOperationId, readonly PluginOperationPhase[]>;
 
-/** Every operation phase any operation exposes, in first-seen order (`before`, `around`, `after` today). */
-export const PLUGIN_OPERATION_PHASE_LIST: readonly PluginOperationPhase[] = [...new Set(Object.values(PLUGIN_OPERATION_PHASES).flat())];
+/** Every operation phase any operation exposes — the canonical list lives with the phase schema in `common/plugin-operations`. */
+export { PLUGIN_OPERATION_PHASE_LIST };
 
 export const PLUGIN_OPERATION_PHASE_SET: ReadonlySet<string> = new Set(PLUGIN_OPERATION_PHASE_LIST);
 

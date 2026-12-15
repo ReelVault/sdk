@@ -14,9 +14,15 @@ export const PluginOperationIdSchema = t.Union([t.Literal("search.query"), t.Lit
 	$id: "PluginOperationId",
 });
 
-export const PluginOperationPhaseSchema = t.Union([t.Literal("before"), t.Literal("around"), t.Literal("after")], {
-	$id: "PluginOperationPhase",
-});
+/** Canonical phase vocabulary, in declaration order. The schema below and the plugin operation catalog (`plugin/operations.ts`) both derive from this one list. */
+export const PLUGIN_OPERATION_PHASE_LIST = ["before", "around", "after"] as const;
+
+export const PluginOperationPhaseSchema = t.Union(
+	PLUGIN_OPERATION_PHASE_LIST.map((phase) => t.Literal(phase)),
+	{
+		$id: "PluginOperationPhase",
+	},
+);
 
 export type PluginOperationId = typeof PluginOperationIdSchema.static;
 

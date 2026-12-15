@@ -1,15 +1,35 @@
 import { describe, expect, test } from "bun:test";
 import type { PluginGrantView } from "../common/plugin-grants";
-import { PLUGIN_STORAGE_KEY_PATTERN } from "../common/plugin-runtime-limits";
+import {
+	PLUGIN_MAX_HTTP_ROUTES,
+	PLUGIN_MAX_JOBS,
+	PLUGIN_MAX_MEDIA_ANALYZERS,
+	PLUGIN_MAX_PROVIDERS,
+	PLUGIN_MAX_SCHEDULED_TASKS,
+	PLUGIN_MAX_SUBTITLE_PROVIDERS,
+	PLUGIN_STORAGE_KEY_PATTERN,
+} from "../common/plugin-runtime-limits";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import {
+	PLUGIN_CHECKSUM_PATTERN,
+	PLUGIN_CONTRIBUTION_LIMITS,
+	PLUGIN_HOST_NAME_PATTERN,
 	PLUGIN_ID_PATTERN,
+	PLUGIN_MANIFEST_MAX_CONTRIBUTIONS,
+	PLUGIN_MANIFEST_MAX_EVENTS,
+	PLUGIN_MANIFEST_MAX_JOBS,
+	PLUGIN_MANIFEST_MAX_OPERATIONS,
+	PLUGIN_MANIFEST_MAX_PROVIDERS,
+	PLUGIN_MANIFEST_MAX_ROUTES,
+	PLUGIN_MANIFEST_MAX_SERVICES,
 	PLUGIN_OPERATION_ID_PATTERN,
+	PLUGIN_PROVIDER_KIND_MAXIMA,
 	PLUGIN_QUOTA_MAX,
 	PLUGIN_QUOTA_MAX_CPU_MS_PER_CALL,
 	PLUGIN_QUOTA_MAX_HTTP_REQUESTS_PER_MINUTE,
 	PLUGIN_QUOTA_MAX_MEMORY_BYTES,
 	PLUGIN_QUOTA_MAX_STORAGE_BYTES,
+	PLUGIN_SIGNATURE_PATTERN,
 	type PluginManifest,
 } from "./manifest";
 import { PLUGIN_UI_CUSTOM_ELEMENT_PATTERN, PLUGIN_UI_ID_PATTERN, PLUGIN_UI_PAGE_PATH_PATTERN } from "./ui-manifest";
@@ -124,6 +144,91 @@ describe("manifest grammar and quota bounds", () => {
 			cpuMsPerCall: 300000,
 			memoryBytes: 536870912,
 		});
+	});
+
+	// Grammar literals below are the exact copies the server validator
+	// (`plugin.constants.ts`, `manifest-v2.validator.ts`) and the plugins
+	// author checker carried before they consolidated into the SDK (audit R7 P2 #5).
+	test("the checksum pattern is the sha256-hex grammar", () => {
+		expect(PLUGIN_CHECKSUM_PATTERN.source).toBe("^sha256-[a-f0-9]{64}$");
+		expect(PLUGIN_CHECKSUM_PATTERN.test(`sha256-${"a".repeat(64)}`)).toBe(true);
+		expect(PLUGIN_CHECKSUM_PATTERN.test(`sha256-${"0123456789abcdef".repeat(4)}`)).toBe(true);
+		expect(PLUGIN_CHECKSUM_PATTERN.test(`sha256-${"A".repeat(64)}`)).toBe(false);
+		expect(PLUGIN_CHECKSUM_PATTERN.test(`sha256-${"a".repeat(63)}`)).toBe(false);
+		expect(PLUGIN_CHECKSUM_PATTERN.test(`sha256-${"a".repeat(65)}`)).toBe(false);
+		expect(PLUGIN_CHECKSUM_PATTERN.test("a".repeat(64))).toBe(false);
+	});
+
+	test("the signature pattern is unpadded base64url of 32-512 chars", () => {
+		expect(PLUGIN_SIGNATURE_PATTERN.source).toBe("^[A-Za-z0-9_-]{32,512}$");
+		expect(PLUGIN_SIGNATURE_PATTERN.test("a".repeat(32))).toBe(true);
+		expect(PLUGIN_SIGNATURE_PATTERN.test("a".repeat(512))).toBe(true);
+		expect(PLUGIN_SIGNATURE_PATTERN.test(`${"Az09_-".repeat(10)}ab`)).toBe(true);
+		expect(PLUGIN_SIGNATURE_PATTERN.test("a".repeat(31))).toBe(false);
+		expect(PLUGIN_SIGNATURE_PATTERN.test("a".repeat(513))).toBe(false);
+		expect(PLUGIN_SIGNATURE_PATTERN.test(`${"a".repeat(31)}=`)).toBe(false);
+		expect(PLUGIN_SIGNATURE_PATTERN.test(`${"a".repeat(31)}+`)).toBe(false);
+	});
+
+	test("the host name pattern is dotted labels, case-insensitive, no trailing dot", () => {
+		expect(PLUGIN_HOST_NAME_PATTERN.source).toBe("^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$");
+		expect(PLUGIN_HOST_NAME_PATTERN.flags).toBe("i");
+		expect(PLUGIN_HOST_NAME_PATTERN.test("example.com")).toBe(true);
+		expect(PLUGIN_HOST_NAME_PATTERN.test("EXAMPLE.COM")).toBe(true);
+		expect(PLUGIN_HOST_NAME_PATTERN.test("a.b")).toBe(true);
+		expect(PLUGIN_HOST_NAME_PATTERN.test("cdn-1.example-site.org")).toBe(true);
+		expect(PLUGIN_HOST_NAME_PATTERN.test("localhost")).toBe(false);
+		expect(PLUGIN_HOST_NAME_PATTERN.test("-example.com")).toBe(false);
+		expect(PLUGIN_HOST_NAME_PATTERN.test("example-.com")).toBe(false);
+		expect(PLUGIN_HOST_NAME_PATTERN.test("exa_mple.com")).toBe(false);
+		expect(PLUGIN_HOST_NAME_PATTERN.test("example.com.")).toBe(false);
+		expect(PLUGIN_HOST_NAME_PATTERN.test("example..com")).toBe(false);
+	});
+
+	test("contribution maxima match the runtime registration caps", () => {
+		// Kinds with a runtime registration cap reuse it; kinds without one
+		// (auth, notification, deprecated search/discovery) use the provider ceiling.
+		expect(PLUGIN_PROVIDER_KIND_MAXIMA).toEqual({
+			metadata: 128,
+			subtitle: 128,
+			analyzer: 128,
+			search: 128,
+			discovery: 128,
+			auth: 128,
+			notification: 128,
+		});
+		expect(PLUGIN_PROVIDER_KIND_MAXIMA.metadata).toBe(PLUGIN_MAX_PROVIDERS);
+		expect(PLUGIN_PROVIDER_KIND_MAXIMA.subtitle).toBe(PLUGIN_MAX_SUBTITLE_PROVIDERS);
+		expect(PLUGIN_PROVIDER_KIND_MAXIMA.analyzer).toBe(PLUGIN_MAX_MEDIA_ANALYZERS);
+		expect(PLUGIN_PROVIDER_KIND_MAXIMA.auth).toBe(PLUGIN_MAX_PROVIDERS);
+		expect(PLUGIN_PROVIDER_KIND_MAXIMA.notification).toBe(PLUGIN_MAX_PROVIDERS);
+		// The providers list holds every kind together, so its cap is their sum:
+		// a plugin may register up to the per-kind cap of each kind at once.
+		expect(PLUGIN_MANIFEST_MAX_PROVIDERS).toBe(896);
+
+		expect(PLUGIN_MANIFEST_MAX_ROUTES).toBe(64);
+		expect(PLUGIN_MANIFEST_MAX_ROUTES).toBe(PLUGIN_MAX_HTTP_ROUTES);
+		// The manifest jobs list reconciles against job and scheduled-task names.
+		expect(PLUGIN_MANIFEST_MAX_JOBS).toBe(64);
+		expect(PLUGIN_MANIFEST_MAX_JOBS).toBe(PLUGIN_MAX_JOBS + PLUGIN_MAX_SCHEDULED_TASKS);
+		// Operations, events and services have no runtime registration cap; the
+		// manifest keeps the bounds the server validator already enforced.
+		expect(PLUGIN_MANIFEST_MAX_OPERATIONS).toBe(64);
+		expect(PLUGIN_MANIFEST_MAX_EVENTS).toBe(64);
+		expect(PLUGIN_MANIFEST_MAX_SERVICES).toBe(32);
+
+		expect(PLUGIN_CONTRIBUTION_LIMITS).toEqual({
+			operations: 64,
+			events: 64,
+			providers: 896,
+			routes: 64,
+			jobs: 64,
+			services: 32,
+			total: 1184,
+		});
+		// The global cap is the sum of the per-list maxima, so it can never make
+		// a per-kind maximum unreachable the way the old flat 128 did.
+		expect(PLUGIN_MANIFEST_MAX_CONTRIBUTIONS).toBe(64 + 64 + 896 + 64 + 64 + 32);
 	});
 
 	test("the UI patterns are the server and checker grammars", () => {
