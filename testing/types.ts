@@ -1,4 +1,5 @@
 import type { LogLevel } from "../common/logger";
+import type { PluginConfig } from "../plugin/config";
 import type { PluginHttpStream, PluginHttpUser } from "../plugin/http";
 import type { PluginOperationPhase } from "../plugin/manifest";
 import type { PluginOperationId } from "../plugin/operations";
@@ -18,29 +19,27 @@ export interface PluginOperationRegistration {
 	phase: PluginOperationPhase;
 }
 
-/** Capabilities the plugin declares in `plugin.json`; an omitted set keeps the old permissive host. */
-export type PluginTestHostConfig = Readonly<Record<string, unknown>> & {
-	declaredCapabilities?: readonly PluginCapabilityName[] | undefined;
-	/** Manifest contract version exposed as `host.apiVersion`; defaults to the latest version in `PLUGIN_MANIFEST_API_VERSIONS`. */
+/**
+ * The manifest facts the test host derives its defaults from. A full
+ * `PluginManifest` is assignable to this shape; only `storageBytes` of the
+ * quotas is read (HTTP quota/hosts simulation is a later batch).
+ */
+export interface PluginTestHostManifestOptions {
+	/** Manifest contract version exposed as `host.apiVersion`. */
 	apiVersion?: PluginManifestApiVersion | undefined;
-	/** Clock for room expiry, blob expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
-	now?: (() => number) | undefined;
-	/**
-	 * Programmed answers for `host.http.fetch`, tried in order: the first
-	 * responder that does not return `undefined` answers the call, matched on
-	 * the recorded request (url, method, headers, body). A call no responder
-	 * answers rejects with `plugin.test_host_unsupported` — the host never
-	 * invents an empty success.
-	 */
-	httpFetchResponders?: readonly PluginTestHostHttpResponder[] | undefined;
-	/**
-	 * Combined key-value and blob budget in bytes, mirroring the manifest's
-	 * `quotas.storageBytes`: a write that would pass it rejects with
-	 * `plugin.storage_quota_exceeded`. Omitted means unbounded, as in production.
-	 */
-	storageQuotaBytes?: number | undefined;
-	/** Stored notifications per day before `plugin.notifications.rate_limited`; defaults to the server's 100. A muted notification spends no slot. */
-	notificationsPerDay?: number | undefined;
+	/** Capabilities the plugin declares in `plugin.json`; they gate host methods exactly like the deprecated flat `declaredCapabilities`. */
+	capabilities?: readonly PluginCapabilityName[] | undefined;
+	quotas?: { storageBytes?: number | undefined } | undefined;
+}
+
+/** Per-call budgets and quotas of the test host; see the flat deprecated aliases for the meaning of each field. */
+export interface PluginTestHostLimits {
+	/** Budget for one hook run, in milliseconds; defaults to `PLUGIN_HOOK_TIMEOUT_MS`. */
+	hookTimeoutMs?: number | undefined;
+	/** Budget for one access-policy check, in milliseconds; defaults to `PLUGIN_ACCESS_POLICY_TIMEOUT_MS`. */
+	accessPolicyTimeoutMs?: number | undefined;
+	/** Budget for one event-handler run, in milliseconds; defaults to `PLUGIN_EVENT_HANDLER_TIMEOUT_MS`. */
+	eventHandlerTimeoutMs?: number | undefined;
 	/**
 	 * Budget for one test-driver `runJob` or `runTask`, in milliseconds: on
 	 * expiry the job's signal aborts (jobs) and the run rejects with
@@ -55,7 +54,75 @@ export type PluginTestHostConfig = Readonly<Record<string, unknown>> & {
 	 * hanging the test. Defaults to 30000, the production route timeout.
 	 */
 	routeTimeoutMs?: number | undefined;
-};
+	/**
+	 * Combined key-value and blob budget in bytes, mirroring the manifest's
+	 * `quotas.storageBytes`: a write that would pass it rejects with
+	 * `plugin.storage_quota_exceeded`. Omitted means unbounded, as in production.
+	 */
+	storageQuotaBytes?: number | undefined;
+	/** Stored notifications per day before `plugin.notifications.rate_limited`; defaults to the server's 100. A muted notification spends no slot. */
+	notificationsPerDay?: number | undefined;
+}
+
+/**
+ * Closed options of `createPluginTestHost`: plugin configuration and host
+ * options are separate, so a typo'd host option is a type error instead of
+ * silently landing in `host.config` and leaving the host permissive.
+ *
+ * When a field is set both in its canonical (nested) form and as a deprecated
+ * flat alias, the canonical form wins; an explicitly set canonical value
+ * (including `capabilities: { declared: [] }`) wins over the flat alias and
+ * over the manifest-derived value.
+ *
+ * @typeParam Config - The plugin's parsed configuration shape; `host.config`
+ *   is exactly `options.config` (or `{}` when omitted).
+ */
+export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfig> {
+	/** The plugin's own configuration, exposed as `host.config` and handed to providers at registration. Host options never land here. */
+	config?: Config | undefined;
+	/** Manifest facts to derive defaults from (declared capabilities, `apiVersion`, storage quota), each overridable explicitly. */
+	manifest?: PluginTestHostManifestOptions | undefined;
+	capabilities?: { declared?: readonly PluginCapabilityName[] | undefined } | undefined;
+	http?: { responders?: readonly PluginTestHostHttpResponder[] | undefined } | undefined;
+	/** Clock for room expiry, blob expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
+	now?: (() => number) | undefined;
+	limits?: PluginTestHostLimits | undefined;
+	/** Manifest contract version exposed as `host.apiVersion`; defaults to the latest version in `PLUGIN_MANIFEST_API_VERSIONS`. */
+	apiVersion?: PluginManifestApiVersion | undefined;
+
+	/** Deprecated alias for `capabilities: { declared }` (or `manifest.capabilities`); kept for compatibility. */
+	declaredCapabilities?: readonly PluginCapabilityName[] | undefined;
+	/**
+	 * Deprecated alias for `http: { responders }`; kept for compatibility. Programmed answers for
+	 * `host.http.fetch`, tried in order: the first responder that does not
+	 * return `undefined` answers the call, matched on the recorded request
+	 * (url, method, headers, body). A call no responder answers rejects with
+	 * `plugin.test_host_unsupported` — the host never invents an empty success.
+	 */
+	httpFetchResponders?: readonly PluginTestHostHttpResponder[] | undefined;
+	/** Deprecated alias for `limits.storageQuotaBytes` (or `manifest.quotas.storageBytes`); kept for compatibility. */
+	storageQuotaBytes?: number | undefined;
+	/** Deprecated alias for `limits.notificationsPerDay`; kept for compatibility. */
+	notificationsPerDay?: number | undefined;
+	/** Deprecated alias for `limits.jobTimeoutMs`; kept for compatibility. */
+	jobTimeoutMs?: number | undefined;
+	/** Deprecated alias for `limits.routeTimeoutMs`; kept for compatibility. */
+	routeTimeoutMs?: number | undefined;
+	/** Deprecated alias for `limits.hookTimeoutMs`; kept for compatibility. */
+	hookTimeoutMs?: number | undefined;
+	/** Deprecated alias for `limits.accessPolicyTimeoutMs`; kept for compatibility. */
+	accessPolicyTimeoutMs?: number | undefined;
+	/** Deprecated alias for `limits.eventHandlerTimeoutMs`; kept for compatibility. */
+	eventHandlerTimeoutMs?: number | undefined;
+}
+
+/**
+ * Deprecated alias for {@link PluginTestHostOptions}; kept for compatibility.
+ * The former open shape also carried the plugin's own configuration keys;
+ * those now belong in `options.config` — host options no longer reach
+ * `host.config`.
+ */
+export type PluginTestHostConfig<Config extends PluginConfig = PluginConfig> = PluginTestHostOptions<Config>;
 
 /** Inputs a test supplies to `callRoute`; only method and path are required. */
 export interface PluginTestHostRouteRequest {

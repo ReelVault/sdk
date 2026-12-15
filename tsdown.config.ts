@@ -217,6 +217,7 @@ export default defineConfig({
 		"./plugin/ui-manifest.ts",
 		"./plugin/ui-node.types.ts",
 		"./plugin/ui-schema.ts",
+		"./plugin/validation.ts",
 		"./plugin/vocabulary.ts",
 		"./plugin/webhook.ts",
 		"./testing/errors.ts",

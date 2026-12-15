@@ -48,6 +48,18 @@ export const PLUGIN_MAX_SCHEDULED_TASKS = 32;
 export const PLUGIN_MAX_JOBS = 32;
 export const PLUGIN_MAX_HTTP_ROUTES = 64;
 
+/**
+ * Bounds of one ffmpeg frame/sprite extraction request. The server capability
+ * and the test host validate against the same numbers
+ * (`plugin/validation.ts`); the server must not keep its own copy.
+ */
+export const PLUGIN_FFMPEG_MIN_FRAME_DIMENSION = 64;
+export const PLUGIN_FFMPEG_MAX_FRAME_DIMENSION = 3840;
+export const PLUGIN_FFMPEG_MAX_SPRITE_FRAMES = 100;
+export const PLUGIN_FFMPEG_MAX_SPRITE_WIDTH = 1920;
+export const PLUGIN_FFMPEG_MAX_SPRITE_HEIGHT = 1080;
+export const PLUGIN_FFMPEG_MAX_SPRITE_PIXELS = 16_000_000;
+
 export const PLUGIN_HOOK_TIMEOUT_MS = 5_000;
 export const PLUGIN_ACCESS_POLICY_TIMEOUT_MS = 1_000;
 export const PLUGIN_EVENT_HANDLER_TIMEOUT_MS = 5_000;

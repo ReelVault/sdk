@@ -1,5 +1,5 @@
 export { PluginTestHostError } from "./errors";
-export { createPluginTestHost, PluginTestHost } from "./host";
+export { createPluginManifestTestHost, createPluginTestHost, PluginTestHost } from "./host";
 export { readRouteStream, readStream } from "./streams";
 export type {
 	EnqueuedPluginJob,
@@ -12,7 +12,10 @@ export type {
 	PluginTestHostHttpResponder,
 	PluginTestHostHttpResponseSpec,
 	PluginTestHostJobOptions,
+	PluginTestHostLimits,
 	PluginTestHostLogEntry,
+	PluginTestHostManifestOptions,
+	PluginTestHostOptions,
 	PluginTestHostRouteRequest,
 	PluginTestHostRouteResponse,
 } from "./types";

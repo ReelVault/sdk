@@ -13,6 +13,7 @@ import {
 } from "../../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
 import type { PluginAccessContext, PluginAccessDenial, PluginAccessPolicy } from "../../plugin/access";
+import type { PluginConfig } from "../../plugin/config";
 import type { PluginEventHandler, PluginEventInput, PluginEventName } from "../../plugin/events";
 import type {
 	ArtifactCreationCandidate,
@@ -98,12 +99,13 @@ import type {
 	PluginOperationRegistration,
 	PluginRealtimeCapture,
 	PluginRoomCapture,
-	PluginTestHostConfig,
 	PluginTestHostFfmpegAnalyseResult,
 	PluginTestHostHttpCapture,
 	PluginTestHostHttpResponder,
 	PluginTestHostJobOptions,
 	PluginTestHostLogEntry,
+	PluginTestHostManifestOptions,
+	PluginTestHostOptions,
 	PluginTestHostRouteRequest,
 	PluginTestHostRouteResponse,
 } from "../types";
@@ -170,15 +172,16 @@ const JOB_TIMEOUT_MS = 5 * 60_000;
 /** Registration credentials the production hook never sees, mirroring the server's withheld set. */
 const WITHHELD_REGISTRATION_HEADERS: ReadonlySet<string> = new Set(["cookie", "authorization"]);
 
-export class PluginTestHost implements PluginHost {
+export class PluginTestHost<Config extends PluginConfig = PluginConfig> implements PluginHost<Config> {
 	/** Every `host.logger` call (including hook failures the host isolates), in order. */
 	readonly logs: PluginTestHostLogEntry[] = [];
-	/** Manifest contract version from the host config, or the latest known version. */
+	/** Manifest contract version from the host options or manifest, or the latest known version. */
 	readonly apiVersion: PluginManifestApiVersion;
-	/** Declared capabilities, or every capability when the host runs permissively (no `declaredCapabilities`). */
+	/** Declared capabilities, or every capability when the host runs permissively (none declared anywhere). */
 	readonly capabilities: readonly PluginCapabilityName[];
 	readonly logger: Logger = createTestLogger(this.logs);
-	readonly config: Readonly<Record<string, unknown>> = {};
+	/** Exactly the plugin configuration from `options.config` (`{}` when omitted); host options never land here. */
+	readonly config: Config;
 	/** Every `host.http.fetch` call, recorded before a programmed responder answers it. */
 	readonly httpRequests: PluginTestHostHttpCapture[] = [];
 	readonly http = {
@@ -293,7 +296,7 @@ export class PluginTestHost implements PluginHost {
 	/**
 	 * Dispatches to the providers registered through `register` — each is
 	 * initialized at registration with this host's logger, its programmable
-	 * `http.fetch` and an empty config, as production initializes them; a
+	 * `http.fetch` and the plugin's config, as production initializes them; a
 	 * provider whose initialization fails is not registered. With no provider
 	 * registered, searches and genres answer `[]` and detail or discovery
 	 * lookups answer `null` instead of inventing results. `resolveDetails` is
@@ -306,7 +309,7 @@ export class PluginTestHost implements PluginHost {
 			registerMetadataProvider(this.registeredProviders, (capability) => this.useCapability(capability), provider, {
 				logger: this.logger,
 				http: this.http.fetch,
-				config: {},
+				config: this.config,
 			}),
 		list: (): Promise<ProviderStatus[]> =>
 			listMetadataProviders(this.registeredProviders, (capability, work) => this.gated(capability, work)),
@@ -356,7 +359,7 @@ export class PluginTestHost implements PluginHost {
 			registerSubtitleProvider(this.registeredSubtitleProviders, (capability) => this.useCapability(capability), provider, {
 				logger: this.logger,
 				http: this.http.fetch,
-				config: {},
+				config: this.config,
 			}),
 	};
 
@@ -649,28 +652,47 @@ export class PluginTestHost implements PluginHost {
 		beforeSettingsUpdateHooks: this.beforeSettingsUpdateHooks,
 	});
 
-	constructor(config: PluginTestHostConfig = {}) {
+	constructor(options: PluginTestHostOptions<Config> = {}) {
+		const manifest = options.manifest;
+		const limits = options.limits;
+		// Canonical nested options win over the deprecated flat aliases, which
+		// win over manifest-derived values; an explicit empty declared set is
+		// a value, not an absence, so `??` (not `||`) resolves these.
+		const declaredCapabilities = options.capabilities?.declared ?? options.declaredCapabilities ?? manifest?.capabilities;
+
+		const config: unknown = options.config ?? {};
+		if (!this.isPluginConfig(config)) throw new Error("Plugin configuration must be an object");
 		this.config = config;
-		this.hookTimeoutMs = timeoutFromConfig(config.hookTimeoutMs, HOOK_TIMEOUT_MS);
-		this.accessPolicyTimeoutMs = timeoutFromConfig(config.accessPolicyTimeoutMs, ACCESS_POLICY_TIMEOUT_MS);
-		this.eventHandlerTimeoutMs = timeoutFromConfig(config.eventHandlerTimeoutMs, EVENT_HANDLER_TIMEOUT_MS);
-		this.declaredCapabilities = config.declaredCapabilities === undefined ? null : new Set(config.declaredCapabilities);
+		this.hookTimeoutMs = timeoutFromConfig(limits?.hookTimeoutMs ?? options.hookTimeoutMs, HOOK_TIMEOUT_MS);
+		this.accessPolicyTimeoutMs = timeoutFromConfig(
+			limits?.accessPolicyTimeoutMs ?? options.accessPolicyTimeoutMs,
+			ACCESS_POLICY_TIMEOUT_MS,
+		);
+		this.eventHandlerTimeoutMs = timeoutFromConfig(
+			limits?.eventHandlerTimeoutMs ?? options.eventHandlerTimeoutMs,
+			EVENT_HANDLER_TIMEOUT_MS,
+		);
+		this.declaredCapabilities = declaredCapabilities === undefined ? null : new Set(declaredCapabilities);
 		this.apiVersion =
-			config.apiVersion ?? PLUGIN_MANIFEST_API_VERSIONS[PLUGIN_MANIFEST_API_VERSIONS.length - 1] ?? PLUGIN_MANIFEST_API_VERSIONS[0] ?? 1;
-		this.capabilities = config.declaredCapabilities === undefined ? [...PLUGIN_CAPABILITIES] : [...config.declaredCapabilities];
-		this.now = typeof config.now === "function" ? config.now : Date.now;
-		const notificationsPerDay = config.notificationsPerDay;
+			options.apiVersion ??
+			manifest?.apiVersion ??
+			PLUGIN_MANIFEST_API_VERSIONS[PLUGIN_MANIFEST_API_VERSIONS.length - 1] ??
+			PLUGIN_MANIFEST_API_VERSIONS[0] ??
+			1;
+		this.capabilities = declaredCapabilities === undefined ? [...PLUGIN_CAPABILITIES] : [...declaredCapabilities];
+		this.now = typeof options.now === "function" ? options.now : Date.now;
+		const notificationsPerDay = limits?.notificationsPerDay ?? options.notificationsPerDay;
 		this.notificationsPerDay =
 			typeof notificationsPerDay === "number" && Number.isFinite(notificationsPerDay) && notificationsPerDay >= 0
 				? Math.floor(notificationsPerDay)
 				: 100;
-		this.jobTimeoutMs = timeoutFromConfig(config.jobTimeoutMs, JOB_TIMEOUT_MS);
-		this.routeTimeoutMs = timeoutFromConfig(config.routeTimeoutMs, ROUTE_TIMEOUT_MS);
-		const httpFetchResponders: unknown = config.httpFetchResponders;
+		this.jobTimeoutMs = timeoutFromConfig(limits?.jobTimeoutMs ?? options.jobTimeoutMs, JOB_TIMEOUT_MS);
+		this.routeTimeoutMs = timeoutFromConfig(limits?.routeTimeoutMs ?? options.routeTimeoutMs, ROUTE_TIMEOUT_MS);
+		const httpFetchResponders: unknown = options.http?.responders ?? options.httpFetchResponders;
 		this.httpFetchResponders = Array.isArray(httpFetchResponders)
 			? httpFetchResponders.filter((responder): responder is PluginTestHostHttpResponder => typeof responder === "function")
 			: [];
-		const storageQuotaBytes = config.storageQuotaBytes;
+		const storageQuotaBytes = limits?.storageQuotaBytes ?? options.storageQuotaBytes ?? manifest?.quotas?.storageBytes;
 		this.storageQuotaBytes =
 			typeof storageQuotaBytes === "number" && Number.isFinite(storageQuotaBytes) && storageQuotaBytes >= 0
 				? Math.floor(storageQuotaBytes)
@@ -729,6 +751,15 @@ export class PluginTestHost implements PluginHost {
 
 	hasCapability(capability: PluginCapabilityName): boolean {
 		return this.declaredCapabilities?.has(capability) ?? false;
+	}
+
+	/**
+	 * The host never inspects the config shape, so any object satisfies the
+	 * contract at runtime and missing keys read as `undefined`; this guard is
+	 * what lets the omitted-config default `{}` take the generic `Config` type.
+	 */
+	private isPluginConfig(value: unknown): value is Config {
+		return typeof value === "object" && value !== null && !Array.isArray(value);
 	}
 
 	/** Gates a Promise-returning host method without turning a refusal into a synchronous throw. */
@@ -972,8 +1003,25 @@ export class PluginTestHost implements PluginHost {
 	}
 }
 
-export function createPluginTestHost(config: PluginTestHostConfig = {}): PluginTestHost {
-	return new PluginTestHost(config);
+export function createPluginTestHost<Config extends PluginConfig = PluginConfig>(
+	options: PluginTestHostOptions<Config> = {},
+): PluginTestHost<Config> {
+	return new PluginTestHost<Config>(options);
+}
+
+/**
+ * A test host derived from a manifest: its declared capabilities, `apiVersion`
+ * and storage quota come from the manifest unless `options` overrides them.
+ * Unlike {@link createPluginTestHost} without a manifest, this is never
+ * permissive — a manifest that declares no capabilities gates every
+ * capability-gated host method off. Grant simulation is not modeled yet, so
+ * declared is also what is permitted, as with `declaredCapabilities`.
+ */
+export function createPluginManifestTestHost<Config extends PluginConfig = PluginConfig>(
+	manifest: PluginTestHostManifestOptions,
+	options: PluginTestHostOptions<Config> = {},
+): PluginTestHost<Config> {
+	return new PluginTestHost<Config>({ ...options, manifest: { ...manifest, ...options.manifest } });
 }
 
 /** The production logger's duration shape: minutes, seconds and milliseconds (`m:ss.mmm`). */

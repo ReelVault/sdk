@@ -11,7 +11,7 @@ import { rejectPluginOperation } from "../plugin/operations";
 import type { MetadataProvider, MetadataProviderContext, ProviderImageResult } from "../plugin/providers";
 import { PluginServiceError } from "../plugin/services";
 import type { SubtitleProvider, SubtitleProviderContext } from "../plugin/subtitle-providers";
-import { createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
+import { createPluginManifestTestHost, createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 
 const candidate: ArtifactCreationCandidate = { mediaFileId: "mf-1", kind: "chapters", contentType: "application/json", size: 8 };
 
@@ -220,6 +220,114 @@ describe("testing host matches the production contract", () => {
 		const permissive = createPluginTestHost();
 		expect(permissive.apiVersion).toBe(2);
 		expect(permissive.capabilities).toContain("mediaWrite");
+	});
+
+	test("the plugin config is separate from host options and reaches registered providers typed", async () => {
+		const host = createPluginTestHost<{ apiKey: string }>({
+			config: { apiKey: "secret-1" },
+			capabilities: { declared: ["metadataProvider", "subtitleProvider", "storage"] },
+		});
+
+		// The generic carries the config shape onto the host…
+		const apiKey: string = host.config.apiKey;
+		expect(apiKey).toBe("secret-1");
+		// …and host options never pollute it.
+		expect(host.config).toEqual({ apiKey: "secret-1" });
+
+		let providerContext: MetadataProviderContext | undefined;
+		await host.providers.register(
+			fakeProvider({
+				initialize: (ctx) => {
+					providerContext = ctx;
+				},
+			}),
+		);
+		expect(providerContext?.config).toEqual({ apiKey: "secret-1" });
+
+		let subtitleContext: SubtitleProviderContext | undefined;
+		await host.subtitles.register(
+			fakeSubtitleProvider({
+				initialize: (ctx) => {
+					subtitleContext = ctx;
+				},
+			}),
+		);
+		expect(subtitleContext?.config).toEqual({ apiKey: "secret-1" });
+
+		// Without an explicit config the host config stays the empty object providers already saw.
+		expect(createPluginTestHost().config).toEqual({});
+	});
+
+	test("deprecated flat aliases still work but no longer land in host.config", async () => {
+		const host = createPluginTestHost({ config: { token: "t-1" }, declaredCapabilities: ["storage"], hookTimeoutMs: 15 });
+
+		expect(host.config).toEqual({ token: "t-1" });
+		await host.storage.set("counter", 1);
+		await expect(host.markers.list("mf-1")).rejects.toMatchObject({
+			code: "plugin.capability_undeclared",
+			params: { capability: "markers" },
+		});
+	});
+
+	test("canonical nested options win over the flat aliases and the manifest", async () => {
+		const host = createPluginTestHost({
+			manifest: { capabilities: ["storage"], apiVersion: 1 },
+			capabilities: { declared: [] },
+			declaredCapabilities: ["storage"],
+		});
+
+		expect(host.capabilities).toEqual([]);
+		expect(host.apiVersion).toBe(1);
+		await expect(host.storage.list()).rejects.toMatchObject({
+			code: "plugin.capability_undeclared",
+			params: { capability: "storage" },
+		});
+	});
+
+	test("the manifest factory derives capabilities, api version and storage quota, overridable explicitly", async () => {
+		const host = createPluginManifestTestHost(
+			{ capabilities: ["storage"], apiVersion: 1, quotas: { storageBytes: 10 } },
+			{ config: { apiKey: "k-1" } },
+		);
+
+		expect(host.apiVersion).toBe(1);
+		expect(host.capabilities).toEqual(["storage"]);
+		expect(host.config).toEqual({ apiKey: "k-1" });
+		await host.storage.set("a", "12345");
+		await expect(host.storage.set("b", "12345")).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.storage_quota_exceeded",
+			params: { maxBytes: 10 },
+		});
+		await expect(host.markers.list("mf-1")).rejects.toMatchObject({
+			code: "plugin.capability_undeclared",
+			params: { capability: "markers" },
+		});
+
+		// A partial options.manifest overrides only the keys it sets.
+		const merged = createPluginManifestTestHost({ capabilities: ["storage"], apiVersion: 1 }, { manifest: { apiVersion: 2 } });
+		expect(merged.apiVersion).toBe(2);
+		expect(merged.capabilities).toEqual(["storage"]);
+
+		// Explicit options override the manifest-derived values.
+		const overridden = createPluginManifestTestHost(
+			{ capabilities: ["storage"], apiVersion: 1 },
+			{ capabilities: { declared: ["markers"] }, apiVersion: 2 },
+		);
+		expect(overridden.apiVersion).toBe(2);
+		expect(overridden.capabilities).toEqual(["markers"]);
+		expect(await overridden.markers.list("mf-1")).toEqual([]);
+		await expect(overridden.storage.list()).rejects.toMatchObject({ code: "plugin.capability_undeclared" });
+	});
+
+	test("options.manifest derives the same defaults in createPluginTestHost", async () => {
+		const host = createPluginTestHost({ manifest: { capabilities: ["storage"], quotas: { storageBytes: 10 } } });
+
+		expect(host.capabilities).toEqual(["storage"]);
+		await expect(host.storage.set("big", "12345678901")).rejects.toMatchObject({ code: "plugin.storage_quota_exceeded" });
+		// An explicit limit wins over the manifest quota.
+		const explicit = createPluginTestHost({ manifest: { quotas: { storageBytes: 10 } }, limits: { storageQuotaBytes: 100 } });
+		await explicit.storage.set("big", "12345678901");
 	});
 
 	test("markers are scoped to the plugin and emit media.markers.updated", async () => {

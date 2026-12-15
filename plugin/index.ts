@@ -194,7 +194,8 @@ export type {
 	PluginSchemaValue,
 	PluginUiSchemaSurface,
 } from "./ui-node.types";
-
+export type { PluginValidationMessage } from "./validation";
+export { validateCronExpression, validateFrameExtractionRequest, validateSpriteExtractionRequest } from "./validation";
 export type {
 	PluginCspDirective,
 	PluginCspDirectives,
@@ -206,7 +207,6 @@ export type {
 	PluginSchemaFieldInput,
 	PluginVersionRecord,
 } from "./vocabulary";
-
 export {
 	PLUGIN_CAPABILITIES,
 	PLUGIN_CAPABILITY_SET,
