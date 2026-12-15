@@ -109,16 +109,6 @@
 				"default": "./dist/testing/index.cjs"
 			}
 		},
-		"./compat": {
-			"import": {
-				"types": "./dist/common/compat-details-view.d.mts",
-				"default": "./dist/common/compat-details-view.mjs"
-			},
-			"require": {
-				"types": "./dist/common/compat-details-view.d.cts",
-				"default": "./dist/common/compat-details-view.cjs"
-			}
-		},
 		"./common/images": {
 			"import": {
 				"types": "./dist/common/images.d.mts",

@@ -122,17 +122,16 @@ A plugin lists the host features it uses in its `plugin.json` manifest. See the 
 
 ## Entry points
 
-| Import                         | What you get                                                                                                                                                                      |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@reelvault/sdk`               | Everything: client, contracts and errors                                                                                                                                          |
-| `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                                                                                                                                        |
-| `@reelvault/sdk/common`        | Request and response schemas, with their types                                                                                                                                    |
-| `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable)                                                                                                                        |
-| `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts                                                                                                                             |
-| `@reelvault/sdk/ui`            | Plugin UI kit: custom elements and schema builders                                                                                                                                |
-| `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable)                                                                                                                                             |
-| `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests                                                                                                                                |
-| `@reelvault/sdk/compat`        | **Internal, not public API:** the 1.6 details-view types the server's compatibility layer answers with. Client apps must not import it; it can change or disappear in any release |
+| Import                         | What you get                                               |
+| ------------------------------ | ---------------------------------------------------------- |
+| `@reelvault/sdk`               | Everything: client, contracts and errors                   |
+| `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                 |
+| `@reelvault/sdk/common`        | Request and response schemas, with their types             |
+| `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable) |
+| `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts      |
+| `@reelvault/sdk/ui`            | Plugin UI kit: custom elements and schema builders         |
+| `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable)                      |
+| `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests         |
 
 Every module under an entry point is also importable on its own, for example `@reelvault/sdk/common/discovery` or
 `@reelvault/sdk/client/core/errors`. Entry points remain the stable surface; a deep import loads one module
@@ -167,15 +166,14 @@ bun link @reelvault/sdk
 
 ### Where things are
 
-| Folder                          | What is inside                                                     |
-| ------------------------------- | ------------------------------------------------------------------ |
-| `client/`                       | `ReelVaultClient`; one file per resource in `client/resources/`    |
-| `common/`                       | Schemas and types shared by the server and the clients             |
-| `common/compat-details-view.ts` | Internal 1.6 compat types behind the `@reelvault/sdk/compat` entry |
-| `plugin/`                       | `definePlugin`, the host API and the manifest                      |
-| `ui/`                           | Plugin UI kit and schema builders                                  |
-| `testing/`                      | `PluginTestHost`                                                   |
-| `generated/`, `dist/`           | Generated output, never edited by hand                             |
+| Folder                | What is inside                                                  |
+| --------------------- | --------------------------------------------------------------- |
+| `client/`             | `ReelVaultClient`; one file per resource in `client/resources/` |
+| `common/`             | Schemas and types shared by the server and the clients          |
+| `plugin/`             | `definePlugin`, the host API and the manifest                   |
+| `ui/`                 | Plugin UI kit and schema builders                               |
+| `testing/`            | `PluginTestHost`                                                |
+| `generated/`, `dist/` | Generated output, never edited by hand                          |
 
 A new shape starts in `common/`, then the client or plugin API uses it.
 

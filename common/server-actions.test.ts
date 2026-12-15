@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { AdminUpdateStatusSchema, AdminUserSchema } from "./admin";
 import { CollectionSchema, type CollectionWithRelations, CollectionWithRelationsSchema } from "./collection.types";
-import { type MetadataDetailsViewResponse, MetadataDetailsViewResponseSchema } from "./compat-details-view";
 import { type PlaybackViewResponse, PlaybackViewResponseSchema } from "./composite-views";
 import { type ResourceActions, ResourceActionsSchema } from "./contract/actions";
 import { DownloadJobSchema } from "./downloads";
@@ -119,14 +118,6 @@ const libraryBase: LibraryWithRelations = {
 	],
 };
 
-const metadataDetailsBase = {
-	metadata: metadataBase,
-	mediaFiles: [],
-	seasons: [],
-	userState: { inDefaultList: false, rating: null, isWatched: false, progress: null },
-	smartPlay: null,
-} satisfies MetadataDetailsViewResponse;
-
 const playbackViewBase = {
 	mediaFile: mediaFileBase,
 	metadata: metadataBase,
@@ -201,7 +192,6 @@ const downloadJobBase = {
 };
 
 const actionDTOs = [
-	["metadata details", MetadataDetailsViewResponseSchema, metadataDetailsBase],
 	["playback view", PlaybackViewResponseSchema, playbackViewBase],
 	["media file detail", MediaFileWithRelationSchema, mediaFileBase],
 	["collection", CollectionSchema, collectionBase],
