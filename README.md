@@ -124,9 +124,10 @@ A plugin lists the host features it uses in its `plugin.json` manifest. See the 
 
 | Import                         | What you get                                               |
 | ------------------------------ | ---------------------------------------------------------- |
-| `@reelvault/sdk`               | Everything: client, contracts and errors                   |
+| `@reelvault/sdk`               | Shared contracts and error codes — no client               |
 | `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                 |
 | `@reelvault/sdk/common`        | Request and response schemas, with their types             |
+| `@reelvault/sdk/common/fields` | Pure field helpers only (browser-safe, no common barrel)   |
 | `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable) |
 | `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts      |
 | `@reelvault/sdk/ui`            | Plugin UI kit: custom elements and schema builders         |

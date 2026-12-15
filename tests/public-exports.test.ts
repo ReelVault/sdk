@@ -74,6 +74,18 @@ test("the fields entry exposes the pure field helpers without the common barrel"
 	expect(defineFields<FieldRow>()("id", "genres.name")).toBe("id,genres.name");
 });
 
+test("the root entry exposes the common contracts and error codes, not the client", async () => {
+	const root = await import("../index");
+
+	expect(typeof root.API_CONTRACT_VERSION).toBe("string");
+	expect(root.API_CONTRACT_VERSION.length).toBeGreaterThan(0);
+	expect(root.ERROR_CODES.notFound).toBe("not_found");
+	expect(typeof root.defineFields).toBe("function");
+	for (const clientExport of ["ReelVaultClient", "BaseResource", "HttpClient", "ReelVaultError"]) {
+		expect(Object.hasOwn(root, clientExport)).toBe(false);
+	}
+});
+
 test("the common entry exposes the schema helpers", () => {
 	const entity = EntitySchema(t.Object({ id: t.String() }));
 

@@ -200,7 +200,7 @@ const WITHHELD_REGISTRATION_HEADERS: ReadonlySet<string> = new Set(["cookie", "a
 export class PluginTestHost<Config extends PluginConfig = PluginConfig> implements PluginHost<Config> {
 	/** Every `host.logger` call (including hook failures the host isolates), in order. */
 	readonly logs: PluginTestHostLogEntry[] = [];
-	/** Manifest contract version from the host options or manifest, or the latest known version. */
+	/** Manifest contract version from the host options or manifest, or the first (oldest) known version. */
 	readonly apiVersion: PluginManifestApiVersion;
 	/** Declared capabilities, or every capability when the host runs permissively (none declared anywhere). */
 	readonly capabilities: readonly PluginCapabilityName[];
