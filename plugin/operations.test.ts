@@ -13,6 +13,7 @@ import {
 	type PluginOperationId,
 	type PluginOperationInput,
 	type PluginOperationOutput,
+	type PluginOperationPhase,
 	PluginOperationRejection,
 	type RecommendationsRankInput,
 	rejectPluginOperation,
@@ -72,6 +73,12 @@ const _operationProbes: [
 	IsAssignable<"during", RankPhases>,
 	IsAssignable<"recommendations.rank", PluginOperationId>,
 	IsAssignable<"trending.rank", PluginOperationId>,
+	// The schema static must stay the exact phase literal union: a widened
+	// `string` fails the third probe, a collapsed `never` fails the rest.
+	IsAssignable<PluginOperationPhase, "before" | "around" | "after">,
+	IsAssignable<"before" | "around" | "after", PluginOperationPhase>,
+	IsAssignable<string, PluginOperationPhase>,
+	IsAssignable<"before", PluginOperationPhase>,
 ] = [
 	true,
 	false,
@@ -108,6 +115,10 @@ const _operationProbes: [
 	false,
 	true,
 	true,
+	true,
+	true,
+	false,
+	true,
 ];
 
 describe("operation catalog", () => {
@@ -130,6 +141,12 @@ describe("operation catalog", () => {
 	});
 
 	test("the phase schema union is exactly the shared phase list, in order", () => {
+		expect(PluginOperationPhaseSchema.$id).toBe("PluginOperationPhase");
+		expect(PluginOperationPhaseSchema.anyOf.map((option) => ({ const: option.const, type: option.type }))).toEqual([
+			{ const: "before", type: "string" },
+			{ const: "around", type: "string" },
+			{ const: "after", type: "string" },
+		]);
 		const schemaValues = PluginOperationPhaseSchema.anyOf.map((option) => option.const);
 		expect(schemaValues).toEqual(["before", "around", "after"]);
 		expect(schemaValues).toEqual([...PLUGIN_OPERATION_PHASE_LIST]);

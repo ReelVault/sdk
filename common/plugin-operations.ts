@@ -14,24 +14,25 @@ export const PluginOperationIdSchema = t.Union([t.Literal("search.query"), t.Lit
 	$id: "PluginOperationId",
 });
 
-/** Canonical phase vocabulary, in declaration order. The schema below and the plugin operation catalog (`plugin/operations.ts`) both derive from this one list. */
+/** Canonical phase vocabulary, in declaration order. The plugin operation catalog (`plugin/operations.ts`) derives from this list, and the schema below must spell the same literals: building the union by mapping the list loses the tuple type in the emitted declarations (its `static` collapses), so the literals are written out and equality with the list is asserted below and pinned by test. */
 export const PLUGIN_OPERATION_PHASE_LIST = ["before", "around", "after"] as const;
 
-export const PluginOperationPhaseSchema = t.Union(
-	PLUGIN_OPERATION_PHASE_LIST.map((phase) => t.Literal(phase)),
-	{
-		$id: "PluginOperationPhase",
-	},
-);
+export const PluginOperationPhaseSchema = t.Union([t.Literal("before"), t.Literal("around"), t.Literal("after")], {
+	$id: "PluginOperationPhase",
+});
 
 export type PluginOperationId = typeof PluginOperationIdSchema.static;
 
 export type PluginOperationPhase = typeof PluginOperationPhaseSchema.static;
 
 type Assert<T extends true> = T;
+/** Tuple-wrapped so a `never`/`string` static cannot slip through distribution. */
+type MutuallyAssignable<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 type CoversOperationIds = Assert<PluginOperationId extends typeof PluginOperationIdSchema.static ? true : false>;
-type CoversPhases = Assert<PluginOperationPhase extends typeof PluginOperationPhaseSchema.static ? true : false>;
-export type OperationSchemaCoverage = [CoversOperationIds, CoversPhases];
+/** The schema static is exactly the shared phase list — neither a widened `string` nor a collapsed `never`. */
+type CoversPhases = Assert<MutuallyAssignable<PluginOperationPhase, (typeof PLUGIN_OPERATION_PHASE_LIST)[number]>>;
+type PhaseLiteralsExact = Assert<MutuallyAssignable<PluginOperationPhase, "before" | "around" | "after">>;
+export type OperationSchemaCoverage = [CoversOperationIds, CoversPhases, PhaseLiteralsExact];
 
 export const PluginOperationCircuitStateSchema = t.Union([t.Literal("closed"), t.Literal("open"), t.Literal("half-open")], {
 	$id: "PluginOperationCircuitState",
