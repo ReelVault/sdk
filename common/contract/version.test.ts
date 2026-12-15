@@ -48,6 +48,9 @@ describe("API contract version", () => {
 		expect(Value.Check(ServerInfoSchema, server)).toBe(true);
 		expect(ServerInfoSchema.properties.apiContractVersion.description).toContain("current");
 		expect(ServerInfoSchema.properties.apiContractVersion.description).toContain("GET /health");
+		expect(ServerInfoSchema.properties.minWebVersion.description).toContain("oldest API contract");
+		expect(ServerInfoSchema.properties.minWebVersion.description).toContain("GET /health");
+		expect(ServerInfoSchema.properties.minWebVersion.description).not.toContain("web client");
 
 		expect(HealthResponseSchema.properties.apiContractVersion.description).toContain("oldest");
 		expect(HealthResponseSchema.properties.apiContractVersion.description).toContain("GET /server");

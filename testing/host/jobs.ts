@@ -107,7 +107,8 @@ export interface PluginJobRegistryState {
 	tasks: PluginScheduledTaskDefinition[];
 	jobCount: number;
 	taskCount: number;
-	triggerCount: number;
+	/** Every trigger id the plugin already owns, explicit or generated, across all jobs and tasks (the server's plugin-wide `usedTriggerIds`). */
+	usedTriggerIds: Set<string>;
 }
 
 export function jobWorkerId(name: string): string {
@@ -131,26 +132,54 @@ function assertCronExpression(expression: string): void {
 	if (message !== null) fail("validation", "worker.cron_invalid", message, { expression });
 }
 
+/**
+ * Mirrors the server's `normalizeTaskTriggers`: explicit ids are preserved
+ * verbatim (duplicates included); a missing or empty id becomes the smallest
+ * `trigger-N` in neither the plugin-wide `usedTriggerIds` nor this list's
+ * explicit ids — including explicit ids declared later in the list.
+ * `addedIds` holds only the ids this call newly claimed, so a registration
+ * that fails afterwards can release exactly those.
+ */
 function nextTriggers(
 	triggers: readonly TaskTrigger[] | undefined,
 	state: PluginJobRegistryState,
-): { triggers: TaskTrigger[]; ids: string[] } {
+): { triggers: TaskTrigger[]; ids: string[]; addedIds: string[] } {
+	const source = triggers ?? [];
+	const explicitIds = new Set<string>();
+	for (const trigger of source) {
+		if (trigger.id !== undefined && trigger.id.length > 0) explicitIds.add(trigger.id);
+	}
+
+	const addedIds: string[] = [];
+	const claim = (id: string): void => {
+		if (!state.usedTriggerIds.has(id)) {
+			state.usedTriggerIds.add(id);
+			addedIds.push(id);
+		}
+	};
+
+	let counter = 0;
 	const normalized: TaskTrigger[] = [];
 	const ids: string[] = [];
-
-	for (const trigger of triggers ?? []) {
+	for (const trigger of source) {
 		let id = trigger.id;
 		if (id === undefined || id.length === 0) {
 			do {
-				state.triggerCount += 1;
-				id = `trigger-${state.triggerCount}`;
-			} while (ids.includes(id));
+				counter += 1;
+				id = `trigger-${counter}`;
+			} while (state.usedTriggerIds.has(id) || explicitIds.has(id));
 		}
+		claim(id);
 		normalized.push({ ...trigger, id });
 		ids.push(id);
 	}
 
-	return { triggers: normalized, ids };
+	return { triggers: normalized, ids, addedIds };
+}
+
+/** Releases the trigger ids a failed registration claimed, keeping ids owned before it ran. */
+function releaseTriggerIds(state: PluginJobRegistryState, addedIds: readonly string[]): void {
+	for (const id of addedIds) state.usedTriggerIds.delete(id);
 }
 
 function nextJobName(state: PluginJobRegistryState): string {
@@ -224,11 +253,16 @@ export function registerJob<TData = unknown, TResult = unknown>(
 			},
 		);
 	}
-	const { triggers, ids } = nextTriggers(
+	const { triggers, ids, addedIds } = nextTriggers(
 		definition.triggers ?? definition.schedule?.triggers ?? definition.schedule?.defaultTriggers,
 		state,
 	);
-	state.jobs.push(normalizeStoredJob(definition, name, triggers));
+	try {
+		state.jobs.push(normalizeStoredJob(definition, name, triggers));
+	} catch (error) {
+		releaseTriggerIds(state, addedIds);
+		throw error;
+	}
 
 	return Promise.resolve({
 		id: workerId,
@@ -275,13 +309,18 @@ export function registerScheduledTask(
 			{ limit: PLUGIN_MAX_SCHEDULED_TASKS },
 		);
 	}
-	const { triggers } = nextTriggers(task.defaultTriggers, state);
-	const stored: PluginScheduledTaskDefinition = {
-		...task,
-		id: taskId,
-		...(task.defaultTriggers === undefined ? {} : { defaultTriggers: triggers }),
-	};
-	state.tasks.push(stored);
+	const { triggers, addedIds } = nextTriggers(task.defaultTriggers, state);
+	try {
+		const stored: PluginScheduledTaskDefinition = {
+			...task,
+			id: taskId,
+			...(task.defaultTriggers === undefined ? {} : { defaultTriggers: triggers }),
+		};
+		state.tasks.push(stored);
+	} catch (error) {
+		releaseTriggerIds(state, addedIds);
+		throw error;
+	}
 
 	return Promise.resolve();
 }

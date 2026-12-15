@@ -825,6 +825,105 @@ describe("testing host matches the production contract", () => {
 		);
 	});
 
+	test("generated trigger ids never duplicate an explicit id from another job or task", async () => {
+		const host = createPluginTestHost();
+		const first = await host.jobs.register({
+			name: "first",
+			triggers: [{ id: "trigger-1", type: "startup" }],
+			handler: async () => undefined,
+		});
+		const second = await host.jobs.register({
+			name: "second",
+			triggers: [
+				{ type: "daily", timeOfDay: "03:00" },
+				{ type: "interval", intervalMinutes: 30 },
+			],
+			handler: async () => undefined,
+		});
+		await host.tasks.register({
+			id: "legacy",
+			name: "Legacy",
+			description: "Legacy task",
+			defaultTriggers: [{ type: "startup" }],
+			run: async () => undefined,
+		});
+		const third = await host.jobs.register({
+			name: "third",
+			schedule: { defaultTriggers: [{ type: "startup" }] },
+			handler: async () => undefined,
+		});
+
+		expect(first.triggerIds).toEqual(["trigger-1"]);
+		expect(second.triggerIds).toEqual(["trigger-2", "trigger-3"]);
+		expect(host.registeredTasks[0]?.defaultTriggers).toEqual([{ id: "trigger-4", type: "startup" }]);
+		expect(third.triggerIds).toEqual(["trigger-5"]);
+		expect(host.registeredJobs[2]?.schedule?.defaultTriggers).toEqual([{ id: "trigger-5", type: "startup" }]);
+	});
+
+	test("generated trigger ids skip explicit ids declared later in the same list, in declaration order", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register({
+			name: "ordered",
+			triggers: [
+				{ id: "", type: "startup" },
+				{ id: "trigger-1", type: "daily", timeOfDay: "03:00" },
+				{ type: "interval", intervalMinutes: 30 },
+			],
+			handler: async () => undefined,
+		});
+
+		expect(registration.triggerIds).toEqual(["trigger-2", "trigger-1", "trigger-3"]);
+		expect(host.registeredJobs[0]?.triggers).toEqual([
+			{ id: "trigger-2", type: "startup" },
+			{ id: "trigger-1", type: "daily", timeOfDay: "03:00" },
+			{ id: "trigger-3", type: "interval", intervalMinutes: 30 },
+		]);
+	});
+
+	test("explicit trigger ids are preserved across jobs like the server, duplicates included", async () => {
+		const host = createPluginTestHost();
+		const first = await host.jobs.register({
+			name: "first",
+			triggers: [{ id: "custom", type: "startup" }],
+			handler: async () => undefined,
+		});
+		const second = await host.jobs.register({
+			name: "second",
+			triggers: [
+				{ id: "custom", type: "startup" },
+				{ type: "daily", timeOfDay: "03:00" },
+			],
+			handler: async () => undefined,
+		});
+
+		expect(first.triggerIds).toEqual(["custom"]);
+		expect(second.triggerIds).toEqual(["custom", "trigger-1"]);
+	});
+
+	test("a failed job registration releases its trigger ids for later registrations", async () => {
+		const host = createPluginTestHost();
+		expect(() =>
+			host.jobs.register({
+				name: "bad-backoff",
+				triggers: [
+					{ id: "trigger-1", type: "startup" },
+					{ type: "daily", timeOfDay: "03:00" },
+				],
+				options: { backoff: { type: "random", delayMs: 10 } as unknown as { type: "fixed"; delayMs: number } },
+				handler: async () => undefined,
+			}),
+		).toThrow(expect.objectContaining({ code: "plugin.job_options_invalid" }));
+
+		const registration = await host.jobs.register({
+			name: "good",
+			triggers: [{ type: "startup" }],
+			handler: async () => undefined,
+		});
+
+		expect(host.registeredJobs.map((job) => job.name)).toEqual(["good"]);
+		expect(registration.triggerIds).toEqual(["trigger-1"]);
+	});
+
 	test("concurrent registrations of one provider id register exactly once", async () => {
 		const host = createPluginTestHost();
 		let release!: () => void;

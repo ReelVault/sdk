@@ -11,7 +11,7 @@ export interface GetServerOptions {
 }
 
 export class ServerClient extends BaseResource {
-	/** Public: version, contract version, minimum web version and health. Needs no session. */
+	/** Public: version, contract version, oldest answered contract (`minWebVersion`) and health. Needs no session. */
 	get(options: GetServerOptions = {}, requestOptions?: RequestOptions): Promise<ServerInfo> {
 		return this._get("/server", {
 			query: options.include?.length ? { include: options.include.join(",") } : undefined,

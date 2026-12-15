@@ -228,7 +228,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		tasks: this.registeredTasks,
 		jobCount: 0,
 		taskCount: 0,
-		triggerCount: 0,
+		usedTriggerIds: new Set<string>(),
 	};
 	readonly registeredRoutes: PluginHttpRoute[] = [];
 	readonly registeredAccessPolicies: PluginAccessPolicy[] = [];

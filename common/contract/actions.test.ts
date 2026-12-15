@@ -82,7 +82,7 @@ describe("server state resources", () => {
 	const server = { version: "1.7.0", apiContractVersion: API_CONTRACT_VERSION, minWebVersion: "1.7.0", status: "ok" };
 	const navigation = { admin: ["dashboard"], user: ["home"], hidden: [], pluginPages: [] };
 
-	test("the server core carries version, contract, minimum web version and status; capabilities only on include", () => {
+	test("the server core carries version, contract, oldest answered contract and status; capabilities only on include", () => {
 		const { apiContractVersion: _omitted, ...withoutVersion } = server;
 
 		expect(Value.Check(ServerInfoSchema, server)).toBe(true);

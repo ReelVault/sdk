@@ -66,7 +66,10 @@ export const ServerInfoSchema = t.Object(
 			description:
 				"The current (newest) API contract version the server implements, for example `1.7.0`. The oldest contract it still answers is `apiContractVersion` of `GET /health`.",
 		}),
-		minWebVersion: t.String({ description: "Oldest web client the server still serves." }),
+		minWebVersion: t.String({
+			description:
+				"The oldest API contract version the server still answers through its compat layer, for example `1.6.0` — the same value as `apiContractVersion` of `GET /health`. A client built for an older contract cannot talk to this server.",
+		}),
 		status: t.String({ description: "Aggregate health: `ok`, `degraded` or `down`." }),
 		/** Present only with `include=capabilities`. */
 		capabilities: t.Optional(ServerCapabilitiesSchema),

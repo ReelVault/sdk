@@ -40,11 +40,11 @@ call an old route or for a current-contract field to be optional.
 
 Where a client needs to know what it is talking to:
 
-| Question                       | Read it from                                                                                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Which contract does it speak?  | `apiContractVersion` of `GET /server` (`ServerInfo`); `GET /health` reports the oldest contract the server still answers through its compat layer |
-| Which web UI is still served?  | `minWebVersion` of `GET /server`                                                                                                                  |
-| Which optional features exist? | `ServerCapabilities` (every flag always answered; `false` means off)                                                                              |
+| Question                                     | Read it from                                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which contract does it speak?                | `apiContractVersion` of `GET /server` (`ServerInfo`); `GET /health` reports the oldest contract the server still answers through its compat layer |
+| Which oldest API contract is still answered? | `minWebVersion` of `GET /server` (the same value as `apiContractVersion` of `GET /health`)                                                        |
+| Which optional features exist?               | `ServerCapabilities` (every flag always answered; `false` means off)                                                                              |
 
 Fields that belong to the current contract are **required** — nullable where
 a value can genuinely be absent (`null` when unknown), never merely missing.
