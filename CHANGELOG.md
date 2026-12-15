@@ -212,6 +212,7 @@
 
 ### Fixes
 
+- **Webhook signatures authenticate the timestamp** - `createWebhookVerifier` now checks the HMAC over the canonical `webhookSignatureInput(timestamp, body)` bytes (`<unix-seconds>.<raw body>`) instead of the body alone, so a captured delivery replayed with a fresh timestamp is refused as `signature_mismatch`; senders sign that same input and send the timestamp in `x-webhook-timestamp`.
 - **Admin session limits use JSON integers** - the `AdminUpdateUser` body schema declares `sessionLifetimeSeconds` and `sessionIdleSeconds` as whole numbers or `null`, matching the server's JSON body, instead of accepting numeric strings the server refuses.
 - **Validation errors live in the common contract** - `ReelVaultValidationError` and `ValidationFieldError` are exported from `@reelvault/sdk/common` (and still from `@reelvault/sdk/client`), so shared quick-connect helpers no longer depend on the client transport.
 - **A base URL with credentials refuses** - a `baseUrl` carrying a username or password (`https://user:pass@host`) now refuses with `ReelVaultValidationError` (path `baseUrl`) at construction and on use, instead of leaking the credentials into every API URL, WebSocket URL and error `url`.

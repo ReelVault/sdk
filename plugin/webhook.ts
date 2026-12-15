@@ -2,10 +2,13 @@
  * Pure SDK helper for verifying signed inbound webhooks.
  *
  * This is not a host capability: a plugin registers an ordinary `httpRoute`
- * and calls this verifier itself. The helper computes HMAC-SHA256 over the raw
- * request body, compares signatures in constant time, checks the timestamp
- * against an injectable clock and keeps a bounded cache of accepted signatures
- * so the same delivery cannot be replayed while it is still fresh.
+ * and calls this verifier itself. The signature is HMAC-SHA256 over the
+ * canonical input from {@link webhookSignatureInput} — the Unix-seconds
+ * timestamp header, a `.`, then the exact raw request body — so the timestamp
+ * is authenticated along with the body. The helper compares signatures in
+ * constant time, checks the timestamp against an injectable clock and keeps a
+ * bounded cache of accepted deliveries so the same delivery cannot be replayed
+ * while it is still fresh.
  */
 
 const encoder = new TextEncoder();
@@ -24,6 +27,26 @@ const UNIX_SECONDS = /^\d+$/;
 
 /** Default bound of the replay cache; override with `maxCachedNonces`. */
 export const WEBHOOK_REPLAY_CACHE_LIMIT = 2048;
+
+/**
+ * Canonical signed bytes for a webhook delivery: the decimal Unix-seconds
+ * timestamp, `.`, then the exact raw body bytes. Sign
+ * `HMAC-SHA256(secret, webhookSignatureInput(timestamp, body))` and send the
+ * timestamp in the timestamp header and the digest in the signature header, so
+ * changing the timestamp invalidates the signature.
+ */
+export function webhookSignatureInput(timestamp: number, body: WebhookBody): Uint8Array<ArrayBuffer> {
+	if (!Number.isSafeInteger(timestamp) || timestamp <= 0) {
+		throw new RangeError("Webhook signature timestamp must be a positive safe integer");
+	}
+	const prefix = encoder.encode(`${timestamp}.`);
+	const bytes = bodyBytes(body);
+	const input = new Uint8Array(prefix.length + bytes.length);
+	input.set(prefix);
+	input.set(bytes, prefix.length);
+
+	return input;
+}
 
 /** Header containers accepted by {@link WebhookVerifier.verify}. */
 export type WebhookHeaderSource =
@@ -46,9 +69,9 @@ export type WebhookVerifyErrorCode =
 	| "missing_signature"
 	/** No hex or base64 SHA-256 signature could be decoded from the header. */
 	| "invalid_signature"
-	/** The decoded signature does not match the body. */
+	/** The decoded signature does not match the signed timestamp and body. */
 	| "signature_mismatch"
-	/** This exact signed delivery was already accepted (replay). */
+	/** This exact signed delivery (timestamp and body) was already accepted (replay). */
 	| "replay_detected"
 	/** The signing key could not be imported or used (for example, Web Crypto is unavailable). */
 	| "key_unavailable";
@@ -216,12 +239,12 @@ export function createWebhookVerifier(options: CreateWebhookVerifierOptions): We
 
 			let digest: Uint8Array;
 			try {
-				digest = new Uint8Array(await crypto.subtle.sign("HMAC", await signingKey(), bodyBytes(input.body)));
+				digest = new Uint8Array(await crypto.subtle.sign("HMAC", await signingKey(), webhookSignatureInput(timestamp, input.body)));
 			} catch {
 				return failure("key_unavailable", "The webhook signing key is unavailable");
 			}
 			if (!candidates.some((candidate) => constantTimeEqual(digest, candidate))) {
-				return failure("signature_mismatch", "Webhook signature does not match the body");
+				return failure("signature_mismatch", "Webhook signature does not match the signed timestamp and body");
 			}
 
 			const nonce = `${timestamp}.${toHex(digest)}`;

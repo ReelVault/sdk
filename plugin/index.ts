@@ -307,4 +307,4 @@ export type {
 	WebhookVerifyInput,
 } from "./webhook";
 
-export { createWebhookVerifier, WEBHOOK_REPLAY_CACHE_LIMIT } from "./webhook";
+export { createWebhookVerifier, WEBHOOK_REPLAY_CACHE_LIMIT, webhookSignatureInput } from "./webhook";

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
-import { createWebhookVerifier, type WebhookVerifyErrorCode } from "./webhook";
+import { createWebhookVerifier, type WebhookVerifyErrorCode, webhookSignatureInput } from "./webhook";
 
 // Checked by `bun run check-types`; no runtime assertion can fail independently.
 const _webhookProbes: [IsAssignable<"replay_detected", WebhookVerifyErrorCode>, IsAssignable<"replay", WebhookVerifyErrorCode>] = [
@@ -13,9 +13,9 @@ const BODY = '{"event":"media.file.ready","metadataId":"metadata-1"}';
 const now = new Date("2026-11-29T12:00:00.000Z");
 const timestamp = Math.floor(now.getTime() / 1000);
 
-async function signHex(body: string, secret = SECRET): Promise<string> {
+async function signHex(body: string, at = timestamp, secret = SECRET): Promise<string> {
 	const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-	const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
+	const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${at}.${body}`)));
 
 	return [...signature].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -60,9 +60,8 @@ describe("webhook signature verifier", () => {
 
 	test("rejects stale and future timestamps even with a valid signature", async () => {
 		const verifier = createWebhookVerifier({ secret: SECRET, now });
-		const hex = await signHex(BODY);
-		const stale = await verifier.verify({ headers: headersFor(hex, timestamp - 400), body: BODY });
-		const future = await verifier.verify({ headers: headersFor(hex, timestamp + 100), body: BODY });
+		const stale = await verifier.verify({ headers: headersFor(await signHex(BODY, timestamp - 400), timestamp - 400), body: BODY });
+		const future = await verifier.verify({ headers: headersFor(await signHex(BODY, timestamp + 100), timestamp + 100), body: BODY });
 
 		expect(stale.ok).toBe(false);
 		expect(future.ok).toBe(false);
@@ -93,7 +92,7 @@ describe("webhook signature verifier", () => {
 		if (!invalidSignature.ok) expect(invalidSignature.code).toBe("invalid_signature");
 	});
 
-	test("rejects a replayed delivery but accepts a fresh signed body", async () => {
+	test("rejects a replayed delivery and a replay with a modified timestamp", async () => {
 		const verifier = createWebhookVerifier({ secret: SECRET, now });
 		const hex = await signHex(BODY);
 		const nextBody = `${BODY}-next`;
@@ -103,7 +102,38 @@ describe("webhook signature verifier", () => {
 		const replay = await verifier.verify({ headers: headersFor(hex), body: BODY });
 		expect(replay.ok).toBe(false);
 		if (!replay.ok) expect(replay.code).toBe("replay_detected");
+		const retimestamped = await verifier.verify({ headers: headersFor(hex, timestamp + 30), body: BODY });
+		expect(retimestamped.ok).toBe(false);
+		if (!retimestamped.ok) expect(retimestamped.code).toBe("signature_mismatch");
 		expect(await verifier.verify({ headers: headersFor(nextHex), body: nextBody })).toEqual({ ok: true, timestamp });
+	});
+
+	test("rejects a captured delivery replayed under a fresh timestamp on an empty cache", async () => {
+		const verifier = createWebhookVerifier({ secret: SECRET, now });
+		const hex = await signHex(BODY);
+		const result = await verifier.verify({ headers: headersFor(hex, timestamp + 30), body: BODY });
+
+		expect(result.ok).toBe(false);
+		if (!result.ok) expect(result.code).toBe("signature_mismatch");
+	});
+
+	test("rejects a body-only signature and signs the timestamp with the body", async () => {
+		const verifier = createWebhookVerifier({ secret: SECRET, now });
+		const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+		const bodyOnly = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(BODY)));
+		const bodyOnlyHex = [...bodyOnly].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+		const result = await verifier.verify({ headers: headersFor(bodyOnlyHex), body: BODY });
+
+		expect(result.ok).toBe(false);
+		if (!result.ok) expect(result.code).toBe("signature_mismatch");
+	});
+
+	test("webhookSignatureInput prefixes the timestamp to the raw body bytes", () => {
+		const expected = new TextEncoder().encode(`${timestamp}.${BODY}`);
+		expect(webhookSignatureInput(timestamp, BODY)).toEqual(expected);
+		expect(webhookSignatureInput(timestamp, new TextEncoder().encode(BODY))).toEqual(expected);
+		expect(() => webhookSignatureInput(0, BODY)).toThrow(RangeError);
+		expect(() => webhookSignatureInput(1.5, BODY)).toThrow(RangeError);
 	});
 
 	test("bounds the replay cache and evicts the oldest accepted signature", async () => {
@@ -153,8 +183,8 @@ describe("webhook signature verifier", () => {
 		const hex = await signHex(BODY);
 
 		expect(await verifier.verify({ headers: headersFor(hex), body: BODY })).toEqual({ ok: true, timestamp });
-		const stale = await verifier.verify({ headers: headersFor(hex, timestamp - 1), body: BODY });
-		const future = await verifier.verify({ headers: headersFor(hex, timestamp + 1), body: BODY });
+		const stale = await verifier.verify({ headers: headersFor(await signHex(BODY, timestamp - 1), timestamp - 1), body: BODY });
+		const future = await verifier.verify({ headers: headersFor(await signHex(BODY, timestamp + 1), timestamp + 1), body: BODY });
 
 		expect(stale.ok).toBe(false);
 		if (!stale.ok) expect(stale.code).toBe("stale_timestamp");
