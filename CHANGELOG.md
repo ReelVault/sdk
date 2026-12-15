@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Schema transforms fail with typed TypeBox errors** - query transforms (`Numeric`, `IntegerString`, `BoundedInteger`, `Date` and `BooleanString`) raise `TransformDecodeCheckError` / `TransformEncodeCheckError` carrying the schema, converted value and ValueError instead of a plain `Error`, so a host can map an invalid query value to a validation error rather than a server error.
 - **Auth-provider and profile-policy validation have one source** - `validatePluginAuthProviderRegistration` and `validatePluginProfilePolicyRuleDefault` from `@reelvault/sdk/plugin` are the shared validators the server and the test host call, and the auth-provider and rule bounds are exported from `@reelvault/sdk/common/plugin-runtime-limits` so the test host no longer keeps private copies.
 - **The compatible-progress rule is exported once** - `progressDurationFits` and `selectCompatibleProgress` from `@reelvault/sdk/common/playback-progress.utils` (also on the common barrel) own the ±2-second saved-runtime tolerance and first-compatible-candidate selection, so the server, web UI and app stop keeping private copies of the rule.
 - **Plugin checksum and signature failures have catalogued codes** - `ERROR_CODES` includes `plugin.checksum_invalid` and `plugin.signature_invalid`, the codes the server's manifest validator already raises, so the error catalog and schema accept them instead of treating them as unknown.

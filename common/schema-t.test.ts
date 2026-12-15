@@ -1,8 +1,19 @@
 import { describe, expect, test } from "bun:test";
+import type { TSchema } from "@sinclair/typebox";
 import { TypeCompiler } from "@sinclair/typebox/compiler";
+import {
+	TransformDecode,
+	TransformDecodeCheckError,
+	TransformDecodeError,
+	TransformEncode,
+	TransformEncodeCheckError,
+	TransformEncodeError,
+	ValueErrorType,
+} from "@sinclair/typebox/value";
 import { SubtitleDelayMsSchema } from "./media-chapters";
 import { MaxAgeDaysSchema } from "./next-up";
 import { t } from "./schema-t";
+import { BoundedInteger } from "./schema-utils";
 
 describe("t.IntegerString", () => {
 	test("keeps the $id on the outer schema only", () => {
@@ -35,5 +46,103 @@ describe("t.IntegerString", () => {
 			const compiled = TypeCompiler.Compile(schema);
 			expect(compiled.Check(schema.minimum ?? 0)).toBe(true);
 		}
+	});
+});
+
+// `TransformDecode`/`TransformEncode` run the schema's own decode/encode callback without
+// TypeBox's pre-check — the path Elysia takes after coercion. TypeBox wraps whatever the
+// callback throws in `TransformDecodeError`/`TransformEncodeError`; Elysia rethrows the
+// wrapped error, so the inner error is what a server's `onError` sees.
+const decodeFailure = (schema: TSchema, value: unknown): TransformDecodeCheckError => {
+	try {
+		TransformDecode(schema, [], value);
+	} catch (error) {
+		expect(error).toBeInstanceOf(TransformDecodeError);
+		if (error instanceof TransformDecodeError) {
+			expect(error.error).toBeInstanceOf(TransformDecodeCheckError);
+			if (error.error instanceof TransformDecodeCheckError) return error.error;
+		}
+		throw error;
+	}
+	throw new Error("expected decode to throw");
+};
+
+const encodeFailure = (schema: TSchema, value: unknown): TransformEncodeCheckError => {
+	try {
+		TransformEncode(schema, [], value);
+	} catch (error) {
+		expect(error).toBeInstanceOf(TransformEncodeError);
+		if (error instanceof TransformEncodeError) {
+			expect(error.error).toBeInstanceOf(TransformEncodeCheckError);
+			if (error.error instanceof TransformEncodeCheckError) return error.error;
+		}
+		throw error;
+	}
+	throw new Error("expected encode to throw");
+};
+
+describe("t transform failures", () => {
+	test("IntegerString below its minimum throws TransformDecodeCheckError with the inner schema, converted value and compiler error", () => {
+		const failure = decodeFailure(t.IntegerString({ minimum: 1 }), "0");
+
+		expect(failure.schema).toMatchObject({ type: "integer", minimum: 1 });
+		expect(failure.value).toBe(0);
+		expect(failure.error.type).toBe(ValueErrorType.IntegerMinimum);
+		expect(failure.error.message).toBe("Expected integer to be greater or equal to 1");
+		expect(failure.error.value).toBe(0);
+	});
+
+	test("BoundedInteger above its maximum throws TransformDecodeCheckError", () => {
+		const failure = decodeFailure(BoundedInteger(1, 5, 3), "9");
+
+		expect(failure.schema).toMatchObject({ type: "integer", minimum: 1, maximum: 5 });
+		expect(failure.value).toBe(9);
+		expect(failure.error.type).toBe(ValueErrorType.IntegerMaximum);
+		expect(failure.error.message).toBe("Expected integer to be less or equal to 5");
+	});
+
+	test("valid IntegerString and BoundedInteger values still decode to numbers", () => {
+		expect(TransformDecode(t.IntegerString({ minimum: 1 }), [], "2")).toBe(2);
+		expect(TransformDecode(BoundedInteger(1, 5, 3), [], "3")).toBe(3);
+	});
+
+	test("Numeric below its minimum throws TransformDecodeCheckError", () => {
+		const failure = decodeFailure(t.Numeric({ minimum: 10 }), "5");
+
+		expect(failure.schema).toMatchObject({ type: "number", minimum: 10 });
+		expect(failure.value).toBe(5);
+		expect(failure.error.message).toBe("Expected number to be greater or equal to 10");
+	});
+
+	test("BooleanString with a non-boolean value throws TransformDecodeCheckError", () => {
+		const failure = decodeFailure(t.BooleanString(), 42);
+
+		expect(failure.schema).toMatchObject({ type: "boolean" });
+		expect(failure.value).toBe(42);
+		expect(failure.error.message).toBe("Expected boolean");
+	});
+
+	test("Date with an unparseable string throws TransformDecodeCheckError carrying the invalid date", () => {
+		const failure = decodeFailure(t.Date(), "not-a-date");
+
+		expect(failure.schema).toMatchObject({ type: "Date" });
+		expect(failure.value instanceof Date && Number.isNaN(failure.value.getTime())).toBe(true);
+		expect(failure.error.message).toBe("Expected Date");
+	});
+
+	test("Date encode of an unparseable string throws TransformEncodeCheckError", () => {
+		const failure = encodeFailure(t.Date(), "not-a-date");
+
+		expect(failure.schema).toMatchObject({ type: "Date" });
+		expect(failure.value instanceof Date && Number.isNaN(failure.value.getTime())).toBe(true);
+		expect(failure.error.message).toBe("Expected Date");
+	});
+
+	test("Date encode of a non-date value throws TransformEncodeCheckError", () => {
+		const failure = encodeFailure(t.Date(), 123);
+
+		expect(failure.schema).toMatchObject({ type: "Date" });
+		expect(failure.value).toBe(123);
+		expect(failure.error.message).toBe("Expected Date");
 	});
 });

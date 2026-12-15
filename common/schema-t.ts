@@ -12,11 +12,23 @@ import {
 	Type,
 } from "@sinclair/typebox";
 import { type TypeCheck, TypeCompiler } from "@sinclair/typebox/compiler";
+import { TransformDecodeCheckError, TransformEncodeCheckError } from "@sinclair/typebox/value";
 
-const throwCheckError = <T extends TSchema>(compiler: TypeCheck<T>, value: unknown): never => {
+// Throw TypeBox's typed check errors, not plain `Error`s: a framework decoding a request
+// schema (Elysia) rethrows the callback's error after unwrapping TypeBox's decode wrapper,
+// and consumers map `TransformDecodeCheckError` to a 400 validation answer — a plain
+// `Error` survives that mapping and becomes a 500.
+function throwCheckError<T extends TSchema>(compiler: TypeCheck<T>, value: unknown): never {
 	const error = compiler.Errors(value).First();
-	throw new Error(error?.message ?? "Invalid value");
-};
+	if (error === undefined) throw new Error("Invalid value");
+	throw new TransformDecodeCheckError(compiler.Schema(), value, error);
+}
+
+function throwEncodeCheckError<T extends TSchema>(compiler: TypeCheck<T>, value: unknown): never {
+	const error = compiler.Errors(value).First();
+	if (error === undefined) throw new Error("Invalid value");
+	throw new TransformEncodeCheckError(compiler.Schema(), value, error);
+}
 
 const isLeapYear = (year: number) => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
 
@@ -208,13 +220,12 @@ function DateType(property?: DateOptions): TSchema {
 			if (typeof value === "string") {
 				const parsed = new Date(parseDateTimeEmptySpace(value));
 				if (Number.isNaN(parsed.getTime())) {
-					throwCheckError(compiler, parsed);
+					throwEncodeCheckError(compiler, parsed);
 				}
 				return parsed.toISOString();
 			}
 			if (!compiler.Check(value)) {
-				const firstError = compiler.Errors(value).First();
-				throw new Error(firstError?.message ?? "Invalid value");
+				throwEncodeCheckError(compiler, value);
 			}
 			return value;
 		});
