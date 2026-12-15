@@ -17,6 +17,7 @@ import type {
 	MetadataListInclude,
 	MetadataListItem,
 	MetadataRefreshBody,
+	MetadataSimilarInclude,
 	MetadataSorting,
 	UpdateMetadata,
 } from "@sdk/common/metadata.types";
@@ -174,7 +175,7 @@ export class MetadataClient extends BaseResource {
 
 	listSimilar<F extends string>(
 		metadataId: string,
-		query?: PaginationQuery & FieldsQuery<F> & MetadataImageTypesQuery & { include?: Array<"state"> | undefined },
+		query?: PaginationQuery & FieldsQuery<F> & MetadataImageTypesQuery & { include?: MetadataSimilarInclude[] | undefined },
 		requestOptions?: RequestOptions,
 	): Promise<Page<DiscoverMetadata<F> & { state?: MetadataState }>> {
 		return this._get(`/metadata/${this.segment(metadataId)}/similar`, {

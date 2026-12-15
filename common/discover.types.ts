@@ -2,7 +2,6 @@ import type { SelectFields } from "./contract/fields";
 import { FieldsQuerySchema } from "./contract/filters";
 import { PageResponseSchema } from "./contract/page";
 import {
-	type MetadataListInclude,
 	type MetadataListItem,
 	MetadataListItemSchema,
 	type MetadataNewContentFields,
@@ -125,7 +124,14 @@ export const MetadataWithNewContentSchema = t.Composite([MetadataSchema, Metadat
 export type MetadataWithNewContent = typeof MetadataWithNewContentSchema.static;
 
 /** The `include` fragments every discover list accepts; each is off by default: the list-item fragments of `GET /metadata` without `actions`. */
-export type DiscoverListInclude = Exclude<MetadataListInclude, "actions">;
+export const DISCOVER_INCLUDES = ["state", "images", "genres", "rating"] as const;
+
+export type DiscoverListInclude = (typeof DISCOVER_INCLUDES)[number];
+
+/** The `include` values `GET /discover/recommendations` accepts: every discover fragment plus `reasons`. */
+export const RECOMMENDATION_INCLUDES = [...DISCOVER_INCLUDES, "reasons"] as const;
+
+export type RecommendationInclude = (typeof RECOMMENDATION_INCLUDES)[number];
 
 /** Query of `GET /discover/recommendations`, `/trending` and `/recently-added`. */
 export const DiscoverListQuerySchema = t.Object(
@@ -139,9 +145,7 @@ export const DiscoverListQuerySchema = t.Object(
 		 * one recommendation reason per title at page level.
 		 */
 		include: t.Optional(
-			t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres"), t.Literal("rating"), t.Literal("reasons")]), {
-				maxItems: 5,
-			}),
+			t.Array(t.Union(RECOMMENDATION_INCLUDES.map((name) => t.Literal(name))), { maxItems: RECOMMENDATION_INCLUDES.length }),
 		),
 	},
 	{ $id: "DiscoverListQuery" },
@@ -174,9 +178,7 @@ export const Top10QuerySchema = t.Composite(
 			window: t.Optional(Top10WindowSchema),
 			type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
 			limit: t.Optional(BoundedInteger(1, 50, 10)),
-			include: t.Optional(
-				t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres"), t.Literal("rating")]), { maxItems: 4 }),
-			),
+			include: t.Optional(t.Array(t.Union(DISCOVER_INCLUDES.map((name) => t.Literal(name))), { maxItems: DISCOVER_INCLUDES.length })),
 		}),
 		FieldsQuerySchema,
 		MetadataImageTypesQuerySchema,

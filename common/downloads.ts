@@ -61,7 +61,9 @@ export const MyDownloadsResponseSchema = t.Object(
 export type MyDownloadsResponse = typeof MyDownloadsResponseSchema.static;
 
 /** The `include` values `GET /me/downloads` accepts; every fragment is off by default. */
-export type DownloadsListInclude = "display";
+export const DOWNLOADS_LIST_INCLUDES = ["display"] as const;
+
+export type DownloadsListInclude = (typeof DOWNLOADS_LIST_INCLUDES)[number];
 
 /** `GET /me/downloads` composes the job with its display fields; the pin and these ride only when `include=display` asks for them. */
 export const DownloadsListItemSchema = t.Composite(

@@ -1,10 +1,10 @@
 import type { ServerCapabilities } from "@sdk/common/capabilities";
-import type { ServerInfo } from "@sdk/common/contract/actions";
+import type { ServerInclude, ServerInfo } from "@sdk/common/contract/actions";
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 /** Values `GET /server` can add to its frozen core. */
-export type ServerInclude = "capabilities";
+export type { ServerInclude };
 
 export interface GetServerOptions {
 	include?: readonly ServerInclude[];

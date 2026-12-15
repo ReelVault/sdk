@@ -41,10 +41,14 @@ export const SeasonProgressSchema = t.Object(
 export type SeasonProgress = typeof SeasonProgressSchema.static;
 
 /** The `include` values `GET /seasons/:id` accepts; every fragment is off by default. */
-export type SeasonInclude = "episodes" | "images" | "progress";
+export const SEASON_INCLUDES = ["episodes", "images", "progress"] as const;
+
+export type SeasonInclude = (typeof SEASON_INCLUDES)[number];
 
 /** The `include` values `GET /seasons` accepts; every fragment is off by default. */
-export type SeasonListInclude = "progress";
+export const SEASON_LIST_INCLUDES = ["progress"] as const;
+
+export type SeasonListInclude = (typeof SEASON_LIST_INCLUDES)[number];
 
 /** Query of `GET /seasons/:id`: `fields` projects the core row, `include` adds the named fragments. */
 export type SeasonByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: SeasonInclude[] | undefined };

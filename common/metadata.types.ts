@@ -210,7 +210,14 @@ export type MetadataByIdResponse<F extends string = string> = SelectFields<Metad
 	Omit<typeof MetadataByIdResponseSchema.static, keyof Metadata>;
 
 /** The `include` values `GET /metadata` accepts; every fragment is off by default. */
-export type MetadataListInclude = "state" | "actions" | "images" | "genres" | "rating";
+export const METADATA_LIST_INCLUDES = ["state", "actions", "images", "genres", "rating"] as const;
+
+export type MetadataListInclude = (typeof METADATA_LIST_INCLUDES)[number];
+
+/** The `include` values `GET /metadata/:id/similar` accepts; every fragment is off by default. */
+export const METADATA_SIMILAR_INCLUDES = ["state"] as const;
+
+export type MetadataSimilarInclude = (typeof METADATA_SIMILAR_INCLUDES)[number];
 
 /**
  * `GET /metadata` row: the core title plus its new-content fields always, and

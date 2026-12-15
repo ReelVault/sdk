@@ -131,7 +131,9 @@ export const MediaFileWithRelationSchema = t.Composite(
 export type MediaFileWithRelation = typeof MediaFileWithRelationSchema.static;
 
 /** The `include` values `GET /media-files/:id` accepts; every fragment is off by default. `configuration` (the server path) is administrator-only. */
-export type MediaFileInclude = "state" | "actions" | "streams" | "artifacts" | "chapters" | "configuration";
+export const MEDIA_FILE_INCLUDES = ["state", "actions", "streams", "artifacts", "chapters", "configuration"] as const;
+
+export type MediaFileInclude = (typeof MEDIA_FILE_INCLUDES)[number];
 
 /** Query of `GET /media-files/:id`: `fields` projects the core row, `include` adds the named fragments. */
 export type MediaFileByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: MediaFileInclude[] | undefined };

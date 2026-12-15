@@ -37,7 +37,9 @@ export const PersonWithRelationsSchema = t.Composite(
 export type PersonWithRelations = typeof PersonWithRelationsSchema.static;
 
 /** The `include` values `GET /people` and `GET /people/:id` accept; every fragment is off by default. */
-export type PersonInclude = "image";
+export const PERSON_INCLUDES = ["image"] as const;
+
+export type PersonInclude = (typeof PERSON_INCLUDES)[number];
 
 /** Query of `GET /people/:id`: `fields` projects the core row, `include` adds the named fragments. */
 export type PersonByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: PersonInclude[] | undefined };

@@ -51,7 +51,9 @@ export const EpisodeWithRelationsSchema = t.Composite(
 export type EpisodeWithRelations = typeof EpisodeWithRelationsSchema.static;
 
 /** The `include` values `GET /episodes` and `GET /episodes/:id` accept; every fragment is off by default. */
-export type EpisodeInclude = "state" | "mediaFiles" | "images" | "actions";
+export const EPISODE_INCLUDES = ["state", "mediaFiles", "images", "actions"] as const;
+
+export type EpisodeInclude = (typeof EPISODE_INCLUDES)[number];
 
 /** The active profile's watch state of one episode, returned by `GET /episodes/:id` as `state` when `include=state`. */
 export const EpisodeStateSchema = t.Object(

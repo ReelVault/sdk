@@ -24,7 +24,9 @@ export const UserSchema = EntitySchema(
 export type User = typeof UserSchema.static;
 
 /** The `include` values `GET /admin/users/:id` accepts; every fragment is off by default. */
-export type UserInclude = "profiles" | "sessions";
+export const USER_INCLUDES = ["profiles", "sessions"] as const;
+
+export type UserInclude = (typeof USER_INCLUDES)[number];
 
 /** Query of `GET /admin/users/:id`: the core row always rides in full; `include` adds the named fragments. */
 export interface UserByIdQuery {

@@ -148,7 +148,9 @@ export const CreatePlaybackSessionResponseSchema = t.Composite(
 export type CreatePlaybackSessionResponse = typeof CreatePlaybackSessionResponseSchema.static;
 
 /** The `include` values `GET /playback-sessions/:id` accepts; every fragment is off by default. */
-export type PlaybackSessionInclude = "transcode" | "diagnostics";
+export const PLAYBACK_SESSION_INCLUDES = ["transcode", "diagnostics"] as const;
+
+export type PlaybackSessionInclude = (typeof PLAYBACK_SESSION_INCLUDES)[number];
 
 /** Query of `GET /playback-sessions/:id`: `fields` projects the core row, `include` adds the named fragments. */
 export type PlaybackSessionByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: PlaybackSessionInclude[] | undefined };
@@ -203,7 +205,9 @@ export const PlaybackSessionSummarySchema = t.Object(
 export type PlaybackSessionSummary = typeof PlaybackSessionSummarySchema.static;
 
 /** The `include` values `GET /me/playback-sessions` accepts; every fragment is off by default. */
-export type MyPlaybackSessionsInclude = "display";
+export const MY_PLAYBACK_SESSIONS_INCLUDES = ["display"] as const;
+
+export type MyPlaybackSessionsInclude = (typeof MY_PLAYBACK_SESSIONS_INCLUDES)[number];
 
 /** `GET /me/playback-sessions` row: the summary, plus the title's display fields only when `include=display` asks. */
 export const MyPlaybackSessionsListItemSchema = t.Composite(

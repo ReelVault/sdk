@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Include vocabularies are exported as runtime lists** - every resource include family (`EPISODE_INCLUDES`, `SEASON_INCLUDES`, `METADATA_LIST_INCLUDES`, `PLAYBACK_SESSION_INCLUDES`, `DISCOVER_INCLUDES` and the rest) is an `as const` array in the SDK and its exported type derives from it, so the server and the test host read the same names instead of keeping duplicate lists.
 - **Schema transforms fail with typed TypeBox errors** - query transforms (`Numeric`, `IntegerString`, `BoundedInteger`, `Date` and `BooleanString`) raise `TransformDecodeCheckError` / `TransformEncodeCheckError` carrying the schema, converted value and ValueError instead of a plain `Error`, so a host can map an invalid query value to a validation error rather than a server error.
 - **Auth-provider and profile-policy validation have one source** - `validatePluginAuthProviderRegistration` and `validatePluginProfilePolicyRuleDefault` from `@reelvault/sdk/plugin` are the shared validators the server and the test host call, and the auth-provider and rule bounds are exported from `@reelvault/sdk/common/plugin-runtime-limits` so the test host no longer keeps private copies.
 - **The compatible-progress rule is exported once** - `progressDurationFits` and `selectCompatibleProgress` from `@reelvault/sdk/common/playback-progress.utils` (also on the common barrel) own the ±2-second saved-runtime tolerance and first-compatible-candidate selection, so the server, web UI and app stop keeping private copies of the rule.

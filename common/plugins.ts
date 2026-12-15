@@ -253,7 +253,9 @@ export const PluginConfigDetailsSchema = t.Object(
 export type PluginConfigDetails = typeof PluginConfigDetailsSchema.static;
 
 /** The `include` values `GET /admin/plugins/:id` accepts; every fragment is off by default. */
-export type PluginInclude = "contributions" | "config" | "grant";
+export const PLUGIN_INCLUDES = ["contributions", "config", "grant"] as const;
+
+export type PluginInclude = (typeof PLUGIN_INCLUDES)[number];
 
 /** Query of `GET /admin/plugins/:id`: the core row always rides in full; `include` adds the named fragments. */
 export interface PluginByIdQuery {

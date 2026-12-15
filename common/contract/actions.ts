@@ -79,6 +79,11 @@ export const ServerInfoSchema = t.Object(
 
 export type ServerInfo = typeof ServerInfoSchema.static;
 
+/** The `include` values `GET /server` accepts; every fragment is off by default. */
+export const SERVER_INCLUDES = ["capabilities"] as const;
+
+export type ServerInclude = (typeof SERVER_INCLUDES)[number];
+
 /** The first screen to show: `setup`, `login`, `profiles` or `app`. */
 export const SetupNextSchema = t.Union([t.Literal("setup"), t.Literal("login"), t.Literal("profiles"), t.Literal("app")], {
 	$id: "SetupNext",

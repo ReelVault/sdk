@@ -28,7 +28,9 @@ export const ProfileSchema = t.Object(
 export type Profile = typeof ProfileSchema.static;
 
 /** The `include` values `GET /me/profiles/:id` accepts; every fragment is off by default. */
-export type ProfileInclude = "preferences";
+export const PROFILE_INCLUDES = ["preferences"] as const;
+
+export type ProfileInclude = (typeof PROFILE_INCLUDES)[number];
 
 /** Query of `GET /me/profiles/:id`: `fields` projects the core row, `include` adds the named fragments. */
 export type ProfileByIdQuery<F extends string = string> = FieldsQuery<F> & { include?: ProfileInclude[] | undefined };

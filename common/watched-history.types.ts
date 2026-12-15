@@ -38,7 +38,9 @@ export const WatchedHistoryWithRelationsSchema = t.Composite(
 export type WatchedHistoryWithRelations = typeof WatchedHistoryWithRelationsSchema.static;
 
 /** The `include` values `GET /me/watched-history` accepts; every relation is off by default. */
-export type WatchedHistoryInclude = "metadata" | "episode" | "season" | "backdrop";
+export const WATCHED_HISTORY_INCLUDES = ["metadata", "episode", "season", "backdrop"] as const;
+
+export type WatchedHistoryInclude = (typeof WATCHED_HISTORY_INCLUDES)[number];
 
 /**
  * `GET /me/watched-history` row: the history core row always, and each

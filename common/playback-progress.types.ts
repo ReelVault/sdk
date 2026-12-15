@@ -59,7 +59,9 @@ export const MetadataPlaybackProgressSchema = t.Composite(
 export type MetadataPlaybackProgress = typeof MetadataPlaybackProgressSchema.static;
 
 /** The `include` values `GET /me/playback-progress` accepts; every relation is off by default. */
-export type MetadataPlaybackProgressInclude = "fileProgress" | "episodes";
+export const METADATA_PLAYBACK_PROGRESS_INCLUDES = ["fileProgress", "episodes"] as const;
+
+export type MetadataPlaybackProgressInclude = (typeof METADATA_PLAYBACK_PROGRESS_INCLUDES)[number];
 
 /**
  * `GET /me/playback-progress` aggregate: the title status and episode counts

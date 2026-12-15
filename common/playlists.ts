@@ -103,7 +103,9 @@ assertPlaylistItemsResponseSchema(playlistItemsResponseSchema);
 export const PlaylistItemsResponseSchema = playlistItemsResponseSchema;
 
 /** The `include` values `GET /me/playlists/:id/items` accepts; `metadata` adds each title's card, and `state` together with `metadata` adds the profile's watch state to each card. */
-export type PlaylistItemInclude = "metadata" | "state";
+export const PLAYLIST_ITEM_INCLUDES = ["metadata", "state"] as const;
+
+export type PlaylistItemInclude = (typeof PLAYLIST_ITEM_INCLUDES)[number];
 
 /** `GET /me/playlists/:id/items`: a page of items; `include=metadata` adds each title's card (`fields` projects it; `state` together with `metadata` adds the profile's watch state to each card). The catalog filters narrow the items of any list, the default list included; `watched` is scoped to the active profile server-side. */
 export const PlaylistItemsQuerySchema = t.Composite(

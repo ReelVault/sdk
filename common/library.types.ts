@@ -229,7 +229,9 @@ export const LibraryHealthResponseSchema = t.Object(
 export type LibraryHealthResponse = typeof LibraryHealthResponseSchema.static;
 
 /** The `include` values `GET /libraries` and `GET /libraries/:id` accept; every fragment is off by default. `configuration` (scan/storage/provider policy) is administrator-only. */
-export type LibraryInclude = "actions" | "scan" | "health" | "paths" | "configuration";
+export const LIBRARY_INCLUDES = ["actions", "scan", "health", "paths", "configuration"] as const;
+
+export type LibraryInclude = (typeof LIBRARY_INCLUDES)[number];
 
 /**
  * Query of `GET /libraries/:id`: `fields` projects the core row, `include` adds the named fragments, and
