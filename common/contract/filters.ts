@@ -1,4 +1,4 @@
-import type { Static, TLiteral, TSchema } from "@sinclair/typebox";
+import type { Static, TLiteral, TSchema, TUnion } from "@sinclair/typebox";
 import { t } from "../schema-t";
 import { WireTimestamp } from "../schema-utils";
 import { METADATA_RESOLUTION_VALUES } from "./filter-values";
@@ -106,11 +106,26 @@ function assertEnumList<Values extends EnumValues>(
 	// Type-level narrowing of a runtime-built union of literal/list schemas.
 }
 
-/** A single enum value. The static type is the literal union of `values`. */
-export function EnumFilterSchema<const Values extends EnumValues>(values: Values) {
-	const literals = values.map((value) => t.Literal(value)) as Array<TLiteral<Values[number]>>;
+// Mapped tuple, not `TLiteral<...>[]`: an array union widens to `TUnion<TLiteral<...>[]>` in the
+// emitted declarations, which collapses Elysia's derived query types to `never` in consumers.
+type EnumLiteralTuple<Values extends EnumValues> = {
+	-readonly [Index in keyof Values]: Values[Index] extends string ? TLiteral<Values[Index]> : never;
+};
 
-	return t.Union(literals);
+function assertEnumFilter<Values extends EnumValues>(
+	_schema: TSchema,
+	_witness?: Values[number],
+): asserts _schema is TUnion<EnumLiteralTuple<Values>> {
+	// Type-level narrowing of a runtime-built union of literal schemas.
+}
+
+/** A single enum value. The static type is the literal union of `values`. */
+export function EnumFilterSchema<const Values extends EnumValues>(values: Values): TUnion<EnumLiteralTuple<Values>> {
+	const literals = values.map((value) => t.Literal(value)) as Array<TLiteral<Values[number]>>;
+	const schema = t.Union(literals);
+
+	assertEnumFilter<Values>(schema);
+	return schema;
 }
 
 export type EnumFilter<Values extends EnumValues> = Values[number];

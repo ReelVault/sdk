@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import {
 	BooleanFilterSchema,
@@ -121,6 +122,12 @@ describe("enum filters", () => {
 		const red: EnumFilter<typeof values> = "red";
 
 		expect(red).toBe("red");
+	});
+
+	test("an enum filter is a literal tuple union matching its value array, not an array-mapped union", () => {
+		expect(single.anyOf.map((entry) => (entry as { const: string }).const)).toEqual([...values]);
+		expectTypeOf<(typeof single)["anyOf"]>().toEqualTypeOf<[TLiteral<"red">, TLiteral<"green">, TLiteral<"blue">]>();
+		expectTypeOf<typeof single.static>().toEqualTypeOf<"red" | "green" | "blue">();
 	});
 
 	test("an enum list accepts repeated keys or comma values, at most ten", () => {

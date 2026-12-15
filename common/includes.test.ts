@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import type { ServerInclude as ClientServerInclude } from "../client/resources/server";
 import { COLLECTION_INCLUDES, type CollectionInclude } from "./collection.types";
@@ -179,5 +180,19 @@ describe("include vocabularies", () => {
 		expect(Value.Check(Top10QuerySchema, { include: ["reasons"] })).toBe(false);
 		expect(Value.Check(Top10QuerySchema, { include: ["actions"] })).toBe(false);
 		expect(Value.Check(Top10QuerySchema, { include: ["state", "images", "genres", "rating", "state"] })).toBe(false);
+	});
+
+	test("the discover query schemas use literal tuple unions matching their runtime arrays", () => {
+		const literalValues = (schema: { anyOf: Array<{ const: string }> }): string[] => schema.anyOf.map((entry) => entry.const);
+
+		expect(literalValues(DiscoverListQuerySchema.properties.include.items)).toEqual([...RECOMMENDATION_INCLUDES]);
+		expect(literalValues(Top10QuerySchema.properties.include.items)).toEqual([...DISCOVER_INCLUDES]);
+		type LiteralTuple<Values extends ReadonlyArray<string | number>> = {
+			-readonly [Index in keyof Values]: Values[Index] extends string | number ? TLiteral<Values[Index]> : never;
+		};
+		expectTypeOf<(typeof DiscoverListQuerySchema.properties.include.items)["anyOf"]>().toEqualTypeOf<
+			LiteralTuple<typeof RECOMMENDATION_INCLUDES>
+		>();
+		expectTypeOf<(typeof Top10QuerySchema.properties.include.items)["anyOf"]>().toEqualTypeOf<LiteralTuple<typeof DISCOVER_INCLUDES>>();
 	});
 });

@@ -13,8 +13,20 @@ export const providerEntityTypes = [
 	"episode",
 ] as const;
 
+// Explicit tuple, not `.map(t.Literal)`: an array union widens to `TUnion<TLiteral<...>[]>` in the
+// emitted declarations, which collapses Elysia's derived types to `never` in consumers.
 export const ProviderEntityTypeSchema = t.Union(
-	providerEntityTypes.map((entityType) => t.Literal(entityType)),
+	[
+		t.Literal("movie"),
+		t.Literal("tv_show"),
+		t.Literal("collection"),
+		t.Literal("company"),
+		t.Literal("genre"),
+		t.Literal("keyword"),
+		t.Literal("person"),
+		t.Literal("season"),
+		t.Literal("episode"),
+	],
 	{ $id: "ProviderEntityType" },
 );
 

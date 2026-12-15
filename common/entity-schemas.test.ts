@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { TLiteral } from "@sinclair/typebox";
 import { CollectionSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
 import { EpisodeSchema } from "./episode.types";
@@ -13,7 +14,7 @@ import { MovieSchema } from "./movie.types";
 import { NotificationSchema } from "./notification.types";
 import { PersonSchema } from "./people.types";
 import { ProfileSchema } from "./profile.types";
-import { ProviderSchema } from "./provider-entity.types";
+import { type ProviderEntityType, ProviderEntityTypeSchema, ProviderSchema, providerEntityTypes } from "./provider-entity.types";
 import { SeasonSchema } from "./season.types";
 import { SessionSchema } from "./session.types";
 import { SubtitleEntitySchema } from "./subtitle-entity.types";
@@ -146,5 +147,16 @@ describe("common schema $id completeness", () => {
 	test("BoundedInteger is a parameterized factory, not a schema constant", () => {
 		expect(typeof common.BoundedInteger).toBe("function");
 		expect(common.BoundedInteger(1, 5, 3)).toMatchObject({ anyOf: expect.any(Array) });
+	});
+
+	test("ProviderEntityTypeSchema is a literal tuple union matching the runtime vocabulary", () => {
+		const literalValues = (schema: { anyOf: Array<{ const: string }> }): string[] => schema.anyOf.map((entry) => entry.const);
+		type LiteralTuple<Values extends ReadonlyArray<string | number>> = {
+			-readonly [Index in keyof Values]: Values[Index] extends string | number ? TLiteral<Values[Index]> : never;
+		};
+
+		expect(literalValues(ProviderEntityTypeSchema)).toEqual([...providerEntityTypes]);
+		expectTypeOf<typeof ProviderEntityTypeSchema.static>().toEqualTypeOf<ProviderEntityType>();
+		expectTypeOf<(typeof ProviderEntityTypeSchema)["anyOf"]>().toEqualTypeOf<LiteralTuple<typeof providerEntityTypes>>();
 	});
 });

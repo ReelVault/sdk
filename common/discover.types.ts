@@ -145,7 +145,9 @@ export const DiscoverListQuerySchema = t.Object(
 		 * one recommendation reason per title at page level.
 		 */
 		include: t.Optional(
-			t.Array(t.Union(RECOMMENDATION_INCLUDES.map((name) => t.Literal(name))), { maxItems: RECOMMENDATION_INCLUDES.length }),
+			t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres"), t.Literal("rating"), t.Literal("reasons")]), {
+				maxItems: RECOMMENDATION_INCLUDES.length,
+			}),
 		),
 	},
 	{ $id: "DiscoverListQuery" },
@@ -178,7 +180,11 @@ export const Top10QuerySchema = t.Composite(
 			window: t.Optional(Top10WindowSchema),
 			type: t.Optional(t.Union([t.Literal("movie"), t.Literal("tv_show")])),
 			limit: t.Optional(BoundedInteger(1, 50, 10)),
-			include: t.Optional(t.Array(t.Union(DISCOVER_INCLUDES.map((name) => t.Literal(name))), { maxItems: DISCOVER_INCLUDES.length })),
+			include: t.Optional(
+				t.Array(t.Union([t.Literal("state"), t.Literal("images"), t.Literal("genres"), t.Literal("rating")]), {
+					maxItems: DISCOVER_INCLUDES.length,
+				}),
+			),
 		}),
 		FieldsQuerySchema,
 		MetadataImageTypesQuerySchema,

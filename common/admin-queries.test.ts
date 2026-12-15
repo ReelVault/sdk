@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, expectTypeOf, test } from "bun:test";
+import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import type { AdminClient } from "../client/resources/admin";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
@@ -45,6 +46,14 @@ describe("admin users query", () => {
 
 	test("the public type and the schema carry the same keys", () => {
 		expect(Value.Check(AdminUsersQuerySchema, full)).toBe(true);
+	});
+
+	test("enum filters are literal tuples preserving the concrete query literals", () => {
+		expectTypeOf<(typeof AdminUsersQuerySchema.properties.role)["anyOf"]>().toEqualTypeOf<[TLiteral<"admin">, TLiteral<"user">]>();
+		expectTypeOf<(typeof AdminUsersQuerySchema.properties.status)["anyOf"]>().toEqualTypeOf<[TLiteral<"active">, TLiteral<"blocked">]>();
+		expectTypeOf<NonNullable<AdminUsersQuery["role"]>>().toEqualTypeOf<"admin" | "user">();
+		expectTypeOf<NonNullable<AdminUsersQuery["status"]>>().toEqualTypeOf<"active" | "blocked">();
+		expectTypeOf<NonNullable<AdminUsersQuery["sortBy"]>>().toEqualTypeOf<"name" | "createdAt" | "lastActiveAt">();
 	});
 
 	test("every role, status, sort key and sort order is accepted", () => {

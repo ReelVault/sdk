@@ -1,6 +1,5 @@
 import { PLUGIN_MANIFEST_API_VERSIONS } from "../plugin/vocabulary";
 import { ActionDecisionSchema } from "./contract/actions";
-import { PLUGIN_CAPABILITIES } from "./plugin-runtime-limits";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
@@ -66,10 +65,47 @@ export const PluginGrantViewSchema = t.Object(
 
 export type PluginGrantView = typeof PluginGrantViewSchema.static;
 
+// Explicit tuple, not `.map(t.Literal)`: an array union widens to `TUnion<TLiteral<...>[]>` in the
+// emitted declarations, which collapses Elysia's derived body types to `never` in consumers.
+// The parity test in plugin-grants.test.ts pins these literals to PLUGIN_CAPABILITIES.
 /** The administrator may approve every declared capability or a subset of them. */
 export const ApprovePluginGrantBodySchema = t.Object(
 	{
-		capabilities: t.Optional(t.Array(t.Union(PLUGIN_CAPABILITIES.map((name) => t.Literal(name))))),
+		capabilities: t.Optional(
+			t.Array(
+				t.Union([
+					t.Literal("metadataProvider"),
+					t.Literal("providerAccess"),
+					t.Literal("subtitleProvider"),
+					t.Literal("mediaAnalyzer"),
+					t.Literal("mediaRead"),
+					t.Literal("mediaWrite"),
+					t.Literal("metadataRead"),
+					t.Literal("metadataWrite"),
+					t.Literal("historyRead"),
+					t.Literal("artifactsRead"),
+					t.Literal("artifactsWrite"),
+					t.Literal("ffmpegRun"),
+					t.Literal("markers"),
+					t.Literal("jobs"),
+					t.Literal("eventHandler"),
+					t.Literal("realtimeRooms"),
+					t.Literal("storage"),
+					t.Literal("httpRoute"),
+					t.Literal("httpPublicRoute"),
+					t.Literal("accessPolicy"),
+					t.Literal("notification"),
+					t.Literal("notificationChannel"),
+					t.Literal("httpFetch"),
+					t.Literal("playbackAuthorize"),
+					t.Literal("authProvider"),
+					t.Literal("searchHooks"),
+					t.Literal("discoveryHooks"),
+					t.Literal("pluginService"),
+					t.Literal("profilePolicy"),
+				]),
+			),
+		),
 	},
 	{ $id: "ApprovePluginGrantBody" },
 );
