@@ -16,7 +16,6 @@ export const TaskTriggerSchema = t.Object(
 		timeOfDay: t.Optional(t.String()),
 		dayOfWeek: t.Optional(t.Integer({ minimum: 0, maximum: 6 })),
 		intervalMinutes: t.Optional(t.Integer({ minimum: 1 })),
-		maxRuntimeMinutes: t.Optional(t.Integer({ minimum: 1 })),
 	},
 	{ $id: "TaskTrigger" },
 );

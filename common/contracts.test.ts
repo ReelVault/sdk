@@ -48,6 +48,13 @@ describe("task triggers", () => {
 		expect(Value.Check(TaskTriggerSchema, { id: "server-trigger", type: "interval", intervalMinutes: 15 })).toBe(true);
 		expect(Value.Check(TaskTriggerSchema, { id: 1, type: "startup" })).toBe(false);
 	});
+
+	// TypeBox objects allow extra properties, so Value.Check alone cannot pin the
+	// removal: assert the schema no longer declares the field and Clean drops it.
+	test("do not declare the removed maxRuntimeMinutes field", () => {
+		expect(Object.hasOwn(TaskTriggerSchema.properties, "maxRuntimeMinutes")).toBe(false);
+		expect(Value.Clean(TaskTriggerSchema, { type: "daily", maxRuntimeMinutes: 5 })).toEqual({ type: "daily" });
+	});
 });
 
 describe("bulk id lists", () => {
