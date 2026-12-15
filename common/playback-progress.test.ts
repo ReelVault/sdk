@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
+import { WATCHED_HISTORY_MAX_BULK_IDS as WATCHED_HISTORY_MAX_BULK_IDS_BARREL } from "./index";
 import {
 	type MetadataPlaybackProgressItem,
 	MetadataPlaybackProgressItemSchema,
 	type PlaybackItemStatus,
 	PlaybackItemStatusSchema,
 	type PlaybackProgressItem,
+	WATCHED_HISTORY_MAX_BULK_IDS,
+	WatchStateBulkIdsSchema,
 } from "./playback-progress.types";
 
 const timestamp = "2026-01-01T00:00:00.000Z";
@@ -31,6 +34,22 @@ const unwatched: PlaybackItemStatus = {
 	progress: null,
 	resumePositionSeconds: null,
 };
+
+describe("watched-history bulk ids cap", () => {
+	test("the named cap is the schema's maxItems and is re-exported from the common barrel", () => {
+		expect(WATCHED_HISTORY_MAX_BULK_IDS).toBe(500);
+		expect(WatchStateBulkIdsSchema.properties.ids.maxItems).toBe(WATCHED_HISTORY_MAX_BULK_IDS);
+		expect(WATCHED_HISTORY_MAX_BULK_IDS_BARREL).toBe(WATCHED_HISTORY_MAX_BULK_IDS);
+	});
+
+	test("accepts a full-cap request and refuses one id over, an empty list and a blank id", () => {
+		const atCap = Array.from({ length: WATCHED_HISTORY_MAX_BULK_IDS }, (_, index) => `file-${index}`);
+		expect(Value.Check(WatchStateBulkIdsSchema, { ids: atCap })).toBe(true);
+		expect(Value.Check(WatchStateBulkIdsSchema, { ids: [...atCap, "file-over"] })).toBe(false);
+		expect(Value.Check(WatchStateBulkIdsSchema, { ids: [] })).toBe(false);
+		expect(Value.Check(WatchStateBulkIdsSchema, { ids: [""] })).toBe(false);
+	});
+});
 
 describe("playback item status resume position", () => {
 	test("carries the server-decided resume position in seconds", () => {

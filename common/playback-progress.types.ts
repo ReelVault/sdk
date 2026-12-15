@@ -114,10 +114,13 @@ export const WatchStateScopeSchema = t.Union([t.Literal("file"), t.Literal("titl
 
 export type WatchStateScope = typeof WatchStateScopeSchema.static;
 
+/** Maximum number of ids one watched-history bulk request (`bulk-create` / `bulk-delete`) accepts. */
+export const WATCHED_HISTORY_MAX_BULK_IDS = 500;
+
 /** Request body of `POST /me/watched-history/bulk-create` (mark watched) and `/bulk-delete` (mark unwatched). */
 export const WatchStateBulkIdsSchema = t.Object(
 	{
-		ids: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: 500 }),
+		ids: t.Array(t.String({ minLength: 1, maxLength: 128 }), { minItems: 1, maxItems: WATCHED_HISTORY_MAX_BULK_IDS }),
 	},
 	{ $id: "WatchStateBulkIds" },
 );

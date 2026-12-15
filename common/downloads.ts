@@ -8,12 +8,14 @@ import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
 /** Lifecycle of an offline download job. */
+export const DOWNLOAD_STATUSES = ["pending", "processing", "completed", "failed", "cancelled"] as const;
+
 export const DownloadStatusSchema = t.Union(
-	[t.Literal("pending"), t.Literal("processing"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],
+	DOWNLOAD_STATUSES.map((status) => t.Literal(status)),
 	{ $id: "DownloadStatus" },
 );
 
-export type DownloadStatus = typeof DownloadStatusSchema.static;
+export type DownloadStatus = (typeof DOWNLOAD_STATUSES)[number];
 
 export const DownloadJobSchema = t.Object(
 	{

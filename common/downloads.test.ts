@@ -4,7 +4,10 @@ import { BulkResultSchema } from "./contract/bulk";
 import {
 	AutoDeletePreviewSchema,
 	BulkDownloadsBodySchema,
+	DOWNLOAD_STATUSES,
 	DownloadPlanQuerySchema,
+	type DownloadStatus,
+	DownloadStatusSchema,
 	DownloadsListItemSchema,
 	DownloadsListQuerySchema,
 	DownloadsListResponseSchema,
@@ -14,6 +17,7 @@ import {
 	SmartDownloadPlanSchema,
 	SmartDownloadQueueResponseSchema,
 } from "./downloads";
+import { DOWNLOAD_STATUSES as DOWNLOAD_STATUSES_BARREL } from "./index";
 
 /** The job row the server composes with its pin and display columns in `GET /downloads`. */
 const job = {
@@ -51,6 +55,24 @@ const list = {
 	data: [item],
 	quota: { usedBytes: 1024, maxBytes: 4096 },
 };
+
+describe("download statuses", () => {
+	test("the runtime array holds exactly the lifecycle in order, without duplicates, and rides the common barrel", () => {
+		expect([...DOWNLOAD_STATUSES]).toEqual(["pending", "processing", "completed", "failed", "cancelled"]);
+		expect(new Set(DOWNLOAD_STATUSES).size).toBe(DOWNLOAD_STATUSES.length);
+		expect(DOWNLOAD_STATUSES_BARREL).toBe(DOWNLOAD_STATUSES);
+	});
+
+	test("the DownloadStatus type is the array's element union and the schema accepts only its values", () => {
+		const statuses: readonly DownloadStatus[] = DOWNLOAD_STATUSES;
+		for (const status of statuses) {
+			expect(Value.Check(DownloadStatusSchema, status)).toBe(true);
+		}
+		expect(Value.Check(DownloadStatusSchema, "all")).toBe(false);
+		expect(Value.Check(DownloadStatusSchema, "")).toBe(false);
+		expect(Value.Check(DownloadStatusSchema, "queued")).toBe(false);
+	});
+});
 
 describe("downloads list contracts", () => {
 	test("accepts a server-shaped list item and response", () => {
