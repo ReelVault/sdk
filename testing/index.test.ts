@@ -788,6 +788,130 @@ describe("testing host matches the production contract", () => {
 		expect(host.enqueuedJobs.map((job) => job.options?.operationId)).toEqual(["op-custom", "op-batch"]);
 	});
 
+	test("a duplicate dedupeKey returns the pending job handle without enqueueing twice", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register({ name: "sync", handler: async () => undefined });
+
+		const first = await registration.enqueue({ id: "a" }, { dedupeKey: "sync:a", operationId: "op-first" });
+		const duplicate = await host.jobs.enqueue("sync", { id: "a-again" }, { dedupeKey: "sync:a", operationId: "op-other" });
+
+		expect(duplicate).toEqual(first);
+		expect(host.enqueuedJobs).toEqual([{ name: "sync", data: { id: "a" }, options: { dedupeKey: "sync:a", operationId: "op-first" } }]);
+	});
+
+	test("dedupeKey is scoped to its job and jobs without a key are never deduped", async () => {
+		const host = createPluginTestHost();
+		const sync = await host.jobs.register({ name: "sync", handler: async () => undefined });
+		const other = await host.jobs.register({ name: "other", handler: async () => undefined });
+
+		const syncHandle = await sync.enqueue(null, { dedupeKey: "shared" });
+		const otherHandle = await other.enqueue(null, { dedupeKey: "shared" });
+		const unkeyedA = await sync.enqueue(null);
+		const unkeyedB = await sync.enqueue(null);
+
+		expect(otherHandle.id).not.toBe(syncHandle.id);
+		expect(unkeyedB.id).not.toBe(unkeyedA.id);
+		expect(host.enqueuedJobs.map((job) => job.name)).toEqual(["sync", "other", "sync", "sync"]);
+	});
+
+	test("a dedupeKey is held while its job runs and released when the run settles", async () => {
+		const host = createPluginTestHost();
+		const holder: { registration?: Awaited<ReturnType<typeof host.jobs.register>> | undefined } = {};
+		let duringRun: { enqueued: number } | undefined;
+		const registration = await host.jobs.register({
+			name: "sync",
+			handler: async (job) => {
+				if (job.data && typeof job.data === "object" && "fail" in job.data) throw new TestJobError("broken");
+				await holder.registration?.enqueue({ id: "during" }, { dedupeKey: "sync:held" });
+				duringRun = { enqueued: host.enqueuedJobs.length };
+
+				return "done";
+			},
+		});
+		holder.registration = registration;
+
+		const first = await registration.enqueue({ id: "a" }, { dedupeKey: "sync:held", operationId: "op-first" });
+		expect(await host.runJob("sync", { id: "a" })).toBe("done");
+		// While the handler ran, the running job still owned the key: no second entry.
+		expect(duringRun).toEqual({ enqueued: 1 });
+
+		const afterComplete = await registration.enqueue({ id: "b" }, { dedupeKey: "sync:held", operationId: "op-second" });
+		expect(afterComplete.id).not.toBe(first.id);
+		expect(host.enqueuedJobs.map((job) => job.data)).toEqual([{ id: "a" }, { id: "b" }]);
+
+		const failing = await registration.enqueue({ fail: true }, { dedupeKey: "sync:failed" });
+		await expect(host.runJob("sync", { fail: true })).rejects.toBeInstanceOf(TestJobError);
+		const afterFailure = await registration.enqueue({ fail: true }, { dedupeKey: "sync:failed" });
+
+		expect(afterFailure.id).not.toBe(failing.id);
+		expect(host.enqueuedJobs).toHaveLength(4);
+	});
+
+	test("enqueueMany dedupes duplicates inside the batch and against pending jobs", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register({ name: "sync", handler: async () => undefined });
+
+		const pending = await registration.enqueue({ id: "pending" }, { dedupeKey: "sync:pending", operationId: "op-pending" });
+		const handles = await registration.enqueueMany(
+			[
+				{ data: { id: "pending-again" }, options: { dedupeKey: "sync:pending" } },
+				{ data: { id: "a" }, options: { dedupeKey: "sync:a" } },
+				{ data: { id: "a-again" }, options: { dedupeKey: "sync:a", operationId: "op-duplicate" } },
+				{ data: { id: "c" } },
+			],
+			{ operationId: "op-batch" },
+		);
+
+		expect(handles[0]).toEqual(pending);
+		expect(handles[1]?.id).toBe(handles[2]?.id);
+		expect([handles[1]?.operationId, handles[2]?.operationId]).toEqual(["op-batch", "op-batch"]);
+		expect(handles[3]?.operationId).toBe("op-batch");
+		expect(handles[3]?.id).not.toBe(handles[1]?.id);
+		expect(host.enqueuedJobs.map((job) => job.data)).toEqual([{ id: "pending" }, { id: "a" }, { id: "c" }]);
+	});
+
+	test("runJobWithRetries holds the dedupeKey between attempts and releases it at the end", async () => {
+		const host = createPluginTestHost();
+		let attempts = 0;
+		const registration = await host.jobs.register({
+			name: "flaky",
+			handler: async () => {
+				attempts += 1;
+				if (attempts === 1) throw new TestJobError("first attempt");
+				await registration.enqueue({ id: "x" }, { dedupeKey: "flaky:x" });
+
+				return "recovered";
+			},
+		});
+
+		const first = await registration.enqueue({ id: "x" }, { dedupeKey: "flaky:x" });
+		const result = await host.runJobWithRetries("flaky", { id: "x" }, { attempts: 2 });
+
+		expect(result.error).toBeUndefined();
+		expect(host.enqueuedJobs).toHaveLength(1);
+		const afterRetries = await registration.enqueue({ id: "x" }, { dedupeKey: "flaky:x" });
+
+		expect(afterRetries.id).not.toBe(first.id);
+		expect(host.enqueuedJobs).toHaveLength(2);
+	});
+
+	test("dedupe state is per host and a disposed host refuses enqueue", async () => {
+		const firstHost = createPluginTestHost();
+		const secondHost = createPluginTestHost();
+		const first = await firstHost.jobs.register({ name: "sync", handler: async () => undefined });
+		const second = await secondHost.jobs.register({ name: "sync", handler: async () => undefined });
+
+		await first.enqueue(null, { dedupeKey: "shared" });
+		await second.enqueue(null, { dedupeKey: "shared" });
+
+		expect(firstHost.enqueuedJobs).toHaveLength(1);
+		expect(secondHost.enqueuedJobs).toHaveLength(1);
+
+		await firstHost.dispose();
+		await expect(first.enqueue(null, { dedupeKey: "shared" })).rejects.toMatchObject({ code: "plugin.scope_disposed" });
+		expect(firstHost.enqueuedJobs).toHaveLength(1);
+	});
+
 	test("named jobs stay addressable by name while legacy trigger ids are normalized", async () => {
 		const host = createPluginTestHost();
 		const registration = await host.jobs.register({

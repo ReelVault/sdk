@@ -103,6 +103,14 @@ export function retryDelayMs(backoff: { type: BackoffType; delayMs: number } | u
 	return Math.min(backoff.delayMs * 2 ** Math.max(0, attempt - 1), PLUGIN_MAX_JOB_RETRY_DELAY_MS);
 }
 
+/** One active (pending or running) deduped job: the handle a duplicate enqueue returns instead of a second entry. */
+export interface ActiveDedupeJob {
+	id: string;
+	operationId: string | undefined;
+	/** `JSON.stringify` of the serialized data, so a driver run can release the entry it ran. */
+	dataKey: string;
+}
+
 export interface PluginJobRegistryState {
 	jobs: PluginJobDefinition[];
 	tasks: PluginScheduledTaskDefinition[];
@@ -110,6 +118,21 @@ export interface PluginJobRegistryState {
 	taskCount: number;
 	/** Every trigger id the plugin already owns, explicit or generated, across all jobs and tasks (the server's plugin-wide `usedTriggerIds`). */
 	usedTriggerIds: Set<string>;
+	/**
+	 * Active deduped jobs keyed by `${workerId}\0${dedupeKey}` — the test-host twin of the server's
+	 * partial unique index on `(worker_id, dedupe_key)` over pending/running rows. An entry lives
+	 * from enqueue until a driver run of that job settles (see `releaseActiveDedupeJob`).
+	 */
+	activeDedupeJobs: Map<string, ActiveDedupeJob>;
+}
+
+function dedupeMapKey(workerId: string, dedupeKey: string): string {
+	return `${workerId}\u0000${dedupeKey}`;
+}
+
+/** The match key for serialized job data (`undefined` data has no JSON text). */
+function dedupeDataKey(serialized: unknown): string {
+	return serialized === undefined ? "\u0000undefined" : JSON.stringify(serialized);
 }
 
 export function jobWorkerId(name: string): string {
@@ -269,9 +292,10 @@ export function registerJob<TData = unknown, TResult = unknown>(
 		id: workerId,
 		name,
 		triggerIds: ids,
-		enqueue: (data, options) => enqueueJob(enqueuedJobs, state.jobs, (capability) => requireCapability(capability), name, data, options),
+		enqueue: (data, options) =>
+			enqueueJob(state, enqueuedJobs, state.jobs, (capability) => requireCapability(capability), name, data, options),
 		enqueueMany: (items, commonOptions) =>
-			enqueueManyJobs(enqueuedJobs, state.jobs, (capability) => requireCapability(capability), name, items, commonOptions),
+			enqueueManyJobs(state, enqueuedJobs, state.jobs, (capability) => requireCapability(capability), name, items, commonOptions),
 	});
 }
 
@@ -369,6 +393,7 @@ export function serializeJobData(data: unknown, jobName: string): unknown {
 }
 
 export function enqueueJob(
+	state: PluginJobRegistryState,
 	enqueuedJobs: EnqueuedPluginJob[],
 	registeredJobs: readonly PluginJobDefinition[],
 	requireCapability: (capability: PluginCapabilityName) => void,
@@ -385,13 +410,26 @@ export function enqueueJob(
 		const name = job.name;
 		const serialized = serializeJobData(data, name);
 		const normalized = normalizeEnqueueOptions(options);
+		const operationId = normalized?.operationId;
+		const dedupeKey = normalized?.dedupeKey;
+		if (dedupeKey) {
+			// Production keeps the existing pending/running row: a duplicate returns
+			// its handle (id and operation) and enqueues nothing.
+			const existing = state.activeDedupeJobs.get(dedupeMapKey(jobWorkerId(name), dedupeKey));
+			if (existing) return { id: existing.id, name, operationId: existing.operationId };
+		}
+		const id = crypto.randomUUID();
 		enqueuedJobs.push({ name, data: serialized, options: normalized });
+		if (dedupeKey) {
+			state.activeDedupeJobs.set(dedupeMapKey(jobWorkerId(name), dedupeKey), { id, operationId, dataKey: dedupeDataKey(serialized) });
+		}
 
-		return { id: crypto.randomUUID(), name, operationId: normalized?.operationId };
+		return { id, name, operationId };
 	});
 }
 
 export function enqueueManyJobs(
+	state: PluginJobRegistryState,
 	enqueuedJobs: EnqueuedPluginJob[],
 	registeredJobs: readonly PluginJobDefinition[],
 	requireCapability: (capability: PluginCapabilityName) => void,
@@ -406,15 +444,72 @@ export function enqueueManyJobs(
 			fail("validation", "plugin.job_not_registered", `Plugin job "${nameOrId}" is not registered`, { job: nameOrId });
 		}
 		const name = job.name;
+		const workerId = jobWorkerId(name);
 		const opId = commonOptions?.operationId ?? crypto.randomUUID();
-		// Every item is serialized before any is stored, so a bad item enqueues nothing.
+		// Every item is serialized before any is stored or claimed, so a bad item enqueues nothing.
 		const prepared = items.map((item) => {
 			const opts = normalizeEnqueueOptions({ ...item.options, operationId: item.options?.operationId ?? opId });
+			const entry: EnqueuedPluginJob = { name, data: serializeJobData(item.data, name), options: opts };
 
-			return { entry: { name, data: serializeJobData(item.data, name), options: opts }, operationId: opts?.operationId ?? opId };
+			return { entry, operationId: opts?.operationId ?? opId, dedupeKey: opts?.dedupeKey };
 		});
-		for (const { entry } of prepared) enqueuedJobs.push(entry);
+		const handles: PluginJobHandle[] = [];
+		for (const { entry, operationId, dedupeKey } of prepared) {
+			if (dedupeKey) {
+				const mapKey = dedupeMapKey(workerId, dedupeKey);
+				const existing = state.activeDedupeJobs.get(mapKey);
+				if (existing) {
+					handles.push({ id: existing.id, name, operationId: existing.operationId });
+					continue;
+				}
+				const id = crypto.randomUUID();
+				enqueuedJobs.push(entry);
+				state.activeDedupeJobs.set(mapKey, { id, operationId, dataKey: dedupeDataKey(entry.data) });
+				handles.push({ id, name, operationId });
+			} else {
+				enqueuedJobs.push(entry);
+				handles.push({ id: crypto.randomUUID(), name, operationId });
+			}
+		}
 
-		return prepared.map(({ operationId }) => ({ id: crypto.randomUUID(), name, operationId }));
+		return handles;
 	});
+}
+
+/**
+ * Releases the active dedupe entry a driver run ran, mirroring the server's
+ * pending/running window ending when the job settles. The driver run is not
+ * linked to an enqueue handle, so the entry is matched by worker plus the
+ * run's operationId when given, else by its serialized data; a run that
+ * matches nothing (never enqueued, or data the test never enqueued) releases
+ * nothing. Direct handler calls bypass the driver and release nothing.
+ */
+export function releaseActiveDedupeJob(
+	state: PluginJobRegistryState,
+	registeredJobs: readonly PluginJobDefinition[],
+	nameOrId: string,
+	data: unknown,
+	operationId: string | undefined,
+): void {
+	const job = resolveJob(registeredJobs, nameOrId);
+	if (job?.name === undefined) return;
+	let serialized: unknown;
+	try {
+		serialized = serializeJobData(data, job.name);
+	} catch {
+		return;
+	}
+	const workerId = jobWorkerId(job.name);
+	const dataKey = dedupeDataKey(serialized);
+	let fallbackKey: string | undefined;
+	for (const [mapKey, active] of state.activeDedupeJobs) {
+		if (!mapKey.startsWith(`${workerId}\u0000`)) continue;
+		if (operationId !== undefined && active.operationId === operationId) {
+			state.activeDedupeJobs.delete(mapKey);
+
+			return;
+		}
+		if (fallbackKey === undefined && active.dataKey === dataKey) fallbackKey = mapKey;
+	}
+	if (fallbackKey !== undefined) state.activeDedupeJobs.delete(fallbackKey);
 }

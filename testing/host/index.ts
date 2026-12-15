@@ -143,6 +143,7 @@ import {
 	type PluginJobRegistryState,
 	registerJob,
 	registerScheduledTask,
+	releaseActiveDedupeJob,
 	retryDelayMs,
 } from "./jobs";
 import { clearMarkers, listMarkers, setMarkers } from "./markers";
@@ -232,6 +233,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		jobCount: 0,
 		taskCount: 0,
 		usedTriggerIds: new Set<string>(),
+		activeDedupeJobs: new Map(),
 	};
 	readonly registeredRoutes: PluginHttpRoute[] = [];
 	readonly registeredAccessPolicies: PluginAccessPolicy[] = [];
@@ -331,6 +333,8 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	private notificationQuotaDay = "";
 	private notificationCountToday = 0;
 	private jobRunCount = 0;
+	/** Depth of `runJobWithRetries` loops: a job between attempts is still pending in production, so its dedupeKey stays held until the loop ends. */
+	private jobRetryDepth = 0;
 
 	/**
 	 * Dispatches to the providers registered through `register` — each is
@@ -498,9 +502,25 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		): Promise<PluginJobRegistration<TData>> =>
 			registerJob(this.jobRegistry, this.enqueuedJobs, (capability) => this.useCapability(capability), definition),
 		enqueue: (name: string, data: unknown, options?: PluginEnqueueOptions): Promise<PluginJobHandle> =>
-			enqueueJob(this.enqueuedJobs, this.registeredJobs, (capability) => this.useCapability(capability), name, data, options),
+			enqueueJob(
+				this.jobRegistry,
+				this.enqueuedJobs,
+				this.registeredJobs,
+				(capability) => this.useCapability(capability),
+				name,
+				data,
+				options,
+			),
 		enqueueMany: (name: string, items: readonly PluginJobBatchItem[], commonOptions?: PluginJobBatchOptions): Promise<PluginJobHandle[]> =>
-			enqueueManyJobs(this.enqueuedJobs, this.registeredJobs, (capability) => this.useCapability(capability), name, items, commonOptions),
+			enqueueManyJobs(
+				this.jobRegistry,
+				this.enqueuedJobs,
+				this.registeredJobs,
+				(capability) => this.useCapability(capability),
+				name,
+				items,
+				commonOptions,
+			),
 	};
 
 	readonly tasks = {
@@ -806,20 +826,31 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		}
 	}
 
-	/** Test driver: runs a registered job handler once with a production-shaped context. */
+	/**
+	 * Test driver: runs a registered job handler once with a production-shaped context.
+	 * Settling (success, failure or timeout) releases the dedupeKey of the matching
+	 * enqueued job, like the server's active window ends; inside `runJobWithRetries`
+	 * the release waits for the loop's final attempt.
+	 */
 	async runJob(name: string, data: unknown, options?: PluginTestHostJobOptions): Promise<unknown> {
 		this.assertNotDisposed("jobs");
 
-		return await runJobDriver(
-			this.registeredJobs,
-			this.logger,
-			() => `test-job-${++this.jobRunCount}`,
-			(entry) => this.jobProgress.push(entry),
-			name,
-			data,
-			options,
-			this.jobTimeoutMs,
-		);
+		try {
+			return await runJobDriver(
+				this.registeredJobs,
+				this.logger,
+				() => `test-job-${++this.jobRunCount}`,
+				(entry) => this.jobProgress.push(entry),
+				name,
+				data,
+				options,
+				this.jobTimeoutMs,
+			);
+		} finally {
+			if (this.jobRetryDepth === 0) {
+				releaseActiveDedupeJob(this.jobRegistry, this.registeredJobs, name, data, options?.operationId);
+			}
+		}
 	}
 
 	/**
@@ -842,16 +873,26 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		const results: unknown[] = [];
 		const delaysMs: number[] = [];
 
-		for (let attempt = startAttempt; ; attempt++) {
-			attemptsRun.push(attempt);
-			try {
-				results.push(await this.runJob(name, data, { operationId: options.operationId, attempt }));
+		this.jobRetryDepth += 1;
+		try {
+			for (let attempt = startAttempt; ; attempt++) {
+				attemptsRun.push(attempt);
+				try {
+					results.push(await this.runJob(name, data, { operationId: options.operationId, attempt }));
+					releaseActiveDedupeJob(this.jobRegistry, this.registeredJobs, name, data, options.operationId);
 
-				return { attemptsRun, results, delaysMs };
-			} catch (error) {
-				if (attempt >= totalAttempts) return { attemptsRun, results, delaysMs, error };
-				delaysMs.push(retryDelayMs(backoff, attempt));
+					return { attemptsRun, results, delaysMs };
+				} catch (error) {
+					if (attempt >= totalAttempts) {
+						releaseActiveDedupeJob(this.jobRegistry, this.registeredJobs, name, data, options.operationId);
+
+						return { attemptsRun, results, delaysMs, error };
+					}
+					delaysMs.push(retryDelayMs(backoff, attempt));
+				}
 			}
+		} finally {
+			this.jobRetryDepth -= 1;
 		}
 	}
 
@@ -1022,6 +1063,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		}
 		this.testRooms.clear();
 		this.onlineRoomUsers.clear();
+		this.jobRegistry.activeDedupeJobs.clear();
 
 		await this.flush();
 
