@@ -2,6 +2,7 @@
 
 ### Features
 
+- **The compatible-progress rule is exported once** - `progressDurationFits` and `selectCompatibleProgress` from `@reelvault/sdk/common/playback-progress.utils` (also on the common barrel) own the ±2-second saved-runtime tolerance and first-compatible-candidate selection, so the server, web UI and app stop keeping private copies of the rule.
 - **Plugin checksum and signature failures have catalogued codes** - `ERROR_CODES` includes `plugin.checksum_invalid` and `plugin.signature_invalid`, the codes the server's manifest validator already raises, so the error catalog and schema accept them instead of treating them as unknown.
 - **A plugin's parsed config keeps its inferred type** - `definePlugin` threads the config field shape to `plugin.config`, so `plugin.config.parse(...)` returns the exact inferred config type (including defaults and select unions) instead of the broad `PluginConfig`; interface-declared field shapes are accepted too.
 - **Playback plans expose the server's resume target and preferred file** - `SmartPlaySuggestion` and `PlaybackItemStatus` gain optional nullable `resumePositionSeconds` (null means start from the beginning; absent means not resolved yet), and episode reads carry optional nullable `preferredMediaFileId` whenever their `mediaFiles` are resolved.

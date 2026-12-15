@@ -145,6 +145,7 @@ export default defineConfig({
 		"./common/playback-decision.ts",
 		"./common/playback-diagnostics.ts",
 		"./common/playback-progress.types.ts",
+		"./common/playback-progress.utils.ts",
 		"./common/playback-sessions.ts",
 		"./common/playback.constants.ts",
 		"./common/playback.ts",

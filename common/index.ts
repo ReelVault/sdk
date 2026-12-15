@@ -64,6 +64,7 @@ export * from "./pagination";
 export * from "./people.types";
 export * from "./playback";
 export * from "./playback-progress.types";
+export * from "./playback-progress.utils";
 export * from "./playback-sessions";
 export * from "./playlists";
 export * from "./plugin-catalog";
