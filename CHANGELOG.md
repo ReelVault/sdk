@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Playback plans expose the server's resume target and preferred file** - `SmartPlaySuggestion` and `PlaybackItemStatus` gain optional nullable `resumePositionSeconds` (null means start from the beginning; absent means not resolved yet), and episode reads carry optional nullable `preferredMediaFileId` whenever their `mediaFiles` are resolved.
 - **The plugin test host matches server grants, hosts, context and retries** - test host options can declare and grant capabilities for v2 manifests, enforce declared HTTP hosts and the per-minute request quota, bind a shared request context for profile policies and history, record job retry/backoff attempts without sleeping (`runJobWithRetries`), treat a missing route caller as anonymous, and support `flush()` and idempotent `dispose()` refusing later calls with `plugin.scope_disposed`.
 - **Plugin validation helpers and a typed test host** - `@reelvault/sdk/plugin` exports the shared cron and ffmpeg request validators, `createPluginTestHost` is generic over the plugin config, takes a closed `PluginTestHostOptions<Config>` with `config` separated from host options, and `createPluginManifestTestHost` derives declared capabilities and api version from a manifest; the old flat host fields remain as compatible aliases.
 - **The SDK states the current API contract version** - `API_CONTRACT_VERSION` (`"1.7.0"`) is exported from `@reelvault/sdk/common` (and its contract version module); `/server` reports the current contract while `/health` reports the oldest one the server still answers.

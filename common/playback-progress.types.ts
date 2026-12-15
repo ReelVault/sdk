@@ -25,6 +25,15 @@ export const PlaybackItemStatusSchema = t.Object(
 	{
 		status: PlaybackStatusSchema,
 		progress: t.Nullable(PlaybackProgressItemSchema),
+		/**
+		 * Server-decided position, in seconds, at which playback of this item
+		 * resumes — after the completion/near-end and compatible-version
+		 * progress rules, so clients seek there instead of re-deriving a resume
+		 * point from `progress`. Absent when the server has not resolved one
+		 * (additive rollout); null when there is nothing to resume (unwatched,
+		 * completed or near-end — playback starts from the beginning).
+		 */
+		resumePositionSeconds: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
 	},
 	{ $id: "PlaybackItemStatus" },
 );

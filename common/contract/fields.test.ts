@@ -18,7 +18,8 @@ const common = await import("../index");
 const EXPECTED_OPTIONAL_PROPERTIES: Record<string, readonly string[]> = {
 	CollectionByIdResponseSchema: ["actions", "images", "metadataCount", "providers"],
 	DownloadsListItemSchema: ["actions", "episodeNumber", "episodeTitle", "mediaType", "pinned", "seasonNumber", "title", "type"],
-	EpisodeByIdResponseSchema: ["actions", "images", "mediaFiles", "state"],
+	// `preferredMediaFileId` (RQ-021) is the server-chosen file among `mediaFiles`; additive-optional until the server resolves it.
+	EpisodeByIdResponseSchema: ["actions", "images", "mediaFiles", "preferredMediaFileId", "state"],
 	LibraryByIdResponseSchema: ["actions", "configuration", "health", "paths", "scan"],
 	LibraryListItemSchema: [
 		"actions",

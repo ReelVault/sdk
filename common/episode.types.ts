@@ -35,6 +35,14 @@ export const EpisodeWithRelationsSchema = t.Composite(
 		EpisodeSchema,
 		t.Object({
 			mediaFiles: t.Array(MediaFileSchema),
+			/**
+			 * The server-chosen media file to play when the client does not pick a
+			 * version itself (the server's preferred-file rule: the default file,
+			 * else the newest `updatedAt`), so clients stop deriving it with
+			 * `isDefault ?? files[0]`. Absent when the server has not resolved one
+			 * (additive rollout); null when no media file is available to play.
+			 */
+			preferredMediaFileId: t.Optional(t.Nullable(t.String())),
 		}),
 	],
 	{ $id: "EpisodeWithRelations" },
@@ -62,12 +70,16 @@ export type EpisodeByIdQuery<F extends string = string> = FieldsQuery<F> & { inc
 /**
  * `GET /episodes/:id` response: the frozen core row always, and each `include`
  * fragment — media files, watch state, actions — only when its value was requested.
+ * `preferredMediaFileId` is not an `include`: the server-chosen file among
+ * `mediaFiles` (see `EpisodeWithRelations`), sent alongside them when the
+ * server resolves the episode's files and absent otherwise.
  */
 export const EpisodeByIdResponseSchema = t.Composite(
 	[
 		EpisodeSchema,
 		t.Object({
 			mediaFiles: t.Optional(t.Array(MediaFileSchema)),
+			preferredMediaFileId: EpisodeWithRelationsSchema.properties.preferredMediaFileId,
 			images: t.Optional(
 				t.Array(
 					t.Object({
