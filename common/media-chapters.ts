@@ -98,17 +98,6 @@ export const SegmentDecisionSchema = t.Object(
 
 export type SegmentDecision = typeof SegmentDecisionSchema.static;
 
-/** Player skip decisions and the profile's per-type modes. */
-export const SegmentDecisionViewSchema = t.Object(
-	{
-		segments: t.Array(SegmentDecisionSchema),
-		segmentModes: SegmentModesSchema,
-	},
-	{ $id: "SegmentDecisionView" },
-);
-
-export type SegmentDecisionView = typeof SegmentDecisionViewSchema.static;
-
 export const SessionSegmentModesSchema = t.Object({ segmentModes: SegmentModesSchema }, { $id: "SessionSegmentModes" });
 
 export type SessionSegmentModes = typeof SessionSegmentModesSchema.static;

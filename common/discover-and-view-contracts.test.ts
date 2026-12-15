@@ -12,8 +12,8 @@ import { CreateLibrarySchema, LibraryTypeSchema } from "./library.types";
 import {
 	MediaChapterListSchema,
 	MediaChaptersResponseSchema,
-	SegmentDecisionViewSchema,
 	SegmentModesSchema,
+	SessionSegmentModesSchema,
 	SubtitleDelayFieldSchema,
 	UpdateMediaFilePreferencesBodySchema,
 } from "./media-chapters";
@@ -120,16 +120,12 @@ describe("media chapter and segment contracts", () => {
 		expect(Value.Check(UpdateMediaFilePreferencesBodySchema, { subtitleDelayMs: 10_001 })).toBe(false);
 	});
 
-	test("segment decisions carry a known mode and offer flags", () => {
+	test("segment modes carry a known mode", () => {
 		const modes = { intro: "auto", credits: "never", recap: "ask", preview: "auto", chapter: "auto", highlight: "auto" };
 		expect(Value.Check(SegmentModesSchema, modes)).toBe(true);
-		expect(
-			Value.Check(SegmentDecisionViewSchema, {
-				segments: [{ markerId: "marker-1", type: "intro", mode: "auto", autoSkip: true, offer: false }],
-				segmentModes: modes,
-			}),
-		).toBe(true);
-		expect(Value.Check(SegmentDecisionViewSchema, { segments: [], segmentModes: { ...modes, intro: "skip" } })).toBe(false);
+		expect(Value.Check(SessionSegmentModesSchema, { segmentModes: modes })).toBe(true);
+		expect(Value.Check(SegmentModesSchema, { ...modes, intro: "skip" })).toBe(false);
+		expect(Value.Check(SessionSegmentModesSchema, { segmentModes: { ...modes, intro: "skip" } })).toBe(false);
 	});
 });
 
