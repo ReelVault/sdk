@@ -22,7 +22,10 @@ export function setMarkers(
 		if (validation.reason === "not-array") {
 			fail("validation", "plugin.marker_invalid", `Plugin '${TEST_PLUGIN_ID}' markers must be an array`, { plugin: TEST_PLUGIN_ID });
 		}
-		const params = typeof validation.type === "string" ? { plugin: TEST_PLUGIN_ID, type: validation.type } : { plugin: TEST_PLUGIN_ID };
+		// Like the server, string/number types are carried in params; objects are never dumped
+		// (boolean/null/undefined types have no representable value in the test-host params type).
+		const { type } = validation;
+		const params = typeof type === "string" || typeof type === "number" ? { plugin: TEST_PLUGIN_ID, type } : { plugin: TEST_PLUGIN_ID };
 		fail("validation", "plugin.marker_invalid", `Plugin '${TEST_PLUGIN_ID}' marker is invalid`, params);
 	}
 

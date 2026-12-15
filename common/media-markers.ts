@@ -16,15 +16,19 @@ export const mediaMarkerSources = ["automatic", "manual", "plugin"] as const;
 
 export type MediaMarkerSource = (typeof mediaMarkerSources)[number];
 
+const MediaMarkerTypeSchema = t.Union(mediaMarkerTypes.map((type) => t.Literal(type)));
+
+const MediaMarkerSourceSchema = t.Union(mediaMarkerSources.map((source) => t.Literal(source)));
+
 export const MediaMarkerSchema = t.Object(
 	{
 		id: t.String(),
 		mediaFileId: t.String(),
-		type: t.Union([t.Literal("intro"), t.Literal("credits"), t.Literal("recap"), t.Literal("chapter"), t.Literal("highlight")]),
+		type: MediaMarkerTypeSchema,
 		startSeconds: t.Number({ minimum: 0 }),
 		endSeconds: t.Number({ minimum: 0 }),
 		label: t.Nullable(t.String()),
-		source: t.Union([t.Literal("automatic"), t.Literal("manual"), t.Literal("plugin")]),
+		source: MediaMarkerSourceSchema,
 		pluginId: t.Nullable(t.String()),
 		createdAt: WireTimestamp,
 		updatedAt: WireTimestamp,
@@ -62,11 +66,11 @@ export type MediaMarkerListQuery = typeof MediaMarkerListQuerySchema.static;
 
 export const CreateMediaMarkerSchema = t.Object(
 	{
-		type: t.Union([t.Literal("intro"), t.Literal("credits"), t.Literal("recap"), t.Literal("chapter"), t.Literal("highlight")]),
+		type: MediaMarkerTypeSchema,
 		startSeconds: t.Number({ minimum: 0 }),
 		endSeconds: t.Number({ minimum: 0 }),
 		label: t.Optional(t.String()),
-		source: t.Optional(t.Union([t.Literal("automatic"), t.Literal("manual"), t.Literal("plugin")])),
+		source: t.Optional(MediaMarkerSourceSchema),
 		pluginId: t.Optional(t.String()),
 	},
 	{ $id: "CreateMediaMarker" },

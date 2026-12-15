@@ -422,6 +422,26 @@ describe("testing host matches the production contract", () => {
 		expect(host.getAllMarkers("mf-1")).toEqual([manualMarker()]);
 	});
 
+	test("a non-string marker type is carried in the error params like the server, objects are not dumped", async () => {
+		const host = hostWithMediaFile();
+
+		await expect(host.markers.set("mf-1", [{ type: 7, startSeconds: 0, endSeconds: 1 }] as never)).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.marker_invalid",
+			params: { plugin: "test-plugin", type: 7 },
+		});
+		await expect(host.markers.set("mf-1", [{ type: "bogus", startSeconds: 0, endSeconds: 1 }] as never)).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.marker_invalid",
+			params: { plugin: "test-plugin", type: "bogus" },
+		});
+		await expect(host.markers.set("mf-1", [{ type: { bogus: true }, startSeconds: 0, endSeconds: 1 }] as never)).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.marker_invalid",
+			params: { plugin: "test-plugin" },
+		});
+	});
+
 	test("marker validation runs before the media-file existence check, like the server", async () => {
 		const host = createPluginTestHost();
 
@@ -3474,6 +3494,9 @@ describe("testing host matches the production contract", () => {
 		expect(ids(await history.read({ profileId: "profile-1", limit: -1 }))).toEqual(["new"]);
 		expect(await history.read({ profileId: "profile-1", limit: Number.NaN })).toHaveLength(3);
 		expect(ids(await history.read({ profileId: "profile-1", offset: -2 }))).toEqual(["new", "mid", "old"]);
+		expect(ids(await history.read({ profileId: "profile-1", offset: Number.NaN }))).toEqual(["new", "mid", "old"]);
+		expect(ids(await history.read({ profileId: "profile-1", offset: Number.POSITIVE_INFINITY }))).toEqual(["new", "mid", "old"]);
+		expect(ids(await history.read({ profileId: "profile-1", offset: Number.NEGATIVE_INFINITY }))).toEqual(["new", "mid", "old"]);
 		expect(ids(await history.read({ profileId: "profile-1", since: "2026-01-02T00:00:00Z" }))).toEqual(["new", "mid"]);
 		await expect(history.read({ profileId: "profile-1", since: "not-a-date" })).rejects.toMatchObject({
 			category: "validation",

@@ -27,11 +27,11 @@ function pageLimit(limit: number | undefined): number {
 	return Number.isNaN(truncated) ? HISTORY_DEFAULT_LIMIT : Math.min(Math.max(truncated, 1), HISTORY_MAX_LIMIT);
 }
 
-/** The production page bounds: a negative or unusable offset reads as the start of the list. */
+/** The production page bounds: a negative or non-finite offset reads as the start of the list. */
 function pageOffset(offset: number | undefined): number {
-	const truncated = Math.trunc(offset ?? 0);
+	const requested = offset ?? 0;
 
-	return Number.isNaN(truncated) ? 0 : Math.max(0, truncated);
+	return Number.isFinite(requested) ? Math.max(0, Math.trunc(requested)) : 0;
 }
 
 /** An ISO 8601 lower bound; an invalid date is refused instead of silently matching nothing, as in production. */

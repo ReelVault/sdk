@@ -1,5 +1,29 @@
-import { describe, expect, test } from "bun:test";
-import { isMediaMarkerType, validatePluginMarkers } from "./media-markers";
+import { describe, expect, expectTypeOf, test } from "bun:test";
+import {
+	CreateMediaMarkerSchema,
+	isMediaMarkerType,
+	MediaMarkerSchema,
+	type MediaMarkerSource,
+	type MediaMarkerType,
+	mediaMarkerSources,
+	mediaMarkerTypes,
+	validatePluginMarkers,
+} from "./media-markers";
+
+describe("media marker schema vocabulary", () => {
+	test("schema literal unions match the shared type and source arrays", () => {
+		const literalValues = (schema: { anyOf: Array<{ const: string }> }): string[] => schema.anyOf.map((entry) => entry.const);
+
+		expect(literalValues(MediaMarkerSchema.properties.type)).toEqual([...mediaMarkerTypes]);
+		expect(literalValues(CreateMediaMarkerSchema.properties.type)).toEqual([...mediaMarkerTypes]);
+		expect(literalValues(MediaMarkerSchema.properties.source)).toEqual([...mediaMarkerSources]);
+		expect(literalValues(CreateMediaMarkerSchema.properties.source)).toEqual([...mediaMarkerSources]);
+		expectTypeOf<(typeof MediaMarkerSchema.static)["type"]>().toEqualTypeOf<MediaMarkerType>();
+		expectTypeOf<(typeof CreateMediaMarkerSchema.static)["type"]>().toEqualTypeOf<MediaMarkerType>();
+		expectTypeOf<(typeof MediaMarkerSchema.static)["source"]>().toEqualTypeOf<MediaMarkerSource>();
+		expectTypeOf<(typeof CreateMediaMarkerSchema.static)["source"]>().toEqualTypeOf<MediaMarkerSource | undefined>();
+	});
+});
 
 describe("plugin marker validation", () => {
 	test("stamps the host-owned plugin source and id and preserves a valid range", () => {
