@@ -1,5 +1,6 @@
 import type { Static, TSchema } from "@sinclair/typebox";
 import type { ErrorCode } from "../common/errors";
+import type { PluginValidationRefusal } from "./validation";
 
 /**
  * Host-provided outbound HTTP. Signature-compatible with `fetch`, but the host
@@ -144,6 +145,130 @@ export function route<
 	StaticOr<TParams, Readonly<Record<string, string>>>
 > {
 	return definition;
+}
+
+/**
+ * The plugin route path grammar, shared by the server registry and the test
+ * host so both accept and refuse exactly the same route paths. It is pure
+ * string grammar: nothing here percent-decodes (or otherwise
+ * transport-decodes) a path — segments compare exactly as written, and any
+ * `%` sequence stays the raw characters it arrived as, so decoding the
+ * request URL remains the transport's job, outside the grammar.
+ */
+
+/** A route parameter name: an ASCII letter followed by letters, digits or underscores. */
+export const PLUGIN_ROUTE_PARAMETER_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
+
+/** A literal route path segment: ASCII letters and digits, plus `.`, `_` or `-`. */
+export const PLUGIN_ROUTE_PATH_SEGMENT_PATTERN = /^[A-Za-z0-9._-]+$/;
+
+/** One parsed route path segment: a fixed literal, or a named `:parameter`. */
+export type PluginRoutePathSegment = { type: "literal"; value: string } | { type: "parameter"; name: string };
+
+/** The outcome of parsing a route path: its segments, or the `plugin.route_path_invalid` refusal. */
+export type PluginRoutePathParseResult =
+	| { readonly ok: true; readonly segments: readonly PluginRoutePathSegment[] }
+	| { readonly ok: false; readonly refusal: PluginValidationRefusal };
+
+function routePathRefusal(message: string): PluginRoutePathParseResult {
+	return { ok: false, refusal: { code: "plugin.route_path_invalid", message } };
+}
+
+/**
+ * Parses a declared route path into segments, in the production grammar: the
+ * path must start with `/`, must not end with `/` (the root `/` itself is
+ * the only exception, with zero segments), every literal segment must match
+ * {@link PLUGIN_ROUTE_PATH_SEGMENT_PATTERN}, and every `:parameter` name
+ * must match {@link PLUGIN_ROUTE_PARAMETER_NAME_PATTERN} and appear once.
+ * Callers map the refusal onto their own error type (`DomainError` on the
+ * server, `PluginTestHostError` in the test host).
+ */
+export function parsePluginRoutePath(path: string): PluginRoutePathParseResult {
+	if (!path.startsWith("/")) return routePathRefusal("Plugin HTTP route path must start with '/'");
+
+	if (path === "/") return { ok: true, segments: [] };
+
+	if (path.endsWith("/")) return routePathRefusal("Plugin HTTP route path must not end with '/'");
+
+	const parameterNames = new Set<string>();
+	const segments: PluginRoutePathSegment[] = [];
+
+	for (const segment of path.slice(1).split("/")) {
+		if (segment.startsWith(":")) {
+			const name = segment.slice(1);
+			if (!PLUGIN_ROUTE_PARAMETER_NAME_PATTERN.test(name) || parameterNames.has(name)) {
+				return routePathRefusal(`Plugin HTTP route has an invalid parameter: ${segment}`);
+			}
+
+			parameterNames.add(name);
+			segments.push({ type: "parameter", name });
+			continue;
+		}
+
+		if (!PLUGIN_ROUTE_PATH_SEGMENT_PATTERN.test(segment)) {
+			return routePathRefusal(`Plugin HTTP route has an invalid path segment: ${segment}`);
+		}
+
+		segments.push({ type: "literal", value: segment });
+	}
+
+	return { ok: true, segments };
+}
+
+/**
+ * Whether two parsed route paths (same method is the caller's check) could
+ * match the same request: same segment count, and no position where both
+ * sides are different literals — a parameter on either side matches
+ * anything, whatever its name.
+ */
+export function pluginRouteSegmentsConflict(left: readonly PluginRoutePathSegment[], right: readonly PluginRoutePathSegment[]): boolean {
+	if (left.length !== right.length) return false;
+
+	for (const [index, segment] of left.entries()) {
+		const other = right[index];
+		if (!other) return false;
+		if (segment.type === "literal" && other.type === "literal" && segment.value !== other.value) return false;
+	}
+
+	return true;
+}
+
+const PLUGIN_ROUTE_REQUEST_SLASHES = /^\/+|\/+$/g;
+
+/**
+ * Splits a request path into its raw segments: leading and trailing slashes
+ * trimmed, the rest split on `/`, empty pieces dropped — so `/`, `` and
+ * `//a//b//` read as `[]`, `[]` and `["a", "b"]`. Segments stay exactly as
+ * written (no percent-decoding); decoding the URL is the transport's job.
+ */
+export function normalizePluginRouteRequestPath(path: string): string[] {
+	return path.replaceAll(PLUGIN_ROUTE_REQUEST_SLASHES, "").split("/").filter(Boolean);
+}
+
+/**
+ * Matches parsed route segments against raw request segments (see
+ * {@link normalizePluginRouteRequestPath}): equal lengths, every literal
+ * equal, parameters capturing their segment verbatim. Returns the captured
+ * params, or `undefined` when the request does not match — including an
+ * empty request segment, which no parameter accepts.
+ */
+export function matchPluginRouteSegments(
+	segments: readonly PluginRoutePathSegment[],
+	requestSegments: readonly string[],
+): Record<string, string> | undefined {
+	if (segments.length !== requestSegments.length) return undefined;
+
+	const params: Record<string, string> = {};
+	for (const [index, segment] of segments.entries()) {
+		const value = requestSegments[index];
+		if (!value) return undefined;
+
+		if (segment.type === "literal" && segment.value !== value) return undefined;
+
+		if (segment.type === "parameter") params[segment.name] = value;
+	}
+
+	return params;
 }
 
 export function ok(body?: unknown, options?: { headers?: Record<string, string> }): PluginHttpResponse {

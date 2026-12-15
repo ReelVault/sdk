@@ -17,9 +17,10 @@ import { deepFreeze, TEST_PLUGIN_ID, toError, withTimeout } from "../helpers";
 import type { PluginOperationRegistration } from "../types";
 import type { UseCapability } from "./registries";
 
-/** One registered handler, stamped with its plugin as the production bus stamps a contribution. */
+/** One registered handler, stamped with its plugin and priority as the production bus stamps a contribution. */
 export interface OperationHandlerEntry<THandler> {
 	pluginId: string;
+	priority: number;
 	handler: THandler;
 }
 
@@ -35,14 +36,15 @@ export type OperationHandlerTables = { [TId in PluginOperationId]?: OperationHan
 
 /**
  * One phase's registration, typed against the SDK handler for that phase.
- * `pluginId` defaults to the test plugin; it exists so the registration
- * helper can carry the production bus's per-plugin identity when its tables
- * are driven directly.
+ * `pluginId` defaults to the test plugin and `priority` to the production
+ * bus default of 100; both exist so the registration helper can carry the
+ * production bus's per-plugin identity and ordering when its tables are
+ * driven directly. The public `PluginOperations` surface stays priority-free.
  */
 export type OperationRegistration<TId extends PluginOperationId> =
-	| { phase: "before"; handler: PluginBeforeHandler<TId>; pluginId?: string | undefined }
-	| { phase: "after"; handler: PluginAfterHandler<TId>; pluginId?: string | undefined }
-	| { phase: "around"; handler: PluginAroundHandler<TId>; pluginId?: string | undefined };
+	| { phase: "before"; handler: PluginBeforeHandler<TId>; pluginId?: string | undefined; priority?: number | undefined }
+	| { phase: "after"; handler: PluginAfterHandler<TId>; pluginId?: string | undefined; priority?: number | undefined }
+	| { phase: "around"; handler: PluginAroundHandler<TId>; pluginId?: string | undefined; priority?: number | undefined };
 
 function operationRejected(id: PluginOperationId, phase: PluginOperationPhase, error: PluginOperationRejection): PluginTestHostError {
 	return new PluginTestHostError("forbidden", "plugin.operation_rejected", error.message, error, {
@@ -61,6 +63,9 @@ function operationRejected(id: PluginOperationId, phase: PluginOperationPhase, e
  * checked first) and a phase already carrying
  * `PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE` handlers refuses the next one
  * (`plugin.operation_limit`) — either refusal leaves the tables untouched.
+ * Accepted handlers join their phase table in bus order (priority ascending,
+ * then plugin id; the registration's `priority` defaults to 100), exactly as
+ * the production `insert` sorts.
  */
 export function registerOperationHandler<TId extends PluginOperationId>(
 	tables: OperationHandlerTables,
@@ -85,7 +90,8 @@ export function registerOperationHandler<TId extends PluginOperationId>(
 		Object.assign(tables, { [id]: entry });
 	}
 	const pluginId = registration.pluginId ?? TEST_PLUGIN_ID;
-	let entries: Array<{ pluginId: string }>;
+	const priority = registration.priority ?? 100;
+	let entries: Array<{ pluginId: string; priority: number }>;
 	if (registration.phase === "before") entries = entry.before;
 	else if (registration.phase === "after") entries = entry.after;
 	else entries = entry.around;
@@ -103,9 +109,11 @@ export function registerOperationHandler<TId extends PluginOperationId>(
 			max: PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE,
 		});
 	}
-	if (registration.phase === "before") entry.before.push({ pluginId, handler: registration.handler });
-	else if (registration.phase === "after") entry.after.push({ pluginId, handler: registration.handler });
-	else entry.around.push({ pluginId, handler: registration.handler });
+	if (registration.phase === "before") entry.before.push({ pluginId, priority, handler: registration.handler });
+	else if (registration.phase === "after") entry.after.push({ pluginId, priority, handler: registration.handler });
+	else entry.around.push({ pluginId, priority, handler: registration.handler });
+	// The phase table stays in production bus order: priority ascending, then plugin id.
+	entries.sort((left, right) => left.priority - right.priority || left.pluginId.localeCompare(right.pluginId));
 	registered.push({ id, phase });
 }
 

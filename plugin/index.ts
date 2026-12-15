@@ -82,9 +82,26 @@ export type {
 	PluginHttpStream,
 	PluginHttpUser,
 	PluginRouteAccess,
+	PluginRoutePathParseResult,
+	PluginRoutePathSegment,
 	RouteDefinition,
 } from "./http";
-export { created, fail, ok, PLUGIN_HTTP_METHODS, PLUGIN_ROUTE_ACCESS_LEVEL_SET, PLUGIN_ROUTE_ACCESS_LEVELS, route, sse } from "./http";
+export {
+	created,
+	fail,
+	matchPluginRouteSegments,
+	normalizePluginRouteRequestPath,
+	ok,
+	PLUGIN_HTTP_METHODS,
+	PLUGIN_ROUTE_ACCESS_LEVEL_SET,
+	PLUGIN_ROUTE_ACCESS_LEVELS,
+	PLUGIN_ROUTE_PARAMETER_NAME_PATTERN,
+	PLUGIN_ROUTE_PATH_SEGMENT_PATTERN,
+	parsePluginRoutePath,
+	pluginRouteSegmentsConflict,
+	route,
+	sse,
+} from "./http";
 export { computePluginJobRetryDelay, PLUGIN_BACKOFF_TYPE_SET, PLUGIN_BACKOFF_TYPES } from "./jobs";
 export type {
 	PluginCapabilityName,

@@ -22,7 +22,7 @@ import type { MetadataProvider, MetadataProviderContext, ProviderImageResult } f
 import { PluginServiceError } from "../plugin/services";
 import type { SubtitleProvider, SubtitleProviderContext } from "../plugin/subtitle-providers";
 import { createPluginManifestTestHost, createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
-import { type OperationHandlerTables, registerOperationHandler } from "./host/operations";
+import { type OperationHandlerTables, registerOperationHandler, runOperation } from "./host/operations";
 import type { PluginOperationRegistration } from "./types";
 
 const candidate: ArtifactCreationCandidate = { mediaFileId: "mf-1", kind: "chapters", contentType: "application/json", size: 8 };
@@ -1586,6 +1586,34 @@ describe("testing host matches the production contract", () => {
 		expect(registered.at(-1)).toEqual({ id: "search.query", phase: "around" });
 	});
 
+	test("operation handlers run in priority order, with the production default of 100", async () => {
+		const tables: OperationHandlerTables = {};
+		const registered: PluginOperationRegistration[] = [];
+		const append = (pluginId: string, suffix: string, priority?: number) =>
+			registerOperationHandler(tables, registered, () => undefined, "recommendations.rank", {
+				phase: "before",
+				pluginId,
+				...(priority === undefined ? {} : { priority }),
+				handler: (input) => ({ ...input, items: [...input.items, { metadataId: suffix, score: 0 }] }),
+			});
+		append("plugin-late", "late", 20);
+		append("plugin-early", "early", 10);
+		append("plugin-default", "default");
+
+		expect(tables["recommendations.rank"]?.before.map((entry) => entry.priority)).toEqual([10, 20, 100]);
+
+		const result = await runOperation(
+			tables,
+			createPluginTestHost().logger,
+			1000,
+			"recommendations.rank",
+			{ items: [] },
+			async (input) => input,
+		);
+
+		expect(result.items.map((item) => item.metadataId)).toEqual(["early", "late", "default"]);
+	});
+
 	test("runOperation runs before, around and after handlers around the core call", async () => {
 		const host = createPluginTestHost();
 		host.operations.before("recommendations.rank", (input) => {
@@ -2331,6 +2359,71 @@ describe("testing host matches the production contract", () => {
 			expect.objectContaining({ code: "plugin.route_path_invalid" }),
 		);
 		expect(host.registeredRoutes.map((registered) => `${registered.method} ${registered.path}`)).toEqual(["GET /", "GET /items"]);
+	});
+
+	test("registering the exact same route twice refuses as a duplicate, not a conflict", async () => {
+		const host = createPluginTestHost();
+		const handler = () => ok(null);
+		await host.routes.register(route({ method: "GET", path: "/items/:id", access: "user", handler }));
+
+		expect(() => host.routes.register(route({ method: "GET", path: "/items/:id", access: "user", handler }))).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.route_duplicate",
+				params: { method: "GET", path: "/items/:id" },
+			}),
+		);
+		expect(host.registeredRoutes.map((registered) => `${registered.method} ${registered.path}`)).toEqual(["GET /items/:id"]);
+		// The same path under another method is a different route.
+		await host.routes.register(route({ method: "POST", path: "/items/:id", access: "user", handler }));
+	});
+
+	test("route registration refuses access before method and before the duplicate check", async () => {
+		const host = createPluginTestHost();
+		const handler = () => ok(null);
+		await host.routes.register(route({ method: "GET", path: "/items", access: "user", handler }));
+
+		// A route failing both the access and method gates refuses on access first, as in the production scope.
+		expect(() => host.routes.register({ method: "FETCH", path: "/other", access: "owner", handler } as unknown as PluginHttpRoute)).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.route_access_invalid" }),
+		);
+		// Access also wins over the exact-duplicate check on an already-registered path.
+		expect(() => host.routes.register({ method: "GET", path: "/items", access: "owner", handler } as unknown as PluginHttpRoute)).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.route_access_invalid" }),
+		);
+		expect(host.registeredRoutes.map((registered) => `${registered.method} ${registered.path}`)).toEqual(["GET /items"]);
+	});
+
+	test("at the route cap a duplicate wins over the limit, and the limit wins over grammar and conflict", async () => {
+		const host = createPluginTestHost();
+		const handler = () => ok(null);
+		for (let index = 0; index < 64; index++)
+			await host.routes.register(route({ method: "GET", path: `/r/${index}`, access: "user", handler }));
+
+		// The exact duplicate is refused before the limit, as in the production scope gate.
+		expect(() => host.routes.register(route({ method: "GET", path: "/r/0", access: "user", handler }))).toThrow(
+			expect.objectContaining({ code: "plugin.route_duplicate" }),
+		);
+		// A malformed path is refused by the limit, not by the path grammar.
+		expect(() => host.routes.register(route({ method: "GET", path: "no-slash", access: "user", handler }))).toThrow(
+			expect.objectContaining({ code: "plugin.registration_limit.routes", params: { limit: 64 } }),
+		);
+		// A conflicting well-formed path is refused by the limit, not as a conflict.
+		expect(() => host.routes.register(route({ method: "GET", path: "/r/:id", access: "user", handler }))).toThrow(
+			expect.objectContaining({ code: "plugin.registration_limit.routes", params: { limit: 64 } }),
+		);
+	});
+
+	test("route paths with unicode or percent signs refuse with plugin.route_path_invalid", () => {
+		const host = createPluginTestHost();
+		const handler = () => ok(null);
+
+		for (const path of ["/items/café", "/items/%20", "/items/:café"]) {
+			expect(() => host.routes.register(route({ method: "GET", path, access: "user", handler }))).toThrow(
+				expect.objectContaining({ category: "validation", code: "plugin.route_path_invalid" }),
+			);
+		}
+		expect(host.registeredRoutes).toEqual([]);
 	});
 
 	test("the test host accepts exactly the SDK plugin HTTP methods", async () => {

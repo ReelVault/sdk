@@ -2,8 +2,20 @@ import { describe, expect, test } from "bun:test";
 import { Type as t } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { ApiErrorResponseSchema } from "../common/api";
-import type { PluginHttpMethod, PluginHttpRequest, PluginHttpStream } from "./http";
-import { fail, ok, PLUGIN_HTTP_METHODS, route, sse } from "./http";
+import type { PluginHttpMethod, PluginHttpRequest, PluginHttpStream, PluginRoutePathSegment } from "./http";
+import {
+	fail,
+	matchPluginRouteSegments,
+	normalizePluginRouteRequestPath,
+	ok,
+	PLUGIN_HTTP_METHODS,
+	PLUGIN_ROUTE_PARAMETER_NAME_PATTERN,
+	PLUGIN_ROUTE_PATH_SEGMENT_PATTERN,
+	parsePluginRoutePath,
+	pluginRouteSegmentsConflict,
+	route,
+	sse,
+} from "./http";
 import { PLUGIN_CAPABILITIES } from "./vocabulary";
 
 async function readStream(stream: PluginHttpStream | undefined): Promise<string> {
@@ -193,5 +205,117 @@ describe("plugin HTTP helpers", () => {
 		const request: PluginHttpRequest = { params: {}, query: {}, body: null, isPublic: false, user: { id: "u-1", role: "user" } };
 
 		expect(request.headers).toBeUndefined();
+	});
+});
+
+/** Parses a fixture path that must be well-formed, for the conflict and matching tables below. */
+function mustParseSegments(path: string): readonly PluginRoutePathSegment[] {
+	const parsed = parsePluginRoutePath(path);
+	if (!parsed.ok) throw new Error(`fixture path was refused: ${path}`);
+	return parsed.segments;
+}
+
+describe("plugin route path grammar", () => {
+	test("the segment patterns pin the production grammar", () => {
+		expect(PLUGIN_ROUTE_PARAMETER_NAME_PATTERN.source).toBe("^[A-Za-z][A-Za-z0-9_]*$");
+		expect(PLUGIN_ROUTE_PATH_SEGMENT_PATTERN.source).toBe("^[A-Za-z0-9._-]+$");
+	});
+
+	test("well-formed paths parse into literal and parameter segments, the root included", () => {
+		const valid: Array<[string, PluginRoutePathSegment[]]> = [
+			["/", []],
+			["/items", [{ type: "literal", value: "items" }]],
+			[
+				"/items/:itemId/settings/:section_2",
+				[
+					{ type: "literal", value: "items" },
+					{ type: "parameter", name: "itemId" },
+					{ type: "literal", value: "settings" },
+					{ type: "parameter", name: "section_2" },
+				],
+			],
+			[
+				"/a-b_c.d/:A9",
+				[
+					{ type: "literal", value: "a-b_c.d" },
+					{ type: "parameter", name: "A9" },
+				],
+			],
+		];
+
+		for (const [path, segments] of valid) {
+			expect(parsePluginRoutePath(path)).toEqual({ ok: true, segments });
+		}
+	});
+
+	test("malformed paths refuse with plugin.route_path_invalid and the production message", () => {
+		const invalid: Array<[string, string]> = [
+			["", "Plugin HTTP route path must start with '/'"],
+			["items", "Plugin HTTP route path must start with '/'"],
+			["/items/", "Plugin HTTP route path must not end with '/'"],
+			["//", "Plugin HTTP route path must not end with '/'"],
+			["/items//42", "Plugin HTTP route has an invalid path segment: "],
+			["/items/:", "Plugin HTTP route has an invalid parameter: :"],
+			["/items/:1bad", "Plugin HTTP route has an invalid parameter: :1bad"],
+			["/items/:_id", "Plugin HTTP route has an invalid parameter: :_id"],
+			["/items/:bad-name", "Plugin HTTP route has an invalid parameter: :bad-name"],
+			["/items/:id/:id", "Plugin HTTP route has an invalid parameter: :id"],
+			["/items/bad segment", "Plugin HTTP route has an invalid path segment: bad segment"],
+			["/items/café", "Plugin HTTP route has an invalid path segment: café"],
+			["/items/%20", "Plugin HTTP route has an invalid path segment: %20"],
+			["/items/:café", "Plugin HTTP route has an invalid parameter: :café"],
+		];
+
+		for (const [path, message] of invalid) {
+			expect(parsePluginRoutePath(path)).toEqual({ ok: false, refusal: { code: "plugin.route_path_invalid", message } });
+		}
+	});
+
+	test("two paths conflict exactly when one request could match both", () => {
+		const conflicts: Array<[string, string]> = [
+			["/items/:id", "/items/:id"],
+			["/items/:id", "/items/:name"],
+			["/items/:id", "/items/new"],
+			["/items/new", "/items/:id"],
+			["/", "/"],
+			["/a/:b/c", "/a/x/:d"],
+		];
+		for (const [left, right] of conflicts) {
+			expect(pluginRouteSegmentsConflict(mustParseSegments(left), mustParseSegments(right))).toBe(true);
+		}
+
+		const distinct: Array<[string, string]> = [
+			["/items/:id", "/items/:id/extra"],
+			["/items/new", "/items/old"],
+			["/", "/items"],
+			["/a/:b/c", "/a/x/d"],
+		];
+		for (const [left, right] of distinct) {
+			expect(pluginRouteSegmentsConflict(mustParseSegments(left), mustParseSegments(right))).toBe(false);
+		}
+	});
+
+	test("request paths split into raw segments with slashes trimmed and empties dropped, without decoding", () => {
+		expect(normalizePluginRouteRequestPath("/")).toEqual([]);
+		expect(normalizePluginRouteRequestPath("")).toEqual([]);
+		expect(normalizePluginRouteRequestPath("/items/")).toEqual(["items"]);
+		expect(normalizePluginRouteRequestPath("//items//42//")).toEqual(["items", "42"]);
+		expect(normalizePluginRouteRequestPath("/items/café")).toEqual(["items", "café"]);
+		expect(normalizePluginRouteRequestPath("/items/%20")).toEqual(["items", "%20"]);
+	});
+
+	test("matching captures parameters verbatim and refuses length, literal and empty-segment mismatches", () => {
+		const byId = mustParseSegments("/items/:id");
+		expect(matchPluginRouteSegments(byId, ["items", "42"])).toEqual({ id: "42" });
+		expect(matchPluginRouteSegments(byId, ["items", "%20"])).toEqual({ id: "%20" });
+		expect(matchPluginRouteSegments(byId, ["items", "café"])).toEqual({ id: "café" });
+		expect(matchPluginRouteSegments(byId, ["other", "42"])).toBeUndefined();
+		expect(matchPluginRouteSegments(byId, ["items"])).toBeUndefined();
+		expect(matchPluginRouteSegments(byId, ["items", "42", "extra"])).toBeUndefined();
+		expect(matchPluginRouteSegments(byId, ["items", ""])).toBeUndefined();
+
+		expect(matchPluginRouteSegments(mustParseSegments("/"), [])).toEqual({});
+		expect(matchPluginRouteSegments(mustParseSegments("/items/new"), ["items", "new"])).toEqual({});
+		expect(matchPluginRouteSegments(mustParseSegments("/items/new"), ["items", "old"])).toBeUndefined();
 	});
 });

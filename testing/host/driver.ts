@@ -1,7 +1,14 @@
 import { Value } from "@sinclair/typebox/value";
 import type { Logger } from "../../common/logger";
 import { PLUGIN_ROUTE_TIMEOUT_MS } from "../../common/plugin-runtime-limits";
-import type { PluginHttpMethod, PluginHttpRoute, PluginHttpUser } from "../../plugin/http";
+import {
+	matchPluginRouteSegments,
+	normalizePluginRouteRequestPath,
+	type PluginHttpMethod,
+	type PluginHttpRoute,
+	type PluginHttpUser,
+	parsePluginRoutePath,
+} from "../../plugin/http";
 import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefinition } from "../../plugin/jobs";
 import { fail, PluginTestHostError } from "../errors";
 import { isPluginHttpResponse, toError, withTimeout } from "../helpers";
@@ -19,26 +26,15 @@ export function resolveRoute(
 	method: PluginHttpMethod,
 	path: string,
 ): { route: PluginHttpRoute; params: Record<string, string> } | undefined {
-	const segments = path.split("/").filter(Boolean);
+	const requestSegments = normalizePluginRouteRequestPath(path);
 	for (const route of routes) {
 		if (route.method !== method) continue;
-		const routeSegments = route.path.split("/").filter(Boolean);
-		if (routeSegments.length !== segments.length) continue;
-		const params: Record<string, string> = {};
-		let matched = true;
-		for (const [index, segment] of routeSegments.entries()) {
-			const value = segments[index];
-			if (value === undefined) {
-				matched = false;
-				break;
-			}
-			if (segment.startsWith(":")) params[segment.slice(1)] = value;
-			else if (segment !== value) {
-				matched = false;
-				break;
-			}
-		}
-		if (matched) return { route, params };
+		// Registered routes passed the shared grammar at registration; an
+		// unparsable entry (only possible through direct array mutation) never matches.
+		const parsed = parsePluginRoutePath(route.path);
+		if (!parsed.ok) continue;
+		const params = matchPluginRouteSegments(parsed.segments, requestSegments);
+		if (params) return { route, params };
 	}
 
 	return undefined;
