@@ -97,7 +97,6 @@ export default defineConfig({
 		"./common/catalog-refresh.ts",
 		"./common/collection.types.ts",
 		"./common/companies.types.ts",
-		"./common/composite-views.ts",
 		"./common/continue-watching.ts",
 		"./common/contract/actions.ts",
 		"./common/contract/bulk.ts",

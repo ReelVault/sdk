@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import { type PlaybackViewResponse, PlaybackViewResponseSchema } from "./composite-views";
 import {
 	type CreateMediaFile,
 	EmbeddedSubtitleSchema,
@@ -8,7 +7,6 @@ import {
 	type MediaFileWithRelation,
 	MediaFileWithRelationSchema,
 } from "./media-file.types";
-import type { Metadata } from "./metadata.types";
 import { type SubtitleEntity, SubtitleEntitySchema } from "./subtitle-entity.types";
 import { type Subtitle, SubtitleSchema } from "./subtitles";
 
@@ -133,33 +131,6 @@ const typedSubtitleEntity: SubtitleEntity = subtitleEntity;
 const typedSubtitleDto: Subtitle = subtitleDto;
 const typedEmbeddedSubtitles: NonNullable<CreateMediaFile["subtitles"]> = [embeddedSubtitle];
 
-const metadataBase: Metadata = {
-	id: "meta-1",
-	title: "Interstellar",
-	originalTitle: null,
-	overview: null,
-	tagline: null,
-	type: "movie",
-	status: null,
-	contentRating: null,
-	releaseDate: "2014-11-07",
-	runtimeSeconds: null,
-	originCountry: "us",
-	createdAt: "2026-01-01T00:00:00.000Z",
-	updatedAt: "2026-01-01T00:00:00.000Z",
-};
-
-const playbackViewWithFlags: PlaybackViewResponse = {
-	mediaFile: mediaFileWithFlags,
-	metadata: metadataBase,
-	episode: null,
-	markers: [],
-	subtitles: [subtitleDto],
-	progress: null,
-	nextEpisode: null,
-	effectivePreferences: { maxStreamingBitrateKbps: null, hdrMode: "auto" },
-};
-
 describe("audio description flag", () => {
 	test("new media-file audio tracks carry the flag", () => {
 		expect(Value.Check(MediaFileAudioStreamSchema, audioTrack)).toBe(true);
@@ -213,15 +184,5 @@ describe("subtitle track flags", () => {
 		expect(Value.Check(SubtitleEntitySchema, { ...subtitleEntity, foreignPartsOnly: null })).toBe(false);
 		expect(Value.Check(EmbeddedSubtitleSchema, { ...embeddedSubtitle, machineTranslated: 1 })).toBe(false);
 		expect(Value.Check(SubtitleSchema, { ...subtitleDto, fps: "23.976" })).toBe(false);
-	});
-});
-
-describe("playback view tracks", () => {
-	test("the view forwards audio and subtitle flags", () => {
-		expect(Value.Check(PlaybackViewResponseSchema, playbackViewWithFlags)).toBe(true);
-		expect(playbackViewWithFlags.mediaFile.audioStreams[0]?.isVisualImpaired).toBe(true);
-		expect(playbackViewWithFlags.subtitles?.[0]?.machineTranslated).toBe(true);
-		expect(playbackViewWithFlags.subtitles?.[0]?.foreignPartsOnly).toBe(false);
-		expect(playbackViewWithFlags.subtitles?.[0]?.fps).toBeNull();
 	});
 });

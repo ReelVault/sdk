@@ -1,16 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
-import type { PlaybackViewResponse } from "./composite-views";
 import { type SmartPlaySuggestion, SmartPlaySuggestionSchema } from "./stream";
 
 /**
- * The smart-play contract is shared by the single suggestion endpoint, the
- * batched grid endpoint and the playback composite view. Series suggestions
- * carry display metadata; movie suggestions carry none.
+ * The smart-play contract is shared by the single suggestion endpoint and the
+ * batched grid endpoint. Series suggestions carry display metadata; movie
+ * suggestions carry none.
  */
 
 // Type-level assignment: it compiles only if the public type accepts the
-// display metadata and the playback view keeps forwarding the same shape.
+// display metadata.
 const seriesSuggestion: SmartPlaySuggestion = {
 	type: "next_episode",
 	mediaFileId: "file-2",
@@ -27,8 +26,6 @@ const movieSuggestion: SmartPlaySuggestion = {
 	type: "continue",
 	mediaFileId: "file-1",
 };
-
-const nextEpisode: NonNullable<PlaybackViewResponse["nextEpisode"]> = seriesSuggestion;
 
 describe("smart play suggestion", () => {
 	test("a series suggestion carries its display metadata", () => {
@@ -56,9 +53,5 @@ describe("smart play suggestion", () => {
 		expect(Value.Check(SmartPlaySuggestionSchema, { ...seriesSuggestion, episodeTitle: 5 })).toBe(false);
 		expect(Value.Check(SmartPlaySuggestionSchema, { ...seriesSuggestion, seriesTitle: true })).toBe(false);
 		expect(Value.Check(SmartPlaySuggestionSchema, { ...seriesSuggestion, year: "2026" })).toBe(false);
-	});
-
-	test("the typed composite-view assignment stays assignable to the schema", () => {
-		expect(Value.Check(SmartPlaySuggestionSchema, nextEpisode)).toBe(true);
 	});
 });

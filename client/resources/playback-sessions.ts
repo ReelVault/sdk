@@ -1,4 +1,3 @@
-import type { PlaybackViewQuery, PlaybackViewResponse } from "@sdk/common/composite-views";
 import type { ClosedCountResponse } from "@sdk/common/operation-results";
 import type {
 	CastUrlResponse,
@@ -18,14 +17,6 @@ import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
 export class PlaybackSessionsClient extends BaseResource {
-	/** The file, its title and the effective preferences; `query.include` adds the named sections. */
-	getView(mediaFileId: string, query?: PlaybackViewQuery, requestOptions?: RequestOptions): Promise<PlaybackViewResponse> {
-		return this._get<PlaybackViewResponse>(`/playback-sessions/view/${this.segment(mediaFileId)}`, {
-			query: query?.include?.length ? { include: query.include.join(",") } : undefined,
-			requestOptions,
-		});
-	}
-
 	listMine(query?: { include?: MyPlaybackSessionsInclude[] }, requestOptions?: RequestOptions): Promise<MyPlaybackSessionsResponse> {
 		return this._get<MyPlaybackSessionsResponse>("/me/playback-sessions", {
 			query: query?.include?.length ? { include: query.include.join(",") } : undefined,

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { PlaybackViewResponseSchema } from "../composite-views";
 import { PlaylistItemSchema, PlaylistMetadataCardSchema } from "../playlists";
 import { FieldsQuerySchema } from "./filters";
 
@@ -79,18 +78,6 @@ const EXPECTED_OPTIONAL_PROPERTIES: Record<string, readonly string[]> = {
 	MyPlaybackSessionsListItemSchema: ["bitRate", "episodeNumber", "episodeTitle", "metadataId", "releaseDate", "seasonNumber"],
 	PersonByIdResponseSchema: ["image"],
 	PlaybackSessionByIdResponseSchema: ["diagnostics", "heartbeatIntervalMs", "transcode"],
-	PlaybackViewResponseSchema: [
-		"actions",
-		"chapters",
-		"episode",
-		"markers",
-		"nextEpisode",
-		"progress",
-		"segmentModes",
-		"segments",
-		"subtitleDelayMs",
-		"subtitles",
-	],
 	PlaylistItemSchema: ["metadata"],
 	PluginByIdResponseSchema: [
 		"actions",
@@ -139,30 +126,8 @@ function optionalProperties(schema: unknown): string[] {
 		.toSorted();
 }
 
-/** The object member behind `t.Nullable(...)` unions; `t.Optional` adds no wrapper schema. */
-function unwrapNullable(schema: unknown): unknown {
-	if (propertiesOf(schema)) return schema;
-	if (!isRecord(schema)) return schema;
-
-	for (const key of ["anyOf", "oneOf"] as const) {
-		const members = schema[key];
-		if (!Array.isArray(members)) continue;
-		for (const member of members) {
-			if (propertiesOf(member)) return member;
-		}
-	}
-
-	return schema;
-}
-
 function isResponseModel(name: string, value: unknown): boolean {
-	return (
-		isRecord(value) &&
-		(name.endsWith("ByIdResponseSchema") ||
-			name.endsWith("ListItemSchema") ||
-			name === "PlaylistItemSchema" ||
-			name === "PlaybackViewResponseSchema")
-	);
+	return isRecord(value) && (name.endsWith("ByIdResponseSchema") || name.endsWith("ListItemSchema") || name === "PlaylistItemSchema");
 }
 
 describe("unprojected response models", () => {
@@ -184,8 +149,6 @@ describe("unprojected response models", () => {
 		// itself carries no optional property.
 		expect(optionalProperties(PlaylistMetadataCardSchema)).toEqual(["state"]);
 		expect(optionalProperties(PlaylistItemSchema.properties.metadata)).toEqual(["state"]);
-		expect(optionalProperties(PlaybackViewResponseSchema.properties.metadata)).toEqual([]);
-		expect(optionalProperties(unwrapNullable(PlaybackViewResponseSchema.properties.episode))).toEqual([]);
 	});
 
 	test("no deep-partial response factory is exported", () => {

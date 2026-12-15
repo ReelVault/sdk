@@ -2,12 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { AdminUpdateStatusSchema, AdminUserSchema } from "./admin";
 import { CollectionSchema, type CollectionWithRelations, CollectionWithRelationsSchema } from "./collection.types";
-import { type PlaybackViewResponse, PlaybackViewResponseSchema } from "./composite-views";
 import { type ResourceActions, ResourceActionsSchema } from "./contract/actions";
 import { DownloadJobSchema } from "./downloads";
 import { LibrarySchema, type LibraryWithRelations, LibraryWithRelationsSchema } from "./library.types";
 import { type MediaFileWithRelation, MediaFileWithRelationSchema } from "./media-file.types";
-import type { MetadataWithRelation } from "./metadata.types";
 import { PluginAdminStatusSchema } from "./plugins";
 
 /**
@@ -32,32 +30,6 @@ const fullActions = {
 } satisfies ResourceActions;
 
 /** Literal fixtures — a schema that drops a field cannot silently reshape them. */
-const metadataBase: MetadataWithRelation = {
-	id: "meta-1",
-	title: "Interstellar",
-	originalTitle: null,
-	overview: null,
-	tagline: null,
-	type: "movie",
-	status: null,
-	contentRating: null,
-	releaseDate: "2014-11-07",
-	runtimeSeconds: null,
-	originCountry: "us",
-	createdAt: timestamp,
-	updatedAt: timestamp,
-	collections: [],
-	companies: [],
-	genres: [],
-	keywords: [],
-	cast: [],
-	crew: [],
-	images: [],
-	rating: { avgScore: 0, scores: [] },
-	providers: [],
-	lockedFields: [],
-};
-
 const mediaFileBase: MediaFileWithRelation = {
 	id: "file-1",
 	libraryId: "lib-1",
@@ -117,17 +89,6 @@ const libraryBase: LibraryWithRelations = {
 		},
 	],
 };
-
-const playbackViewBase = {
-	mediaFile: mediaFileBase,
-	metadata: metadataBase,
-	episode: null,
-	markers: [],
-	subtitles: [],
-	progress: null,
-	nextEpisode: null,
-	effectivePreferences: { maxStreamingBitrateKbps: null, hdrMode: "auto" },
-} satisfies PlaybackViewResponse;
 
 const adminUserBase = {
 	id: "user-1",
@@ -192,7 +153,6 @@ const downloadJobBase = {
 };
 
 const actionDTOs = [
-	["playback view", PlaybackViewResponseSchema, playbackViewBase],
 	["media file detail", MediaFileWithRelationSchema, mediaFileBase],
 	["collection", CollectionSchema, collectionBase],
 	["collection with relations", CollectionWithRelationsSchema, collectionBase],

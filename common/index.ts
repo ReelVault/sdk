@@ -22,7 +22,6 @@ export * from "./catalog-options";
 export * from "./catalog-refresh";
 export * from "./collection.types";
 export * from "./companies.types";
-export * from "./composite-views";
 export * from "./contract/actions";
 export * from "./contract/bulk";
 export * from "./contract/filters";

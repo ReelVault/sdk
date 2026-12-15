@@ -104,10 +104,10 @@ describe("discover contracts", () => {
 	});
 });
 
-describe("playback view extras", () => {
+describe("media chapter and segment contracts", () => {
 	const chapter = { id: "ch-1", title: null, startSeconds: 1.5, endSeconds: 10, index: 0 };
 
-	test("chapter lists are bounded and optional on the playback view", () => {
+	test("chapter lists are bounded and optional", () => {
 		expect(Value.Check(MediaChapterListSchema, [chapter])).toBe(true);
 		expect(Value.Check(MediaChaptersResponseSchema, {})).toBe(true);
 		expect(Value.Check(MediaChaptersResponseSchema, { chapters: [chapter] })).toBe(true);

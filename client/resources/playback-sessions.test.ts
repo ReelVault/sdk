@@ -162,19 +162,6 @@ describe("playback session switch client", () => {
 });
 
 describe("playback session reads and URL builders", () => {
-	test("getView joins the include sections into one query value for the encoded media file id, and omits it when absent", async () => {
-		const { client, sent } = recordingClient();
-
-		await client.playbackSessions.getView("file/1", { include: ["markers", "chapters"] });
-		await client.playbackSessions.getView("file-2");
-
-		const withInclude = new URL(sent[0]?.url ?? "");
-		expect(sent[0]?.method).toBe("GET");
-		expect(withInclude.pathname).toBe("/v1/playback-sessions/view/file%2F1");
-		expect(withInclude.searchParams.get("include")).toBe("markers,chapters");
-		expect(sent[1]).toEqual({ method: "GET", url: `${BASE_URL}/playback-sessions/view/file-2`, body: undefined });
-	});
-
 	test("listMine asks for the display fields only when include names them", async () => {
 		const { client, sent } = recordingClient({ data: [] });
 

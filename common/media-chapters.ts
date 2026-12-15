@@ -19,7 +19,7 @@ export const MediaChapterListSchema = t.Array(MediaChapterSchema, { $id: "MediaC
 
 export type MediaChapterList = typeof MediaChapterListSchema.static;
 
-/** On the playback view the field is absent when the file has no chapters. */
+/** The chapter list, absent when the file has no chapters. */
 export const MediaChaptersResponseSchema = t.Object(
 	{
 		chapters: t.Optional(MediaChapterListSchema),
@@ -55,7 +55,7 @@ export const UpdateMediaFilePreferencesBodySchema = t.Object(
 
 export type UpdateMediaFilePreferencesBody = typeof UpdateMediaFilePreferencesBodySchema.static;
 
-/** Added to playback view and session responses so the player can apply the saved shift. */
+/** Carried by playback session responses so the player can apply the saved shift. */
 export const SubtitleDelayFieldSchema = t.Object({ subtitleDelayMs: SubtitleDelayMsSchema }, { $id: "SubtitleDelayField" });
 
 export type SubtitleDelayField = typeof SubtitleDelayFieldSchema.static;
@@ -98,7 +98,7 @@ export const SegmentDecisionSchema = t.Object(
 
 export type SegmentDecision = typeof SegmentDecisionSchema.static;
 
-/** Player decisions sent with the playback view. */
+/** Player skip decisions and the profile's per-type modes. */
 export const SegmentDecisionViewSchema = t.Object(
 	{
 		segments: t.Array(SegmentDecisionSchema),
