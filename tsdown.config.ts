@@ -203,6 +203,7 @@ export default defineConfig({
 		"./plugin/index.ts",
 		"./plugin/jobs.ts",
 		"./plugin/manifest.ts",
+		"./plugin/manifest-rules.ts",
 		"./plugin/media-analysis.ts",
 		"./plugin/media-write.ts",
 		"./plugin/notifications.ts",

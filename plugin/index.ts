@@ -103,6 +103,8 @@ export type {
 export {
 	PLUGIN_CHECKSUM_PATTERN,
 	PLUGIN_CONTRIBUTION_LIMITS,
+	PLUGIN_CSP_MAX_SOURCES,
+	PLUGIN_CSP_SOURCE_PATTERN,
 	PLUGIN_HOST_NAME_PATTERN,
 	PLUGIN_ID_PATTERN,
 	PLUGIN_MANIFEST_MAX_CONFLICTS,
@@ -128,6 +130,8 @@ export {
 	PLUGIN_QUOTA_MAX_STORAGE_BYTES,
 	PLUGIN_SIGNATURE_PATTERN,
 } from "./manifest";
+export type { ManifestIssue, ManifestIssueParams, ManifestRuleId } from "./manifest-rules";
+export { PLUGIN_MANIFEST_RULE_IDS, validateManifestDocument } from "./manifest-rules";
 export type {
 	OutgoingNotification,
 	PluginAdminNotification,

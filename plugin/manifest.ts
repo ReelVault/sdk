@@ -26,18 +26,25 @@ export const PLUGIN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 export const PLUGIN_OPERATION_ID_PATTERN = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)*$/;
 
 /**
- * Catalog integrity grammar of the `checksum`/`signature` manifest fields and
- * the hostname grammar of `hosts` entries. These literals were carried
- * verbatim by the server validator and the plugins author checker; consumers
- * import them from here instead of keeping private copies. The checksum is
- * `sha256-` plus 64 lowercase hex chars; the signature is unpadded base64url
- * of 32-512 chars. The host pattern matches a bare hostname only — callers
- * parse scheme/port/credentials out first (for example via `URL.hostname`),
- * exactly as the server validator does.
+ * Catalog integrity grammar of the `checksum`/`signature` manifest fields, the
+ * hostname grammar of `hosts` entries and the source grammar of `csp`
+ * directives. These literals were carried verbatim by the server validator and
+ * the plugins author checker; consumers import them from here instead of
+ * keeping private copies. The checksum is `sha256-` plus 64 lowercase hex
+ * chars; the signature is unpadded base64url of 32-512 chars. The host pattern
+ * matches a bare hostname only — callers parse scheme/port/credentials out
+ * first (for example via `URL.hostname`), exactly as the server validator does.
+ * A CSP source is a plain http(s) origin with an optional `*.` subdomain
+ * wildcard and port, never a path.
  */
 export const PLUGIN_CHECKSUM_PATTERN = /^sha256-[a-f0-9]{64}$/;
 export const PLUGIN_SIGNATURE_PATTERN = /^[A-Za-z0-9_-]{32,512}$/;
 export const PLUGIN_HOST_NAME_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
+export const PLUGIN_CSP_SOURCE_PATTERN =
+	/^https?:\/\/(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{1,5})?$/i;
+
+/** Hard cap on CSP sources across all directives: a malformed manifest cannot bloat the CSP header on every response. */
+export const PLUGIN_CSP_MAX_SOURCES = 50;
 
 /** Quota ceilings of one manifest, enforced identically by the server and the author checker. */
 export const PLUGIN_QUOTA_MAX_STORAGE_BYTES = 1024 * 1024 * 1024;
