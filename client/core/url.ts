@@ -90,12 +90,15 @@ const normalizedBases = new Map<string, string>();
  * or userinfo (the URL carries no credentials; they would leak into every
  * link, socket URL and error) refuse too.
  */
+/** Refuses a base address without echoing it: the echoed value would put any credentials the base carries into every serialized error. */
+function refuseBaseUrl(): never {
+	throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: undefined }]);
+}
+
 function baseOf(baseUrl: string | (() => string)): string {
 	const base = typeof baseUrl === "function" ? baseUrl() : baseUrl;
 
-	if (typeof base !== "string") {
-		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
-	}
+	if (typeof base !== "string") refuseBaseUrl();
 
 	return normalizedBaseOf(base);
 }
@@ -104,23 +107,19 @@ function normalizedBaseOf(base: string): string {
 	const cached = normalizedBases.get(base);
 	if (cached !== undefined) return cached;
 
-	const refuse = (): never => {
-		throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL", value: base }]);
-	};
-
 	const trimmed = trimParserPadding(base);
-	if (UNUSABLE_BASE_CHARS_REGEX.test(trimmed)) refuse();
+	if (UNUSABLE_BASE_CHARS_REGEX.test(trimmed)) refuseBaseUrl();
 
 	let parsed: URL;
 	try {
 		parsed = new URL(trimmed);
 	} catch {
-		return refuse();
+		return refuseBaseUrl();
 	}
 
-	if (!HTTP_SCHEMES.has(parsed.protocol) || trimmed.includes("\\")) refuse();
-	if (parsed.href.includes("?") || parsed.href.includes("#")) refuse();
-	if (parsed.username !== "" || parsed.password !== "") refuse();
+	if (!HTTP_SCHEMES.has(parsed.protocol) || trimmed.includes("\\")) refuseBaseUrl();
+	if (parsed.href.includes("?") || parsed.href.includes("#")) refuseBaseUrl();
+	if (parsed.username !== "" || parsed.password !== "") refuseBaseUrl();
 
 	const normalized = parsed.href.replace(TRAILING_SLASH_REGEX, "");
 	if (normalizedBases.size >= MAX_NORMALIZED_BASE_ENTRIES) {

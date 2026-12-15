@@ -84,7 +84,7 @@ export class ReelVaultClient {
 
 	constructor(config: ClientConfig | undefined) {
 		if (!config?.baseUrl) {
-			throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl is required", value: config?.baseUrl }]);
+			throw new ReelVaultValidationError([{ path: "baseUrl", message: "baseUrl is required", value: undefined }]);
 		}
 
 		this.resourceConfig = {

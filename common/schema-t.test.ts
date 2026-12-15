@@ -12,8 +12,44 @@ import {
 } from "@sinclair/typebox/value";
 import { SubtitleDelayMsSchema } from "./media-chapters";
 import { MaxAgeDaysSchema } from "./next-up";
-import { t } from "./schema-t";
+import { EMAIL_PATTERN, t } from "./schema-t";
 import { BoundedInteger } from "./schema-utils";
+
+describe("EMAIL_PATTERN", () => {
+	test("accepts plain, dotted, tagged and sub-domain addresses, in any case", () => {
+		for (const address of [
+			"user@example.com",
+			"first.last+tag@mail.example.co.uk",
+			"USER@EXAMPLE.COM",
+			"user_name@my-domain.org",
+			"a@b.co",
+			"user!#$%&'*+/=?^_`{|}~-@example.com",
+		]) {
+			expect(EMAIL_PATTERN.test(address)).toBe(true);
+		}
+	});
+
+	test("refuses missing parts, dot damage, spaces and hyphen-edged domain labels", () => {
+		for (const address of [
+			"plain",
+			"user@",
+			"@example.com",
+			"user@example",
+			"user..name@example.com",
+			".user@example.com",
+			"user.@example.com",
+			"user@exam ple.com",
+			"user@example..com",
+			"user@-example.com",
+			"user@example-.com",
+			"user@example.com.",
+			"user@@example.com",
+			"user@exam_ple.com",
+		]) {
+			expect(EMAIL_PATTERN.test(address)).toBe(false);
+		}
+	});
+});
 
 describe("t.IntegerString", () => {
 	test("keeps the $id on the outer schema only", () => {

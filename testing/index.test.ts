@@ -15,7 +15,7 @@ import {
 import type { PluginAuthProvider } from "../plugin/auth-providers";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
 import { ok, PLUGIN_HTTP_METHODS, type PluginHttpResponse, type PluginHttpRoute, route, sse } from "../plugin/http";
-import type { PluginJobContext, PluginJobDefinition } from "../plugin/jobs";
+import type { PluginJobContext, PluginJobDefinition, PluginScheduledTaskDefinition } from "../plugin/jobs";
 import type { FrameExtractionRequest, SpriteExtractionRequest } from "../plugin/media-analysis";
 import { rejectPluginOperation } from "../plugin/operations";
 import type { MetadataProvider, MetadataProviderContext, ProviderImageResult } from "../plugin/providers";
@@ -844,6 +844,22 @@ describe("testing host matches the production contract", () => {
 		expect(() => host.tasks.register({ id: "nightly", name: "", description: "Nightly", run: async () => undefined })).toThrow(
 			expect.objectContaining({ code: "plugin.scheduled_task_invalid" }),
 		);
+
+		// A scheduled task without a run function refuses like production — before the id/name gate — and registers nothing.
+		const noRun = { id: "no-run", name: "No run" } as unknown as PluginScheduledTaskDefinition;
+		expect(() => host.tasks.register(noRun)).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.scheduled_task_invalid" }),
+		);
+		const badRun = { id: "bad-run", name: "Bad run", run: "now" } as unknown as PluginScheduledTaskDefinition;
+		expect(() => host.tasks.register(badRun)).toThrow(expect.objectContaining({ code: "plugin.scheduled_task_invalid" }));
+		const notAnObject = "no-run" as unknown as PluginScheduledTaskDefinition;
+		expect(() => host.tasks.register(notAnObject)).toThrow(expect.objectContaining({ code: "plugin.scheduled_task_invalid" }));
+		const nullTask = null as unknown as PluginScheduledTaskDefinition;
+		expect(() => host.tasks.register(nullTask)).toThrow(expect.objectContaining({ code: "plugin.scheduled_task_invalid" }));
+		// Both problems at once: the run refusal wins, as in production.
+		const badIdAndNoRun = { id: "", name: "Bad both" } as unknown as PluginScheduledTaskDefinition;
+		expect(() => host.tasks.register(badIdAndNoRun)).toThrow("must have a run function");
+		expect(host.registeredTasks.some((task) => task.id === "no-run" || task.id === "bad-run")).toBe(false);
 
 		// A duplicate scheduled task id refuses like production activation:
 		// `plugin.scheduled_task_failed` for the plugin, whatever the name.

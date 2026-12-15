@@ -200,7 +200,6 @@ export interface RealtimeEventMap {
 	};
 	"system.resource_alert": unknown;
 	"system.rescue_state": unknown;
-	"system:ping": Record<string, never>;
 }
 
 /** Plugin events are the only dynamic names; their shape stays a template literal so arbitrary strings cannot slip in. */

@@ -284,7 +284,7 @@
 			}
 		},
 		{
-			"includes": ["tests/sdk/common-barrel.test.ts"],
+			"includes": ["common/entity-schemas.test.ts", "common/includes.test.ts"],
 			"linter": {
 				"rules": {
 					"performance": {

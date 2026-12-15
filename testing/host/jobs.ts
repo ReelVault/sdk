@@ -310,6 +310,11 @@ export function registerScheduledTask(
 	task: PluginScheduledTaskDefinition,
 ): Promise<void> {
 	requireCapability("jobs");
+	// Production refuses a non-object task or one without a run function first, before the id/name gate.
+	const candidate: unknown = task;
+	if (typeof candidate !== "object" || candidate === null || !("run" in candidate) || typeof candidate.run !== "function") {
+		fail("validation", "plugin.scheduled_task_invalid", "Plugin scheduled task must have a run function");
+	}
 	if (task.id !== undefined && (typeof task.id !== "string" || task.id.length === 0)) {
 		fail("validation", "plugin.scheduled_task_invalid", "Plugin scheduled task id must be non-empty when provided");
 	}

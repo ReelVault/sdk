@@ -6,15 +6,16 @@
  * to JSON, which the host renders with its own components.
  *
  * ```ts
- * import { defineSchema, textField, selectField, textareaField, stack, grid, button } from "@reelvault/sdk/ui";
+ * import { button, defineSchema, selectField, stack, textField } from "@reelvault/sdk/ui";
  *
  * export default defineSchema({
- *   fields: [
- *     textField({ name: "title", label: "Title", required: true }),
- *     selectField({ name: "severity", label: "Severity", options: [...] }),
+ *   body: [
+ *     stack([
+ *       textField({ name: "title", label: "Title", required: true }),
+ *       selectField({ name: "severity", label: "Severity", options: [{ label: "Low", value: "low" }] }),
+ *       button("Submit", { type: "submit", path: "/reports", successToast: "Submitted", close: true }),
+ *     ]),
  *   ],
- *   submit: { type: "submit", path: "/reports", successToast: "Submitted", close: true },
- *   body: [stack(...)],
  * });
  * ```
  */

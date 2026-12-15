@@ -1018,7 +1018,7 @@ describe("client construction", () => {
 		const emptyFailure = capture(() => new ReelVaultClient({ baseUrl: "" }));
 		expect(emptyFailure).toBeInstanceOf(ReelVaultValidationError);
 		if (emptyFailure instanceof ReelVaultValidationError) {
-			expect(emptyFailure.errors).toEqual([{ path: "baseUrl", message: "baseUrl is required", value: "" }]);
+			expect(emptyFailure.errors).toEqual([{ path: "baseUrl", message: "baseUrl is required", value: undefined }]);
 		}
 
 		const absentFailure = capture(() => new ReelVaultClient(undefined));
@@ -1252,7 +1252,18 @@ describe("client construction", () => {
 			expect(failure).toBeInstanceOf(ReelVaultValidationError);
 			if (failure instanceof ReelVaultValidationError) {
 				expect(failure.errors).toMatchObject([{ path: "baseUrl", message: "baseUrl must be a non-empty absolute URL" }]);
+				expect(failure.errors[0]?.value).toBeUndefined();
 			}
+			// The refusal never echoes the base, so a serialized error (what a logger writes) cannot carry the password.
+			expect(JSON.stringify(failure)).not.toContain("pass");
+			let syncFailure: unknown;
+			try {
+				client.images.getUrl("x");
+			} catch (error) {
+				syncFailure = error;
+			}
+			expect(syncFailure).toBeInstanceOf(ReelVaultValidationError);
+			expect(JSON.stringify(syncFailure)).not.toContain("pass");
 			expect(() => client.images.getUrl("x")).toThrow(ReelVaultValidationError);
 			expect(() => client.events.getWebSocketUrl()).toThrow(ReelVaultValidationError);
 			expect(sends).toBe(0);
