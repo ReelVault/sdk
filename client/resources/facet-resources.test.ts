@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import type { EpisodeByIdResponse } from "@sdk/common/episode.types";
 import type { SeasonListItem, SeasonProgress } from "@sdk/common/season.types";
+import { COMPANY_METADATA_MAX_LIMIT } from "../../common/companies.types";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 /** Transport contract of the catalog facet resources: companies, genres, keywords, people, seasons, episodes. */
@@ -48,6 +49,22 @@ describe("companies client", () => {
 		await client.companies.listMetadata("comp/1", { limit: 5 });
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata?limit=5`, body: undefined }]);
+	});
+
+	test("listMetadata without a limit sends no query, leaving the server default to apply", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.companies.listMetadata("comp/1");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata`, body: undefined }]);
+	});
+
+	test("listMetadata at the max limit sends that limit unchanged", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.companies.listMetadata("comp/1", { limit: COMPANY_METADATA_MAX_LIMIT });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata?limit=100`, body: undefined }]);
 	});
 });
 

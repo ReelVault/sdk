@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Company metadata limits are part of the contract** - `COMPANY_METADATA_DEFAULT_LIMIT` and `COMPANY_METADATA_MAX_LIMIT` (both 100) are exported from `@reelvault/sdk/common`, and `companies.listMetadata` documents the server's default and `1..100` clamp.
 - **One pure manifest validator for author tools** - `validateManifestDocument` from `@reelvault/sdk/plugin` returns structured `ManifestIssue[]` for the manifest fields, capabilities/permissions, hosts, dependencies/conflicts, service contracts, contributions, quotas, CSP, checksum and signature, using the same vocabulary, patterns and limits as the server and collecting every issue instead of throwing the first; the plugin checker and template preflight can map the rule ids to their own diagnostics, while the server stays authoritative in 1.7.
 - **Catalog paging bounds are shared with the server** - `PLUGIN_METADATA_DEFAULT_LIMIT` (50), `PLUGIN_METADATA_MAX_LIMIT` (200), `PLUGIN_MEDIA_DEFAULT_LIMIT`/`PLUGIN_MEDIA_MAX_LIMIT` (10 000) and `clampPluginPageOptions` expose the server's metadata/media paging rules; the test host now applies the same default, cap, zero-limit and negative-offset behavior instead of returning the whole seed.
 - **HTTP methods and record guards have one source** - `PLUGIN_HTTP_METHODS` is the runtime list behind `PluginHttpMethod`, and `isRecord` is exported from `@reelvault/sdk/common` so the client, plugin, validation and test-host modules stop keeping nine private copies.

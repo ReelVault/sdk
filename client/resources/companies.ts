@@ -1,4 +1,4 @@
-import type { Company, CompanyFilters, CompanySorting } from "@sdk/common/companies.types";
+import type { Company, CompanyFilters, CompanyMetadataQuery, CompanySorting } from "@sdk/common/companies.types";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
 import type { CursorPaginationQuery } from "@sdk/common/contract/pagination";
@@ -24,7 +24,13 @@ export class CompaniesClient extends BaseResource {
 		});
 	}
 
-	listMetadata(companyId: string, query?: { limit?: number }, requestOptions?: RequestOptions): Promise<MetadataWithNewContent[]> {
+	/**
+	 * List catalog titles associated with a production company.
+	 *
+	 * `query.limit` defaults server-side to `COMPANY_METADATA_DEFAULT_LIMIT` (100) and is
+	 * clamped to `1..COMPANY_METADATA_MAX_LIMIT`; a fractional value is rejected by the server.
+	 */
+	listMetadata(companyId: string, query?: CompanyMetadataQuery, requestOptions?: RequestOptions): Promise<MetadataWithNewContent[]> {
 		return this._get(`/companies/${this.segment(companyId)}/metadata`, {
 			query,
 			requestOptions,
