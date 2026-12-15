@@ -6,12 +6,15 @@ import { TaskLastExecutionSchema, TaskTriggerSchema } from "./scheduled-tasks";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
+/** Lifecycle of a worker job. */
+export const WORKER_JOB_STATES = ["pending", "running", "completed", "failed", "cancelled"] as const;
+
 export const WorkerJobStateSchema = t.Union(
-	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],
+	WORKER_JOB_STATES.map((state) => t.Literal(state)),
 	{ $id: "WorkerJobState" },
 );
 
-export type WorkerJobState = typeof WorkerJobStateSchema.static;
+export type WorkerJobState = (typeof WORKER_JOB_STATES)[number];
 
 /** Safe, translatable description of a terminal worker failure attached to a failed job. */
 export const WorkerFailureDetailsSchema = t.Object(
@@ -87,7 +90,7 @@ export type WorkerOperationItemsSummary = typeof WorkerOperationItemsSummarySche
 export type WorkerOperationJobsResponse = Page<WorkerJob> & { summary: WorkerOperationItemsSummary };
 
 export const WorkerOperationStatusSchema = t.Union(
-	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],
+	WORKER_JOB_STATES.map((state) => t.Literal(state)),
 	{ $id: "WorkerOperationStatus" },
 );
 
@@ -99,7 +102,7 @@ export type WorkerOperationStatus = typeof WorkerOperationStatusSchema.static;
  * `WorkerJobStateSchema` union.
  */
 export const WorkerStatusFilterSchema = t.Union(
-	[t.Literal("pending"), t.Literal("running"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled"), t.Literal("active")],
+	[...WORKER_JOB_STATES, "active"].map((state) => t.Literal(state)),
 	{ $id: "WorkerStatusFilter" },
 );
 

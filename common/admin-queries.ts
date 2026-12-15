@@ -2,8 +2,10 @@ import type { FieldsQuery } from "./contract/fields";
 import { DateRangeSchema, EnumFilterSchema, FieldsQuerySchema, IdListSchema, NameListSchema, SearchQuerySchema } from "./contract/filters";
 import { PaginationQuerySchema } from "./contract/pagination";
 import { SortQuerySchema } from "./contract/sorting";
+import { DOWNLOAD_STATUSES } from "./downloads";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
+import { WORKER_JOB_STATES } from "./workers";
 
 /**
  * Query contracts for the admin list routes. Each exported type is derived
@@ -66,7 +68,7 @@ export const AdminWorkerJobsQuerySchema = t.Composite(
 		SortQuerySchema,
 		t.Object({
 			workerId: t.Optional(IdListSchema),
-			status: t.Optional(EnumFilterSchema(["pending", "running", "completed", "failed", "cancelled"])),
+			status: t.Optional(EnumFilterSchema(WORKER_JOB_STATES)),
 			sortBy: t.Optional(EnumFilterSchema(["createdAt", "updatedAt", "status"])),
 		}),
 		CreatedAtBoundsSchema,
@@ -124,7 +126,7 @@ export const AdminDownloadJobsQuerySchema = t.Composite(
 		DateRangeSchema,
 		SortQuerySchema,
 		t.Object({
-			status: t.Optional(EnumFilterSchema(["pending", "processing", "completed", "failed", "cancelled"])),
+			status: t.Optional(EnumFilterSchema(DOWNLOAD_STATUSES)),
 			profileId: t.Optional(IdListSchema),
 			sortBy: t.Optional(EnumFilterSchema(["createdAt", "updatedAt", "status"])),
 		}),

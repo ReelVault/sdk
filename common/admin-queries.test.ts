@@ -15,8 +15,8 @@ import {
 	type AdminWorkerJobsQuery,
 	AdminWorkerJobsQuerySchema,
 } from "./admin-queries";
-import type { DownloadStatus } from "./downloads";
-import type { WorkerJob } from "./workers";
+import { DOWNLOAD_STATUSES, type DownloadStatus } from "./downloads";
+import { WORKER_JOB_STATES, type WorkerJob } from "./workers";
 
 /** WP A4b: every literal below is also a compile-time check via `check-types`. */
 
@@ -105,7 +105,7 @@ describe("admin worker jobs query", () => {
 	});
 
 	test("every job status, sort key and sort order is accepted", () => {
-		const statuses: Array<NonNullable<AdminWorkerJobsQuery["status"]>> = ["pending", "running", "completed", "failed", "cancelled"];
+		const statuses: Array<NonNullable<AdminWorkerJobsQuery["status"]>> = [...WORKER_JOB_STATES];
 		const sortBy: Array<NonNullable<AdminWorkerJobsQuery["sortBy"]>> = ["createdAt", "updatedAt", "status"];
 
 		for (const status of statuses) {
@@ -230,7 +230,7 @@ describe("admin download jobs query", () => {
 	});
 
 	test("every download status, sort key and sort order is accepted", () => {
-		const statuses: Array<NonNullable<AdminDownloadJobsQuery["status"]>> = ["pending", "processing", "completed", "failed", "cancelled"];
+		const statuses: Array<NonNullable<AdminDownloadJobsQuery["status"]>> = [...DOWNLOAD_STATUSES];
 		const sortBy: Array<NonNullable<AdminDownloadJobsQuery["sortBy"]>> = ["createdAt", "updatedAt", "status"];
 
 		for (const status of statuses) {
