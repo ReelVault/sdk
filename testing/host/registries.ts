@@ -84,11 +84,11 @@ function assertEntityRegistrable(
 
 export async function registerMetadataProvider(
 	registered: MetadataProvider[],
-	useCapability: UseCapability,
+	requireCapability: UseCapability,
 	provider: MetadataProvider,
 	context: MetadataProviderContext,
 ): Promise<void> {
-	useCapability("metadataProvider");
+	requireCapability("metadataProvider");
 	assertEntityRegistrable(registered, provider, "plugin.registration_limit.providers", PLUGIN_MAX_PROVIDERS);
 	// Production initializes every registered provider before use. Initialize
 	// before registering, so a failed initialization rejects the registration
@@ -267,11 +267,11 @@ export function listMetadataProviders(registered: readonly MetadataProvider[], g
 
 export async function registerSubtitleProvider(
 	registered: SubtitleProvider[],
-	useCapability: UseCapability,
+	requireCapability: UseCapability,
 	provider: SubtitleProvider,
 	context: SubtitleProviderContext,
 ): Promise<void> {
-	useCapability("subtitleProvider");
+	requireCapability("subtitleProvider");
 	assertEntityRegistrable(registered, provider, "plugin.registration_limit.subtitle_providers", PLUGIN_MAX_SUBTITLE_PROVIDERS);
 	// Production initializes subtitle providers in the same phase as metadata
 	// providers, before either is used; a failed initialization registers nothing.
@@ -320,8 +320,12 @@ export function listAllMediaFiles(
 	});
 }
 
-export function registerMediaAnalyzer(registered: MediaAnalyzer[], useCapability: UseCapability, analyzer: MediaAnalyzer): Promise<void> {
-	useCapability("mediaAnalyzer");
+export function registerMediaAnalyzer(
+	registered: MediaAnalyzer[],
+	requireCapability: UseCapability,
+	analyzer: MediaAnalyzer,
+): Promise<void> {
+	requireCapability("mediaAnalyzer");
 	assertEntityRegistrable(registered, analyzer, "plugin.registration_limit.analyzers", PLUGIN_MAX_MEDIA_ANALYZERS);
 	registered.push(analyzer);
 
@@ -430,8 +434,8 @@ function assertRouteRegistrable(route: PluginHttpRoute, registered: readonly Plu
 	return parsed.segments;
 }
 
-export function registerRoute(registered: PluginHttpRoute[], useCapability: UseCapability, route: PluginHttpRoute): Promise<void> {
-	useCapability(route.access === "public" ? "httpPublicRoute" : "httpRoute");
+export function registerRoute(registered: PluginHttpRoute[], requireCapability: UseCapability, route: PluginHttpRoute): Promise<void> {
+	requireCapability(route.access === "public" ? "httpPublicRoute" : "httpRoute");
 	const segments = assertRouteRegistrable(route, registered);
 	// The conflict check runs last, as in the production registry, where a
 	// malformed route refuses before it can conflict with an existing one.
@@ -489,8 +493,8 @@ export function registerAuthProvider(
 	return Promise.resolve();
 }
 
-export function registerAccessPolicy(registered: PluginAccessPolicy[], useCapability: UseCapability, policy: PluginAccessPolicy): void {
-	useCapability("accessPolicy");
+export function registerAccessPolicy(registered: PluginAccessPolicy[], requireCapability: UseCapability, policy: PluginAccessPolicy): void {
+	requireCapability("accessPolicy");
 	if (!policy.id.trim()) fail("validation", "plugin.access_policy_id_required", "An access policy needs a non-empty id");
 	if (registered.some((registeredPolicy) => registeredPolicy.id === policy.id)) {
 		fail("conflict", "plugin.access_policy_duplicate", `Access policy "${policy.id}" is already registered`, { policy: policy.id });
@@ -500,10 +504,10 @@ export function registerAccessPolicy(registered: PluginAccessPolicy[], useCapabi
 
 export function registerNotificationChannel(
 	registered: PluginNotificationChannel[],
-	useCapability: UseCapability,
+	requireCapability: UseCapability,
 	channel: PluginNotificationChannel,
 ): void {
-	useCapability("notificationChannel");
+	requireCapability("notificationChannel");
 	if (registered.some((existing) => existing.id === channel.id)) {
 		fail("conflict", "plugin.notification_channel.duplicate", `Notification channel '${channel.id}' is already registered`, {
 			pluginId: TEST_PLUGIN_ID,
@@ -606,11 +610,11 @@ function applyNotificationCandidate<T extends PluginAdminNotification>(
  */
 export async function createPluginNotification(
 	created: PluginNotification[],
-	useCapability: UseCapability,
+	requireCapability: UseCapability,
 	context: NotificationCreateContext,
 	notification: PluginNotification,
 ): Promise<void> {
-	useCapability("notification");
+	requireCapability("notification");
 	assertPluginNotificationType(notification.type);
 	const original: NotificationCreationCandidate = {
 		userId: notification.userId,
@@ -630,11 +634,11 @@ export async function createPluginNotification(
 
 export async function createAdminNotification(
 	created: PluginAdminNotification[],
-	useCapability: UseCapability,
+	requireCapability: UseCapability,
 	context: NotificationCreateContext,
 	notification: PluginAdminNotification,
 ): Promise<void> {
-	useCapability("notification");
+	requireCapability("notification");
 	assertPluginNotificationType(notification.type);
 	const original: NotificationCreationCandidate = {
 		userId: null,
@@ -656,11 +660,11 @@ export async function createAdminNotification(
 
 export function registerEventHandler<TEvent extends PluginEventName>(
 	eventHandlers: Map<PluginEventName, Set<ErasedEventHandler>>,
-	useCapability: UseCapability,
+	requireCapability: UseCapability,
 	event: TEvent,
 	handler: PluginEventHandler<TEvent>,
 ): void {
-	useCapability("eventHandler");
+	requireCapability("eventHandler");
 	const handlers = eventHandlers.get(event) ?? new Set<ErasedEventHandler>();
 	handlers.add(handler);
 	eventHandlers.set(event, handlers);
@@ -681,10 +685,10 @@ function assertProfilePolicyRuleDefault(rule: PluginPolicyRuleInput): void {
 
 export function defineProfilePolicyRule(
 	defined: PluginPolicyRuleInput[],
-	useCapability: UseCapability,
+	requireCapability: UseCapability,
 	rule: PluginPolicyRuleInput,
 ): string {
-	useCapability("profilePolicy");
+	requireCapability("profilePolicy");
 	assertProfilePolicyRuleDefault(rule);
 	if (defined.some((existing) => existing.key === rule.key)) {
 		fail("validation", "profile_policy.rule_duplicate", "Profile policy rule is already defined", { key: rule.key });

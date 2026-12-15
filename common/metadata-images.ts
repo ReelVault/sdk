@@ -47,7 +47,7 @@ export const METADATA_IMAGE_TYPES = ["poster", "backdrop", "logo", "thumbnail"] 
 export type MetadataImageKind = (typeof METADATA_IMAGE_TYPES)[number];
 
 export function isMetadataImageKind(value: string): value is MetadataImageKind {
-	return METADATA_IMAGE_TYPES.some((kind) => kind === value);
+	return (METADATA_IMAGE_TYPES as readonly string[]).includes(value);
 }
 
 /**

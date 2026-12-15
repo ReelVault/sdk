@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { COMPANY_METADATA_DEFAULT_LIMIT, COMPANY_METADATA_MAX_LIMIT } from "./companies.types";
-import * as common from "./index";
+import { COMPANY_METADATA_DEFAULT_LIMIT as barrelDefaultLimit, COMPANY_METADATA_MAX_LIMIT as barrelMaxLimit } from "./index";
 
 /**
  * The bound is the server's `ClampedNumeric(1, 100)` route rule plus its
@@ -14,7 +14,7 @@ describe("company metadata limits", () => {
 	});
 
 	test("both constants are exported from the @reelvault/sdk/common barrel", () => {
-		expect(common.COMPANY_METADATA_DEFAULT_LIMIT).toBe(100);
-		expect(common.COMPANY_METADATA_MAX_LIMIT).toBe(100);
+		expect(barrelDefaultLimit).toBe(100);
+		expect(barrelMaxLimit).toBe(100);
 	});
 });
