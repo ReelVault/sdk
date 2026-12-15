@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Plugin checksum and signature failures have catalogued codes** - `ERROR_CODES` includes `plugin.checksum_invalid` and `plugin.signature_invalid`, the codes the server's manifest validator already raises, so the error catalog and schema accept them instead of treating them as unknown.
 - **A plugin's parsed config keeps its inferred type** - `definePlugin` threads the config field shape to `plugin.config`, so `plugin.config.parse(...)` returns the exact inferred config type (including defaults and select unions) instead of the broad `PluginConfig`; interface-declared field shapes are accepted too.
 - **Playback plans expose the server's resume target and preferred file** - `SmartPlaySuggestion` and `PlaybackItemStatus` gain optional nullable `resumePositionSeconds` (null means start from the beginning; absent means not resolved yet), and episode reads carry optional nullable `preferredMediaFileId` whenever their `mediaFiles` are resolved.
 - **The plugin test host matches server grants, hosts, context and retries** - test host options can declare and grant capabilities for v2 manifests, enforce declared HTTP hosts and the per-minute request quota, bind a shared request context for profile policies and history, record job retry/backoff attempts without sleeping (`runJobWithRetries`), treat a missing route caller as anonymous, assign generated trigger ids uniquely across all of a plugin's jobs and tasks like the server, and support `flush()` and idempotent `dispose()` refusing later calls with `plugin.scope_disposed`.

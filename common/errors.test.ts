@@ -193,6 +193,23 @@ describe("error code catalog", () => {
 		}
 	});
 
+	// Server manifest v2 validator (manifest-v2.validator.ts validateDigest) throws
+	// `plugin.${field}_invalid` with params { field } for field "checksum"/"signature"
+	// (category "validation"); both codes must be catalogued so pluginErrorCode can preserve them.
+	test("the plugin manifest checksum and signature codes are catalogued under their exact server strings", () => {
+		expect(ERROR_CODES.pluginChecksumInvalid).toBe("plugin.checksum_invalid");
+		expect(ERROR_CODES.pluginSignatureInvalid).toBe("plugin.signature_invalid");
+		const serverCodes: readonly ErrorCode[] = [ERROR_CODES.pluginChecksumInvalid, ERROR_CODES.pluginSignatureInvalid];
+
+		for (const code of serverCodes) {
+			expect(isErrorCode(code), code).toBe(true);
+			expect(Value.Check(CataloguedErrorCodeSchema, code), code).toBe(true);
+			expect(new ReelVaultError(422, "Unprocessable Entity", { code }, "http://reelvault.test/v1/x").code, code).toBe(code);
+		}
+		// Distinct from the neighbouring checksum-mismatch code: format rejection is not a mismatch.
+		expect(ERROR_CODES.pluginChecksumInvalid).not.toBe(ERROR_CODES.pluginChecksumMismatch);
+	});
+
 	test("CataloguedErrorCodeSchema is exactly the catalogued union and refuses uncatalogued codes", () => {
 		expect((literalValues(CataloguedErrorCodeSchema) ?? []).toSorted()).toEqual(catalogued.toSorted());
 		expect(Value.Check(CataloguedErrorCodeSchema, "uncatalogued.code")).toBe(false);
