@@ -13,18 +13,14 @@ import type { RequestOptions } from "../../core/types";
 export class AdminDatabaseClient extends BaseResource {
 	listBackups(requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest[]> {
 		return this._get("/admin/database/backups", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	createBackup(requestOptions?: RequestOptions): Promise<AdminDatabaseBackupWithManifest> {
 		return this._post("/admin/database/backups", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -35,27 +31,21 @@ export class AdminDatabaseClient extends BaseResource {
 
 		return this._post("/admin/database/backups", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Runs SQLite's quick consistency check on the live database. */
 	getIntegrity(requestOptions?: RequestOptions): Promise<DatabaseIntegrity> {
 		return this._get("/admin/database/integrity", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Lists the migrations this server ships and how many the database has applied. */
 	getMigrations(requestOptions?: RequestOptions): Promise<DatabaseMigrationStatus> {
 		return this._get("/admin/database/migrations", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -63,17 +53,13 @@ export class AdminDatabaseClient extends BaseResource {
 	optimize(requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._post("/admin/database/optimize", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	deleteBackup(fileName: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._delete(`/admin/database/backups/${this.segment(fileName)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -88,9 +74,7 @@ export class AdminDatabaseClient extends BaseResource {
 	): Promise<AdminDatabaseRestoreWithManifest> {
 		return this._post("/admin/database/restore", {
 			body: { fileName, force: options.force, pathRemap: options.pathRemap, confirmToken: options.confirmToken, dryRun: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -98,36 +82,28 @@ export class AdminDatabaseClient extends BaseResource {
 	/** Targets are configured via the `system.database.backupTargets` system setting; this lists them with their last run status. */
 	listBackupTargets(requestOptions?: RequestOptions): Promise<BackupTargetView[]> {
 		return this._get("/admin/backup-targets", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	testBackupTarget(id: string, requestOptions?: RequestOptions): Promise<BackupTargetResult> {
 		return this._post(`/admin/backup-targets/${this.segment(id)}/test`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	runBackupTarget(id: string, requestOptions?: RequestOptions): Promise<BackupTargetResult> {
 		return this._post(`/admin/backup-targets/${this.segment(id)}/run`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Downloads a stored SQLite backup; `X-Backup-Manifest-Status` reports its manifest state. */
 	downloadBackup(fileName: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/admin/database/backups/${this.segment(fileName)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -142,9 +118,7 @@ export class AdminDatabaseClient extends BaseResource {
 	): Promise<AdminDatabaseRestorePreview & MaintenancePreviewResponse> {
 		return this._post("/admin/database/restore", {
 			body: { ...body, dryRun: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

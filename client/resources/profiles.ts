@@ -24,9 +24,7 @@ export class ProfilesClient extends BaseResource {
 	): Promise<Page<SelectFields<Profile, F>>> {
 		return this._get("/me/profiles", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -38,18 +36,14 @@ export class ProfilesClient extends BaseResource {
 		return this._post("/me/profiles", {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	get<F extends string>(id: string, query?: ProfileByIdQuery<F>, requestOptions?: RequestOptions): Promise<ProfileByIdResponse<F>> {
 		return this._get<ProfileByIdResponse<F>>(`/me/profiles/${this.segment(id)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -62,26 +56,20 @@ export class ProfilesClient extends BaseResource {
 		return this._patch(`/me/profiles/${this.segment(id)}`, {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	delete(id: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/profiles/${this.segment(id)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Policies the administrator defined; a profile without a policy may assign one to any profile of its account. */
 	listPolicies(requestOptions?: RequestOptions): Promise<ProfilePolicy[]> {
 		return this._get("/profile-policies", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -89,42 +77,32 @@ export class ProfilesClient extends BaseResource {
 	switch(body: SwitchProfile, requestOptions?: RequestOptions): Promise<SwitchProfileResponse> {
 		return this._patch("/me/sessions/current", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getPreferences(id: string, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
 		return this._get(`/me/profiles/${this.segment(id)}/preferences`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	updatePreferences(id: string, body: UpdateProfilePreferences, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
 		return this._patch(`/me/profiles/${this.segment(id)}/preferences`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getPreferenceDefaults(requestOptions?: RequestOptions): Promise<ProfilePreferenceDefaults> {
 		return this._get("/preferences/defaults", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	resetPreferences(id: string, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
 		return this._delete(`/me/profiles/${this.segment(id)}/preferences`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -132,9 +110,7 @@ export class ProfilesClient extends BaseResource {
 	copyPreferences(id: string, sourceProfileId: string, requestOptions?: RequestOptions): Promise<ProfilePreferences> {
 		return this._post(`/me/profiles/${this.segment(id)}/preferences/copy`, {
 			body: { sourceProfileId },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -145,9 +121,7 @@ export class ProfilesClient extends BaseResource {
 		return this._put(`/me/profiles/${this.segment(id)}/avatar`, {
 			body,
 			skipRetry: true,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

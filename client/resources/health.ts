@@ -33,9 +33,7 @@ export class HealthClient extends BaseResource {
 	live(requestOptions?: RequestOptions): Promise<HealthLive> {
 		return this._get("/health/live", {
 			skipRetry: true,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -53,9 +51,7 @@ export class HealthClient extends BaseResource {
 			return await this._get<HealthStatus>(path, {
 				query,
 				skipRetry: true,
-				signal: requestOptions?.signal,
-				timeout: requestOptions?.timeoutMs,
-				headers: requestOptions?.headers,
+				requestOptions,
 			});
 		} catch (error) {
 			if (error instanceof ReelVaultError && error.status === 503 && isHealthStatus(error.data)) return error.data;

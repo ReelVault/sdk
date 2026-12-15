@@ -15,17 +15,13 @@ export interface PluginDispatchOptions extends RequestOptions {
 export class PluginsClient extends BaseResource {
 	list(requestOptions?: RequestOptions): Promise<PluginRuntimeStatus[]> {
 		return this._get<PluginRuntimeStatus[]>("/plugins", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getUiManifest(requestOptions?: RequestOptions): Promise<PluginUiManifestResponse> {
 		return this._get<PluginUiManifestResponse>("/plugins/ui/manifest", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -67,9 +63,7 @@ export class PluginsClient extends BaseResource {
 		const request = {
 			body: options?.body,
 			query: options?.query,
-			signal: options?.signal,
-			timeout: options?.timeoutMs,
-			headers: options?.headers,
+			requestOptions: options,
 		};
 
 		if (method === "GET") return this._get<TResponse>(url, request);
@@ -122,9 +116,7 @@ export class PluginsClient extends BaseResource {
 			method,
 			body,
 			query: options?.query,
-			signal: options?.signal,
-			timeout: options?.timeoutMs,
-			headers: options?.headers,
+			requestOptions: options,
 		});
 	}
 
@@ -140,9 +132,7 @@ export class PluginsClient extends BaseResource {
 		const url = `/plugins/ui/${this.segment(pluginId)}/${cleanPath}`;
 
 		return this._requestRaw(url, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

@@ -9,9 +9,7 @@ export class SeasonsClient extends BaseResource {
 	list<F extends string>(query?: SeasonListQuery<F>, requestOptions?: RequestOptions): Promise<Page<SelectFields<SeasonListItem, F>>> {
 		return this._get("/seasons", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -22,9 +20,7 @@ export class SeasonsClient extends BaseResource {
 	): Promise<SelectFields<SeasonByIdResponse, F>> {
 		return this._get(`/seasons/${this.segment(seasonId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

@@ -8,9 +8,7 @@ export class AnnouncementClient extends BaseResource {
 	async get(requestOptions?: RequestOptions): Promise<Announcement | null> {
 		try {
 			return await this._get<Announcement>("/announcement", {
-				signal: requestOptions?.signal,
-				timeout: requestOptions?.timeoutMs,
-				headers: requestOptions?.headers,
+				requestOptions,
 			});
 		} catch (error) {
 			if (error instanceof ReelVaultError && error.status === 404) return null;

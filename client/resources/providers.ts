@@ -6,9 +6,7 @@ import type { RequestOptions } from "../core/types";
 export class ProvidersClient extends BaseResource {
 	list(requestOptions?: RequestOptions): Promise<MetadataProviderConfiguration[]> {
 		return this._get("/providers", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -16,9 +14,7 @@ export class ProvidersClient extends BaseResource {
 	lookup(query: MetadataLookupQuery, requestOptions?: RequestOptions): Promise<MetadataProviderSearchResponse[]> {
 		return this._get("/lookup/metadata", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

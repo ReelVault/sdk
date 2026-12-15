@@ -56,9 +56,7 @@ export class AdminSidecarsClient extends BaseResource {
 	/** Removes the core trickplay previews of one media file. */
 	deleteTrickplay(mediaFileId: string, requestOptions?: RequestOptions): Promise<TrickplayDeleteResult> {
 		return this._delete(`/media-files/${this.segment(mediaFileId)}/trickplay`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -70,35 +68,27 @@ export class AdminSidecarsClient extends BaseResource {
 	): Promise<TrickplayDeleteResult> {
 		return this._post("/admin/trickplay/bulk-delete", {
 			body: { ids: mediaFileIds, dryRun: options.dryRun },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Artifact rows per owner (core or plugin) and kind. */
 	getArtifactStats(requestOptions?: RequestOptions): Promise<PluginArtifactStats> {
 		return this._get("/admin/trickplay/artifacts", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getTrickplayStats(requestOptions?: RequestOptions): Promise<TrickplayStats> {
 		return this._get("/admin/trickplay", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Where generated derivatives live and which old directories are unreachable. */
 	getDerivativesSummary(requestOptions?: RequestOptions): Promise<DerivativesSummary> {
 		return this._get("/admin/derivatives", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -108,9 +98,7 @@ export class AdminSidecarsClient extends BaseResource {
 	): Promise<TrickplayStorageMigrationResult> {
 		return this._post("/admin/derivatives/trickplay/bulk-migrate", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -120,44 +108,34 @@ export class AdminSidecarsClient extends BaseResource {
 	): Promise<TrickplayOrphanDeleteResult> {
 		return this._post("/admin/derivatives/trickplay/orphans/bulk-delete", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	bulkRegenerateTrickplay(body: TrickplayRegenerateRequest, requestOptions?: RequestOptions): Promise<TrickplayRegenerationQueued> {
 		return this._post("/admin/trickplay/bulk-regenerate", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getTrickplayRegenerationReport(operationId: string, requestOptions?: RequestOptions): Promise<TrickplayRegenerationReport> {
 		return this._get(`/admin/operations/${this.segment(operationId)}/report`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	bulkGenerateTrickplay(requestOptions?: RequestOptions): Promise<EnqueuedCountResponse> {
 		return this._post("/admin/trickplay/bulk-generate", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** The server queues the sweep and answers with the queued operation (202). */
 	deleteOrphanMetadata(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._delete("/admin/metadata/orphans", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -165,9 +143,7 @@ export class AdminSidecarsClient extends BaseResource {
 	listOrphanSidecars(query?: OrphanSidecarsQuery, requestOptions?: RequestOptions): Promise<Page<OrphanSidecar>> {
 		return this._get("/admin/sidecars/orphans", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -181,9 +157,7 @@ export class AdminSidecarsClient extends BaseResource {
 	): Promise<DeletedOrphanSidecarsResponse> {
 		return this._post("/admin/sidecars/orphans/bulk-delete", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -193,36 +167,28 @@ export class AdminSidecarsClient extends BaseResource {
 	): Promise<MovedOrphanSidecarsResponse> {
 		return this._post("/admin/sidecars/orphans/bulk-move", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	exportOrphanSidecars(query?: OrphanSidecarsQuery & { format?: string | undefined }, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw("/admin/sidecars/orphans/export", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	rebuildSidecars(body: Omit<SidecarRebuildBody, "dryRun">, requestOptions?: RequestOptions): Promise<SidecarRebuildResult> {
 		return this._post("/admin/sidecars/rebuild", {
 			body: { ...body, dryRun: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	previewSidecarRebuild(body: SidecarRebuildBody, requestOptions?: RequestOptions): Promise<SidecarRebuildPreview> {
 		return this._post("/admin/sidecars/rebuild", {
 			body: { ...body, dryRun: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -232,9 +198,7 @@ export class AdminSidecarsClient extends BaseResource {
 	): Promise<SidecarRebuildResult> {
 		return this._post("/admin/sidecars/rebuild", {
 			body: { metadataIds: [body.metadataId], noOverwrite: body.noOverwrite },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -242,45 +206,35 @@ export class AdminSidecarsClient extends BaseResource {
 	generateTrickplay(mediaFileId: string, requestOptions?: RequestOptions): Promise<GenerateTrickplayResponse> {
 		return this._post(`/media-files/${this.segment(mediaFileId)}/trickplay`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listCurationFindings(query?: CurationFindingsQuery, requestOptions?: RequestOptions): Promise<Page<CurationFinding>> {
 		return this._get("/admin/curation/findings", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	bulkMatchCurationFindings(body: CurationMatchBody, requestOptions?: RequestOptions): Promise<CurationMatchResult> {
 		return this._post("/admin/curation/findings/bulk-match", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	bulkBlockCurationPaths(body: CurationBlockBody, requestOptions?: RequestOptions): Promise<CurationBlockResult> {
 		return this._post("/admin/curation/findings/bulk-block", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	importCurationFinding(body: CurationImportBody, requestOptions?: RequestOptions): Promise<CurationImportResult> {
 		return this._post("/admin/curation/import", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -288,9 +242,7 @@ export class AdminSidecarsClient extends BaseResource {
 	bulkIgnoreCurationFindings(body: CurationIgnoreBody, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/admin/curation/findings/bulk-ignore", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -298,9 +250,7 @@ export class AdminSidecarsClient extends BaseResource {
 	listCurationCandidates(query: CurationCandidatesQuery, requestOptions?: RequestOptions): Promise<CurationCandidatesResponse> {
 		return this._get("/admin/curation/findings/candidates", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -308,9 +258,7 @@ export class AdminSidecarsClient extends BaseResource {
 	runCurationAudit(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post("/admin/curation/audit", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -318,9 +266,7 @@ export class AdminSidecarsClient extends BaseResource {
 	runCurationDecodeCheck(body: CurationDecodeCheckBody, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post("/admin/curation/decode-check", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -328,9 +274,7 @@ export class AdminSidecarsClient extends BaseResource {
 	previewMetadataMerge(metadataId: string, body: { sourceIds: string[] }, requestOptions?: RequestOptions): Promise<MetadataMergePreview> {
 		return this._post(`/metadata/${this.segment(metadataId)}/merge`, {
 			body: { ...body, dryRun: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -338,18 +282,14 @@ export class AdminSidecarsClient extends BaseResource {
 	mergeMetadata(metadataId: string, body: { sourceIds: string[] }, requestOptions?: RequestOptions): Promise<MetadataMergeResult> {
 		return this._post(`/metadata/${this.segment(metadataId)}/merge`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	previewMetadataSplit(metadataId: string, body: MetadataSplitBody, requestOptions?: RequestOptions): Promise<MetadataSplitPreview> {
 		return this._post(`/metadata/${this.segment(metadataId)}/split`, {
 			body: { ...body, dryRun: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -361,9 +301,7 @@ export class AdminSidecarsClient extends BaseResource {
 	): Promise<MetadataSplitResult> {
 		return this._post(`/metadata/${this.segment(metadataId)}/split`, {
 			body: { ...body, dryRun: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

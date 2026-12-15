@@ -22,18 +22,14 @@ export class DownloadsClient extends BaseResource {
 	list<F extends string>(query?: DownloadsListQuery<F>, requestOptions?: RequestOptions): Promise<DownloadsListPage<F>> {
 		return this._get("/me/downloads", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	create(body: PrepareDownload, requestOptions?: RequestOptions): Promise<DownloadJob> {
 		return this._post("/me/downloads", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -41,9 +37,7 @@ export class DownloadsClient extends BaseResource {
 	queueSeason(body: Omit<QueueSeasonDownload, "scope">, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/me/downloads/bulk-create", {
 			body: { ...body, scope: "season" },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -55,9 +49,7 @@ export class DownloadsClient extends BaseResource {
 	): Promise<SelectFields<DownloadsListItem, F>> {
 		return this._get<SelectFields<DownloadsListItem, F>>(`/me/downloads/${this.segment(jobId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -69,35 +61,27 @@ export class DownloadsClient extends BaseResource {
 	/** Downloads the finished MP4 of a completed job; the raw response keeps the attachment headers. */
 	getFile(jobId: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/me/downloads/${this.segment(jobId)}/file`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	cancel(jobId: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._post<SuccessResponse>(`/me/downloads/${this.segment(jobId)}/cancel`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	retry(jobId: string, requestOptions?: RequestOptions): Promise<DownloadJob> {
 		return this._post<DownloadJob>(`/me/downloads/${this.segment(jobId)}/retry`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	delete(jobId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/downloads/${this.segment(jobId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -105,9 +89,7 @@ export class DownloadsClient extends BaseResource {
 	bulkCancel(ids: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/me/downloads/bulk-cancel", {
 			body: { ids },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -115,9 +97,7 @@ export class DownloadsClient extends BaseResource {
 	bulkRetry(ids: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/me/downloads/bulk-retry", {
 			body: { ids },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -125,9 +105,7 @@ export class DownloadsClient extends BaseResource {
 	bulkDelete(ids: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/me/downloads/bulk-delete", {
 			body: { ids },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -135,9 +113,7 @@ export class DownloadsClient extends BaseResource {
 	getSmartPlan(metadataId: string, query?: { limit?: number | undefined }, requestOptions?: RequestOptions): Promise<SmartDownloadPlan> {
 		return this._get("/me/downloads/plan", {
 			query: { metadataId, count: query?.limit },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -145,9 +121,7 @@ export class DownloadsClient extends BaseResource {
 	queueSmart(body: Omit<SmartDownloadBody, "scope" | "dryRun">, requestOptions?: RequestOptions): Promise<SmartDownloadQueueResponse> {
 		return this._post("/me/downloads/bulk-create", {
 			body: { ...body, scope: "next-episodes", dryRun: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -155,17 +129,13 @@ export class DownloadsClient extends BaseResource {
 	pin(jobId: string, pinned: boolean, requestOptions?: RequestOptions): Promise<PinDownloadResult> {
 		return this._put(`/me/downloads/${this.segment(jobId)}/pin`, {
 			body: { pinned },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getAutoDeletePreview(requestOptions?: RequestOptions): Promise<AutoDeletePreview> {
 		return this._get("/me/downloads/auto-delete/preview", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

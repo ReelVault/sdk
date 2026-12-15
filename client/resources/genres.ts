@@ -12,18 +12,14 @@ export class GenresClient extends BaseResource {
 	): Promise<Page<SelectFields<Genre, F>>> {
 		return this._get("/genres", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	get<F extends string>(genreId: string, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<SelectFields<Genre, F>> {
 		return this._get(`/genres/${this.segment(genreId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

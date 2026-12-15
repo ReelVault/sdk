@@ -35,9 +35,7 @@ export class MediaFileClient extends BaseResource {
 	): Promise<Page<SelectFields<MediaFileListItem, F>>> {
 		return this._get("/media-files", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -48,17 +46,13 @@ export class MediaFileClient extends BaseResource {
 	): Promise<SelectFields<MediaFileByIdResponse, F>> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listArtifacts(mediaFileId: string, requestOptions?: RequestOptions): Promise<PlaybackArtifact[]> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/artifacts`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -70,18 +64,14 @@ export class MediaFileClient extends BaseResource {
 	 */
 	getArtifact(mediaFileId: string, artifactId: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/media-files/${this.segment(mediaFileId)}/artifacts/${this.segment(artifactId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Container chapters in playback order, separate from intro/credits markers. */
 	listChapters(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaChapter[]> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/chapters`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -89,9 +79,7 @@ export class MediaFileClient extends BaseResource {
 	exportMarkers(query?: MediaMarkerFilters, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw("/markers/export", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -99,26 +87,21 @@ export class MediaFileClient extends BaseResource {
 	importMarkers(ndjson: string, requestOptions?: RequestOptions): Promise<MarkerImportResult> {
 		return this._post("/markers/import", {
 			body: ndjson,
-			headers: this.mergeCallHeaders({ "content-type": "text/plain; charset=utf-8" }, requestOptions?.headers),
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
+			headers: { "content-type": "text/plain; charset=utf-8" },
+			requestOptions,
 		});
 	}
 
 	listMarkers(query?: MediaMarkerListQuery, requestOptions?: RequestOptions): Promise<Page<MediaMarker>> {
 		return this._get("/markers", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listMarkersForMediaFile(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaMarker[]> {
 		return this._get(`/media-files/${this.segment(mediaFileId)}/markers`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -126,44 +109,34 @@ export class MediaFileClient extends BaseResource {
 		// Marker ranges are the server's call — an end that is not after its start answers with the server's problem details.
 		return this._post(`/media-files/${this.segment(mediaFileId)}/markers`, {
 			body: { markers },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	deleteMarkers(mediaFileId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/media-files/${this.segment(mediaFileId)}/markers`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	refresh(mediaFileId: string, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post(`/media-files/${this.segment(mediaFileId)}/refresh`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	scan(mediaFileId: string, options?: MediaFileScanBody, requestOptions?: RequestOptions): Promise<MediaFileScanResult> {
 		return this._post(`/media-files/${this.segment(mediaFileId)}/verify`, {
 			body: options,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	bulkRefreshAll(requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post("/media-files/bulk-refresh", {
 			body: { all: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -171,9 +144,7 @@ export class MediaFileClient extends BaseResource {
 	bulkDelete(mediaFileIds: string[], options: { force?: boolean | undefined } = {}, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/media-files/bulk-delete", {
 			body: { ids: mediaFileIds, force: options.force },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -181,9 +152,7 @@ export class MediaFileClient extends BaseResource {
 	bulkRefresh(mediaFileIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/media-files/bulk-refresh", {
 			body: { ids: mediaFileIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -196,9 +165,7 @@ export class MediaFileClient extends BaseResource {
 		return this._patch(`/media-files/${this.segment(mediaFileId)}`, {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -211,17 +178,13 @@ export class MediaFileClient extends BaseResource {
 		return this._post(`/media-files/${this.segment(mediaFileId)}/reassign`, {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	delete(mediaFileId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/media-files/${this.segment(mediaFileId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

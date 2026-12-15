@@ -22,9 +22,7 @@ export class DiscoverClient extends BaseResource {
 	): Promise<DiscoverTitlesResponse<F>> {
 		return this._get("/discover/recommendations", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -35,9 +33,7 @@ export class DiscoverClient extends BaseResource {
 	): Promise<DiscoverTitlesResponse<F>> {
 		return this._get("/discover/trending", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -48,9 +44,7 @@ export class DiscoverClient extends BaseResource {
 	): Promise<DiscoverTitlesResponse<F>> {
 		return this._get("/discover/recently-added", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -58,9 +52,7 @@ export class DiscoverClient extends BaseResource {
 	listUpcoming(query?: UpcomingQuery, requestOptions?: RequestOptions): Promise<UpcomingPage> {
 		return this._get("/calendar", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -68,9 +60,7 @@ export class DiscoverClient extends BaseResource {
 	getRandom(query?: RandomPickQuery, requestOptions?: RequestOptions): Promise<RandomPick> {
 		return this._get("/discover/random", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -81,9 +71,7 @@ export class DiscoverClient extends BaseResource {
 	): Promise<Top10Response<F>> {
 		return this._get("/discover/popular", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

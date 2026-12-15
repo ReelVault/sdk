@@ -6,15 +6,14 @@ import type { RequestOptions } from "../core/types";
 
 export class SetupClient extends BaseResource {
 	get(requestOptions?: RequestOptions): Promise<SetupState> {
-		return this._get("/setup", { signal: requestOptions?.signal, timeout: requestOptions?.timeoutMs, headers: requestOptions?.headers });
+		return this._get("/setup", { requestOptions });
 	}
 
 	createAdmin(body: SetupAdminRequest, setupToken?: string, requestOptions?: RequestOptions): Promise<RegisterResponse> {
 		return this._post("/setup", {
 			body,
-			headers: this.mergeCallHeaders(setupToken ? { "x-setup-token": setupToken } : undefined, requestOptions?.headers),
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
+			headers: setupToken ? { "x-setup-token": setupToken } : undefined,
+			requestOptions,
 		});
 	}
 }

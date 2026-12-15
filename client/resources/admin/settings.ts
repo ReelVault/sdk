@@ -35,43 +35,33 @@ import type { RequestOptions } from "../../core/types";
 export class AdminSettingsClient extends BaseResource {
 	getRemoteAccessDiagnostics(requestOptions?: RequestOptions): Promise<RemoteAccessDiagnostics> {
 		return this._get("/admin/system/remote-access", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	get(requestOptions?: RequestOptions): Promise<SystemSettingsGrouped> {
 		return this._get("/admin/settings", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	update(body: UpdateSystemSettings, requestOptions?: RequestOptions): Promise<SystemSettingsGrouped> {
 		return this._patch("/admin/settings", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	exportSystemSettings(requestOptions?: RequestOptions): Promise<SystemSettingsExport> {
 		return this._get("/admin/settings/export", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	previewSettingsImport(body: ImportSystemSettings, requestOptions?: RequestOptions): Promise<MaintenancePreviewResponse> {
 		return this._post("/admin/settings/import", {
 			body: { ...body, dryRun: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -81,18 +71,14 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<SystemSettingsGrouped> {
 		return this._post("/admin/settings/import", {
 			body: { ...body, dryRun: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	previewSettingsReset(body?: ResetSystemSettings, requestOptions?: RequestOptions): Promise<MaintenancePreviewResponse> {
 		return this._post("/admin/settings/reset", {
 			body: { ...body, dryRun: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -102,35 +88,27 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<SystemSettingsGrouped> {
 		return this._post("/admin/settings/reset", {
 			body: { ...body, dryRun: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getMaintenanceStatus(operationId: string, requestOptions?: RequestOptions): Promise<MaintenanceStatus> {
 		return this._get(`/admin/maintenance-operations/${this.segment(operationId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	// ─── System Updates ───────────────────────────────────────────────────────
 	getUpdateStatus(requestOptions?: RequestOptions): Promise<AdminUpdateStatus> {
 		return this._get("/admin/update", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	checkForUpdates(requestOptions?: RequestOptions): Promise<AdminUpdateStatus> {
 		return this._post("/admin/update/check", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -141,9 +119,7 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<MaintenancePreviewResponse> {
 		return this._post("/admin/update/install", {
 			body: { target, force: options.force, dryRun: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -155,9 +131,7 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<AdminUpdateInstallResponse> {
 		return this._post("/admin/update/install", {
 			body: { target, force: options.force, confirmToken: options.confirmToken, dryRun: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -168,9 +142,7 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<MaintenancePreviewResponse> {
 		return this._post("/admin/update/rollback", {
 			body: { target, force: options.force, dryRun: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -182,9 +154,7 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<AdminUpdateInstallResponse> {
 		return this._post("/admin/update/rollback", {
 			body: { target, force: options.force, confirmToken: options.confirmToken, dryRun: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -192,9 +162,7 @@ export class AdminSettingsClient extends BaseResource {
 	cancelUpdate(target: AdminUpdateTarget, requestOptions?: RequestOptions): Promise<AdminUpdateCancelResponse> {
 		return this._post("/admin/update/cancel", {
 			body: { target },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -204,9 +172,7 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<AdminUpdateHistoryPage> {
 		return this._get("/admin/update/history", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -217,9 +183,7 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<AdminUpdateInstallAllPreviewResponse> {
 		return this._post("/admin/update/install", {
 			body: { target: "all", force: options.force, dryRun: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -230,26 +194,20 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<AdminUpdateInstallAllResponse> {
 		return this._post("/admin/update/install", {
 			body: { target: "all", force: options.force, confirmToken: options.confirmToken, dryRun: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	// ─── Background Processes ─────────────────────────────────────────────────
 	listProcesses(requestOptions?: RequestOptions): Promise<AdminProcessesResponse> {
 		return this._get("/admin/system/processes", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listProviderConfigurations(requestOptions?: RequestOptions): Promise<MetadataProviderConfiguration[]> {
 		return this._get("/providers", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -260,9 +218,7 @@ export class AdminSettingsClient extends BaseResource {
 	): Promise<MetadataProviderConfiguration> {
 		return this._patch(`/providers/${this.segment(providerId)}`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -270,25 +226,19 @@ export class AdminSettingsClient extends BaseResource {
 	reorderProviderConfigurations(providerIds: string[], requestOptions?: RequestOptions): Promise<MetadataProviderConfiguration[]> {
 		return this._put("/providers/order", {
 			body: { providerIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getStats(requestOptions?: RequestOptions): Promise<AdminStats> {
 		return this._get("/admin/system", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getCacheStats(requestOptions?: RequestOptions): Promise<AdminCacheStats> {
 		return this._get("/admin/system/caches", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -296,79 +246,61 @@ export class AdminSettingsClient extends BaseResource {
 	purgeImageCache(options: { dryRun?: boolean } = {}, requestOptions?: RequestOptions): Promise<ImageCachePurgeResult> {
 		return this._delete("/admin/system/caches/images", {
 			query: options,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getAnalytics(days?: number, requestOptions?: RequestOptions): Promise<AdminAnalytics> {
 		return this._get("/admin/analytics", {
 			query: days ? { days } : undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getResources(query?: { hours?: number | undefined }, requestOptions?: RequestOptions): Promise<AdminResourcesResponse> {
 		return this._get("/admin/system/resources", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getFfmpegCapabilities(requestOptions?: RequestOptions): Promise<AdminFfmpegCapabilities> {
 		return this._get("/admin/system/ffmpeg", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	refreshFfmpegCapabilities(requestOptions?: RequestOptions): Promise<AdminFfmpegCapabilities> {
 		return this._post("/admin/system/ffmpeg/refresh", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	browseFilesystem(path?: string, requestOptions?: RequestOptions): Promise<AdminFilesystemBrowse> {
 		return this._get("/admin/directories", {
 			query: path ? { path } : undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getNotificationWebhook(requestOptions?: RequestOptions): Promise<NotificationWebhook> {
 		return this._get("/admin/notification-webhook", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	updateNotificationWebhook(body: UpdateNotificationWebhookBody, requestOptions?: RequestOptions): Promise<NotificationWebhook> {
 		return this._patch("/admin/notification-webhook", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	// ─── Announcement ─────────────────────────────────────────────────────────
 	getAnnouncement(requestOptions?: RequestOptions): Promise<Announcement | null> {
 		return this._get("/admin/announcement", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -376,25 +308,19 @@ export class AdminSettingsClient extends BaseResource {
 	updateAnnouncement(body: AdminUpdateAnnouncement, requestOptions?: RequestOptions): Promise<Announcement> {
 		return this._put("/admin/announcement", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	deleteAnnouncement(requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>("/admin/announcement", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getPreMajorChecklist(requestOptions?: RequestOptions): Promise<PreMajorChecklist> {
 		return this._get("/admin/system/upgrade-readiness", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

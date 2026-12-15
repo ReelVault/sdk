@@ -34,9 +34,7 @@ export class PlaylistsClient extends BaseResource {
 	/** One playlist of the active profile; `404` for another profile's. */
 	get(playlistId: string, requestOptions?: RequestOptions): Promise<Playlist> {
 		return this._get(`/me/playlists/${this.segment(playlistId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -44,18 +42,14 @@ export class PlaylistsClient extends BaseResource {
 	list(query?: PaginationQuery, requestOptions?: RequestOptions): Promise<PlaylistPage> {
 		return this._get("/me/playlists", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	create(body: CreatePlaylistRequest, requestOptions?: RequestOptions): Promise<Playlist> {
 		return this._post("/me/playlists", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -63,18 +57,14 @@ export class PlaylistsClient extends BaseResource {
 	update(playlistId: string, body: UpdatePlaylistRequest, requestOptions?: RequestOptions): Promise<Playlist> {
 		return this._patch(`/me/playlists/${this.segment(playlistId)}`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Deletes the playlist. The titles it referred to stay in the library. */
 	delete(playlistId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/playlists/${this.segment(playlistId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -86,26 +76,20 @@ export class PlaylistsClient extends BaseResource {
 	): Promise<PlaylistItemsWithCardsResponse<F>> {
 		return this._get(`/me/playlists/${this.segment(playlistId)}/items`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	addItem(playlistId: string, body: AddPlaylistItemRequest, requestOptions?: RequestOptions): Promise<PlaylistItem> {
 		return this._post(`/me/playlists/${this.segment(playlistId)}/items`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	deleteItem(playlistId: string, itemId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/playlists/${this.segment(playlistId)}/items/${this.segment(itemId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -113,18 +97,14 @@ export class PlaylistsClient extends BaseResource {
 	reorder(playlistId: string, body: ReorderPlaylistItemsRequest, requestOptions?: RequestOptions): Promise<void> {
 		return this._put<void>(`/me/playlists/${this.segment(playlistId)}/items/order`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** The active profile's system default list (`kind: "watchlist"`): always present, never deletable, and with `name: null` — render its label from the kind. */
 	getDefaultList(requestOptions?: RequestOptions): Promise<Playlist> {
 		return this._get("/me/playlists/default", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -135,27 +115,21 @@ export class PlaylistsClient extends BaseResource {
 	): Promise<PlaylistItemsWithCardsResponse<F>> {
 		return this._get("/me/playlists/default/items", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	addToDefaultList(metadataId: string, requestOptions?: RequestOptions): Promise<PlaylistItem> {
 		return this._post("/me/playlists/default/items", {
 			body: { metadataId },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Takes a title off the default list by its title id, unlike `deleteItem`, which addresses a playlist item by its own id. */
 	deleteFromDefaultList(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/playlists/default/items/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -163,9 +137,7 @@ export class PlaylistsClient extends BaseResource {
 	bulkAddToDefaultList(metadataIds: string[], requestOptions?: RequestOptions): Promise<DefaultListBulkResponse> {
 		return this._post("/me/playlists/default/items/bulk-create", {
 			body: { metadataIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -173,26 +145,20 @@ export class PlaylistsClient extends BaseResource {
 	bulkDeleteFromDefaultList(metadataIds: string[], requestOptions?: RequestOptions): Promise<DefaultListBulkResponse> {
 		return this._post("/me/playlists/default/items/bulk-delete", {
 			body: { metadataIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Empties the default list of the active profile; the list itself stays. */
 	clearDefaultList(requestOptions?: RequestOptions): Promise<ClearDefaultListResponse> {
 		return this._delete("/me/playlists/default/items", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getDefaultListMembership(metadataId: string, requestOptions?: RequestOptions): Promise<DefaultListMembership> {
 		return this._get(`/me/playlists/default/items/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

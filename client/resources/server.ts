@@ -15,18 +15,14 @@ export class ServerClient extends BaseResource {
 	get(options: GetServerOptions = {}, requestOptions?: RequestOptions): Promise<ServerInfo> {
 		return this._get("/server", {
 			query: options.include?.length ? { include: options.include.join(",") } : undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Public: which optional server features are switched on. */
 	getCapabilities(requestOptions?: RequestOptions): Promise<ServerCapabilities> {
 		return this._get("/server/capabilities", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

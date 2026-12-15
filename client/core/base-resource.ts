@@ -2,7 +2,7 @@ import { serializeBody } from "./body";
 import { type ReelVaultError, ReelVaultValidationError } from "./errors";
 import { mergeHeaders, normalizeHeaders } from "./headers";
 import { HttpClient, type HttpRequestSpec } from "./http-client";
-import type { HeadersInput, QueryParams, ResourceConfig } from "./types";
+import type { HeadersInput, QueryParams, RequestOptions, ResourceConfig } from "./types";
 import { buildRequestUrl, buildUrl, encodePathSegment } from "./url";
 import { assertValidPath } from "./validation";
 
@@ -14,6 +14,7 @@ interface WriteOptions {
 	signal?: AbortSignal | undefined;
 	timeout?: number | undefined;
 	skipRetry?: boolean | undefined;
+	requestOptions?: RequestOptions | undefined;
 }
 
 export abstract class BaseResource {
@@ -95,6 +96,29 @@ export abstract class BaseResource {
 	}
 
 	/**
+	 * Resolves the transport fields of one request from its explicit options
+	 * and its per-request `RequestOptions`: an explicit `signal`/`timeout`
+	 * wins, otherwise the per-request one supplies the value; explicit
+	 * headers merge with the per-request ones (the per-request ones winning,
+	 * via `mergeCallHeaders`), and with no explicit headers the per-request
+	 * ones pass through untouched.
+	 */
+	private resolveTransportOptions(
+		explicit: {
+			headers?: HeadersInput | undefined;
+			signal?: AbortSignal | null | undefined;
+			timeout?: number | undefined;
+		},
+		requestOptions: RequestOptions | undefined,
+	): { headers: HeadersInput | undefined; signal: AbortSignal | undefined; timeout: number | undefined } {
+		return {
+			headers: explicit.headers === undefined ? requestOptions?.headers : this.mergeCallHeaders(explicit.headers, requestOptions?.headers),
+			signal: explicit.signal ?? requestOptions?.signal,
+			timeout: explicit.timeout ?? requestOptions?.timeoutMs,
+		};
+	}
+
+	/**
 	 * Validates the path. Errors are returned as a rejected promise, never
 	 * synchronously, so the `Promise` contract holds for callers.
 	 * Payload validation lives on the server — the client is a thin transport.
@@ -119,16 +143,18 @@ export abstract class BaseResource {
 			query?: QueryParams | undefined;
 			skipRetry?: boolean | undefined;
 			timeout?: number | undefined;
+			requestOptions?: RequestOptions | undefined;
 		} = {},
 	): Promise<T> {
-		const { query, skipRetry, timeout, ...fetchOptions } = options;
+		const { query, skipRetry, timeout, requestOptions, ...fetchOptions } = options;
+		const transport = this.resolveTransportOptions({ headers: fetchOptions.headers, signal: fetchOptions.signal, timeout }, requestOptions);
 
 		return this.sendValidated<T>(fetchOptions.method ?? "GET", path, () => ({
 			query,
-			headers: fetchOptions.headers,
+			headers: transport.headers,
 			body: fetchOptions.body ?? undefined,
-			signal: fetchOptions.signal ?? undefined,
-			timeout,
+			signal: transport.signal,
+			timeout: transport.timeout,
 			skipRetry,
 		}));
 	}
@@ -141,13 +167,12 @@ export abstract class BaseResource {
 			signal?: AbortSignal | undefined;
 			timeout?: number | undefined;
 			skipRetry?: boolean | undefined;
+			requestOptions?: RequestOptions | undefined;
 		},
 	): Promise<T> {
 		return this.sendValidated<T>("GET", path, () => ({
 			query: options?.query,
-			headers: options?.headers,
-			signal: options?.signal,
-			timeout: options?.timeout,
+			...this.resolveTransportOptions(options ?? {}, options?.requestOptions),
 			skipRetry: options?.skipRetry,
 		}));
 	}
@@ -173,9 +198,7 @@ export abstract class BaseResource {
 		return this.sendValidated<T>(method, path, () => ({
 			body: options.body !== undefined ? serializeBody(options.body) : undefined,
 			query: options.query,
-			headers: options.headers,
-			signal: options.signal,
-			timeout: options.timeout,
+			...this.resolveTransportOptions(options, options.requestOptions),
 			skipRetry: options.skipRetry,
 		}));
 	}
@@ -213,10 +236,15 @@ export abstract class BaseResource {
 	 * Returns the raw `Response` without parsing the body, for streaming large
 	 * files or reading response headers.
 	 */
-	protected _requestRaw(path: string, options?: Omit<HttpRequestSpec, "path">): Promise<Response> {
+	protected _requestRaw(
+		path: string,
+		options?: Omit<HttpRequestSpec, "path"> & { requestOptions?: RequestOptions | undefined },
+	): Promise<Response> {
 		const error = this.rejectOnInvalid(path, options?.method ?? "GET");
 		if (error !== undefined) return Promise.reject(error);
 
-		return this.http.requestRaw({ ...options, path });
+		const { requestOptions, ...spec } = options ?? {};
+
+		return this.http.requestRaw({ ...spec, ...this.resolveTransportOptions(spec, requestOptions), path });
 	}
 }

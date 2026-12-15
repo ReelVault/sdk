@@ -41,9 +41,7 @@ export class MetadataClient extends BaseResource {
 	): Promise<Page<MetadataListItem<F>>> {
 		return this._get("/metadata", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -54,9 +52,7 @@ export class MetadataClient extends BaseResource {
 	): Promise<FacetResults> {
 		return this._get("/metadata/facets", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -68,9 +64,7 @@ export class MetadataClient extends BaseResource {
 	): Promise<MetadataByIdResponse<F>> {
 		return this._get(`/metadata/${this.segment(metadataId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -79,9 +73,7 @@ export class MetadataClient extends BaseResource {
 		return this._post("/metadata", {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -94,9 +86,7 @@ export class MetadataClient extends BaseResource {
 		return this._patch(`/metadata/${this.segment(metadataId)}`, {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -109,9 +99,7 @@ export class MetadataClient extends BaseResource {
 		return this._post(`/metadata/${this.segment(metadataId)}/rematch`, {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -125,26 +113,20 @@ export class MetadataClient extends BaseResource {
 		return this._post(`/metadata/${this.segment(metadataId)}/provider-links`, {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listImageCandidates(metadataId: string, requestOptions?: RequestOptions): Promise<MetadataImageOption[]> {
 		return this._get(`/metadata/${this.segment(metadataId)}/image-candidates`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	selectImage(metadataId: string, body: SelectMetadataImage, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._put(`/metadata/${this.segment(metadataId)}/images/${this.segment(body.type)}`, {
 			body: { providerId: body.providerId, url: body.url },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -156,9 +138,7 @@ export class MetadataClient extends BaseResource {
 		return this._put(`/metadata/${this.segment(metadataId)}/images/${this.segment(type)}`, {
 			body,
 			skipRetry: true,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -166,9 +146,7 @@ export class MetadataClient extends BaseResource {
 	refresh(metadataId: string, body: MetadataRefreshBody, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post(`/metadata/${this.segment(metadataId)}/refresh`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -176,9 +154,7 @@ export class MetadataClient extends BaseResource {
 	bulkDelete(metadataIds: string[], options: { force?: boolean | undefined } = {}, requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/metadata/bulk-delete", {
 			body: { ids: metadataIds, force: options.force },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -186,17 +162,13 @@ export class MetadataClient extends BaseResource {
 	merge(metadataId: string, sourceMetadataId: string, requestOptions?: RequestOptions): Promise<MetadataMergeResult> {
 		return this._post(`/metadata/${this.segment(metadataId)}/merge`, {
 			body: { sourceIds: [sourceMetadataId] },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	delete(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/metadata/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -207,9 +179,7 @@ export class MetadataClient extends BaseResource {
 	): Promise<Page<DiscoverMetadata<F> & { state?: MetadataState }>> {
 		return this._get(`/metadata/${this.segment(metadataId)}/similar`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

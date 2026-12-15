@@ -14,9 +14,7 @@ export class EpisodesClient extends BaseResource {
 	): Promise<Page<SelectFields<EpisodeByIdResponse, F>>> {
 		return this._get("/episodes", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -27,27 +25,21 @@ export class EpisodesClient extends BaseResource {
 	): Promise<SelectFields<EpisodeByIdResponse, F>> {
 		return this._get(`/episodes/${this.segment(episodeId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Previous and next episode in the active profile's effective order, across season boundaries and excluding specials per policy. */
 	getNeighbors(episodeId: string, requestOptions?: RequestOptions): Promise<EpisodeNeighborsResponse> {
 		return this._get(`/episodes/${this.segment(episodeId)}/neighbors`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	refresh(episodeId: string, scope: RefreshScope = "all", requestOptions?: RequestOptions): Promise<EpisodeWithRelations> {
 		return this._post(`/episodes/${this.segment(episodeId)}/refresh`, {
 			body: { scope },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -59,9 +51,7 @@ export class EpisodesClient extends BaseResource {
 	bulkRefresh(episodeIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/episodes/bulk-refresh", {
 			body: { ids: episodeIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

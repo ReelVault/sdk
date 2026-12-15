@@ -7,9 +7,7 @@ export class ImagesClient extends BaseResource {
 	get(imageId: string, query?: ImageQuery, requestOptions?: RequestOptions): Promise<Blob> {
 		return this._get<Blob>(`/images/${this.segment(imageId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -32,9 +30,7 @@ export class ImagesClient extends BaseResource {
 	 */
 	delete(imageId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/images/${this.segment(imageId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

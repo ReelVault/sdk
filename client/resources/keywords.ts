@@ -12,18 +12,14 @@ export class KeywordsClient extends BaseResource {
 	): Promise<Page<SelectFields<Keyword, F>>> {
 		return this._get("/keywords", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	get<F extends string>(keywordId: string, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<SelectFields<Keyword, F>> {
 		return this._get(`/keywords/${this.segment(keywordId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

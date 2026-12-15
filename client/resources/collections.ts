@@ -21,9 +21,7 @@ export class CollectionsClient extends BaseResource {
 	): Promise<Page<SelectFields<CollectionWithRelations, F>>> {
 		return this._get("/collections", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -34,9 +32,7 @@ export class CollectionsClient extends BaseResource {
 	): Promise<SelectFields<CollectionByIdResponse, F>> {
 		return this._get(`/collections/${this.segment(collectionId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -49,18 +45,14 @@ export class CollectionsClient extends BaseResource {
 		return this._patch(`/collections/${this.segment(collectionId)}`, {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	updateOrder(collectionId: string, metadataIds: string[], requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._put(`/collections/${this.segment(collectionId)}/order`, {
 			body: { metadataIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

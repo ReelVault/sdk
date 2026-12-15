@@ -5,44 +5,34 @@ import type { RequestOptions } from "../../core/types";
 export class AdminApiKeysClient extends BaseResource {
 	list(requestOptions?: RequestOptions): Promise<ApiKey[]> {
 		return this._get("/admin/api-keys", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	create(body: CreateApiKeyRequest, requestOptions?: RequestOptions): Promise<ApiKeyCreated> {
 		return this._post("/admin/api-keys", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	update(id: string, body: UpdateApiKeyRequest, requestOptions?: RequestOptions): Promise<ApiKey> {
 		return this._patch(`/admin/api-keys/${this.segment(id)}`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	rotateApiKey(id: string, requestOptions?: RequestOptions): Promise<ApiKeyCreated> {
 		return this._post(`/admin/api-keys/${this.segment(id)}/rotate`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	delete(id: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/admin/api-keys/${this.segment(id)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

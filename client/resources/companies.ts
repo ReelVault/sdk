@@ -13,27 +13,21 @@ export class CompaniesClient extends BaseResource {
 	): Promise<Page<SelectFields<Company, F>>> {
 		return this._get("/companies", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	get<F extends string>(companyId: string, query?: FieldsQuery<F>, requestOptions?: RequestOptions): Promise<SelectFields<Company, F>> {
 		return this._get(`/companies/${this.segment(companyId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listMetadata(companyId: string, query?: { limit?: number }, requestOptions?: RequestOptions): Promise<MetadataWithNewContent[]> {
 		return this._get(`/companies/${this.segment(companyId)}/metadata`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

@@ -16,18 +16,14 @@ export type AdminAuditQueryParams<F extends string = string> = AdminAuditQuery<F
 export class AdminLogsClient extends BaseResource {
 	listFiles(requestOptions?: RequestOptions): Promise<AdminLogFileInfo[]> {
 		return this._get("/admin/log-files", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	list<F extends string = string>(query?: AdminLogsQuery<F>, requestOptions?: RequestOptions): Promise<AdminLogsPage<F>> {
 		return this._get<AdminLogsPage<F>>("/admin/logs", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -47,34 +43,26 @@ export class AdminLogsClient extends BaseResource {
 	): Promise<AdminAuditSummary> {
 		return this._get("/admin/audit/summary", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listAudit<F extends string = string>(query?: AdminAuditQueryParams<F>, requestOptions?: RequestOptions): Promise<AdminAuditPage<F>> {
 		return this._get<AdminAuditPage<F>>("/admin/audit", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getAuditOptions(requestOptions?: RequestOptions): Promise<AdminAuditOptions> {
 		return this._get("/admin/audit/facets", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	deleteFile(fileId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/admin/log-files/${this.segment(fileId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -88,9 +76,7 @@ export class AdminLogsClient extends BaseResource {
 
 		return this._post("/admin/log-files/bulk-delete", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -99,17 +85,13 @@ export class AdminLogsClient extends BaseResource {
 	exportAudit(query?: AdminAuditExportQuery, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw("/admin/audit/export", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getDiagnostics(requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw("/admin/system/diagnostics", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -119,9 +101,7 @@ export class AdminLogsClient extends BaseResource {
 	): Promise<Response> {
 		return this._requestRaw("/admin/system/resources/export", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -138,25 +118,19 @@ export class AdminLogsClient extends BaseResource {
 	/** Downloads the FFmpeg log archive of a live or recently ended session. */
 	getLiveSessionLog(sessionId: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/admin/live-activity/${this.segment(sessionId)}/log`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	downloadBundle(requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw("/admin/log-files/bundle", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	downloadFile(fileId: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/admin/log-files/${this.segment(fileId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

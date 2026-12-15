@@ -28,124 +28,96 @@ import type { RequestOptions } from "../../core/types";
 export class AdminPluginsClient extends BaseResource {
 	getConfig(pluginId: string, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/config`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	updateConfig(pluginId: string, body: Record<string, unknown>, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
 		return this._put(`/admin/plugins/${this.segment(pluginId)}/config`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	bulkUpdate(body: PluginBulkStateBody, requestOptions?: RequestOptions): Promise<PluginBulkStateResult> {
 		return this._post("/admin/plugins/bulk-update", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	updatePinned(pluginId: string, pinned: boolean, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, {
 			body: { pinned },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	updateCsp(pluginId: string, enabled: boolean, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, {
 			body: { cspEnabled: enabled },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	resetConfig(pluginId: string, body: ResetPluginConfigBody = {}, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
 		return this._delete(`/admin/plugins/${this.segment(pluginId)}/config`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	exportConfig(pluginId: string, requestOptions?: RequestOptions): Promise<PluginConfigExport> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/config/export`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	importConfig(pluginId: string, body: PluginConfigExport, requestOptions?: RequestOptions): Promise<PluginConfigDetails> {
 		return this._post(`/admin/plugins/${this.segment(pluginId)}/config/import`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Declared vs runtime contributions and live quota use for one plugin. */
 	getContributions(pluginId: string, requestOptions?: RequestOptions): Promise<PluginContributionsView> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/contributions`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	list(requestOptions?: RequestOptions): Promise<PluginAdminStatus[]> {
 		return this._get("/admin/plugins", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	bulkReload(requestOptions?: RequestOptions): Promise<PluginAdminStatus[]> {
 		return this._post("/admin/plugins/bulk-reload", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	enable(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, {
 			body: { enabled: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	disable(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._patch(`/admin/plugins/${this.segment(pluginId)}`, {
 			body: { enabled: false },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** The manifest declarations, stored consent and the server's approve/revoke decisions. */
 	getGrant(pluginId: string, requestOptions?: RequestOptions): Promise<PluginGrantView> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/grant`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -153,17 +125,13 @@ export class AdminPluginsClient extends BaseResource {
 	approveGrant(pluginId: string, body: ApprovePluginGrantBody = {}, requestOptions?: RequestOptions): Promise<PluginGrantView> {
 		return this._put(`/admin/plugins/${this.segment(pluginId)}/grant`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	revokeGrant(pluginId: string, requestOptions?: RequestOptions): Promise<PluginGrantView> {
 		return this._delete(`/admin/plugins/${this.segment(pluginId)}/grant`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -174,9 +142,7 @@ export class AdminPluginsClient extends BaseResource {
 	getOperationStats(pluginId?: string, requestOptions?: RequestOptions): Promise<PluginOperationStatsView> {
 		return this._get("/admin/plugins/call-stats", {
 			query: pluginId ? { pluginId } : undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -188,105 +154,81 @@ export class AdminPluginsClient extends BaseResource {
 	): Promise<PluginOperationStatsView> {
 		return this._delete(`/admin/plugins/${this.segment(pluginId)}/call-stats`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getUiSettings(pluginId: string, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
 		return this._get(`/admin/plugins/${this.segment(pluginId)}/ui`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	updateUiSettings(pluginId: string, body: UpdatePluginUiSettingsBody, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
 		return this._put(`/admin/plugins/${this.segment(pluginId)}/ui`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Clears every switch so the plugin's whole UI is visible again. */
 	resetUiSettings(pluginId: string, requestOptions?: RequestOptions): Promise<PluginUiSettings> {
 		return this._delete(`/admin/plugins/${this.segment(pluginId)}/ui`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	reload(pluginId: string, requestOptions?: RequestOptions): Promise<PluginAdminStatus> {
 		return this._post(`/admin/plugins/${this.segment(pluginId)}/reload`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	// ─── Plugin catalog ───────────────────────────────────────────────────────
 	listRepositories(requestOptions?: RequestOptions): Promise<PluginRepository[]> {
 		return this._get("/admin/plugin-repositories", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	createRepository(body: { name: string; url: string; token?: string }, requestOptions?: RequestOptions): Promise<PluginRepository> {
 		return this._post("/admin/plugin-repositories", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	updateRepository(repositoryId: string, body: UpdatePluginRepositoryBody, requestOptions?: RequestOptions): Promise<PluginRepository> {
 		return this._patch(`/admin/plugin-repositories/${this.segment(repositoryId)}`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	deleteRepository(repositoryId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/admin/plugin-repositories/${this.segment(repositoryId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	refreshRepository(repositoryId: string, requestOptions?: RequestOptions): Promise<PluginRepository> {
 		return this._post(`/admin/plugin-repositories/${this.segment(repositoryId)}/refresh`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getCatalog(requestOptions?: RequestOptions): Promise<PluginCatalogResult> {
 		return this._get("/admin/plugin-catalog", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	installFromCatalog(body: InstallCatalogPluginBody, requestOptions?: RequestOptions): Promise<InstallCatalogPluginResponse> {
 		return this._post("/admin/plugins", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -297,9 +239,7 @@ export class AdminPluginsClient extends BaseResource {
 
 		return this._post("/admin/plugins/uploads/validate", {
 			body: form,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -310,9 +250,7 @@ export class AdminPluginsClient extends BaseResource {
 	): Promise<UninstallPluginResult> {
 		return this._delete(`/admin/plugins/${this.segment(pluginId)}`, {
 			body: options,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -324,18 +262,14 @@ export class AdminPluginsClient extends BaseResource {
 
 		return this._post("/admin/plugins/uploads", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	get(pluginId: string, query?: PluginByIdQuery, requestOptions?: RequestOptions): Promise<PluginByIdResponse> {
 		return this._get<PluginByIdResponse>(`/admin/plugins/${this.segment(pluginId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

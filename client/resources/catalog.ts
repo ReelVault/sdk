@@ -7,9 +7,7 @@ export class CatalogClient extends BaseResource {
 	getFilterOptions(query?: CatalogFilterOptionsQuery, requestOptions?: RequestOptions): Promise<Partial<CatalogFilterOptions>> {
 		return this._get("/metadata/filter-options", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

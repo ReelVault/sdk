@@ -19,9 +19,7 @@ export class SubtitlesClient extends BaseResource {
 	list(query?: PaginationQuery & SubtitleFilters & SubtitleSorting, requestOptions?: RequestOptions): Promise<Page<Subtitle>> {
 		return this._get(`/subtitles`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -38,43 +36,33 @@ export class SubtitlesClient extends BaseResource {
 
 		return this._post("/subtitles", {
 			body: form,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	create(body: CreateSubtitleRequest, requestOptions?: RequestOptions): Promise<Subtitle> {
 		return this._post(`/subtitles`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	get(id: string, requestOptions?: RequestOptions): Promise<Subtitle> {
 		return this._get(`/subtitles/${this.segment(id)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	update(id: string, body: UpdateSubtitleRequest, requestOptions?: RequestOptions): Promise<Subtitle> {
 		return this._patch(`/subtitles/${this.segment(id)}`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	delete(id: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/subtitles/${this.segment(id)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -82,17 +70,13 @@ export class SubtitlesClient extends BaseResource {
 	bulkDelete(subtitleIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/subtitles/bulk-delete", {
 			body: { ids: subtitleIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listProviders(requestOptions?: RequestOptions): Promise<SubtitleProviderInfo[]> {
 		return this._get("/subtitle-providers", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -100,9 +84,7 @@ export class SubtitlesClient extends BaseResource {
 	updateProviderEnabled(providerId: string, enabled: boolean, requestOptions?: RequestOptions): Promise<SubtitleProviderInfo> {
 		return this._patch(`/subtitle-providers/${this.segment(providerId)}`, {
 			body: { enabled },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -110,26 +92,20 @@ export class SubtitlesClient extends BaseResource {
 	lookup(query: SubtitleLookupQuery, requestOptions?: RequestOptions): Promise<SubtitleProviderSearchResponse[]> {
 		return this._get("/lookup/subtitles", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	downloadFromProvider(body: SubtitleProviderDownloadRequest, requestOptions?: RequestOptions): Promise<Subtitle> {
 		return this._post("/subtitles", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getContent(id: string, requestOptions?: RequestOptions): Promise<string> {
 		return this._get(`/subtitles/${this.segment(id)}/content`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

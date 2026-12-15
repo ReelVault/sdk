@@ -22,9 +22,7 @@ export class LibrariesClient extends BaseResource {
 	list<F extends string>(query?: LibraryListQuery<F>, requestOptions?: RequestOptions): Promise<Page<SelectFields<LibraryListItem, F>>> {
 		return this._get("/libraries", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -36,9 +34,7 @@ export class LibrariesClient extends BaseResource {
 		return this._post("/libraries", {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -49,9 +45,7 @@ export class LibrariesClient extends BaseResource {
 	): Promise<SelectFields<LibraryByIdResponse, F>> {
 		return this._get(`/libraries/${this.segment(libraryId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -63,9 +57,7 @@ export class LibrariesClient extends BaseResource {
 	): Promise<SelectFields<LibraryDetail, F>> {
 		return this._get(`/libraries/${this.segment(libraryId)}`, {
 			query: { ...query, siblings: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -78,9 +70,7 @@ export class LibrariesClient extends BaseResource {
 		return this._patch(`/libraries/${this.segment(libraryId)}`, {
 			body,
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -88,17 +78,13 @@ export class LibrariesClient extends BaseResource {
 	reorder(libraryIds: string[], requestOptions?: RequestOptions): Promise<void> {
 		return this._put<void>("/libraries/order", {
 			body: { libraryIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	delete(libraryId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/libraries/${this.segment(libraryId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -110,18 +96,14 @@ export class LibrariesClient extends BaseResource {
 		return this._put(`/libraries/${this.segment(libraryId)}/image`, {
 			body,
 			skipRetry: true,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Removes the library image; clients fall back to the library name's initials. */
 	deleteImage(libraryId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/libraries/${this.segment(libraryId)}/image`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -133,18 +115,14 @@ export class LibrariesClient extends BaseResource {
 		return this._put(`/libraries/${this.segment(libraryId)}/icon`, {
 			body,
 			skipRetry: true,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Removes the uploaded icon; the library falls back to the default icon of its type. */
 	deleteLibraryIcon(libraryId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/libraries/${this.segment(libraryId)}/icon`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -163,43 +141,33 @@ export class LibrariesClient extends BaseResource {
 	scan(libraryId: string, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post(`/libraries/${this.segment(libraryId)}/scan`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	bulkScan(requestOptions?: RequestOptions): Promise<LibraryScanAllResponse> {
 		return this._post("/libraries/bulk-scan", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	cancelScan(libraryId: string, requestOptions?: RequestOptions): Promise<LibraryScanCancelResponse> {
 		return this._delete(`/libraries/${this.segment(libraryId)}/scan`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	scanPath(libraryId: string, pathId: string, requestOptions?: RequestOptions): Promise<OperationQueuedResponse> {
 		return this._post(`/libraries/${this.segment(libraryId)}/paths/${this.segment(pathId)}/scan`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listIgnoredAssets(libraryId: string, requestOptions?: RequestOptions): Promise<IgnoredSidecarAsset[]> {
 		return this._get(`/libraries/${this.segment(libraryId)}/sidecar-assets`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

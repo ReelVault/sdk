@@ -10,9 +10,7 @@ export class PeopleClient extends BaseResource {
 	list<F extends string>(query?: PersonListQuery<F>, requestOptions?: RequestOptions): Promise<Page<SelectFields<PersonByIdResponse, F>>> {
 		return this._get("/people", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -23,18 +21,14 @@ export class PeopleClient extends BaseResource {
 	): Promise<SelectFields<PersonByIdResponse, F>> {
 		return this._get(`/people/${this.segment(personId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	refresh(personId: string, scope: RefreshScope = "all", requestOptions?: RequestOptions): Promise<PersonWithRelations> {
 		return this._post(`/people/${this.segment(personId)}/refresh`, {
 			body: { scope },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -46,9 +40,7 @@ export class PeopleClient extends BaseResource {
 	bulkRefresh(personIds: string[], requestOptions?: RequestOptions): Promise<BulkResult> {
 		return this._post("/people/bulk-refresh", {
 			body: { ids: personIds },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

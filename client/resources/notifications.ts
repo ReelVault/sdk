@@ -22,18 +22,14 @@ export class NotificationsClient extends BaseResource {
 
 		return this._get("/me/notifications", {
 			query: { ...rest, ...(unreadOnly ? { read: false } : {}) },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** The distinct types among the caller's notifications, sorted — one read instead of paging the list to dedupe. */
 	listTypes(requestOptions?: RequestOptions): Promise<NotificationTypesResponse> {
 		return this._get("/me/notifications/types", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -48,9 +44,7 @@ export class NotificationsClient extends BaseResource {
 	markRead(id: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._patch<void>(`/me/notifications/${this.segment(id)}`, {
 			body: { read: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -58,18 +52,14 @@ export class NotificationsClient extends BaseResource {
 	markAllRead(type?: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._post("/me/notifications/bulk-update", {
 			body: { all: true, type, patch: { read: true } },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Removes one notification from the caller's list. */
 	delete(id: string, requestOptions?: RequestOptions): Promise<DeletedCountResponse> {
 		return this._delete(`/me/notifications/${this.segment(id)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -77,9 +67,7 @@ export class NotificationsClient extends BaseResource {
 	bulkDelete(ids: string[], requestOptions?: RequestOptions): Promise<DeletedCountResponse> {
 		return this._post("/me/notifications/bulk-delete", {
 			body: { ids },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -87,27 +75,21 @@ export class NotificationsClient extends BaseResource {
 	registerDevice(body: RegisterPushDeviceRequest, requestOptions?: RequestOptions): Promise<PushDeviceRegistration> {
 		return this._post("/me/push-devices", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Removes one registered push device, so it stops receiving pushes. */
 	deleteDevice(deviceId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/push-devices/${this.segment(deviceId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** The caller's registered push devices. */
 	listDevices(requestOptions?: RequestOptions): Promise<PushDeviceListResponse> {
 		return this._get("/me/push-devices", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

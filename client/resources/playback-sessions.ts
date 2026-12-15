@@ -22,18 +22,14 @@ export class PlaybackSessionsClient extends BaseResource {
 	getView(mediaFileId: string, query?: PlaybackViewQuery, requestOptions?: RequestOptions): Promise<PlaybackViewResponse> {
 		return this._get<PlaybackViewResponse>(`/playback-sessions/view/${this.segment(mediaFileId)}`, {
 			query: query?.include?.length ? { include: query.include.join(",") } : undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listMine(query?: { include?: MyPlaybackSessionsInclude[] }, requestOptions?: RequestOptions): Promise<MyPlaybackSessionsResponse> {
 		return this._get<MyPlaybackSessionsResponse>("/me/playback-sessions", {
 			query: query?.include?.length ? { include: query.include.join(",") } : undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -46,9 +42,8 @@ export class PlaybackSessionsClient extends BaseResource {
 		// the server contract — raw client state goes out as-is.
 		return this._post<CreatePlaybackSessionResponse>("/playback-sessions", {
 			body,
-			headers: this.mergeCallHeaders({ "Idempotency-Key": options?.idempotencyKey ?? crypto.randomUUID() }, requestOptions?.headers),
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
+			headers: { "Idempotency-Key": options?.idempotencyKey ?? crypto.randomUUID() },
+			requestOptions,
 		});
 	}
 
@@ -60,9 +55,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	): Promise<PlaybackSessionByIdResponse<F>> {
 		return this._get<PlaybackSessionByIdResponse<F>>(`/playback-sessions/${this.segment(sessionId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -74,9 +67,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	 */
 	getPlaylist(sessionId: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/playback-sessions/${this.segment(sessionId)}/playlist`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -93,9 +84,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	 */
 	getSegment(sessionId: string, segment: string, requestOptions?: RequestOptions): Promise<Response> {
 		return this._requestRaw(`/playback-sessions/${this.segment(sessionId)}/segments/${this.segment(segment)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -107,9 +96,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	/** A stream link a cast receiver can open without cookies. The server refuses it while `cast` is off. */
 	createCastUrl(sessionId: string, requestOptions?: RequestOptions): Promise<CastUrlResponse> {
 		return this._post<CastUrlResponse>(`/playback-sessions/${this.segment(sessionId)}/cast-links`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -129,9 +116,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	sendCommand(sessionId: string, command: PlaybackCommand, requestOptions?: RequestOptions): Promise<PlaybackCommandResponse> {
 		return this._post<PlaybackCommandResponse>(`/playback-sessions/${this.segment(sessionId)}/commands`, {
 			body: command,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -139,25 +124,19 @@ export class PlaybackSessionsClient extends BaseResource {
 		// The server clamps the position to [0, duration].
 		return this._post<StreamSeekResponse>(`/playback-sessions/${this.segment(sessionId)}/seek`, {
 			body: { position },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getTranscodeProgress(sessionId: string, requestOptions?: RequestOptions): Promise<TranscodeProgressResponse> {
 		return this._get<TranscodeProgressResponse>(`/playback-sessions/${this.segment(sessionId)}/transcode-progress`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getDiagnostics(sessionId: string, requestOptions?: RequestOptions): Promise<PlaybackDiagnostics> {
 		return this._get<PlaybackDiagnostics>(`/playback-sessions/${this.segment(sessionId)}/diagnostics`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -166,17 +145,13 @@ export class PlaybackSessionsClient extends BaseResource {
 		// heartbeat + progress-save on every interval.
 		return this._post<StreamHeartbeatResponse>(`/playback-sessions/${this.segment(sessionId)}/heartbeat`, {
 			body: progress ?? {},
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	release(sessionId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/playback-sessions/${this.segment(sessionId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -184,9 +159,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	releaseMine(requestOptions?: RequestOptions): Promise<ClosedCountResponse> {
 		return this._post("/me/playback-sessions/bulk-delete", {
 			body: { all: true },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -198,9 +171,7 @@ export class PlaybackSessionsClient extends BaseResource {
 	): Promise<SwitchPlaybackSessionResponse> {
 		return this._post(`/playback-sessions/${this.segment(sessionId)}/switch`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

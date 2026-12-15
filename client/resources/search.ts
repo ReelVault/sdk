@@ -11,9 +11,7 @@ export class SearchClient extends BaseResource {
 	): Promise<SearchResponse<F>> {
 		return this._get("/search", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

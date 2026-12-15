@@ -297,6 +297,7 @@ describe("client verb vocabulary", () => {
 			"resendAfterUnauthorized",
 			"segment",
 			"mergeCallHeaders",
+			"resolveTransportOptions",
 			"rejectOnInvalid",
 			"request",
 			"_get",

@@ -58,32 +58,26 @@ export interface HistoryExport {
 export class MeClient extends BaseResource {
 	// Account & Session
 	get(requestOptions?: RequestOptions): Promise<SessionResponse> {
-		return this._get("/me", { signal: requestOptions?.signal, timeout: requestOptions?.timeoutMs, headers: requestOptions?.headers });
+		return this._get("/me", { requestOptions });
 	}
 
 	/** The permissions and capability decisions the server enforces for the active profile. */
 	getPermissions(requestOptions?: RequestOptions): Promise<MePermissions> {
 		return this._get("/me/permissions", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	listSessions(query?: PaginationQuery, requestOptions?: RequestOptions): Promise<ActiveSessionsResponse> {
 		return this._get("/me/sessions", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	revokeSession(sessionId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/sessions/${this.segment(sessionId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -91,9 +85,7 @@ export class MeClient extends BaseResource {
 	revokeOtherSessions(requestOptions?: RequestOptions): Promise<void> {
 		return this._post<void>("/me/sessions/revoke-others", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -101,27 +93,21 @@ export class MeClient extends BaseResource {
 	changePassword(body: ChangePasswordRequest, requestOptions?: RequestOptions): Promise<ChangePasswordResponse> {
 		return this._put("/me/password", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Whether two-factor is on and how many backup codes are left. */
 	getTwoFactor(requestOptions?: RequestOptions): Promise<TwoFactorStatus> {
 		return this._get("/me/two-factor", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	startTwoFactor(password: string, requestOptions?: RequestOptions): Promise<TwoFactorEnrollment> {
 		return this._post("/me/two-factor", {
 			body: { password },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -129,36 +115,28 @@ export class MeClient extends BaseResource {
 	confirmTwoFactor(body: TwoFactorConfirmRequest, requestOptions?: RequestOptions): Promise<TwoFactorSignInResponse> {
 		return this._post("/me/two-factor/confirm", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	disableTwoFactor(password: string, requestOptions?: RequestOptions): Promise<TwoFactorDisableResponse> {
 		return this._post("/me/two-factor/disable", {
 			body: { password },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	regenerateBackupCodes(password: string, requestOptions?: RequestOptions): Promise<TwoFactorBackupCodes> {
 		return this._post("/me/two-factor/backup-codes", {
 			body: { password },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** The page ids the active profile may open. */
 	getNavigation(requestOptions?: RequestOptions): Promise<MeNavigation> {
 		return this._get("/me/navigation", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -167,9 +145,7 @@ export class MeClient extends BaseResource {
 	listContinueWatching(query?: ContinueWatchingQuery, requestOptions?: RequestOptions): Promise<ContinueWatchingResponse> {
 		return this._get("/me/continue-watching", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -181,27 +157,21 @@ export class MeClient extends BaseResource {
 	updateContinueWatchingState(metadataId: string, state: UpdateContinueWatchingState, requestOptions?: RequestOptions): Promise<void> {
 		return this._patch<void>(`/me/continue-watching/${this.segment(metadataId)}`, {
 			body: state,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Pins a title to the top of Continue Watching for the active profile. */
 	pinContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._put<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Removes a title from the active profile's Continue Watching pins. */
 	unpinContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -211,18 +181,14 @@ export class MeClient extends BaseResource {
 	): Promise<SelectFields<MetadataPlaybackProgressItem, F>> {
 		return this._get("/me/playback-progress", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	updatePlaybackProgress(mediaFileId: string, body: UpdatePlaybackProgress, requestOptions?: RequestOptions): Promise<void> {
 		return this._put<void>(`/me/playback-progress/${this.segment(mediaFileId)}`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -234,9 +200,7 @@ export class MeClient extends BaseResource {
 	): Promise<void> {
 		return this._delete<void>(`/me/playback-progress/${this.segment(mediaFileId)}`, {
 			query: options?.scope ? { scope: options.scope } : undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -244,9 +208,7 @@ export class MeClient extends BaseResource {
 	bulkCreateWatchedHistory(ids: string[], requestOptions?: RequestOptions): Promise<WatchStateBulkResult> {
 		return this._post("/me/watched-history/bulk-create", {
 			body: { ids },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -254,17 +216,13 @@ export class MeClient extends BaseResource {
 	bulkDeleteWatchedHistory(ids: string[], requestOptions?: RequestOptions): Promise<WatchStateBulkResult> {
 		return this._post("/me/watched-history/bulk-delete", {
 			body: { ids },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getPlaybackSuggestions(metadataId: string, requestOptions?: RequestOptions): Promise<SmartPlayResponse> {
 		return this._get(`/me/playback-suggestions/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -272,9 +230,7 @@ export class MeClient extends BaseResource {
 	getPlaybackSuggestionsBatch(metadataIds: string[], requestOptions?: RequestOptions): Promise<BatchSmartPlayResponse> {
 		return this._get("/me/playback-suggestions", {
 			query: { metadataIds: metadataIds.join(",") },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -282,9 +238,7 @@ export class MeClient extends BaseResource {
 	listTitleHistory(metadataId: string, query?: TitleHistoryQuery, requestOptions?: RequestOptions): Promise<TitleHistoryResponse> {
 		return this._get(`/me/title-history/${this.segment(metadataId)}`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -292,9 +246,7 @@ export class MeClient extends BaseResource {
 	addTitleViewing(metadataId: string, body: AddTitleHistoryEntry, requestOptions?: RequestOptions): Promise<void> {
 		return this._post<void>(`/me/title-history/${this.segment(metadataId)}`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -305,53 +257,41 @@ export class MeClient extends BaseResource {
 	): Promise<Page<SelectFields<WatchedHistoryListItem, F>>> {
 		return this._get("/me/watched-history", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	syncWatchedHistory(body: CreateWatchedHistory, requestOptions?: RequestOptions): Promise<void> {
 		return this._post<void>("/me/watched-history", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getInsights(range: InsightsRange, requestOptions?: RequestOptions): Promise<ProfileInsights> {
 		return this._get("/me/insights", {
 			query: { range },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getWrapped(year?: number, requestOptions?: RequestOptions): Promise<WrappedInsights> {
 		return this._get("/me/wrapped", {
 			query: year ? { year } : undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Removes one of the active profile's own viewing rows. */
 	deleteWatchedHistoryEntry(historyId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/watched-history/${this.segment(historyId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	clearWatchedHistory(requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>("/me/watched-history", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -359,9 +299,7 @@ export class MeClient extends BaseResource {
 	async exportHistory(query?: HistoryExportQuery, requestOptions?: RequestOptions): Promise<HistoryExport> {
 		const response = await this._requestRaw("/me/watched-history/export", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 		const format = query?.format ?? "csv";
 
@@ -379,9 +317,7 @@ export class MeClient extends BaseResource {
 	): Promise<Page<SelectFields<UserRating, F> & { metadata?: SelectFields<MetadataWithRelation, F> }>> {
 		return this._get("/me/ratings", {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -389,26 +325,20 @@ export class MeClient extends BaseResource {
 	rate(metadataId: string, body: UpdateUserRatingRequest, requestOptions?: RequestOptions): Promise<UserRating> {
 		return this._put(`/me/ratings/${this.segment(metadataId)}`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	deleteRating(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._delete<void>(`/me/ratings/${this.segment(metadataId)}`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	/** Watched/total episode counts and the next and last watched episodes of a series. */
 	getSeriesProgress(metadataId: string, requestOptions?: RequestOptions): Promise<SeriesProgressResponse> {
 		return this._get(`/me/series/${this.segment(metadataId)}/progress`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -416,18 +346,14 @@ export class MeClient extends BaseResource {
 	getSeriesUpNext(metadataId: string, query?: UpNextQuery, requestOptions?: RequestOptions): Promise<UpNextResponse> {
 		return this._get(`/me/series/${this.segment(metadataId)}/up-next`, {
 			query,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	// Series and media-file preferences
 	getSeriesPreferences(metadataId: string, requestOptions?: RequestOptions): Promise<SeriesPreferences> {
 		return this._get(`/me/series/${this.segment(metadataId)}/preferences`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -439,17 +365,13 @@ export class MeClient extends BaseResource {
 	): Promise<SeriesPreferences> {
 		return this._patch(`/me/series/${this.segment(metadataId)}/preferences`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	getMediaFilePreferences(mediaFileId: string, requestOptions?: RequestOptions): Promise<MediaFilePreferences> {
 		return this._get(`/me/media-files/${this.segment(mediaFileId)}/preferences`, {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -461,18 +383,14 @@ export class MeClient extends BaseResource {
 	): Promise<MediaFilePreferences> {
 		return this._patch(`/me/media-files/${this.segment(mediaFileId)}/preferences`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	// Next Up rules
 	getNextUpRules(requestOptions?: RequestOptions): Promise<NextUpRules> {
 		return this._get("/me/next-up/rules", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -480,9 +398,7 @@ export class MeClient extends BaseResource {
 	updateNextUpMaxAgeDays(maxAgeDays: NextUpMaxAgeBody["maxAgeDays"], requestOptions?: RequestOptions): Promise<NextUpMaxAgeResult> {
 		return this._put("/me/next-up/rules", {
 			body: { maxAgeDays },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }

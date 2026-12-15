@@ -25,27 +25,21 @@ export class AuthClient extends BaseResource {
 	register(body: RegisterRequest, requestOptions?: RequestOptions): Promise<RegisterResponse> {
 		return this._post("/auth/register", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	login(body: LoginRequest, requestOptions?: RequestOptions): Promise<LoginResponse> {
 		return this._post(`/auth/login`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	logout(requestOptions?: RequestOptions): Promise<LogoutResponse> {
 		return this._post(`/auth/logout`, {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -53,9 +47,7 @@ export class AuthClient extends BaseResource {
 	verifyTwoFactor(body: TwoFactorVerifyRequest, requestOptions?: RequestOptions): Promise<TwoFactorSignInResponse> {
 		return this._post("/auth/two-factor/verify", {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -63,27 +55,21 @@ export class AuthClient extends BaseResource {
 	initiateQuickConnect(requestOptions?: RequestOptions): Promise<QuickConnectInitiateResponse> {
 		return this._post("/auth/quick-connect/initiate", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	checkQuickConnect(secret: string, requestOptions?: RequestOptions): Promise<QuickConnectCheckResponse> {
 		return this._post("/auth/quick-connect/check", {
 			body: { secret },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	authorizeQuickConnect(code: string, requestOptions?: RequestOptions): Promise<SuccessResponse> {
 		return this._post("/auth/quick-connect/authorize", {
 			body: { code },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -91,27 +77,21 @@ export class AuthClient extends BaseResource {
 	getQuickConnectRequest(code: string, requestOptions?: RequestOptions): Promise<QuickConnectRequestResponse> {
 		return this._post("/auth/quick-connect/request", {
 			body: { code },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	generateQuickConnect(requestOptions?: RequestOptions): Promise<QuickConnectGenerateResponse> {
 		return this._post("/auth/quick-connect/generate", {
 			body: undefined,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
 	redeemQuickConnect(code: string, requestOptions?: RequestOptions): Promise<LoginResponse> {
 		return this._post("/auth/quick-connect/redeem", {
 			body: { code },
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -119,9 +99,7 @@ export class AuthClient extends BaseResource {
 	/** Public list: only providers whose plugin is enabled are returned. */
 	listPluginProviders(requestOptions?: RequestOptions): Promise<PluginLoginProvider[]> {
 		return this._get("/auth/providers", {
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -129,9 +107,7 @@ export class AuthClient extends BaseResource {
 	loginWithPluginProvider(providerId: string, body: PluginLoginBody, requestOptions?: RequestOptions): Promise<LoginResponse> {
 		return this._post(`/auth/providers/${this.segment(providerId)}/login`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -139,9 +115,7 @@ export class AuthClient extends BaseResource {
 	beginPluginAuth(providerId: string, body: PluginAuthBeginRequest, requestOptions?: RequestOptions): Promise<PluginAuthBeginChallenge> {
 		return this._post(`/auth/providers/${this.segment(providerId)}/begin`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 
@@ -149,9 +123,7 @@ export class AuthClient extends BaseResource {
 	completePluginAuth(providerId: string, body: PluginAuthCompleteRequest, requestOptions?: RequestOptions): Promise<LoginResponse> {
 		return this._post(`/auth/providers/${this.segment(providerId)}/complete`, {
 			body,
-			signal: requestOptions?.signal,
-			timeout: requestOptions?.timeoutMs,
-			headers: requestOptions?.headers,
+			requestOptions,
 		});
 	}
 }
