@@ -12,7 +12,7 @@ import type {
 	PluginTestHostRouteResponse,
 	PluginTestHostRouteUser,
 } from "../types";
-import { jobWorkerId, normalizeRunAttempt, serializeJobData, taskWorkerId } from "./jobs";
+import { jobWorkerId, normalizeJobTimeout, normalizeRunAttempt, serializeJobData, taskWorkerId } from "./jobs";
 
 export function resolveRoute(
 	routes: readonly PluginHttpRoute[],
@@ -251,14 +251,11 @@ export async function runJob(
 		...(options?.operationId === undefined ? {} : { operationId: options.operationId }),
 	};
 
-	// The definition's own timeout wins, like production; otherwise the host
-	// budget applies. On expiry the job's signal aborts and the run rejects
-	// even if the handler never settles.
-	const definitionTimeout = job.options?.timeoutMs;
-	const timeoutMs =
-		typeof definitionTimeout === "number" && Number.isFinite(definitionTimeout) && definitionTimeout > 0
-			? Math.floor(definitionTimeout)
-			: jobTimeoutMs;
+	// The definition's own timeout wins, like production (floored and clamped
+	// to the shared [1, 24h] registration range); otherwise the host budget
+	// applies. On expiry the job's signal aborts and the run rejects even if
+	// the handler never settles.
+	const timeoutMs = normalizeJobTimeout(job.options?.timeoutMs) ?? jobTimeoutMs;
 	const running = (async (): Promise<unknown> => await job.handler(context))();
 	if (timeoutMs === undefined) return await running;
 

@@ -1,4 +1,9 @@
-import { PLUGIN_MAX_JOB_ATTEMPTS, PLUGIN_MAX_JOBS, PLUGIN_MAX_SCHEDULED_TASKS } from "../../common/plugin-runtime-limits";
+import {
+	PLUGIN_MAX_JOB_ATTEMPTS,
+	PLUGIN_MAX_JOB_TIMEOUT_MS,
+	PLUGIN_MAX_JOBS,
+	PLUGIN_MAX_SCHEDULED_TASKS,
+} from "../../common/plugin-runtime-limits";
 import type { TaskTrigger } from "../../common/scheduled-tasks";
 import type {
 	PluginEnqueueOptions,
@@ -58,17 +63,26 @@ export function normalizeEnqueueOptions(options: PluginEnqueueOptions | undefine
 	return normalized;
 }
 
-/** The server's registration clamp for a job definition's own options: attempts clamp silently, the backoff still validates. */
+/** The server's registration clamp for a job timeout: finite values floor into `[1, PLUGIN_MAX_JOB_TIMEOUT_MS]`, absent/non-finite stays absent. */
+export function normalizeJobTimeout(value: number | undefined): number | undefined {
+	if (value === undefined || !Number.isFinite(value)) return undefined;
+
+	return Math.min(PLUGIN_MAX_JOB_TIMEOUT_MS, Math.max(1, Math.floor(value)));
+}
+
+/** The server's registration clamp for a job definition's own options: attempts and timeout clamp silently, the backoff still validates. */
 function normalizeDefinitionOptions(options: PluginJobDefinition["options"]): PluginJobDefinition["options"] {
 	if (!options) return options;
 	const backoff = normalizeBackoff(options.backoff);
 	const attempts = clampAttempts(options.attempts);
-	const { attempts: _attempts, backoff: _backoff, ...rest } = options;
+	const timeoutMs = normalizeJobTimeout(options.timeoutMs);
+	const { attempts: _attempts, backoff: _backoff, timeoutMs: _timeoutMs, ...rest } = options;
 
 	return {
 		...rest,
 		...(attempts === undefined ? {} : { attempts }),
 		...(backoff === undefined ? {} : { backoff }),
+		...(timeoutMs === undefined ? {} : { timeoutMs }),
 	};
 }
 

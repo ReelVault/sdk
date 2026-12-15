@@ -3,15 +3,18 @@ import { Type as t } from "@sinclair/typebox";
 import type { MediaMarker } from "../common";
 import {
 	PLUGIN_MAX_BLOB_BYTES,
+	PLUGIN_MAX_JOB_TIMEOUT_MS,
 	PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE,
 	PLUGIN_MEDIA_DEFAULT_LIMIT,
 	PLUGIN_MEDIA_MAX_LIMIT,
 	PLUGIN_METADATA_DEFAULT_LIMIT,
 	PLUGIN_METADATA_MAX_LIMIT,
+	PLUGIN_RESERVED_NOTIFICATION_PREFIXES,
+	PLUGIN_RESERVED_NOTIFICATION_TYPES,
 } from "../common/plugin-runtime-limits";
 import type { PluginAuthProvider } from "../plugin/auth-providers";
 import { type ArtifactCreationCandidate, rejectPluginHook } from "../plugin/hooks";
-import { ok, type PluginHttpResponse, type PluginHttpRoute, route, sse } from "../plugin/http";
+import { ok, PLUGIN_HTTP_METHODS, type PluginHttpResponse, type PluginHttpRoute, route, sse } from "../plugin/http";
 import type { PluginJobContext, PluginJobDefinition } from "../plugin/jobs";
 import type { FrameExtractionRequest, SpriteExtractionRequest } from "../plugin/media-analysis";
 import { rejectPluginOperation } from "../plugin/operations";
@@ -393,6 +396,68 @@ describe("testing host matches the production contract", () => {
 			category: "validation",
 			code: "plugin.marker_invalid",
 		});
+	});
+
+	test("markers accept only shared marker types and finite non-negative ordered ranges", async () => {
+		const host = hostWithMediaFile();
+		host.setExistingMarkers("mf-1", [manualMarker()]);
+		const invalidMarkers = [
+			{ type: "bogus", startSeconds: 0, endSeconds: 5 },
+			{ type: "intro", startSeconds: -1, endSeconds: 5 },
+			{ type: "intro", startSeconds: 0, endSeconds: Number.NaN },
+			{ type: "intro", startSeconds: Number.POSITIVE_INFINITY, endSeconds: 5 },
+			{ type: "intro", startSeconds: 10, endSeconds: 5 },
+		];
+
+		for (const marker of invalidMarkers) {
+			await expect(host.markers.set("mf-1", [marker] as never)).rejects.toMatchObject({
+				category: "validation",
+				code: "plugin.marker_invalid",
+			});
+		}
+		await expect(host.markers.set("mf-1", [null] as never)).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.marker_invalid",
+		});
+		expect(host.getAllMarkers("mf-1")).toEqual([manualMarker()]);
+	});
+
+	test("marker validation runs before the media-file existence check, like the server", async () => {
+		const host = createPluginTestHost();
+
+		await expect(host.markers.set("missing", [{ type: "bogus", startSeconds: 0, endSeconds: 1 }] as never)).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.marker_invalid",
+		});
+	});
+
+	test("marker writes stamp the host-owned plugin source and id instead of caller values", async () => {
+		const host = hostWithMediaFile();
+		const otherMarker = { ...manualMarker(), id: "other-1", source: "plugin" as const, pluginId: "other-plugin" };
+		host.setExistingMarkers("mf-1", [manualMarker(), otherMarker]);
+
+		const saved = await host.markers.set("mf-1", [
+			{ type: "intro", startSeconds: 1, endSeconds: 2, source: "manual", pluginId: "spoofed" },
+		]);
+
+		expect(saved).toMatchObject([{ source: "plugin", pluginId: "test-plugin" }]);
+		expect(await host.markers.list("mf-1")).toMatchObject([{ source: "plugin", pluginId: "test-plugin" }]);
+		expect(host.getAllMarkers("mf-1")).toHaveLength(3);
+		expect(host.getAllMarkers("mf-1").find((marker) => marker.id === "other-1")).toMatchObject({
+			source: "plugin",
+			pluginId: "other-plugin",
+		});
+	});
+
+	test("clearing markers on an unknown media file is a server-like no-op that still emits", async () => {
+		const host = createPluginTestHost();
+		const events: Array<{ mediaFileId: string; markerCount: number }> = [];
+		host.events.on("media.markers.updated", (payload) => {
+			events.push({ mediaFileId: payload.mediaFileId, markerCount: payload.markerCount });
+		});
+
+		await expect(host.markers.clear("missing")).resolves.toBeUndefined();
+		expect(events).toEqual([{ mediaFileId: "missing", markerCount: 0 }]);
 	});
 
 	test("a rejected hook becomes the production error code", async () => {
@@ -2268,6 +2333,21 @@ describe("testing host matches the production contract", () => {
 		expect(host.registeredRoutes.map((registered) => `${registered.method} ${registered.path}`)).toEqual(["GET /", "GET /items"]);
 	});
 
+	test("the test host accepts exactly the SDK plugin HTTP methods", async () => {
+		const host = createPluginTestHost();
+		for (const method of PLUGIN_HTTP_METHODS) {
+			await host.routes.register(route({ method, path: `/${method.toLowerCase()}`, access: "user", handler: () => ok(null) }));
+		}
+
+		expect(host.registeredRoutes.map((registered) => registered.method)).toEqual([...PLUGIN_HTTP_METHODS]);
+		const handler = () => ok(null);
+		for (const method of ["HEAD", "OPTIONS", "TRACE"]) {
+			expect(() => host.routes.register({ method, path: "/x", access: "user", handler } as unknown as PluginHttpRoute)).toThrow(
+				expect.objectContaining({ category: "validation", code: "plugin.route_method_unsupported" }),
+			);
+		}
+	});
+
 	test("a route handler that never settles times out at the routeTimeoutMs host option", async () => {
 		const host = createPluginTestHost({ routeTimeoutMs: 15 });
 		await host.routes.register(
@@ -2411,6 +2491,39 @@ describe("testing host matches the production contract", () => {
 		release();
 
 		await expect(pending).resolves.toEqual({ ids: [1] });
+	});
+
+	test("job definitions clamp timeoutMs to the shared 24h cap and one-ms floor", async () => {
+		expect(PLUGIN_MAX_JOB_TIMEOUT_MS).toBe(86_400_000);
+		const host = createPluginTestHost();
+		await host.jobs.register({ name: "capped", options: { timeoutMs: 25 * 60 * 60 * 1000 }, handler: async () => "ok" });
+		await host.jobs.register({ name: "floored", options: { timeoutMs: 0.5 }, handler: async () => "ok" });
+		await host.jobs.register({ name: "nonfinite", options: { timeoutMs: Number.NaN }, handler: async () => "ok" });
+		await host.jobs.register({ name: "negative", options: { timeoutMs: -10 }, handler: async () => "ok" });
+
+		expect(host.registeredJobs[0]?.options?.timeoutMs).toBe(86_400_000);
+		expect(host.registeredJobs[1]?.options?.timeoutMs).toBe(1);
+		expect(host.registeredJobs[2]?.options).not.toHaveProperty("timeoutMs");
+		expect(host.registeredJobs[3]?.options?.timeoutMs).toBe(1);
+	});
+
+	test("a job timeout below the server floor expires after one millisecond instead of the host budget", async () => {
+		const host = createPluginTestHost({ jobTimeoutMs: 200 });
+		await host.jobs.register({
+			name: "tiny",
+			options: { timeoutMs: 0 },
+			handler: () =>
+				new Promise<never>(() => {
+					// Intentionally never settles: the timeout must fire at the clamped one-ms floor.
+				}),
+		});
+
+		const error = await host.runJob("tiny", null).then(
+			() => null,
+			(caught: unknown) => caught,
+		);
+		expect(error).toBeInstanceOf(PluginTestHostError);
+		expect(error instanceof PluginTestHostError ? error.message : null).toBe('Plugin job "tiny" timed out after 1ms');
 	});
 
 	test("a hanging job is aborted at the configured timeout", async () => {
@@ -3720,6 +3833,33 @@ describe("extension points", () => {
 		});
 		expect(host.createdNotifications).toEqual([]);
 		expect(host.createdAdminNotifications).toEqual([]);
+	});
+
+	test("the test host reserves every shared notification type and security/auth prefix", async () => {
+		expect([...PLUGIN_RESERVED_NOTIFICATION_TYPES]).toEqual([
+			"update_failed",
+			"worker_failed",
+			"resource_alert",
+			"backup_verification_failed",
+			"backup_stale",
+			"notification_channel_failed",
+		]);
+		expect([...PLUGIN_RESERVED_NOTIFICATION_PREFIXES]).toEqual(["security", "auth"]);
+
+		const host = createPluginTestHost();
+		const reserved = [
+			...PLUGIN_RESERVED_NOTIFICATION_TYPES,
+			...PLUGIN_RESERVED_NOTIFICATION_PREFIXES,
+			...PLUGIN_RESERVED_NOTIFICATION_PREFIXES.map((prefix) => `${prefix}_alert`),
+		];
+		for (const type of reserved) {
+			await expect(host.notifications.create({ userId: "user-1", type, title: "Fake" })).rejects.toMatchObject({
+				category: "validation",
+				code: "plugin.notification_type_reserved",
+				params: { type },
+			});
+		}
+		expect(host.createdNotifications).toEqual([]);
 	});
 
 	test("a notification hook may not change the recipient or the type", async () => {

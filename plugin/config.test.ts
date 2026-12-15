@@ -186,6 +186,53 @@ describe("plugin configuration parsing", () => {
 		expect(() => withDefault.parse(["not-an-object"], { lenient: true })).toThrow("must be an object");
 	});
 
+	test("number fields accept only numbers and numeric strings and fall back to the default for other types", () => {
+		const config = defineConfig({
+			retries: field.number({ label: "Retries", default: 3 }),
+			required: field.number({ label: "Required" }),
+		});
+
+		expect(config.parse({ retries: 5, required: 1 })).toEqual({ retries: 5, required: 1 });
+		expect(config.parse({ retries: "5", required: "2.5" })).toEqual({ retries: 5, required: 2.5 });
+		expect(config.parse({ retries: " 7 ", required: "-1" })).toEqual({ retries: 7, required: -1 });
+		for (const raw of [
+			true,
+			false,
+			[5],
+			{},
+			[],
+			null,
+			undefined,
+			Number.NaN,
+			Number.POSITIVE_INFINITY,
+			"abc",
+			"Infinity",
+			"0x10",
+			" ",
+			"1,5",
+		]) {
+			expect(config.parse({ retries: raw, required: 1 })).toEqual({ retries: 3, required: 1 });
+		}
+		// A wrong-type value on a required field with no default falls back to that default too.
+		expect(config.parse({ retries: 5, required: true })).toEqual({ retries: 5, required: undefined });
+	});
+
+	test("numeric strings still go through number bounds and string patterns in strict and lenient modes", () => {
+		const config = defineConfig({
+			retries: field.number({ label: "Retries", min: 1, max: 5, default: 3 }),
+			code: field.string({ label: "Code", pattern: LOWERCASE_WORD, default: "ok" }),
+		});
+
+		expect(config.parse({ retries: "2", code: "abc" })).toEqual({ retries: 2, code: "abc" });
+		expect(() => config.parse({ retries: "2", code: "ABC" })).toThrow("does not match the expected format");
+		expect(config.parse({ retries: "2", code: "ABC" }, { lenient: true })).toEqual({ retries: 2, code: "ok" });
+		expect(() => config.parse({ retries: "6", code: "abc" })).toThrow("at most 5");
+		expect(() => config.parse({ retries: "0", code: "abc" })).toThrow("at least 1");
+		expect(config.parse({ retries: "6", code: "abc" }, { lenient: true })).toEqual({ retries: 3, code: "abc" });
+		expect(config.parse({ retries: "0", code: "abc" }, { lenient: true })).toEqual({ retries: 3, code: "abc" });
+		expect(config.parse({ retries: true, code: "abc" })).toEqual({ retries: 3, code: "abc" });
+	});
+
 	test("parse returns the exact inferred fields, applying defaults and keeping validation", () => {
 		expect(typedConfig.parse({}, { lenient: true })).toEqual({
 			greeting: "Hello",

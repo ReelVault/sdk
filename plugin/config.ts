@@ -326,6 +326,23 @@ function parseStringField(name: string, configField: ConfigField, raw: unknown, 
 	return raw;
 }
 
+const NUMERIC_STRING_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/**
+ * Number fields accept actual numbers and decimal numeric strings (the admin
+ * form submits string values). Booleans, arrays, objects, null and other
+ * non-numeric inputs are wrong types and fall back to the field's default.
+ */
+function coerceNumberFieldValue(raw: unknown): number | undefined {
+	if (typeof raw === "number") return raw;
+	if (typeof raw !== "string") return undefined;
+
+	const trimmed = raw.trim();
+	if (!NUMERIC_STRING_PATTERN.test(trimmed)) return undefined;
+
+	return Number(trimmed);
+}
+
 function parseNumberField(name: string, configField: ConfigField, raw: unknown, lenient: boolean): unknown {
 	if (raw === "") {
 		if (configField.required && configField.default === undefined && !lenient)
@@ -336,8 +353,8 @@ function parseNumberField(name: string, configField: ConfigField, raw: unknown, 
 
 	if (raw === undefined || raw === null) return configField.default;
 
-	const value = typeof raw === "number" ? raw : Number(raw);
-	if (!Number.isFinite(value)) return configField.default;
+	const value = coerceNumberFieldValue(raw);
+	if (value === undefined || !Number.isFinite(value)) return configField.default;
 
 	if (configField.min !== undefined && value < configField.min) {
 		if (!lenient) throw new Error(`Plugin configuration '${name}' must be at least ${configField.min}`);

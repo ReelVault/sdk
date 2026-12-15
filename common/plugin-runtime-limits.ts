@@ -92,6 +92,30 @@ export const PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE = 16;
 export const PLUGIN_MAX_JOB_ATTEMPTS = 25;
 /** The server worker retry-delay ceiling (one day): fixed and exponential backoffs never wait longer than this. */
 export const PLUGIN_MAX_JOB_RETRY_DELAY_MS = 86_400_000;
+/** Absolute cap on a plugin-declared job timeout (24h): a job must not stall a worker slot forever. */
+export const PLUGIN_MAX_JOB_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Server notification types a plugin may not mint (ops and security notices
+ * must reach an administrator whatever the user opted out of), plus the
+ * prefixes reserved for security and authentication types. Shared by the
+ * server notification policy and the test host so both refuse the same types.
+ */
+export const PLUGIN_RESERVED_NOTIFICATION_TYPES = [
+	"update_failed",
+	"worker_failed",
+	"resource_alert",
+	"backup_verification_failed",
+	"backup_stale",
+	"notification_channel_failed",
+] as const;
+
+export const PLUGIN_RESERVED_NOTIFICATION_TYPE_SET: ReadonlySet<string> = new Set(PLUGIN_RESERVED_NOTIFICATION_TYPES);
+export const PLUGIN_RESERVED_NOTIFICATION_PREFIXES = ["security", "auth"] as const;
+
+export function isReservedPluginNotificationType(type: string): boolean {
+	return PLUGIN_RESERVED_NOTIFICATION_PREFIXES.some((prefix) => type.startsWith(prefix)) || PLUGIN_RESERVED_NOTIFICATION_TYPE_SET.has(type);
+}
 
 /**
  * Bounds of one ffmpeg frame/sprite extraction request. The server capability

@@ -1,9 +1,16 @@
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
+import { isRecord } from "./type.utils";
 
 export const mediaMarkerTypes = ["intro", "credits", "recap", "chapter", "highlight"] as const;
 
 export type MediaMarkerType = (typeof mediaMarkerTypes)[number];
+
+const MEDIA_MARKER_TYPE_SET: ReadonlySet<unknown> = new Set(mediaMarkerTypes);
+
+export function isMediaMarkerType(value: unknown): value is MediaMarkerType {
+	return MEDIA_MARKER_TYPE_SET.has(value);
+}
 
 export const mediaMarkerSources = ["automatic", "manual", "plugin"] as const;
 
@@ -66,6 +73,59 @@ export const CreateMediaMarkerSchema = t.Object(
 );
 
 export type CreateMediaMarker = typeof CreateMediaMarkerSchema.static;
+
+/** A plugin marker with the host-owned producer identity (`source: "plugin"`, calling plugin id) stamped on it. */
+export type HostOwnedCreateMediaMarker = CreateMediaMarker & {
+	readonly source: "plugin";
+	readonly pluginId: string;
+};
+
+/** Outcome of validating the markers a plugin hands its host before branding them with its plugin id. */
+export type PluginMarkersValidation =
+	| { readonly ok: true; readonly markers: readonly HostOwnedCreateMediaMarker[] }
+	| { readonly ok: false; readonly reason: "not-array" }
+	| { readonly ok: false; readonly reason: "invalid-marker"; readonly index: number; readonly type: unknown };
+
+/**
+ * Pure validator shared by the server marker capability and the in-memory test
+ * host: the input must be an array of records whose `type` is one of
+ * {@link mediaMarkerTypes} and whose `startSeconds`/`endSeconds` are finite
+ * with `0 <= startSeconds <= endSeconds`. A valid marker is returned as a
+ * fresh object with the host-owned `source: "plugin"` and calling `pluginId`,
+ * so a plugin cannot spoof another plugin's or a manual marker's ownership.
+ */
+export function validatePluginMarkers(pluginId: string, markers: unknown): PluginMarkersValidation {
+	if (!Array.isArray(markers)) return { ok: false, reason: "not-array" };
+
+	const validated: HostOwnedCreateMediaMarker[] = [];
+	for (const [index, raw] of markers.entries()) {
+		if (!isRecord(raw)) return { ok: false, reason: "invalid-marker", index, type: undefined };
+
+		const { type, startSeconds, endSeconds } = raw;
+		if (
+			!isMediaMarkerType(type) ||
+			typeof startSeconds !== "number" ||
+			typeof endSeconds !== "number" ||
+			!Number.isFinite(startSeconds) ||
+			!Number.isFinite(endSeconds) ||
+			startSeconds < 0 ||
+			endSeconds < startSeconds
+		) {
+			return { ok: false, reason: "invalid-marker", index, type };
+		}
+
+		validated.push({
+			type,
+			startSeconds,
+			endSeconds,
+			...(typeof raw.label === "string" ? { label: raw.label } : {}),
+			source: "plugin",
+			pluginId,
+		});
+	}
+
+	return { ok: true, markers: validated };
+}
 
 /** What a marker import replaced: the media files it named and the markers written. */
 export const MarkerImportResultSchema = t.Object(

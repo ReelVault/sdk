@@ -674,7 +674,6 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			this.gated("markers", () => {
 				clearMarkers(
 					this.storedMarkers,
-					(id, code) => this.assertKnownMediaFile(id, code),
 					(id, markerCount) => this.trackDetached(this.emit("media.markers.updated", { mediaFileId: id, markerCount })),
 					mediaFileId,
 				);

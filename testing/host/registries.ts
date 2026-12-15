@@ -5,6 +5,7 @@ import type { MetadataItem } from "../../common/metadata";
 import type { MetadataProviderStatus } from "../../common/metadata-providers";
 import {
 	clampPluginPageOptions,
+	isReservedPluginNotificationType,
 	PLUGIN_MAX_HTTP_ROUTES,
 	PLUGIN_MAX_MEDIA_ANALYZERS,
 	PLUGIN_MAX_PROVIDERS,
@@ -22,7 +23,7 @@ import type { PluginAccessPolicy } from "../../plugin/access";
 import type { PluginAuthProvider } from "../../plugin/auth-providers";
 import type { PluginEventHandler, PluginEventName } from "../../plugin/events";
 import type { NotificationCreationCandidate } from "../../plugin/hooks";
-import { PLUGIN_ROUTE_ACCESS_LEVEL_SET, type PluginHttpRoute } from "../../plugin/http";
+import { PLUGIN_HTTP_METHODS, PLUGIN_ROUTE_ACCESS_LEVEL_SET, type PluginHttpRoute } from "../../plugin/http";
 import type { MediaAnalyzer } from "../../plugin/media-analysis";
 import type { PluginEpisodeMediaFile, PluginMediaFileInfo, PluginMediaRevision } from "../../plugin/media-write";
 import type { PluginAdminNotification, PluginNotification, PluginNotificationChannel } from "../../plugin/notifications";
@@ -395,7 +396,7 @@ function routesConflict(left: PluginHttpRoute, right: PluginHttpRoute): boolean 
 	});
 }
 
-const PLUGIN_ROUTE_METHODS: ReadonlySet<string> = new Set(["DELETE", "GET", "PATCH", "POST", "PUT"]);
+const PLUGIN_ROUTE_METHODS: ReadonlySet<string> = new Set(PLUGIN_HTTP_METHODS);
 const routeParameterNamePattern = /^[A-Za-z][A-Za-z0-9_]*$/;
 const routePathSegmentPattern = /^[A-Za-z0-9._-]+$/;
 
@@ -541,18 +542,9 @@ export interface NotificationCreateContext {
 	consumeNotificationSlot: () => void;
 }
 
-/** Server notification types a plugin may not mint, mirroring the production categories policy. */
-const NOTIFICATION_CRITICAL_TYPES = new Set([
-	"update_failed",
-	"worker_failed",
-	"resource_alert",
-	"backup_verification_failed",
-	"backup_stale",
-	"notification_channel_failed",
-]);
-
+/** Server notification types a plugin may not mint, using the shared SDK vocabulary and prefix rule. */
 function assertPluginNotificationType(type: string): void {
-	if (type.startsWith("security") || type.startsWith("auth") || NOTIFICATION_CRITICAL_TYPES.has(type)) {
+	if (isReservedPluginNotificationType(type)) {
 		fail("validation", "plugin.notification_type_reserved", "A plugin cannot emit a reserved notification type", { type });
 	}
 }
