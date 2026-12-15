@@ -161,6 +161,13 @@ export class MeClient extends BaseResource {
 		});
 	}
 
+	/** Removes a title from Continue Watching; resume positions are kept and playing it again restores it. */
+	deleteContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
+		return this._delete<void>(`/me/continue-watching/${this.segment(metadataId)}`, {
+			requestOptions,
+		});
+	}
+
 	/** Pins a title to the top of Continue Watching for the active profile. */
 	pinContinueWatching(metadataId: string, requestOptions?: RequestOptions): Promise<void> {
 		return this._put<void>(`/me/continue-watching/${this.segment(metadataId)}/pin`, {

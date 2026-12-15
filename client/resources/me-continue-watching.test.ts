@@ -236,6 +236,14 @@ describe("continue-watching state requests", () => {
 		]);
 	});
 
+	test("removing a title from Continue Watching sends a DELETE to the title's route with no body", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.me.deleteContinueWatching("meta/6 ?#");
+
+		expect(sent).toEqual([{ method: "DELETE", url: `${BASE_URL}/me/continue-watching/meta%2F6%20%3F%23`, body: undefined }]);
+	});
+
 	test("encodes metadata ids that contain path or query characters", async () => {
 		const { client, sent } = recordingClient({ success: true });
 

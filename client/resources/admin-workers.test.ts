@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import type { DownloadStatus } from "../../common/downloads";
-import type { WorkerJob, WorkerJobState } from "../../common/workers";
+import type { WorkerJob, WorkerJobState, WorkerSummary } from "../../common/workers";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 /**
@@ -19,6 +19,25 @@ describe("admin workers", () => {
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/workers`, body: undefined }]);
 		expect(workers[0]?.id).toBe("scanner");
+	});
+
+	test("a single worker is read from its encoded route", async () => {
+		const { client, sent } = recordingClient({
+			id: "scanner",
+			name: "Scanner",
+			category: "library",
+			concurrency: 1,
+			timeoutMs: 1000,
+			stats: { workerId: "scanner", concurrency: 1, timeoutMs: 1000, waiting: 0, active: 0, completed: 0, failed: 0 },
+			triggers: [],
+			scheduleEnabled: true,
+		});
+
+		const worker = await client.admin.workers.get("w/1");
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/admin/workers/w%2F1`, body: undefined }]);
+		expectTypeOf(worker).toEqualTypeOf<WorkerSummary>();
+		expect(worker.id).toBe("scanner");
 	});
 
 	test("a worker is run with its data verbatim to the encoded run route", async () => {

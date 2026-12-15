@@ -37,6 +37,13 @@ export class AdminWorkersClient extends BaseResource {
 		});
 	}
 
+	/** Reads one registered worker's queue statistics, schedule and last execution state. */
+	get(workerId: string, requestOptions?: RequestOptions): Promise<WorkerSummary> {
+		return this._get(`/admin/workers/${this.segment(workerId)}`, {
+			requestOptions,
+		});
+	}
+
 	run(workerId: string, data?: unknown, requestOptions?: RequestOptions): Promise<RunWorkerResponse> {
 		return this._post(`/admin/workers/${this.segment(workerId)}/run`, {
 			body: data,
