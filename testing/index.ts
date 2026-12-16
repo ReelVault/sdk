@@ -19,6 +19,7 @@ export type {
 	PluginTestHostLogEntry,
 	PluginTestHostManifestOptions,
 	PluginTestHostOptions,
+	PluginTestHostPlaybackOptions,
 	PluginTestHostRequestContext,
 	PluginTestHostRouteRequest,
 	PluginTestHostRouteResponse,

@@ -9,6 +9,7 @@
 
 import type { PluginVersionRecord } from "../common/plugin-runtime-limits";
 import type { RealtimeEventName, RealtimePayload } from "../common/realtime";
+import type { PluginHttpMethod } from "./http";
 
 /** Versioning metadata for {@link PLUGIN_UI_PROTOCOL_VERSION}. */
 export const PLUGIN_UI_PROTOCOL_VERSION_RECORD = { value: 2, since: "1.0.0" } as const satisfies PluginVersionRecord<2>;
@@ -84,7 +85,7 @@ export interface PluginUiContext {
 export type PluginUiToastLevel = "success" | "error" | "info";
 
 export interface PluginUiApiCallOptions {
-	method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | undefined;
+	method?: PluginHttpMethod | undefined;
 	query?: Record<string, string> | undefined;
 	body?: unknown;
 }

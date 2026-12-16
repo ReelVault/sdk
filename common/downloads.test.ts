@@ -3,6 +3,7 @@ import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { BulkResultSchema } from "./contract/bulk";
 import {
+	AdminDownloadStatusCountsSchema,
 	AutoDeletePreviewSchema,
 	BulkDownloadsBodySchema,
 	DOWNLOAD_STATUSES,
@@ -73,6 +74,15 @@ describe("download statuses", () => {
 		expectTypeOf<(typeof DownloadStatusSchema)["anyOf"]>().toEqualTypeOf<
 			[TLiteral<"pending">, TLiteral<"processing">, TLiteral<"completed">, TLiteral<"failed">, TLiteral<"cancelled">]
 		>();
+	});
+
+	test("the admin status counts carry exactly the download statuses as keys, in order", () => {
+		expect(Object.keys(AdminDownloadStatusCountsSchema.properties)).toEqual([...DOWNLOAD_STATUSES]);
+
+		const counts: Record<string, number> = {};
+		for (const status of DOWNLOAD_STATUSES) counts[status] = 1;
+		expect(Value.Check(AdminDownloadStatusCountsSchema, counts)).toBe(true);
+		expect(Value.Check(AdminDownloadStatusCountsSchema, { pending: 0, processing: 0, completed: 0, failed: 0 })).toBe(false);
 	});
 
 	test("the DownloadStatus type is the array's element union and the schema accepts only its values", () => {

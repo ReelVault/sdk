@@ -1,3 +1,4 @@
+import type { ERROR_CODES } from "../common/errors";
 import type { PluginServiceContract } from "./manifest";
 
 export type { PluginServiceContract } from "./manifest";
@@ -17,12 +18,12 @@ export interface PluginServiceDescriptor {
  * branch on `code` without parsing developer-facing messages.
  */
 export type PluginServiceErrorCode =
-	| "plugin.service_missing"
-	| "plugin.service_incompatible"
-	| "plugin.service_invalid_range"
-	| "plugin.service_invalid_version"
-	| "plugin.service_invalid_id"
-	| "plugin.service_duplicate";
+	| (typeof ERROR_CODES)["pluginServiceMissing"]
+	| (typeof ERROR_CODES)["pluginServiceIncompatible"]
+	| (typeof ERROR_CODES)["pluginServiceInvalidRange"]
+	| (typeof ERROR_CODES)["pluginServiceInvalidVersion"]
+	| (typeof ERROR_CODES)["pluginServiceInvalidId"]
+	| (typeof ERROR_CODES)["pluginServiceDuplicate"];
 
 /**
  * SDK-side error for service contract failures. Hosts may prefer their own

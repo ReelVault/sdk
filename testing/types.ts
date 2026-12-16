@@ -4,6 +4,7 @@ import type { PluginManifestApiVersion } from "../common/plugin-runtime-limits";
 import type { PluginConfig } from "../plugin/config";
 import type { PluginHttpStream, PluginHttpUser } from "../plugin/http";
 import type { PluginOperationPhase } from "../plugin/manifest";
+import type { PluginPlaybackAuthorizationContext, PluginPlaybackAuthorizationResult } from "../plugin/media-write";
 import type { PluginOperationId } from "../plugin/operations";
 import type { PluginRoomMessage } from "../plugin/realtime";
 import type { BackoffType, PluginEnqueueOptions } from "../plugin/types";
@@ -119,6 +120,12 @@ export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfi
 				requestsPerMinute?: number | undefined;
 		  }
 		| undefined;
+	/**
+	 * Programmed outcomes for the `playbackAuthorize` capability; unset fields
+	 * keep the defaults (authorize allows, terminate reports `false`). See
+	 * {@link PluginTestHostPlaybackOptions}.
+	 */
+	playback?: PluginTestHostPlaybackOptions | undefined;
 	/** Clock for room expiry, blob expiry and rate windows, in milliseconds since the epoch; defaults to `Date.now`. */
 	now?: (() => number) | undefined;
 	/**
@@ -302,6 +309,22 @@ export interface PluginTestHostLogEntry {
 	readonly message: string;
 	readonly error?: unknown;
 	readonly meta?: Record<string, unknown> | undefined;
+}
+
+/**
+ * Programmed outcomes for `host.playback.authorize` / `terminate`. Without
+ * them the test host allows every authorization and reports no termination
+ * (`false`), recording each call either way. A programmed `authorize` may
+ * deny (with an optional `code`) per session context; its decision is what
+ * `playbackAuthorizations` records. `terminateResults` are consumed in
+ * order, one per `terminate` call; once exhausted, `terminate` returns to
+ * `false`.
+ */
+export interface PluginTestHostPlaybackOptions {
+	authorize?:
+		| ((context: PluginPlaybackAuthorizationContext) => PluginPlaybackAuthorizationResult | Promise<PluginPlaybackAuthorizationResult>)
+		| undefined;
+	terminateResults?: readonly boolean[] | undefined;
 }
 
 /** Seeded result for `ffmpeg.runAnalyse`; unset means the host's success stub. */

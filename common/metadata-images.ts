@@ -42,12 +42,12 @@ export const SelectMetadataImageCandidateSchema = t.Omit(SelectMetadataImageSche
 export type SelectMetadataImageCandidate = typeof SelectMetadataImageCandidateSchema.static;
 
 /** Image kinds a title can hold; `imageTypes` keeps only these in the `images` relation. */
-export const METADATA_IMAGE_TYPES = ["poster", "backdrop", "logo", "thumbnail"] as const;
+export const METADATA_IMAGE_KINDS = ["poster", "backdrop", "logo", "thumbnail"] as const;
 
-export type MetadataImageKind = (typeof METADATA_IMAGE_TYPES)[number];
+export type MetadataImageKind = (typeof METADATA_IMAGE_KINDS)[number];
 
 export function isMetadataImageKind(value: string): value is MetadataImageKind {
-	return (METADATA_IMAGE_TYPES as readonly string[]).includes(value);
+	return (METADATA_IMAGE_KINDS as readonly string[]).includes(value);
 }
 
 /**

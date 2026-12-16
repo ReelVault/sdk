@@ -3013,6 +3013,39 @@ describe("testing host matches the production contract", () => {
 		expect(open.playbackTerminations).toEqual([{ sessionId: "s-1", reason: "plugin stop" }]);
 	});
 
+	test("programmed playback outcomes deny authorization and terminate on demand", async () => {
+		const host = createPluginTestHost({
+			declaredCapabilities: ["playbackAuthorize"],
+			playback: {
+				authorize: async (context) =>
+					context.profileId === "blocked-profile" ? { allowed: false, code: "plugin.playback_denied" } : { allowed: true },
+				terminateResults: [true, false],
+			},
+		});
+
+		expect(await host.playback?.authorize({ sessionId: "s-1", mediaFileId: "mf-1", profileId: "blocked-profile", userId: "u-1" })).toEqual({
+			allowed: false,
+			code: "plugin.playback_denied",
+		});
+		expect(await host.playback?.authorize({ sessionId: "s-2", mediaFileId: "mf-1", profileId: "p-1", userId: "u-1" })).toEqual({
+			allowed: true,
+		});
+		expect(host.playbackAuthorizations).toEqual([
+			{ sessionId: "s-1", allowed: false },
+			{ sessionId: "s-2", allowed: true },
+		]);
+
+		expect(await host.playback?.terminate("s-1", "rights expired")).toBe(true);
+		expect(await host.playback?.terminate("s-2")).toBe(false);
+		// Exhausted queue falls back to the default no-termination answer.
+		expect(await host.playback?.terminate("s-3")).toBe(false);
+		expect(host.playbackTerminations).toEqual([
+			{ sessionId: "s-1", reason: "rights expired" },
+			{ sessionId: "s-2", reason: undefined },
+			{ sessionId: "s-3", reason: undefined },
+		]);
+	});
+
 	test("auth providers refuse invalid definitions and duplicates with production codes", async () => {
 		const host = createPluginTestHost({ declaredCapabilities: ["authProvider"] });
 		const authenticate = async () => null;
@@ -3742,9 +3775,48 @@ describe("testing host matches the production contract", () => {
 		host.profilePolicyRules.set("profile-1", { "plugin.test-plugin.cap": false });
 
 		const policy = await host.profilePolicies.getForProfile("profile-1");
-		expect(policy.rules).toEqual({ "plugin.test-plugin.cap": false, "plugin.test-plugin.mode": "auto" });
+		expect(policy.rules).toEqual({
+			"content.restrictRatings": false,
+			"content.allowedRatings": [],
+			"content.includeUnrated": true,
+			"playback.block": false,
+			"downloads.block": false,
+			"profiles.blockCreation": false,
+			"profiles.lockSwitching": false,
+			"plugin.test-plugin.cap": false,
+			"plugin.test-plugin.mode": "auto",
+		});
 		const other = await host.profilePolicies.getForProfile("profile-2");
 		expect(other.rules["plugin.test-plugin.cap"]).toBe(true);
+	});
+
+	test("profile policies report core defaults for unknown profiles and a seeded policy identity", async () => {
+		const host = createPluginTestHost();
+
+		const unrestricted = await host.profilePolicies.getForProfile("profile-unknown");
+		expect(unrestricted).toEqual({
+			id: null,
+			name: null,
+			rules: {
+				"content.restrictRatings": false,
+				"content.allowedRatings": [],
+				"content.includeUnrated": true,
+				"playback.block": false,
+				"downloads.block": false,
+				"profiles.blockCreation": false,
+				"profiles.lockSwitching": false,
+			},
+		});
+
+		host.profilePolicyIdentities.set("profile-1", { id: "policy-kids", name: "Kids" });
+		host.profilePolicyRules.set("profile-1", { "playback.block": true, "content.restrictRatings": true, "content.allowedRatings": ["G"] });
+
+		const simulated = await host.profilePolicies.getForProfile("profile-1");
+		expect(simulated.id).toBe("policy-kids");
+		expect(simulated.name).toBe("Kids");
+		expect(simulated.rules["playback.block"]).toBe(true);
+		expect(simulated.rules["content.allowedRatings"]).toEqual(["G"]);
+		expect(simulated.rules["content.includeUnrated"]).toBe(true);
 	});
 
 	test("profile policy rules refuse defaults production validation rejects, and copy their options", () => {
@@ -4180,6 +4252,25 @@ describe("extension points", () => {
 		expect(host.services.list()).toEqual([]);
 		expect(() => host.services.require("org.example.probe", 42 as never)).toThrow(
 			expect.objectContaining({ category: "validation", code: "plugin.service_invalid_range" }),
+		);
+	});
+
+	test("services refuse a null contract and an undefined implementation instead of registering them", () => {
+		const host = createPluginTestHost();
+
+		expect(() => host.services.provide(null as never, { answer: 42 })).toThrow(
+			expect.objectContaining({ category: "validation", code: "plugin.service_invalid_id" }),
+		);
+		expect(() => host.services.provide({ id: "org.example.probe", version: "1.0.0" }, undefined)).toThrow(
+			expect.objectContaining({
+				category: "validation",
+				code: "plugin.service_contract_invalid",
+				params: { id: "org.example.probe", version: "1.0.0" },
+			}),
+		);
+		expect(host.services.list()).toEqual([]);
+		expect(() => host.services.require("org.example.probe")).toThrow(
+			expect.objectContaining({ category: "not_found", code: "plugin.service_missing" }),
 		);
 	});
 

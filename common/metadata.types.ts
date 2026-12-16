@@ -373,7 +373,7 @@ export type MetadataGrouping = typeof MetadataGroupingSchema.static;
 
 export {
 	isMetadataImageKind,
-	METADATA_IMAGE_TYPES,
+	METADATA_IMAGE_KINDS,
 	type MetadataImageKind,
 	type MetadataImageTypesQuery,
 	MetadataImageTypesQuerySchema,

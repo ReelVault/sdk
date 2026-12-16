@@ -1,5 +1,5 @@
 import type { PluginRuntimeStatus } from "@sdk/common/plugins";
-import type { PluginUiManifestResponse } from "@sdk/plugin";
+import type { PluginHttpMethod, PluginUiManifestResponse } from "@sdk/plugin";
 import { BaseResource } from "../core/base-resource";
 import { serializeBody } from "../core/body";
 import { ReelVaultValidationError } from "../core/errors";
@@ -38,7 +38,7 @@ function pluginUiAssetPath(pluginId: string, path: string, method: string, url?:
 
 /** Options shared by the plugin route dispatch methods, plus per-request transport options. */
 export interface PluginDispatchOptions extends RequestOptions {
-	method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | undefined;
+	method?: PluginHttpMethod | undefined;
 	body?: unknown;
 	query?: Record<string, string> | undefined;
 }

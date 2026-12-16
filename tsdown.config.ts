@@ -186,6 +186,7 @@ export default defineConfig({
 		"./common/subtitles.ts",
 		"./common/title-history.types.ts",
 		"./common/two-factor.ts",
+		"./common/type.utils.ts",
 		"./common/user-ratings.types.ts",
 		"./common/user.types.ts",
 		"./common/validation-error.ts",

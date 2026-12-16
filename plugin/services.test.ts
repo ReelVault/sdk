@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { ERROR_CODES } from "../common/errors";
+import type { PluginServiceErrorCode } from "./services";
 import {
 	compareServiceVersions,
 	isValidServiceId,
@@ -114,6 +116,33 @@ describe("semantic version matching", () => {
 });
 
 describe("service error serialization", () => {
+	test("every service error code is the catalogued ERROR_CODES value, with its category", () => {
+		const codes: readonly PluginServiceErrorCode[] = [
+			ERROR_CODES.pluginServiceMissing,
+			ERROR_CODES.pluginServiceIncompatible,
+			ERROR_CODES.pluginServiceInvalidRange,
+			ERROR_CODES.pluginServiceInvalidVersion,
+			ERROR_CODES.pluginServiceInvalidId,
+			ERROR_CODES.pluginServiceDuplicate,
+		];
+
+		expect(codes).toEqual([
+			"plugin.service_missing",
+			"plugin.service_incompatible",
+			"plugin.service_invalid_range",
+			"plugin.service_invalid_version",
+			"plugin.service_invalid_id",
+			"plugin.service_duplicate",
+		]);
+		for (const code of codes) {
+			expect(Object.values(ERROR_CODES)).toContain(code);
+			expect(new PluginServiceError(code, "probe").code).toBe(code);
+		}
+		expect(new PluginServiceError(ERROR_CODES.pluginServiceMissing, "gone").category).toBe("not_found");
+		expect(new PluginServiceError(ERROR_CODES.pluginServiceDuplicate, "again").category).toBe("conflict");
+		expect(new PluginServiceError(ERROR_CODES.pluginServiceIncompatible, "no match").category).toBe("validation");
+	});
+
 	test("a service error serializes its message, code, category and params for structured loggers", () => {
 		const error = new PluginServiceError("plugin.service_missing", "missing svc", { id: "svc" });
 		const expected = {

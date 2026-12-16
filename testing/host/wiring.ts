@@ -9,6 +9,7 @@ import type {
 } from "../../plugin/media-write";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
 import { unsupportedMediaWrite, unsupportedMetadataWrite } from "../helpers";
+import type { PluginTestHostPlaybackOptions } from "../types";
 import { createHistoryCapability } from "./history";
 import { registerAuthProvider } from "./registries";
 
@@ -33,6 +34,8 @@ export interface CapabilityWiringDeps {
 	historyEntries: PluginHistoryEntry[];
 	/** The shared simulated request context, read live so `setRequestContext`/`setRequestProfile` can rebind or clear it. */
 	requestContext: () => { profileId?: string | undefined; isPublic?: boolean | undefined } | undefined;
+	/** Programmed playback outcomes from `options.playback`; unset keeps the allow/no-termination defaults. */
+	playbackOptions?: PluginTestHostPlaybackOptions | undefined;
 	metadataItems: ReadonlyMap<string, MetadataItem>;
 }
 
@@ -55,18 +58,26 @@ export function wireCapabilities(context: CapabilityWiringContext, deps: Capabil
 		};
 	}
 	if (context.declaresCapability("playbackAuthorize")) {
+		const terminateResults: readonly boolean[] = Array.isArray(deps.playbackOptions?.terminateResults)
+			? deps.playbackOptions.terminateResults
+			: [];
+		let terminateIndex = 0;
 		context.playback = {
-			authorize: (authorizeContext) =>
-				deps.gated("playbackAuthorize", () => {
-					context.playbackAuthorizations.push({ sessionId: authorizeContext.sessionId, allowed: true });
+			authorize: async (authorizeContext) => {
+				const result = await deps.gated("playbackAuthorize", async () => {
+					const programmed = deps.playbackOptions?.authorize;
 
-					return { allowed: true };
-				}),
+					return typeof programmed === "function" ? await programmed(authorizeContext) : { allowed: true };
+				});
+				context.playbackAuthorizations.push({ sessionId: authorizeContext.sessionId, allowed: result.allowed });
+
+				return result;
+			},
 			terminate: (sessionId, reason) =>
 				deps.gated("playbackAuthorize", () => {
 					context.playbackTerminations.push({ sessionId, reason });
 
-					return false;
+					return terminateResults[terminateIndex++] ?? false;
 				}),
 		};
 	}

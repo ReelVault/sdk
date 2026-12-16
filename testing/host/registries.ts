@@ -17,7 +17,7 @@ import {
 	PLUGIN_PROFILE_POLICY_RULE_MAX_DESCRIPTION_LENGTH,
 	PLUGIN_PROFILE_POLICY_RULE_MAX_LABEL_LENGTH,
 } from "../../common/plugin-runtime-limits";
-import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
+import { CORE_POLICY_RULE_KEYS, type EffectiveProfilePolicy } from "../../common/profile-policy.types";
 import { isRecord } from "../../common/type.utils";
 import type { PluginAccessPolicy } from "../../plugin/access";
 import type { PluginAuthProvider } from "../../plugin/auth-providers";
@@ -705,13 +705,25 @@ export function defineProfilePolicyRule(
 	return `plugin.${TEST_PLUGIN_ID}.${rule.key}`;
 }
 
+/** Core rule defaults, mirroring the server registry (`profile-policy-rules.registry.ts` there). */
+const CORE_PROFILE_POLICY_RULE_DEFAULTS: EffectiveProfilePolicy["rules"] = {
+	[CORE_POLICY_RULE_KEYS.restrictRatings]: false,
+	[CORE_POLICY_RULE_KEYS.allowedRatings]: [],
+	[CORE_POLICY_RULE_KEYS.includeUnrated]: true,
+	[CORE_POLICY_RULE_KEYS.blockPlayback]: false,
+	[CORE_POLICY_RULE_KEYS.blockDownloads]: false,
+	[CORE_POLICY_RULE_KEYS.blockProfileCreation]: false,
+	[CORE_POLICY_RULE_KEYS.lockSwitching]: false,
+};
+
 export function readProfilePolicies(
 	rulesByProfile: Map<string, EffectiveProfilePolicy["rules"]>,
+	identitiesByProfile: ReadonlyMap<string, { id: string; name: string }>,
 	defined: readonly PluginPolicyRuleInput[],
 	gated: Gated,
 	profileId: string,
 	requestContext: () => { profileId?: string | undefined; user?: { id: string } | undefined; isPublic?: boolean | undefined } | undefined,
-): Promise<{ id: null; name: null; rules: EffectiveProfilePolicy["rules"] }> {
+): Promise<EffectiveProfilePolicy> {
 	return gated("profilePolicy", () => {
 		// The server's request scoping: a background call (no context) is trusted
 		// plugin code and may name any profile; a request-bound call must act for
@@ -727,9 +739,14 @@ export function readProfilePolicies(
 				fail("forbidden", "plugin.profile_policy_profile_forbidden", "Plugin profile policy profile differs from the request profile");
 			}
 		}
-		// Production resolves stored values over the rule defaults; the seeded
-		// per-profile rules play the stored values here.
+		// Production resolves stored values over every defined rule's default;
+		// here the core defaults seed the result, the plugin's defined rules
+		// layer over them, and the seeded per-profile rules play the stored
+		// values that win last.
 		const rules: EffectiveProfilePolicy["rules"] = {};
+		for (const [key, value] of Object.entries(CORE_PROFILE_POLICY_RULE_DEFAULTS)) {
+			rules[key] = Array.isArray(value) ? [...value] : value;
+		}
 		for (const rule of defined) {
 			rules[`plugin.${TEST_PLUGIN_ID}.${rule.key}`] = Array.isArray(rule.default) ? [...rule.default] : rule.default;
 		}
@@ -737,7 +754,9 @@ export function readProfilePolicies(
 			rules[key] = Array.isArray(value) ? [...value] : value;
 		}
 
-		return { id: null, name: null, rules };
+		const identity = identitiesByProfile.get(profileId);
+
+		return { id: identity?.id ?? null, name: identity?.name ?? null, rules };
 	});
 }
 

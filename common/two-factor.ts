@@ -19,7 +19,7 @@ export const TwoFactorMethodSchema = t.Union([t.Literal("totp"), t.Literal("back
 
 export type TwoFactorMethod = typeof TwoFactorMethodSchema.static;
 
-export const TWO_FACTOR_METHODS: readonly TwoFactorMethod[] = ["totp", "backupCode"];
+export const TWO_FACTOR_METHODS = ["totp", "backupCode"] as const;
 
 /** `POST /auth/two-factor/verify`: the code for the chosen method. */
 export const TwoFactorVerifyRequestSchema = t.Object(

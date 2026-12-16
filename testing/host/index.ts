@@ -684,14 +684,24 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	};
 
 	readonly definedPolicyRules: PluginPolicyRuleInput[] = [];
-	/** Effective rules `getForProfile` returns, keyed by profile id; unknown profiles get an empty rule set. */
+	/**
+	 * Stored rule values `getForProfile` layers over the core and defined-plugin
+	 * defaults, keyed by profile id; a profile with no entry reads the defaults.
+	 */
 	readonly profilePolicyRules = new Map<string, EffectiveProfilePolicy["rules"]>();
+	/**
+	 * Simulated policy identity per profile, keyed by profile id: seed an entry
+	 * to report that profile as running under a named policy; without one,
+	 * `getForProfile` reports the unrestricted `id`/`name` pair (`null`/`null`).
+	 */
+	readonly profilePolicyIdentities = new Map<string, { id: string; name: string }>();
 
 	readonly profilePolicies: PluginProfilePolicies = {
 		defineRule: (rule) => defineProfilePolicyRule(this.definedPolicyRules, (capability) => this.useCapability(capability), rule),
 		getForProfile: (profileId) =>
 			readProfilePolicies(
 				this.profilePolicyRules,
+				this.profilePolicyIdentities,
 				this.definedPolicyRules,
 				(capability, work) => this.gated(capability, work),
 				profileId,
@@ -801,6 +811,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			historyEntries: this.historyEntries,
 			requestContext: () => this.requestContext,
 			metadataItems: this.metadataItems,
+			playbackOptions: options.playback,
 		});
 	}
 
