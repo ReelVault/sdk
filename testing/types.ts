@@ -28,9 +28,9 @@ export interface PluginOperationRegistration {
  * and `httpRequestsPerMinute` are read, as are the declared HTTP `hosts`.
  */
 export interface PluginTestHostManifestOptions {
-	/** Manifest contract version exposed as `host.apiVersion`. */
+	/** Manifest contract version the plugin was written against, exposed as `host.apiVersion`. */
 	apiVersion?: PluginManifestApiVersion | undefined;
-	/** Capabilities the plugin declares in `plugin.json`; they gate host methods exactly like the deprecated flat `declaredCapabilities`. */
+	/** Capabilities the plugin declares in `plugin.json`; they gate host methods exactly like the deprecated flat `declaredCapabilities` and are what `host.capabilities` reports. */
 	capabilities?: readonly PluginCapabilityName[] | undefined;
 	/** Outbound HTTP host grants, with the server's matching (a grant covers its subdomains; a written scheme/port must match). */
 	hosts?: readonly string[] | undefined;
@@ -91,6 +91,8 @@ export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfi
 	 * Declared/granted capabilities, following the server's consent model:
 	 * an undeclared capability refuses with `plugin.capability_undeclared`, a
 	 * declared-but-not-granted one with `plugin.capability_not_granted`.
+	 * Only `declared` is reported through `host.capabilities`; `granted` is
+	 * enforced per host slot and never widens the reported feature set.
 	 * Opting in is explicit — setting `granted` or `legacyGrant` (or a v2
 	 * manifest, see the constructor) turns grant enforcement on; without
 	 * either, the host keeps its permissive legacy behavior (declared gates
@@ -139,7 +141,8 @@ export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfi
 	isAdminProfileRestricted?: PluginTestHostAdminProfileRestrictedResolver | undefined;
 	limits?: PluginTestHostLimits | undefined;
 	/**
-	 * Manifest contract version exposed as `host.apiVersion`; defaults to the
+	 * Manifest contract version the plugin was written against, exposed as
+	 * `host.apiVersion` and used for the v2 grant defaults; defaults to the
 	 * first version in `PLUGIN_MANIFEST_API_VERSIONS` when neither this nor the
 	 * manifest sets it, matching an omitted manifest `apiVersion`.
 	 */

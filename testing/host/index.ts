@@ -198,6 +198,14 @@ import { wireCapabilities } from "./wiring";
 /** Default `runJob` budget, mirroring the production worker-pool default. */
 const JOB_TIMEOUT_MS = 5 * 60_000;
 
+/**
+ * The one lock key every blob operation queues on. Production keys its blob
+ * queue by plugin id and a test host is a single plugin, so one key covers
+ * them all; the colon keeps it outside the storage key grammar, so it can
+ * never collide with a plugin's key-value key.
+ */
+const BLOB_OPERATION_LOCK_KEY = `plugin.blobs:${TEST_PLUGIN_ID}`;
+
 /** Registration credentials the production hook never sees, mirroring the server's withheld set. */
 const WITHHELD_REGISTRATION_HEADERS: ReadonlySet<string> = new Set(["cookie", "authorization"]);
 
@@ -205,9 +213,13 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	/** Every `host.logger` call (including hook failures the host isolates), in order. */
 	readonly logs: PluginTestHostLogEntry[] = [];
 	/** Manifest contract version from the host options or manifest, or the first (oldest) known version. */
-	readonly apiVersion: PluginManifestApiVersion;
+	get apiVersion(): PluginManifestApiVersion {
+		return this.resolvedApiVersion;
+	}
 	/** Declared capabilities, or every capability when the host runs permissively (none declared anywhere). */
-	readonly capabilities: readonly PluginCapabilityName[];
+	get capabilities(): readonly PluginCapabilityName[] {
+		return this.reportedCapabilities;
+	}
 	readonly logger: Logger = createTestLogger(this.logs);
 	/** Exactly the plugin configuration from `options.config` (`{}` when omitted); host options never land here. */
 	readonly config: Config;
@@ -293,7 +305,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	/** The token of the task currently running under each key's lock. */
 	private readonly activeStorageLocks = new Map<string, symbol>();
 	/** Storage lock tokens held by the running async context, so a re-entrant write is refused instead of deadlocking. */
-	private readonly heldStorageLocks = new AsyncLocalStorage<ReadonlyMap<string, symbol>>();
+	readonly #heldStorageLocks = new AsyncLocalStorage<ReadonlyMap<string, symbol>>();
 	private readonly storedBlobs = new Map<string, StoredBlob>();
 	private readonly storedArtifacts = new Map<string, PlaybackArtifact[]>();
 	private readonly artifactContents = new Map<string, Uint8Array>();
@@ -321,6 +333,10 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	private readonly accessPolicyTimeoutMs: number;
 	private readonly eventHandlerTimeoutMs: number;
 	private readonly declaredCapabilities: ReadonlySet<PluginCapabilityName> | null;
+	/** Backs the `apiVersion` accessor: fixed at construction, so a later assignment cannot desync the report from the grant rules resolved from it. */
+	private readonly resolvedApiVersion: PluginManifestApiVersion;
+	/** Backs the `capabilities` accessor: frozen, so the reported feature set cannot be widened by mutating the returned array. */
+	private readonly reportedCapabilities: readonly PluginCapabilityName[];
 	/** Granted capabilities when grant enforcement is on and not legacy; `null` reads as every declared capability usable. */
 	private readonly grantedCapabilities: ReadonlySet<PluginCapabilityName> | null;
 	private readonly legacyGrant: boolean;
@@ -657,19 +673,27 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		putBlob: async (key: string, content: Blob | Uint8Array, options: PluginBlobWriteOptions): Promise<PluginBlobMetadata> => {
 			this.useCapability("storage");
 
-			return await putBlob(this.storedBlobs, key, content, options, () => this.now(), this.storageQuotaContext());
+			return await this.runExclusive(BLOB_OPERATION_LOCK_KEY, () =>
+				putBlob(this.storedBlobs, key, content, options, () => this.now(), this.storageQuotaContext()),
+			);
 		},
-		getBlob: (key: string): Promise<PluginBlob | undefined> =>
-			this.gated("storage", () => {
+		getBlob: async (key: string): Promise<PluginBlob | undefined> => {
+			this.useCapability("storage");
+
+			return await this.runExclusive(BLOB_OPERATION_LOCK_KEY, () => {
 				assertStorageKey(key);
 
 				return readLiveBlob(this.storedBlobs, key, () => this.now());
-			}),
-		deleteBlob: (key: string): Promise<void> =>
-			this.gated("storage", () => {
+			});
+		},
+		deleteBlob: async (key: string): Promise<void> => {
+			this.useCapability("storage");
+
+			await this.runExclusive(BLOB_OPERATION_LOCK_KEY, () => {
 				assertStorageKey(key);
 				this.storedBlobs.delete(key);
-			}),
+			});
+		},
 	};
 
 	readonly markers = {
@@ -800,8 +824,8 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 				: undefined;
 		// An omitted manifest `apiVersion` resolves to the first version, as the
 		// server host reports it; only an explicit version reports later ones.
-		this.apiVersion = options.apiVersion ?? manifest?.apiVersion ?? PLUGIN_MANIFEST_API_VERSIONS[0] ?? 1;
-		this.capabilities = declaredCapabilities === undefined ? [...PLUGIN_CAPABILITIES] : [...declaredCapabilities];
+		this.resolvedApiVersion = options.apiVersion ?? manifest?.apiVersion ?? PLUGIN_MANIFEST_API_VERSIONS[0] ?? 1;
+		this.reportedCapabilities = Object.freeze(declaredCapabilities === undefined ? [...PLUGIN_CAPABILITIES] : [...declaredCapabilities]);
 		this.now = typeof options.now === "function" ? options.now : Date.now;
 		this.isAdminProfileRestricted = options.isAdminProfileRestricted;
 		const notificationsPerDay = limits?.notificationsPerDay ?? options.notificationsPerDay;
@@ -1273,16 +1297,18 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	}
 
 	/**
-	 * Serializes storage writes per key like production's `KeyedMutex`: a queued
-	 * write starts only after the one before it settles. Production's mutex is
-	 * not re-entrant, so a write on a key from inside that key's own update
-	 * deadlocks there; this host refuses it loudly instead of hanging the test.
-	 * The guard compares the lock token held by the async context against the
-	 * key's active one, so a concurrent caller still queues normally and a
-	 * continuation that outlives its update is not refused.
+	 * Serializes work per lock key like production's `KeyedMutex`: storage
+	 * writes queue per storage key, and every blob operation queues on the one
+	 * per-plugin key. A queued task starts only after the one before it
+	 * settles. Production's mutex is not re-entrant, so a task on a key from
+	 * inside that key's own locked task deadlocks there; this host refuses it
+	 * loudly instead of hanging the test. The guard compares the lock token
+	 * held by the async context against the key's active one, so a concurrent
+	 * caller still queues normally and a continuation that outlives its task
+	 * is not refused.
 	 */
 	private async runExclusive<T>(key: string, task: () => T | Promise<T>): Promise<T> {
-		const held = this.heldStorageLocks.getStore();
+		const held = this.#heldStorageLocks.getStore();
 		const heldToken = held?.get(key);
 		if (heldToken !== undefined && heldToken === this.activeStorageLocks.get(key)) {
 			fail("conflict", "plugin.storage.lock_reentered", `Storage key "${key}" was written again from inside its own locked write`, {
@@ -1301,7 +1327,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		const heldAfter = new Map(held);
 		heldAfter.set(key, token);
 		try {
-			return await this.heldStorageLocks.run(heldAfter, task);
+			return await this.#heldStorageLocks.run(heldAfter, task);
 		} finally {
 			if (this.activeStorageLocks.get(key) === token) this.activeStorageLocks.delete(key);
 			release();

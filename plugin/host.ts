@@ -61,9 +61,19 @@ import type { PluginCapabilityName } from "./vocabulary";
  * which narrows each slot to required when the manifest declares it.
  */
 export interface PluginHostBase<TConfig extends PluginConfig = PluginConfig> {
-	/** Manifest contract version the plugin was loaded under (an omitted manifest `apiVersion` resolves to the first version). */
+	/**
+	 * Manifest contract version the plugin was written against: the loaded
+	 * manifest's `apiVersion`, with an omitted one resolving to the first
+	 * version. It describes the plugin's contract, not the server build.
+	 */
 	readonly apiVersion: PluginManifestApiVersion;
-	/** Capabilities the plugin's manifest declares. */
+	/**
+	 * The capabilities the server supports for this plugin: the manifest's
+	 * declared capabilities, which the server validates against the capability
+	 * vocabulary it supports. This is the feature set, not a grant - a declared
+	 * capability can still be refused on its slot with
+	 * `plugin.capability_not_granted` when an administrator has not granted it.
+	 */
 	readonly capabilities: readonly PluginCapabilityName[];
 	readonly logger: Logger;
 	readonly config: TConfig;

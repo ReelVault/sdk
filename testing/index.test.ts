@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Type as t } from "@sinclair/typebox";
 import type { MediaMarker } from "../common";
 import {
+	PLUGIN_CAPABILITIES,
 	PLUGIN_MAX_BLOB_BYTES,
 	PLUGIN_MAX_JOB_TIMEOUT_MS,
 	PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE,
@@ -80,6 +81,45 @@ function manualMarker(): MediaMarker {
 		createdAt: "2026-01-01T00:00:00.000Z",
 		updatedAt: "2026-01-01T00:00:00.000Z",
 	};
+}
+
+/** A blob whose content read waits for `release`, holding a put in flight while another operation starts. */
+function gatedBlob(content = "payload"): { blob: Blob; release: () => void } {
+	const blob = new Blob([content]);
+	const read = blob.arrayBuffer.bind(blob);
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	blob.arrayBuffer = async () => {
+		await gate;
+
+		return await read();
+	};
+
+	return { blob, release };
+}
+
+/**
+ * Method names one host namespace exposes: own function properties for plain
+ * objects, prototype methods for a class-instance namespace (`services`),
+ * mirroring how the plugin checker enumerates the host surface.
+ */
+function namespaceMethodNames(value: object): string[] {
+	const prototype: unknown = Object.getPrototypeOf(value);
+	const owner: object = typeof prototype === "object" && prototype !== null && prototype !== Object.prototype ? prototype : value;
+	const names: string[] = [];
+	for (const key of Reflect.ownKeys(owner)) {
+		if (typeof key !== "string" || key === "constructor") continue;
+		if (typeof Reflect.get(owner, key) === "function") names.push(key);
+	}
+
+	return names.toSorted();
+}
+
+/** Whether reflection could mistake a value for a host namespace. */
+function isNamespaceCandidate(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Map) && !(value instanceof Set);
 }
 
 describe("testing host matches the production contract", () => {
@@ -234,6 +274,74 @@ describe("testing host matches the production contract", () => {
 		// resolves to the first version, as on the server host.
 		expect(permissive.apiVersion).toBe(1);
 		expect(permissive.capabilities).toContain("mediaWrite");
+	});
+
+	test("apiVersion and capabilities are fixed at construction and never reflect grants", () => {
+		const host = createPluginTestHost({
+			manifest: { apiVersion: 2, capabilities: ["storage"] },
+			capabilities: { granted: ["markers"] },
+		});
+
+		// capabilities is the supported feature set (declared), never the grant.
+		expect(host.apiVersion).toBe(2);
+		expect(host.capabilities).toEqual(["storage"]);
+		expect(host.hasCapability("markers")).toBe(false);
+
+		// A later assignment would desync the report from the enforced state.
+		expect(Reflect.set(host, "apiVersion", 1)).toBe(false);
+		expect(Reflect.set(host, "capabilities", ["markers"])).toBe(false);
+		expect(host.apiVersion).toBe(2);
+		expect(host.capabilities).toEqual(["storage"]);
+		expect(Object.isFrozen(host.capabilities)).toBe(true);
+
+		// An explicit empty declaration is a value, not an absence.
+		const explicit = createPluginTestHost({ apiVersion: 2, declaredCapabilities: [] });
+		expect(explicit.apiVersion).toBe(2);
+		expect(explicit.capabilities).toEqual([]);
+	});
+
+	test("reflection over the host finds only API namespaces, never internal state", () => {
+		const host = createPluginTestHost({ declaredCapabilities: [...PLUGIN_CAPABILITIES] });
+		const namespaces: string[] = [];
+		for (const key of Reflect.ownKeys(host)) {
+			if (typeof key !== "string") continue;
+			const value: unknown = Reflect.get(host, key);
+			if (!isNamespaceCandidate(value)) continue;
+			if (namespaceMethodNames(value).length > 0) namespaces.push(key);
+		}
+
+		// Every namespace-like own property belongs to the documented host
+		// surface; an internal object with methods (the storage-lock
+		// AsyncLocalStorage the plugin checker used to trip over) fails here.
+		expect(namespaces.toSorted()).toEqual([
+			"access",
+			"artifacts",
+			"authProviders",
+			"events",
+			"ffmpeg",
+			"history",
+			"hooks",
+			"http",
+			"jobs",
+			"logger",
+			"markers",
+			"media",
+			"mediaWrite",
+			"metadata",
+			"metadataWrite",
+			"notificationChannels",
+			"notifications",
+			"operations",
+			"playback",
+			"profilePolicies",
+			"providers",
+			"realtime",
+			"routes",
+			"services",
+			"storage",
+			"subtitles",
+			"tasks",
+		]);
 	});
 
 	test("the plugin config is separate from host options and reaches registered providers typed", async () => {
@@ -4208,6 +4316,35 @@ describe("testing host matches the production contract", () => {
 
 		current += 2000;
 		expect(await host.storage.getBlob("blob")).toBeUndefined();
+	});
+
+	test("a blob delete cannot interleave with an in-flight put of the same key", async () => {
+		const host = createPluginTestHost();
+		const options = { contentType: "text/plain", expiresInMs: 60_000 };
+		const { blob, release } = gatedBlob();
+
+		const putting = host.storage.putBlob("blob", blob, options);
+		const deleting = host.storage.deleteBlob("blob");
+		release();
+		await Promise.all([putting, deleting]);
+		// The delete queued behind the put: without the lock it runs first,
+		// deletes nothing, and the put's blob survives.
+		expect(await host.storage.getBlob("blob")).toBeUndefined();
+	});
+
+	test("blob operations serialize across keys, like the server's per-plugin queue", async () => {
+		const host = createPluginTestHost();
+		const options = { contentType: "text/plain", expiresInMs: 60_000 };
+		const { blob, release } = gatedBlob();
+
+		const order: string[] = [];
+		const putting = host.storage.putBlob("a", blob, options).then(() => order.push("put"));
+		const reading = host.storage.getBlob("b").then(() => order.push("get"));
+		const deleting = host.storage.deleteBlob("c").then(() => order.push("delete"));
+		release();
+		await Promise.all([putting, reading, deleting]);
+		// A per-key lock would let the unrelated reads finish while the put is in flight.
+		expect(order).toEqual(["put", "get", "delete"]);
 	});
 
 	test("an oversized blob is refused before its content is read", async () => {
