@@ -61,14 +61,14 @@ export type ResourceActions = typeof ResourceActionsSchema.static;
 /** `GET /server` core: what a client needs to decide whether it can talk to this server. Frozen; growth is by `include`. */
 export const ServerInfoSchema = t.Object(
 	{
-		version: t.String({ description: "Server release, for example `1.7.0`." }),
+		version: t.String({ description: "Server release version." }),
 		apiContractVersion: t.String({
 			description:
-				"The current (newest) API contract version the server implements, for example `1.7.0`. The oldest contract it still answers is `apiContractVersion` of `GET /health`.",
+				"The current (newest) API contract version the server implements. The oldest contract it still answers is `apiContractVersion` of `GET /health`.",
 		}),
 		minWebVersion: t.String({
 			description:
-				"The oldest API contract version the server still answers through its compat layer, for example `1.6.0` — the same value as `apiContractVersion` of `GET /health`. A client built for an older contract cannot talk to this server.",
+				"The oldest API contract version the server still answers through its compat layer — the same value as `apiContractVersion` of `GET /health`. A client built for an older contract cannot talk to this server.",
 		}),
 		status: t.String({ description: "Aggregate health: `ok`, `degraded` or `down`." }),
 		/** Present only with `include=capabilities`. */

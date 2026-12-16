@@ -41,6 +41,12 @@ jobs:
             exit 1
           fi
 
+      # The package version must ship the contract in API_CONTRACT_VERSION (X.Y.Z -> X.Y.0)
+      # and the top CHANGELOG heading must name it; only meaningful when releasing.
+      - name: Check release alignment
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: bun run check:release-alignment
+
       - uses: actions/setup-node@v4
         if: startsWith(github.ref, 'refs/tags/v')
         with:

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { API_CONTRACT_VERSION } from "@sdk/common";
 import type { HealthStatus } from "@sdk/common/health";
 import { ReelVaultClient } from "../index";
 
@@ -10,7 +11,7 @@ const degraded: HealthStatus = {
 	uptime: 12,
 	environment: "production",
 	subsystems: [{ name: "database", status: "unavailable", message: "down" }],
-	apiContractVersion: "1.7.0",
+	apiContractVersion: API_CONTRACT_VERSION,
 };
 
 function probeClient(respond: () => Response): { client: ReelVaultClient; calls: () => number; urls: string[] } {

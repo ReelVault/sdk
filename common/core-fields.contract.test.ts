@@ -37,8 +37,8 @@ import {
  * The default response of a resource is its frozen core: the public ids, the
  * display fields and the counters a card or row needs — never a database row.
  * A field added to or removed from one of these lists is a breaking change of
- * the 1.7 API: it needs a major version, an ADR and a CHANGELOG entry, not
- * just an edit of the expected list.
+ * the current API contract: it needs a major version, an ADR and a CHANGELOG
+ * entry, not just an edit of the expected list.
  *
  * Every exported resource core is pinned here. Administrator configuration
  * (server paths, scan/storage/provider policy, match bookkeeping) lives in

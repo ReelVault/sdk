@@ -185,6 +185,7 @@
 		"prepack": "bun run build",
 		"generate:contract": "bun scripts/generate-plugin-contract.ts",
 		"check:contract": "bun scripts/generate-plugin-contract.ts --check",
+		"check:release-alignment": "bun scripts/check-release-alignment.ts",
 		"lint": "biome check . && oxlint --type-aware",
 		"lint:fix": "biome check --write .",
 		"check-types": "bun check",

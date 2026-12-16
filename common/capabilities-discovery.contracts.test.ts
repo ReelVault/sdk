@@ -10,6 +10,7 @@ import {
 import { MaintenanceActionSchema } from "./admin-maintenance";
 import { QuickConnectInitiateResponseSchema } from "./auth";
 import { ServerCapabilitiesSchema } from "./capabilities";
+import { API_CONTRACT_VERSION } from "./contract/version";
 import { SERVER_DISCOVERY_DEFAULT_PORT, SERVER_DISCOVERY_PROBE, ServerDiscoveryReplySchema } from "./discovery";
 import {
 	PushDeviceListResponseSchema,
@@ -79,7 +80,7 @@ describe("LAN discovery", () => {
 				...reply,
 				name: "Living room",
 				version: "1.7.0",
-				apiContractVersion: "1.7.0",
+				apiContractVersion: API_CONTRACT_VERSION,
 			}),
 		).toBe(true);
 		expect(Value.Check(ServerDiscoveryReplySchema, { ...reply, address: "" })).toBe(false);
@@ -305,7 +306,7 @@ describe("combined server and web update", () => {
 			server: { fromVersion: "1.6.0", toVersion: "1.7.0" },
 			web: { fromVersion: null, toVersion: "1.7.0" },
 		},
-		apiContractVersion: "1.7.0",
+		apiContractVersion: API_CONTRACT_VERSION,
 		activeStreams: 0,
 		force: false,
 	};

@@ -30,9 +30,10 @@ Requires Bun 1.4.3 or newer, or Node.js 20 or newer.
 
 ## Server compatibility
 
-An SDK release speaks exactly one server contract: **SDK 1.7.x supports a
-server whose `apiContractVersion` is 1.7.0, SDK 1.6.x a 1.6 server, and so
-on.** Upgrade the server and every client that embeds this SDK together.
+An SDK release speaks exactly one server contract: the package's major.minor
+is the `apiContractVersion` it supports (`@reelvault/sdk` X.Y.Z against
+contract X.Y.0, exported as `API_CONTRACT_VERSION`). Upgrade the server and
+every client that embeds this SDK together.
 An older client keeps working against a newer server by keeping its older
 SDK release — compatibility between releases is the server's job (its
 legacy routes answer old clients), never a reason for this SDK's client to

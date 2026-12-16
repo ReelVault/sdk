@@ -87,7 +87,12 @@ describe("resource actions", () => {
 });
 
 describe("server state resources", () => {
-	const server = { version: "1.7.0", apiContractVersion: API_CONTRACT_VERSION, minWebVersion: "1.7.0", status: "ok" };
+	const server = {
+		version: API_CONTRACT_VERSION,
+		apiContractVersion: API_CONTRACT_VERSION,
+		minWebVersion: API_CONTRACT_VERSION,
+		status: "ok",
+	};
 	const navigation = { admin: ["dashboard"], user: ["home"], hidden: [], pluginPages: [] };
 
 	test("the server core carries version, contract, oldest answered contract and status; capabilities only on include", () => {
