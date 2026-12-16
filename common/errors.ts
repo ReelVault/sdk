@@ -653,6 +653,7 @@ export const ERROR_CODES = {
 	pluginStorageCorrupt: "plugin.storage_corrupt",
 	pluginStorageInvalidKey: "plugin.storage.invalid_key",
 	pluginStorageInvalidValue: "plugin.storage.invalid_value",
+	pluginStorageLockReentered: "plugin.storage.lock_reentered",
 	pluginStorageQuotaExceeded: "plugin.storage_quota_exceeded",
 	pluginStorageValueTooLarge: "plugin.storage.value_too_large",
 	pluginSubtitleMediaNotFound: "plugin.subtitle.media_not_found",

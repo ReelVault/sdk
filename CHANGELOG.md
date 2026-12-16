@@ -216,6 +216,7 @@
 
 ### Fixes
 
+- **The test host serializes every storage write per key** - `set` and `delete` now take the same per-key lock as `update`, like the server, so a concurrent write can no longer interleave with an update's read-modify-write; a write re-entered on a key from inside that key's own locked write is refused with `plugin.storage.lock_reentered` instead of deadlocking.
 - **Enum, capability and include schemas emit literal tuple unions** - `EnumFilterSchema`/`EnumListSchema`, the plugin-grant `ApprovePluginGrantBody` capabilities, the discover `includes` and `ProviderEntityTypeSchema` now emit explicit literal tuples instead of array-mapped unions, so Elysia's derived query and body types keep their concrete literals instead of collapsing to `never`; runtime JSON is unchanged and the exported vocabularies stay the value source.
 - **Webhook signatures authenticate the timestamp** - `createWebhookVerifier` now checks the HMAC over the canonical `webhookSignatureInput(timestamp, body)` bytes (`<unix-seconds>.<raw body>`) instead of the body alone, so a captured delivery replayed with a fresh timestamp is refused as `signature_mismatch`; senders sign that same input and send the timestamp in `x-webhook-timestamp`.
 - **Admin session limits use JSON integers** - the `AdminUpdateUser` body schema declares `sessionLifetimeSeconds` and `sessionIdleSeconds` as whole numbers or `null`, matching the server's JSON body, instead of accepting numeric strings the server refuses.

@@ -1469,6 +1469,75 @@ describe("testing host matches the production contract", () => {
 		expect(await host.storage.get("count")).toBe(2);
 	});
 
+	test("storage serializes set and delete with an in-flight update per key", async () => {
+		const host = createPluginTestHost();
+		await host.storage.set("count", 0);
+
+		let releaseUpdate!: () => void;
+		const updateGate = new Promise<void>((resolve) => {
+			releaseUpdate = resolve;
+		});
+		const updating = host.storage.update("count", async (current) => {
+			await updateGate;
+			return (current as number) + 1;
+		});
+		const setting = host.storage.set("count", 40);
+		releaseUpdate();
+		await Promise.all([updating, setting]);
+		expect(await host.storage.get("count")).toBe(40);
+
+		let releaseSecondUpdate!: () => void;
+		const deleteGate = new Promise<void>((resolve) => {
+			releaseSecondUpdate = resolve;
+		});
+		const updatingAgain = host.storage.update("count", async (current) => {
+			await deleteGate;
+			return (current as number) + 1;
+		});
+		const deleting = host.storage.delete("count");
+		releaseSecondUpdate();
+		await Promise.all([updatingAgain, deleting]);
+		expect(await host.storage.get("count")).toBeUndefined();
+	});
+
+	test("a storage write re-entered on the same key is refused instead of deadlocking", async () => {
+		const host = createPluginTestHost();
+		await host.storage.set("count", 1);
+
+		await expect(
+			host.storage.update("count", async (current) => {
+				await host.storage.set("count", 2);
+				return current;
+			}),
+		).rejects.toMatchObject({ category: "conflict", code: "plugin.storage.lock_reentered", params: { key: "count" } });
+		// The refused write changed nothing, and the outer lock was released.
+		expect(await host.storage.get("count")).toBe(1);
+		await host.storage.set("count", 3);
+		expect(await host.storage.get("count")).toBe(3);
+
+		// The guard is per key, not a blanket ban on nested writes.
+		await host.storage.update("count", async (current) => {
+			await host.storage.set("other", "ok");
+			return current;
+		});
+		expect(await host.storage.get("other")).toBe("ok");
+
+		// A write scheduled from the update's context but run after it settled
+		// is not re-entrant: the lock is free again.
+		let fireDeferred!: () => void;
+		const deferred = new Promise<void>((resolve) => {
+			fireDeferred = resolve;
+		});
+		const deferredWrites: Array<Promise<void>> = [];
+		await host.storage.update("count", (current) => {
+			deferredWrites.push(deferred.then(() => host.storage.set("count", 4)));
+			return current;
+		});
+		fireDeferred();
+		await Promise.all(deferredWrites);
+		expect(await host.storage.get("count")).toBe(4);
+	});
+
 	test("invalid storage keys and blobs are refused with stable codes", async () => {
 		const host = createPluginTestHost();
 		const failed = host.storage.set("bad/key", 1);

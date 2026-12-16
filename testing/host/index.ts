@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { ErrorCode } from "../../common/errors";
 import type { Logger, LogLevel, LogMeta } from "../../common/logger";
 import type { PluginMediaFile } from "../../common/media";
@@ -289,6 +290,10 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	private requestContext: PluginTestHostRequestContext | undefined;
 	private readonly storedValues = new Map<string, string>();
 	private readonly storageLocks = new Map<string, Promise<unknown>>();
+	/** The token of the task currently running under each key's lock. */
+	private readonly activeStorageLocks = new Map<string, symbol>();
+	/** Storage lock tokens held by the running async context, so a re-entrant write is refused instead of deadlocking. */
+	private readonly heldStorageLocks = new AsyncLocalStorage<ReadonlyMap<string, symbol>>();
 	private readonly storedBlobs = new Map<string, StoredBlob>();
 	private readonly storedArtifacts = new Map<string, PlaybackArtifact[]>();
 	private readonly artifactContents = new Map<string, Uint8Array>();
@@ -617,10 +622,13 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 
 				return readStoredValue(this.storedValues, key);
 			}),
-		set: (key: string, value: unknown): Promise<void> =>
-			this.gated("storage", () => {
-				setStoredValue(this.storedValues, key, value, this.storageQuotaContext());
-			}),
+		set: async (key: string, value: unknown): Promise<void> => {
+			await this.gated("storage", () =>
+				this.runExclusive(key, () => {
+					setStoredValue(this.storedValues, key, value, this.storageQuotaContext());
+				}),
+			);
+		},
 		update: (key: string, updater: (current: unknown) => unknown): Promise<unknown> =>
 			this.gated("storage", () =>
 				this.runExclusive(key, async () => {
@@ -631,11 +639,14 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 					return next;
 				}),
 			),
-		delete: (key: string): Promise<void> =>
-			this.gated("storage", () => {
-				assertStorageKey(key);
-				this.storedValues.delete(key);
-			}),
+		delete: async (key: string): Promise<void> => {
+			await this.gated("storage", () =>
+				this.runExclusive(key, () => {
+					assertStorageKey(key);
+					this.storedValues.delete(key);
+				}),
+			);
+		},
 		list: (prefix?: string): Promise<string[]> =>
 			this.gated("storage", () =>
 				[...this.storedValues.keys()]
@@ -1261,7 +1272,23 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		}
 	}
 
-	private async runExclusive<T>(key: string, task: () => Promise<T>): Promise<T> {
+	/**
+	 * Serializes storage writes per key like production's `KeyedMutex`: a queued
+	 * write starts only after the one before it settles. Production's mutex is
+	 * not re-entrant, so a write on a key from inside that key's own update
+	 * deadlocks there; this host refuses it loudly instead of hanging the test.
+	 * The guard compares the lock token held by the async context against the
+	 * key's active one, so a concurrent caller still queues normally and a
+	 * continuation that outlives its update is not refused.
+	 */
+	private async runExclusive<T>(key: string, task: () => T | Promise<T>): Promise<T> {
+		const held = this.heldStorageLocks.getStore();
+		const heldToken = held?.get(key);
+		if (heldToken !== undefined && heldToken === this.activeStorageLocks.get(key)) {
+			fail("conflict", "plugin.storage.lock_reentered", `Storage key "${key}" was written again from inside its own locked write`, {
+				key,
+			});
+		}
 		const previous = this.storageLocks.get(key) ?? Promise.resolve();
 		let release!: () => void;
 		const current = new Promise<void>((resolve) => {
@@ -1269,9 +1296,14 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		});
 		this.storageLocks.set(key, current);
 		await previous;
+		const token = Symbol(key);
+		this.activeStorageLocks.set(key, token);
+		const heldAfter = new Map(held);
+		heldAfter.set(key, token);
 		try {
-			return await task();
+			return await this.heldStorageLocks.run(heldAfter, task);
 		} finally {
+			if (this.activeStorageLocks.get(key) === token) this.activeStorageLocks.delete(key);
 			release();
 			if (this.storageLocks.get(key) === current) this.storageLocks.delete(key);
 		}
