@@ -216,6 +216,7 @@
 
 ### Fixes
 
+- **A profile PIN is set as 4-8 digits** - `ProfilePinSchema`, shared by the create, update and admin profile bodies, accepts only digits now, matching every client's PIN input. Switching keeps accepting any 4-8 characters, because a profile created with a letter PIN before this release must stay openable; a wrong PIN still answers `profile.pin_invalid`.
 - **The test host serializes every storage write per key** - `set` and `delete` now take the same per-key lock as `update`, like the server, so a concurrent write can no longer interleave with an update's read-modify-write; a write re-entered on a key from inside that key's own locked write is refused with `plugin.storage.lock_reentered` instead of deadlocking. The lock bookkeeping is a true private field, so tooling that reflects over the test host only sees API namespaces.
 - **The test host serializes blob operations per plugin** - `putBlob`, `getBlob` and `deleteBlob` share one lock keyed by the plugin (not by blob key), like the server's blob queue, so a concurrent operation can no longer interleave with an in-flight put.
 - **`host.apiVersion` and `host.capabilities` are construction-time facts** - `apiVersion` is the manifest contract version the plugin was written against and `capabilities` is the server-supported feature set (declared capabilities, never grants, which stay enforced per slot); both are fixed at construction, so assigning them later cannot silently desync the report from the state grants are enforced against.

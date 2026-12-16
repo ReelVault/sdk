@@ -63,8 +63,8 @@ export const CopyProfilePreferencesSchema = t.Object(
 
 export type CopyProfilePreferences = typeof CopyProfilePreferencesSchema.static;
 
-/** A profile PIN, wherever it is set or entered: the switch accepts no other length. */
-export const ProfilePinSchema = t.String({ minLength: 4, maxLength: 8, $id: "ProfilePin" });
+/** A profile PIN being set: 4-8 digits. Every client enters digits only, so a PIN outside this rule cannot be created or changed. */
+export const ProfilePinSchema = t.String({ minLength: 4, maxLength: 8, pattern: "^[0-9]{4,8}$", $id: "ProfilePin" });
 
 export const CreateProfileSchema = t.Object(
 	{
@@ -95,10 +95,18 @@ export const UpdateProfileSchema = t.Object(
 
 export type UpdateProfile = typeof UpdateProfileSchema.static;
 
+/**
+ * `PATCH /me/sessions/current`. The PIN here is only compared with the stored
+ * hash, never stored again, so it keeps accepting any 4-8 character string:
+ * profiles created before the digit-only rule (through the raw API, or the admin
+ * form, which never restricted the characters) can still hold a letter PIN, and
+ * a strict rule here would lock their owners out instead of answering
+ * `profile.pin_invalid`. Setting or changing a PIN uses `ProfilePinSchema`.
+ */
 export const SwitchProfileSchema = t.Object(
 	{
 		profileId: t.String(),
-		pin: t.Optional(ProfilePinSchema),
+		pin: t.Optional(t.String({ minLength: 4, maxLength: 8 })),
 	},
 	{ $id: "SwitchProfile" },
 );
