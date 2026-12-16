@@ -124,6 +124,7 @@ describe("service error serialization", () => {
 			ERROR_CODES.pluginServiceInvalidVersion,
 			ERROR_CODES.pluginServiceInvalidId,
 			ERROR_CODES.pluginServiceDuplicate,
+			ERROR_CODES.pluginServiceContractInvalid,
 		];
 
 		expect(codes).toEqual([
@@ -133,6 +134,7 @@ describe("service error serialization", () => {
 			"plugin.service_invalid_version",
 			"plugin.service_invalid_id",
 			"plugin.service_duplicate",
+			"plugin.service_contract_invalid",
 		]);
 		for (const code of codes) {
 			expect(Object.values(ERROR_CODES)).toContain(code);
@@ -141,6 +143,7 @@ describe("service error serialization", () => {
 		expect(new PluginServiceError(ERROR_CODES.pluginServiceMissing, "gone").category).toBe("not_found");
 		expect(new PluginServiceError(ERROR_CODES.pluginServiceDuplicate, "again").category).toBe("conflict");
 		expect(new PluginServiceError(ERROR_CODES.pluginServiceIncompatible, "no match").category).toBe("validation");
+		expect(new PluginServiceError(ERROR_CODES.pluginServiceContractInvalid, "bad contract").category).toBe("validation");
 	});
 
 	test("a service error serializes its message, code, category and params for structured loggers", () => {

@@ -58,9 +58,6 @@ export function wireCapabilities(context: CapabilityWiringContext, deps: Capabil
 		};
 	}
 	if (context.declaresCapability("playbackAuthorize")) {
-		const terminateResults: readonly boolean[] = Array.isArray(deps.playbackOptions?.terminateResults)
-			? deps.playbackOptions.terminateResults
-			: [];
 		let terminateIndex = 0;
 		context.playback = {
 			authorize: async (authorizeContext) => {
@@ -76,6 +73,13 @@ export function wireCapabilities(context: CapabilityWiringContext, deps: Capabil
 			terminate: (sessionId, reason) =>
 				deps.gated("playbackAuthorize", () => {
 					context.playbackTerminations.push({ sessionId, reason });
+					// Read per call, like `authorize` above, so replacing the
+					// programmed queue after construction takes effect; the
+					// index still counts calls, and an unset, non-array or
+					// exhausted queue keeps the `false` default.
+					const terminateResults: readonly boolean[] = Array.isArray(deps.playbackOptions?.terminateResults)
+						? deps.playbackOptions.terminateResults
+						: [];
 
 					return terminateResults[terminateIndex++] ?? false;
 				}),

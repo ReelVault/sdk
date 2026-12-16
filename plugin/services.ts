@@ -23,7 +23,8 @@ export type PluginServiceErrorCode =
 	| (typeof ERROR_CODES)["pluginServiceInvalidRange"]
 	| (typeof ERROR_CODES)["pluginServiceInvalidVersion"]
 	| (typeof ERROR_CODES)["pluginServiceInvalidId"]
-	| (typeof ERROR_CODES)["pluginServiceDuplicate"];
+	| (typeof ERROR_CODES)["pluginServiceDuplicate"]
+	| (typeof ERROR_CODES)["pluginServiceContractInvalid"];
 
 /**
  * SDK-side error for service contract failures. Hosts may prefer their own

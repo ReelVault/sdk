@@ -17,7 +17,12 @@ import {
 	PLUGIN_PROFILE_POLICY_RULE_MAX_DESCRIPTION_LENGTH,
 	PLUGIN_PROFILE_POLICY_RULE_MAX_LABEL_LENGTH,
 } from "../../common/plugin-runtime-limits";
-import { CORE_POLICY_RULE_KEYS, type EffectiveProfilePolicy } from "../../common/profile-policy.types";
+import {
+	CORE_POLICY_RULE_KEYS,
+	type CorePolicyRuleKey,
+	type EffectiveProfilePolicy,
+	type ProfilePolicyRuleValue,
+} from "../../common/profile-policy.types";
 import { isRecord } from "../../common/type.utils";
 import type { PluginAccessPolicy } from "../../plugin/access";
 import type { PluginAuthProvider } from "../../plugin/auth-providers";
@@ -706,7 +711,7 @@ export function defineProfilePolicyRule(
 }
 
 /** Core rule defaults, mirroring the server registry (`profile-policy-rules.registry.ts` there). */
-const CORE_PROFILE_POLICY_RULE_DEFAULTS: EffectiveProfilePolicy["rules"] = {
+const CORE_PROFILE_POLICY_RULE_DEFAULTS = {
 	[CORE_POLICY_RULE_KEYS.restrictRatings]: false,
 	[CORE_POLICY_RULE_KEYS.allowedRatings]: [],
 	[CORE_POLICY_RULE_KEYS.includeUnrated]: true,
@@ -714,7 +719,7 @@ const CORE_PROFILE_POLICY_RULE_DEFAULTS: EffectiveProfilePolicy["rules"] = {
 	[CORE_POLICY_RULE_KEYS.blockDownloads]: false,
 	[CORE_POLICY_RULE_KEYS.blockProfileCreation]: false,
 	[CORE_POLICY_RULE_KEYS.lockSwitching]: false,
-};
+} satisfies Record<CorePolicyRuleKey, ProfilePolicyRuleValue>;
 
 export function readProfilePolicies(
 	rulesByProfile: Map<string, EffectiveProfilePolicy["rules"]>,

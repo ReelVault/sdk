@@ -3046,6 +3046,23 @@ describe("testing host matches the production contract", () => {
 		]);
 	});
 
+	test("programmed playback terminate results are read per call, like authorize", async () => {
+		const playback: { terminateResults?: readonly boolean[] | undefined } = { terminateResults: [false] };
+		const host = createPluginTestHost({ declaredCapabilities: ["playbackAuthorize"], playback });
+
+		expect(await host.playback?.terminate("s-1")).toBe(false);
+		// Replacing (not mutating) the queue after construction is seen by the
+		// next call, as a replaced `authorize` would be.
+		playback.terminateResults = [false, true, false];
+		expect(await host.playback?.terminate("s-2")).toBe(true);
+		expect(await host.playback?.terminate("s-3")).toBe(false);
+		expect(host.playbackTerminations).toEqual([
+			{ sessionId: "s-1", reason: undefined },
+			{ sessionId: "s-2", reason: undefined },
+			{ sessionId: "s-3", reason: undefined },
+		]);
+	});
+
 	test("auth providers refuse invalid definitions and duplicates with production codes", async () => {
 		const host = createPluginTestHost({ declaredCapabilities: ["authProvider"] });
 		const authenticate = async () => null;
