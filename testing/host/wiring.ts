@@ -8,7 +8,7 @@ import type {
 	PluginPlaybackAuthorization,
 } from "../../plugin/media-write";
 import type { PluginCapabilityName } from "../../plugin/vocabulary";
-import { unsupportedMediaWrite, unsupportedMetadataWrite } from "../helpers";
+import { unsupportedMediaWrite, unsupportedMetadataWrite, withTimeout } from "../helpers";
 import type { PluginTestHostPlaybackOptions } from "../types";
 import { createHistoryCapability } from "./history";
 import { registerAuthProvider } from "./registries";
@@ -36,6 +36,8 @@ export interface CapabilityWiringDeps {
 	requestContext: () => { profileId?: string | undefined; isPublic?: boolean | undefined } | undefined;
 	/** Programmed playback outcomes from `options.playback`; unset keeps the allow/no-termination defaults. */
 	playbackOptions?: PluginTestHostPlaybackOptions | undefined;
+	/** Budget for one programmed playback authorization, the production access-policy budget the playback bus runs under. */
+	accessPolicyTimeoutMs: number;
 	metadataItems: ReadonlyMap<string, MetadataItem>;
 }
 
@@ -61,10 +63,18 @@ export function wireCapabilities(context: CapabilityWiringContext, deps: Capabil
 		let terminateIndex = 0;
 		context.playback = {
 			authorize: async (authorizeContext) => {
+				// Inside the gate on purpose: a throwing or slow programmed authorizer
+				// fails closed as `PLUGIN_AUTHORIZE_UNAVAILABLE`, the production bus's
+				// denial, while a capability refusal from the gate still rejects.
 				const result = await deps.gated("playbackAuthorize", async () => {
 					const programmed = deps.playbackOptions?.authorize;
+					if (typeof programmed !== "function") return { allowed: true };
 
-					return typeof programmed === "function" ? await programmed(authorizeContext) : { allowed: true };
+					try {
+						return await withTimeout(() => programmed(authorizeContext), deps.accessPolicyTimeoutMs);
+					} catch {
+						return { allowed: false, code: "PLUGIN_AUTHORIZE_UNAVAILABLE" };
+					}
 				});
 				context.playbackAuthorizations.push({ sessionId: authorizeContext.sessionId, allowed: result.allowed });
 

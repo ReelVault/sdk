@@ -1014,6 +1014,33 @@ describe("testing host matches the production contract", () => {
 		expect(host.enqueuedJobs).toHaveLength(4);
 	});
 
+	test("a driver run releases a dedupeKey only by its given operationId, else by its data", async () => {
+		const host = createPluginTestHost();
+		const registration = await host.jobs.register({ name: "sync", handler: async () => "done" });
+
+		const first = await registration.enqueue({ id: "a" }, { dedupeKey: "sync:a", operationId: "op-first" });
+		// A run naming a different operation releases nothing, even when its
+		// data matches the pending job exactly.
+		expect(await host.runJob("sync", { id: "a" }, { operationId: "op-other" })).toBe("done");
+		expect(await registration.enqueue({ id: "a" }, { dedupeKey: "sync:a", operationId: "op-second" })).toEqual(first);
+		expect(host.enqueuedJobs).toHaveLength(1);
+
+		// The matching operation releases the key whatever data the run carries.
+		expect(await host.runJob("sync", { id: "different" }, { operationId: "op-first" })).toBe("done");
+		const afterRelease = await registration.enqueue({ id: "a" }, { dedupeKey: "sync:a", operationId: "op-second" });
+		expect(afterRelease.id).not.toBe(first.id);
+		expect(host.enqueuedJobs).toHaveLength(2);
+
+		// Without an operationId the run matches by data, and only by data.
+		expect(await host.runJob("sync", { id: "unrelated" })).toBe("done");
+		expect(await registration.enqueue({ id: "a" }, { dedupeKey: "sync:a", operationId: "op-third" })).toEqual(afterRelease);
+		expect(host.enqueuedJobs).toHaveLength(2);
+		expect(await host.runJob("sync", { id: "a" })).toBe("done");
+		const afterDataRelease = await registration.enqueue({ id: "a" }, { dedupeKey: "sync:a", operationId: "op-third" });
+		expect(afterDataRelease.id).not.toBe(afterRelease.id);
+		expect(host.enqueuedJobs).toHaveLength(3);
+	});
+
 	test("enqueueMany dedupes duplicates inside the batch and against pending jobs", async () => {
 		const host = createPluginTestHost();
 		const registration = await host.jobs.register({ name: "sync", handler: async () => undefined });
@@ -3046,6 +3073,48 @@ describe("testing host matches the production contract", () => {
 		]);
 	});
 
+	test("a throwing, rejecting or slow programmed playback authorizer is denied as unavailable, like production", async () => {
+		const unavailable = { allowed: false, code: "PLUGIN_AUTHORIZE_UNAVAILABLE" };
+		const host = createPluginTestHost({
+			declaredCapabilities: ["playbackAuthorize"],
+			accessPolicyTimeoutMs: 15,
+			playback: {
+				authorize: (context) => {
+					if (context.sessionId === "s-throw") throw new Error("authorizer crashed");
+					if (context.sessionId === "s-reject") return Promise.reject(new Error("authorizer crashed"));
+					if (context.sessionId === "s-hang")
+						return new Promise<never>(() => {
+							/* never settles */
+						});
+					return Promise.resolve({ allowed: true });
+				},
+			},
+		});
+		const authorize = (sessionId: string) => host.playback?.authorize({ sessionId, mediaFileId: "mf-1", profileId: "p-1", userId: "u-1" });
+
+		expect(await authorize("s-throw")).toEqual(unavailable);
+		expect(await authorize("s-reject")).toEqual(unavailable);
+		expect(await authorize("s-hang")).toEqual(unavailable);
+		expect(await authorize("s-ok")).toEqual({ allowed: true });
+		expect(host.playbackAuthorizations).toEqual([
+			{ sessionId: "s-throw", allowed: false },
+			{ sessionId: "s-reject", allowed: false },
+			{ sessionId: "s-hang", allowed: false },
+			{ sessionId: "s-ok", allowed: true },
+		]);
+
+		// The capability gate is the host's, not the authorizer's: an ungranted
+		// call still refuses instead of reading as an authorizer failure.
+		const ungranted = createPluginTestHost({
+			capabilities: { declared: ["playbackAuthorize"], granted: [] },
+			playback: { authorize: async () => ({ allowed: true }) },
+		});
+		await expect(
+			ungranted.playback?.authorize({ sessionId: "s-1", mediaFileId: "mf-1", profileId: "p-1", userId: "u-1" }),
+		).rejects.toMatchObject({ code: "plugin.capability_not_granted" });
+		expect(ungranted.playbackAuthorizations).toEqual([]);
+	});
+
 	test("programmed playback terminate results are read per call, like authorize", async () => {
 		const playback: { terminateResults?: readonly boolean[] | undefined } = { terminateResults: [false] };
 		const host = createPluginTestHost({ declaredCapabilities: ["playbackAuthorize"], playback });
@@ -3834,6 +3903,34 @@ describe("testing host matches the production contract", () => {
 		expect(simulated.rules["playback.block"]).toBe(true);
 		expect(simulated.rules["content.allowedRatings"]).toEqual(["G"]);
 		expect(simulated.rules["content.includeUnrated"]).toBe(true);
+	});
+
+	test("seeded profile policy keys with no defined rule are dropped, like production resolve", async () => {
+		const host = createPluginTestHost();
+
+		// Seeded before the rule exists: production keeps stored values of a
+		// missing plugin rule, so defining the rule later revives its seed.
+		host.profilePolicyRules.set("profile-1", {
+			"playback.block": true,
+			"plugin.test-plugin.late": false,
+			"plugin.test-plugin.undefined-by-anyone": true,
+			"totally.unknown": "x",
+		});
+		host.profilePolicies.defineRule({ key: "late", type: "boolean", default: true });
+
+		const policy = await host.profilePolicies.getForProfile("profile-1");
+		expect(policy.rules).toEqual({
+			"content.restrictRatings": false,
+			"content.allowedRatings": [],
+			"content.includeUnrated": true,
+			"playback.block": true,
+			"downloads.block": false,
+			"profiles.blockCreation": false,
+			"profiles.lockSwitching": false,
+			"plugin.test-plugin.late": false,
+		});
+		// Filtering happens at read: the seed map keeps its entries untouched.
+		expect(host.profilePolicyRules.get("profile-1")?.["totally.unknown"]).toBe("x");
 	});
 
 	test("profile policy rules refuse defaults production validation rejects, and copy their options", () => {

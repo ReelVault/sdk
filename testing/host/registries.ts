@@ -747,7 +747,9 @@ export function readProfilePolicies(
 		// Production resolves stored values over every defined rule's default;
 		// here the core defaults seed the result, the plugin's defined rules
 		// layer over them, and the seeded per-profile rules play the stored
-		// values that win last.
+		// values that win last. A seeded key no core or defined rule owns is
+		// dropped, as production's resolve emits defined rules only; the seed
+		// map itself is untouched, so defining the rule later revives it.
 		const rules: EffectiveProfilePolicy["rules"] = {};
 		for (const [key, value] of Object.entries(CORE_PROFILE_POLICY_RULE_DEFAULTS)) {
 			rules[key] = Array.isArray(value) ? [...value] : value;
@@ -756,6 +758,7 @@ export function readProfilePolicies(
 			rules[`plugin.${TEST_PLUGIN_ID}.${rule.key}`] = Array.isArray(rule.default) ? [...rule.default] : rule.default;
 		}
 		for (const [key, value] of Object.entries(rulesByProfile.get(profileId) ?? {})) {
+			if (!Object.hasOwn(rules, key)) continue;
 			rules[key] = Array.isArray(value) ? [...value] : value;
 		}
 

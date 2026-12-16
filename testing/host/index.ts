@@ -687,6 +687,9 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	/**
 	 * Stored rule values `getForProfile` layers over the core and defined-plugin
 	 * defaults, keyed by profile id; a profile with no entry reads the defaults.
+	 * A seeded key no core or defined rule owns is dropped from the result (as
+	 * production's resolve emits defined rules only) but kept in this map, so
+	 * defining the rule later revives its seeded value.
 	 */
 	readonly profilePolicyRules = new Map<string, EffectiveProfilePolicy["rules"]>();
 	/**
@@ -812,6 +815,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			requestContext: () => this.requestContext,
 			metadataItems: this.metadataItems,
 			playbackOptions: options.playback,
+			accessPolicyTimeoutMs: this.accessPolicyTimeoutMs,
 		});
 	}
 

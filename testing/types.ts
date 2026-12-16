@@ -41,7 +41,7 @@ export interface PluginTestHostManifestOptions {
 export interface PluginTestHostLimits {
 	/** Budget for one hook run, in milliseconds; defaults to `PLUGIN_HOOK_TIMEOUT_MS`. */
 	hookTimeoutMs?: number | undefined;
-	/** Budget for one access-policy check, in milliseconds; defaults to `PLUGIN_ACCESS_POLICY_TIMEOUT_MS`. */
+	/** Budget for one access-policy check and, like production, one programmed playback authorization, in milliseconds; defaults to `PLUGIN_ACCESS_POLICY_TIMEOUT_MS`. */
 	accessPolicyTimeoutMs?: number | undefined;
 	/** Budget for one event-handler run, in milliseconds; defaults to `PLUGIN_EVENT_HANDLER_TIMEOUT_MS`. */
 	eventHandlerTimeoutMs?: number | undefined;
@@ -316,9 +316,13 @@ export interface PluginTestHostLogEntry {
  * them the test host allows every authorization and reports no termination
  * (`false`), recording each call either way. A programmed `authorize` may
  * deny (with an optional `code`) per session context; its decision is what
- * `playbackAuthorizations` records. `terminateResults` are consumed in
- * order, one per `terminate` call; once exhausted, `terminate` returns to
- * `false`.
+ * `playbackAuthorizations` records. A programmed `authorize` that throws,
+ * rejects or exceeds the `accessPolicyTimeoutMs` budget fails closed like
+ * production: it resolves `{ allowed: false, code: "PLUGIN_AUTHORIZE_UNAVAILABLE" }`
+ * and records the denial, instead of rejecting. Capability refusals are the
+ * host gate's, not the authorizer's, and still reject.
+ * `terminateResults` are consumed in order, one per `terminate` call; once
+ * exhausted, `terminate` returns to `false`.
  */
 export interface PluginTestHostPlaybackOptions {
 	authorize?:

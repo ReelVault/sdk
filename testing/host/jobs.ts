@@ -506,23 +506,32 @@ export function releaseActiveDedupeJob(
 ): void {
 	const job = resolveJob(registeredJobs, nameOrId);
 	if (job?.name === undefined) return;
+	const workerId = `${jobWorkerId(job.name)}\u0000`;
+	// A given operationId is the whole match: no entry under it (a run of a job
+	// that was never enqueued, or of a different enqueue) releases nothing.
+	if (operationId !== undefined) {
+		for (const [mapKey, active] of state.activeDedupeJobs) {
+			if (mapKey.startsWith(workerId) && active.operationId === operationId) {
+				state.activeDedupeJobs.delete(mapKey);
+
+				return;
+			}
+		}
+
+		return;
+	}
 	let serialized: unknown;
 	try {
 		serialized = serializeJobData(data, job.name);
 	} catch {
 		return;
 	}
-	const workerId = jobWorkerId(job.name);
 	const dataKey = dedupeDataKey(serialized);
-	let fallbackKey: string | undefined;
 	for (const [mapKey, active] of state.activeDedupeJobs) {
-		if (!mapKey.startsWith(`${workerId}\u0000`)) continue;
-		if (operationId !== undefined && active.operationId === operationId) {
+		if (mapKey.startsWith(workerId) && active.dataKey === dataKey) {
 			state.activeDedupeJobs.delete(mapKey);
 
 			return;
 		}
-		if (fallbackKey === undefined && active.dataKey === dataKey) fallbackKey = mapKey;
 	}
-	if (fallbackKey !== undefined) state.activeDedupeJobs.delete(fallbackKey);
 }
