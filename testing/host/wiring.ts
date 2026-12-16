@@ -34,6 +34,8 @@ export interface CapabilityWiringDeps {
 	historyEntries: PluginHistoryEntry[];
 	/** The shared simulated request context, read live so `setRequestContext`/`setRequestProfile` can rebind or clear it. */
 	requestContext: () => { profileId?: string | undefined; isPublic?: boolean | undefined } | undefined;
+	/** Runs `work` with the simulated request context suspended (`undefined`), restoring it afterwards — the production playback bus's `runWithoutPluginRequestContext`. */
+	runWithoutRequestContext: <T>(work: () => Promise<T>) => Promise<T>;
 	/** Programmed playback outcomes from `options.playback`; unset keeps the allow/no-termination defaults. */
 	playbackOptions?: PluginTestHostPlaybackOptions | undefined;
 	/** Budget for one programmed playback authorization, the production access-policy budget the playback bus runs under. */
@@ -71,7 +73,11 @@ export function wireCapabilities(context: CapabilityWiringContext, deps: Capabil
 					if (typeof programmed !== "function") return { allowed: true };
 
 					try {
-						return await withTimeout(() => programmed(authorizeContext), deps.accessPolicyTimeoutMs);
+						// Like production, the authorizer runs without the caller's
+						// request context (the route's, when called from a handler);
+						// the timeout stays inside the suspension so a timed-out
+						// authorizer does not leave the context suspended.
+						return await deps.runWithoutRequestContext(() => withTimeout(() => programmed(authorizeContext), deps.accessPolicyTimeoutMs));
 					} catch {
 						return { allowed: false, code: "PLUGIN_AUTHORIZE_UNAVAILABLE" };
 					}

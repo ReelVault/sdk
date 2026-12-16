@@ -52,19 +52,20 @@ jobs:
           status=0
           bun run lint > lint.log 2>&1 & p1=$!
           bun run check-types > types.log 2>&1 & p2=$!
-          bun test --randomize > tests.log 2>&1 & p3=$!
+          bun test --randomize --path-ignore-patterns='**/tests/package-exports.test.ts' --path-ignore-patterns='**/common/fields.test.ts' > tests.log 2>&1 & p3=$!
           bun run build > build.log 2>&1 & p4=$!
           bun run deadcode > deadcode.log 2>&1 & p5=$!
           bun run check:contract > contract.log 2>&1 & p6=$!
           for p in "$p1" "$p2" "$p3" "$p5" "$p6"; do wait "$p" || status=1; done
           build_status=0
           wait "$p4" || { status=1; build_status=1; }
-          # The package-exports test reads the built dist/, so it cannot race the
-          # build above: run it sequentially afterwards, and only when the build
-          # itself succeeded (a failed build already fails this step).
+          # The package-exports and built-fields tests read the built dist/, so
+          # they cannot race the build above (tsdown cleans dist/ first): they are
+          # excluded from the parallel run and run sequentially afterwards, only
+          # when the build itself succeeded (a failed build already fails this step).
           logs=(lint types tests build deadcode contract)
           if [ "$build_status" -eq 0 ]; then
-            bun test tests/package-exports.test.ts > package.log 2>&1 || status=1
+            bun test tests/package-exports.test.ts common/fields.test.ts > package.log 2>&1 || status=1
             logs+=(package)
           fi
           for f in "${logs[@]}"; do

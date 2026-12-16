@@ -134,6 +134,24 @@ describe("playback session switch client", () => {
 		expect(secondKey).not.toBe(firstKey);
 	});
 
+	test("create generates its idempotency key without crypto.randomUUID, as on a plain-HTTP origin", async () => {
+		const { client, seen } = headerClient(createResponse);
+		const realCrypto = globalThis.crypto;
+
+		Object.defineProperty(globalThis, "crypto", {
+			value: { getRandomValues: realCrypto.getRandomValues.bind(realCrypto) },
+			configurable: true,
+			writable: true,
+		});
+		try {
+			await client.playbackSessions.create({ mediaFileId: "file-1" });
+		} finally {
+			Object.defineProperty(globalThis, "crypto", { value: realCrypto, configurable: true, writable: true });
+		}
+
+		expect(seen[0]?.headers.get("idempotency-key")).toMatch(UUID_PATTERN);
+	});
+
 	test("a per-request Idempotency-Key header wins over the create key", async () => {
 		const { client, seen } = headerClient(createResponse);
 

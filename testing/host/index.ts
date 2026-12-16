@@ -813,6 +813,15 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			gated: (capability, work) => this.gated(capability, work),
 			historyEntries: this.historyEntries,
 			requestContext: () => this.requestContext,
+			runWithoutRequestContext: async (work) => {
+				const previous = this.requestContext;
+				this.requestContext = undefined;
+				try {
+					return await work();
+				} finally {
+					this.requestContext = previous;
+				}
+			},
 			metadataItems: this.metadataItems,
 			playbackOptions: options.playback,
 			accessPolicyTimeoutMs: this.accessPolicyTimeoutMs,

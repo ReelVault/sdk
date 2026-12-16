@@ -189,6 +189,7 @@ export default defineConfig({
 		"./common/type.utils.ts",
 		"./common/user-ratings.types.ts",
 		"./common/user.types.ts",
+		"./common/uuid.ts",
 		"./common/validation-error.ts",
 		"./common/watched-history.types.ts",
 		"./common/worker-definitions.ts",

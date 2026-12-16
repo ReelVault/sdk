@@ -34,6 +34,14 @@ function pageOffset(offset: number | undefined): number {
 	return Number.isFinite(requested) ? Math.max(0, Math.trunc(requested)) : 0;
 }
 
+/** Code-unit comparison, matching SQLite's default binary collation for the production `asc(...)` tie-breaks. */
+function compareCodeUnits(left: string, right: string): -1 | 0 | 1 {
+	if (left < right) return -1;
+	if (left > right) return 1;
+
+	return 0;
+}
+
 /** An ISO 8601 lower bound; an invalid date is refused instead of silently matching nothing, as in production. */
 function parseSince(since: string | undefined): number | undefined {
 	if (since === undefined) return undefined;
@@ -107,11 +115,11 @@ export function createHistoryCapability({ gated, entries, requestContext, metada
 				}
 			}
 			const topMetadataIds = [...counts.entries()]
-				.toSorted((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+				.toSorted((left, right) => right[1] - left[1] || compareCodeUnits(left[0], right[0]))
 				.slice(0, 5)
 				.map(([metadataId, count]) => ({ metadataId, count }));
 			const topGenres = [...genreCounts.entries()]
-				.toSorted((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+				.toSorted((left, right) => right[1] - left[1] || compareCodeUnits(left[0], right[0]))
 				.slice(0, 5)
 				.map(([genre, count]) => ({ genre, count }));
 

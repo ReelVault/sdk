@@ -320,7 +320,10 @@ export interface PluginTestHostLogEntry {
  * rejects or exceeds the `accessPolicyTimeoutMs` budget fails closed like
  * production: it resolves `{ allowed: false, code: "PLUGIN_AUTHORIZE_UNAVAILABLE" }`
  * and records the denial, instead of rejecting. Capability refusals are the
- * host gate's, not the authorizer's, and still reject.
+ * host gate's, not the authorizer's, and still reject. Like production, the
+ * programmed `authorize` runs without the simulated request context: the
+ * `setRequestContext` binding is suspended for the call and restored after it,
+ * so context-scoped reads inside the authorizer refuse as background calls.
  * `terminateResults` are consumed in order, one per `terminate` call; once
  * exhausted, `terminate` returns to `false`.
  */

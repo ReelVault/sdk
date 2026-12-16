@@ -23,7 +23,7 @@ import { PluginServiceError } from "../plugin/services";
 import type { SubtitleProvider, SubtitleProviderContext } from "../plugin/subtitle-providers";
 import { createPluginManifestTestHost, createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 import { type OperationHandlerTables, registerOperationHandler, runOperation } from "./host/operations";
-import type { PluginOperationRegistration } from "./types";
+import type { PluginOperationRegistration, PluginTestHostPlaybackOptions } from "./types";
 
 const candidate: ArtifactCreationCandidate = { mediaFileId: "mf-1", kind: "chapters", contentType: "application/json", size: 8 };
 
@@ -3115,6 +3115,70 @@ describe("testing host matches the production contract", () => {
 		expect(ungranted.playbackAuthorizations).toEqual([]);
 	});
 
+	test("a programmed playback authorizer runs without the bound request context, like production", async () => {
+		const seen: unknown[] = [];
+		const codeOf = (error: unknown): unknown => (typeof error === "object" && error !== null && "code" in error ? error.code : undefined);
+		// The programmed authorizer is set on the options object after the host
+		// exists, so it can read through the extracted history capability; the
+		// host reads `authorize` per call, like production's delegate.
+		const playback: PluginTestHostPlaybackOptions = {};
+		const host = createPluginTestHost({ declaredCapabilities: ["playbackAuthorize", "historyRead", "httpRoute"], playback });
+		const history = host.history;
+		if (!history) throw new Error("history capability was not created");
+
+		playback.authorize = async () => {
+			try {
+				await history.read({});
+				seen.push("read-ok");
+			} catch (error) {
+				seen.push(codeOf(error));
+			}
+
+			return { allowed: true };
+		};
+
+		host.setHistoryEntries([
+			{
+				mediaFileId: "mf-1",
+				metadataId: "md-1",
+				profileId: "profile-1",
+				watchedAt: "2026-01-01T00:00:00Z",
+				position: 5,
+				duration: 10,
+				completed: false,
+			},
+		]);
+		await host.routes.register(
+			route({
+				method: "GET",
+				path: "/check",
+				access: "user",
+				handler: async () => {
+					const before = seen.length;
+					await host.playback?.authorize({ sessionId: "s-route", mediaFileId: "mf-1", profileId: "profile-1", userId: "u-1" });
+
+					return ok({ suspended: seen.slice(before), watched: (await history.read({})).length });
+				},
+			}),
+		);
+
+		// Directly: the manually bound context is suspended inside the authorizer
+		// and restored afterwards.
+		host.setRequestContext({ profileId: "profile-1", user: { id: "u-1", role: "user" } });
+		expect(await host.playback?.authorize({ sessionId: "s-1", mediaFileId: "mf-1", profileId: "profile-1", userId: "u-1" })).toEqual({
+			allowed: true,
+		});
+		expect(seen).toEqual(["plugin.history_context_required"]);
+		expect(await history.read({})).toHaveLength(1);
+
+		// Inside a route handler: the route's context is suspended for the
+		// authorizer and restored for the rest of the handler.
+		const result = await host.callRoute("GET", "/check", { user: { id: "u-1", role: "user", profileId: "profile-1" } });
+		expect(result.body).toEqual({ suspended: ["plugin.history_context_required"], watched: 1 });
+		// The manual binding is back once the route returns.
+		expect(await history.read({})).toHaveLength(1);
+	});
+
 	test("programmed playback terminate results are read per call, like authorize", async () => {
 		const playback: { terminateResults?: readonly boolean[] | undefined } = { terminateResults: [false] };
 		const host = createPluginTestHost({ declaredCapabilities: ["playbackAuthorize"], playback });
@@ -3826,6 +3890,54 @@ describe("testing host matches the production contract", () => {
 			category: "forbidden",
 			code: "plugin.history_context_required",
 		});
+	});
+
+	test("history stats break count ties by binary order, like the production SQL ordering", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["historyRead"] });
+		const entry = (metadataId: string) => ({
+			mediaFileId: `mf-${metadataId}`,
+			metadataId,
+			profileId: "profile-1",
+			watchedAt: "2026-01-01T00:00:00Z",
+			position: 10,
+			duration: 100,
+			completed: false,
+		});
+		host.setMetadataItem({
+			id: "Z-title",
+			type: "movie",
+			title: "Zed",
+			releaseDate: "2020-01-01",
+			contentRating: null,
+			externalIds: [],
+			genres: [{ name: "action" }],
+		});
+		host.setMetadataItem({
+			id: "a-title",
+			type: "movie",
+			title: "Ay",
+			releaseDate: "2020-01-01",
+			contentRating: null,
+			externalIds: [],
+			genres: [{ name: "Drama" }],
+		});
+		host.setHistoryEntries([entry("Z-title"), entry("a-title")]);
+		host.setRequestProfile("profile-1");
+
+		const history = host.history;
+		if (!history) throw new Error("history capability was not created");
+
+		// Equal counts: SQL asc() is binary collation ("Z" < "a", "D" < "a"), while
+		// locale-aware ordering would put "a-title"/"action" first.
+		const stats = await history.stats();
+		expect(stats.topMetadataIds).toEqual([
+			{ metadataId: "Z-title", count: 1 },
+			{ metadataId: "a-title", count: 1 },
+		]);
+		expect(stats.topGenres).toEqual([
+			{ genre: "Drama", count: 1 },
+			{ genre: "action", count: 1 },
+		]);
 	});
 
 	test("profile policy rules validate their default, refuse duplicates and read back defaults", async () => {

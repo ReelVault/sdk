@@ -6,7 +6,7 @@
  * to JSON, which the host renders with its own components.
  *
  * ```ts
- * import { button, defineSchema, selectField, stack, textField } from "@reelvault/sdk/ui";
+ * import { button, defineSchema, selectField, stack, textField } from "@reelvault/sdk/ui/schema";
  *
  * export default defineSchema({
  *   body: [

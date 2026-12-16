@@ -97,6 +97,7 @@ export * from "./title-history.types";
 export * from "./type.utils";
 export * from "./user.types";
 export * from "./user-ratings.types";
+export * from "./uuid";
 export * from "./validation-error";
 export * from "./watched-history.types";
 export * from "./workers";

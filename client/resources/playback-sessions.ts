@@ -13,6 +13,7 @@ import type {
 } from "@sdk/common/playback-sessions";
 import type { PlaybackCommand, PlaybackCommandResponse } from "@sdk/common/realtime";
 import type { PlaybackDiagnostics, StreamHeartbeatResponse, StreamSeekResponse, TranscodeProgressResponse } from "@sdk/common/stream";
+import { safeUuid } from "@sdk/common/uuid";
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 
@@ -33,7 +34,7 @@ export class PlaybackSessionsClient extends BaseResource {
 		// the server contract — raw client state goes out as-is.
 		return this._post<CreatePlaybackSessionResponse>("/playback-sessions", {
 			body,
-			headers: { "Idempotency-Key": options?.idempotencyKey ?? crypto.randomUUID() },
+			headers: { "Idempotency-Key": options?.idempotencyKey ?? safeUuid() },
 			requestOptions,
 		});
 	}
