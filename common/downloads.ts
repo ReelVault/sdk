@@ -136,7 +136,12 @@ export const AutoDeletePreviewSchema = t.Object(
 
 export type AutoDeletePreview = typeof AutoDeletePreviewSchema.static;
 
-/** `POST /me/downloads/bulk-cancel`, `bulk-retry` and `bulk-delete` — one bounded action over up to 50 of the profile's jobs. */
+/**
+ * `POST /me/downloads/bulk-cancel`, `bulk-retry` and `bulk-delete` — one bounded action over the profile's jobs.
+ * The server owns the 50-id limit and answers `downloads.bulk_too_many` when more are sent, so this schema deliberately
+ * carries no count bound; clients pre-validate from that documented error instead, and the server error stays
+ * reachable over HTTP rather than being shadowed by route validation.
+ */
 export const BulkDownloadsBodySchema = t.Object(
 	{
 		ids: t.Array(t.String({ minLength: 1, maxLength: 64 })),

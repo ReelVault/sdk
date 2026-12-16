@@ -1,7 +1,6 @@
 import { AuthUserSchema } from "./auth-user";
 import { t } from "./schema-t";
 
-/** Backup codes the signed-in account can still use. `remaining` is null when the record cannot be read; the codes themselves are never returned. */
 /** `GET /me/two-factor` core: whether two-factor is on and how many one-time backup codes are left. */
 export const TwoFactorStatusSchema = t.Object(
 	{

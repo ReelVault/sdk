@@ -142,6 +142,9 @@ describe("download mutation contracts", () => {
 		).toBe(true);
 		expect(Value.Check(BulkDownloadsBodySchema, { ids: "job-1" })).toBe(false);
 		expect(Value.Check(BulkDownloadsBodySchema, { ids: [""] })).toBe(false);
+		// No schema bound on the count: the server owns the 50-id limit and answers
+		// `downloads.bulk_too_many`, which must stay reachable over HTTP.
+		expect(Value.Check(BulkDownloadsBodySchema, { ids: Array.from({ length: 51 }, (_, i) => `job-${i}`) })).toBe(true);
 	});
 
 	test("pin body and result keep the literal success flag", () => {

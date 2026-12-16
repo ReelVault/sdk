@@ -122,17 +122,17 @@ A plugin lists the host features it uses in its `plugin.json` manifest. See the 
 
 ## Entry points
 
-| Import                         | What you get                                               |
-| ------------------------------ | ---------------------------------------------------------- |
-| `@reelvault/sdk`               | Shared contracts and error codes — no client               |
-| `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                 |
-| `@reelvault/sdk/common`        | Request and response schemas, with their types             |
-| `@reelvault/sdk/common/fields` | Pure field helpers only (browser-safe, no common barrel)   |
-| `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable) |
-| `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts      |
-| `@reelvault/sdk/ui`            | Plugin UI kit: custom elements and schema builders         |
-| `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable)                      |
-| `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests         |
+| Import                         | What you get                                                      |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `@reelvault/sdk`               | Shared contracts and error codes — no client                      |
+| `@reelvault/sdk/client`        | `ReelVaultClient` and its resource clients                        |
+| `@reelvault/sdk/common`        | Request and response schemas, with their types                    |
+| `@reelvault/sdk/common/fields` | Pure field helpers only (browser-safe, no common barrel)          |
+| `@reelvault/sdk/common/images` | Image width/height/quality constants only (tree-shakeable)        |
+| `@reelvault/sdk/plugin`        | `definePlugin`, `PluginHost` and the plugin contracts             |
+| `@reelvault/sdk/ui`            | Plugin UI kit (browser-only): custom elements and schema builders |
+| `@reelvault/sdk/ui/schema`     | Schema builders only (tree-shakeable, import-safe anywhere)       |
+| `@reelvault/sdk/testing`       | `PluginTestHost`, an in-memory host for unit tests                |
 
 Every module under an entry point is also importable on its own, for example `@reelvault/sdk/common/discovery` or
 `@reelvault/sdk/client/core/errors`. Entry points remain the stable surface; a deep import loads one module

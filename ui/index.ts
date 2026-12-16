@@ -21,6 +21,11 @@
  *   createRoot(mount).render(<App host={host} />);
  * });
  * ```
+ *
+ * This entry is browser-only: `ReelVaultElement` extends `HTMLElement` at
+ * module load, so importing it in a non-DOM runtime throws. There, take the
+ * types with `import type` (erased at runtime) and the schema builders from
+ * `@reelvault/sdk/ui/schema`, which stays import-safe everywhere.
  */
 import type { PluginUiHost } from "../plugin/ui-host";
 
@@ -129,7 +134,7 @@ export abstract class ReelVaultElement extends HTMLElement {
 
 /** Registers `tag`; calling it more than once is safe (idempotent). */
 export function definePluginElement(tag: string, setup: PluginElementSetup): void {
-	if (typeof customElements === "undefined" || customElements.get(tag)) return;
+	if (customElements.get(tag)) return;
 
 	customElements.define(
 		tag,

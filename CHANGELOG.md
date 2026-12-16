@@ -72,7 +72,7 @@
 - **Image kinds are named as kinds** - the runtime list of kinds a title can hold is now `METADATA_IMAGE_KINDS` (poster, backdrop, logo, thumbnail), replacing `METADATA_IMAGE_TYPES`; `MetadataImageType` stays the selectable subset without thumbnail.
 - **A title refresh is one queued action** - `POST /metadata/:id/refresh` takes `scope: all | images` and answers the queued operation, replacing the image-only and admin refresh routes.
 - **Media-file stream counts are declared by id** - `MediaFileByIdResponse` carries `audioStreamCount` and `subtitleCount` when the projection asks for them.
-- **Library list rows declare the projected relations** - `LibraryListItem` carries `mediaFiles`, the counters, `providerPriorities` and `scanTimeoutMinutes` when `fields` names them.
+- **Library list rows declare the projected relations** - `LibraryListItem` carries `mediaFiles`, the counters and `scanTimeoutMinutes` when `fields` names them.
 - **Title cards declare their new-content call-outs** - `MetadataSimilarItem` and the by-id response carry `newContent` and `latestMediaCreatedAt`.
 - **The discover include schema names rating** - `DiscoverListQuery` accepts `rating`, as the derived `DiscoverListInclude` type already did.
 - **My playback sessions take an include** - `listMine({ include: ["display"] })` asks for the title display fields.
@@ -293,6 +293,7 @@
 - **Validation errors serialize their captured values safely** - `ReelVaultValidationError.toJSON()` now carries each captured `value` as JSON-safe log data (primitives unchanged, a `bigint` as its text, a date as ISO text, anything else as a short type tag) instead of throwing on a cyclic or `BigInt` value the SDK itself captured; the error instance keeps the original value for programmatic reads.
 - **Plugin rejection errors serialize their message** - `PluginHookRejection`, `PluginOperationRejection` and `PluginServiceError` gain `toJSON()` (the service error keeps its `code`, `category` and `params`), and a test-host error nested over one keeps the code, so `JSON.stringify` no longer drops the refusal reason.
 - **Response types are the wire types** - timestamps in responses (`createdAt`, `updatedAt` and the other `*At` fields) are now typed as the RFC 3339 strings the server sends instead of `Date`, so parse them before calling date methods; the epoch-millisecond fields are named for their unit (`startedAtMs`, `lastActivityMs`, `lastFailureAtMs`). `t.Integer` is the plain wire integer again, and query schemas accept string values through `t.IntegerString` instead.
+- **The plugin UI entry is documented browser-only** - `@reelvault/sdk/ui` evaluates `HTMLElement` at module load, so importing it in a non-DOM runtime throws; its dead `customElements` guard (unreachable behind that throw) is removed and the entry header says so instead. Import the types with `import type` and the builders from `@reelvault/sdk/ui/schema` outside a browser; browser registration is unchanged.
 
 ### Performance
 

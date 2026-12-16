@@ -43,6 +43,9 @@ Rules:
   green), report, don't fix drive-by, don't silence.
 - Report tier + commands actually run + outcome. "Tier 0 — nothing run, by
   design" is complete.
+- This repo has no lefthook config and installs no hook tooling; CI
+  (`.github/workflows/ci.yml`, also run as the publish fallback) is the only
+  backstop, so nothing runs locally on commit or push unless run by hand.
 
 ## Layout
 
