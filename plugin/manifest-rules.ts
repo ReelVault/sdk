@@ -1,3 +1,4 @@
+import { isPluginManifestApiVersion, pluginManifestVersionRequiresPermissionCoverage } from "../common/plugin-runtime-limits";
 import { isRecord } from "../common/type.utils";
 import { PLUGIN_ROUTE_ACCESS_LEVEL_SET } from "./http";
 import {
@@ -125,8 +126,9 @@ const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$/;
  * mirrors the server's `validatePluginManifest` / `validateManifestV2` field
  * order and grammar, but collects every issue instead of throwing the first:
  * issues appear in server validation order, a rule is skipped when the field
- * it depends on is absent or malformed (permission coverage needs
- * `apiVersion: 2`, a non-empty capability list and a permissions array), and
+ * it depends on is absent or malformed (permission coverage needs a version
+ * at or after `PLUGIN_MANIFEST_PERMISSION_COVERAGE_FIRST_VERSION`, a
+ * non-empty capability list and a permissions array), and
  * independent later fields are still checked after an earlier failure so one
  * run lists every problem.
  *
@@ -267,7 +269,7 @@ function validateCsp(value: unknown, issues: ManifestIssue[]): void {
 }
 
 function validateManifestV2Fields(value: Record<string, unknown>, issues: ManifestIssue[]): void {
-	if (value.apiVersion !== undefined && value.apiVersion !== 1 && value.apiVersion !== 2)
+	if (value.apiVersion !== undefined && !isPluginManifestApiVersion(value.apiVersion))
 		addIssue(issues, "manifest.api_version_unsupported", "apiVersion");
 	if (value.isolation !== undefined && value.isolation !== "in-process") addIssue(issues, "manifest.isolation_unsupported", "isolation");
 
@@ -317,13 +319,14 @@ function validatePermissions(value: unknown, issues: ManifestIssue[]): void {
 }
 
 /**
- * A v2 manifest needs a permission for every declared capability. Coverage is
- * only reachable after the base capability list and the permissions array
- * passed their shape checks, so a malformed prerequisite is reported once, by
- * its own rule, and does not cascade here.
+ * A manifest at or after `PLUGIN_MANIFEST_PERMISSION_COVERAGE_FIRST_VERSION`
+ * needs a permission for every declared capability. Coverage is only
+ * reachable after the base capability list and the permissions array passed
+ * their shape checks, so a malformed prerequisite is reported once, by its
+ * own rule, and does not cascade here.
  */
 function validatePermissionCoverage(value: Record<string, unknown>, issues: ManifestIssue[]): void {
-	if (value.apiVersion !== 2) return;
+	if (!pluginManifestVersionRequiresPermissionCoverage(value.apiVersion)) return;
 
 	const capabilities = stringList(value.capabilities);
 	if (capabilities === undefined || capabilities.length === 0) return;

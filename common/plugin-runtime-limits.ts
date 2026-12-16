@@ -239,3 +239,28 @@ export type PluginManifestApiVersion = (typeof PLUGIN_MANIFEST_API_VERSION_RECOR
 export const PLUGIN_MANIFEST_API_VERSIONS: readonly PluginManifestApiVersion[] = PLUGIN_MANIFEST_API_VERSION_RECORDS.map(
 	(record) => record.value,
 );
+
+/** Every manifest contract version as a set, derived from {@link PLUGIN_MANIFEST_API_VERSION_RECORDS}. */
+export const PLUGIN_MANIFEST_API_VERSION_SET: ReadonlySet<number> = new Set(PLUGIN_MANIFEST_API_VERSIONS);
+
+/** Whether `value` is a declared manifest contract version from {@link PLUGIN_MANIFEST_API_VERSION_RECORDS}. */
+export function isPluginManifestApiVersion(value: unknown): value is PluginManifestApiVersion {
+	return typeof value === "number" && PLUGIN_MANIFEST_API_VERSION_SET.has(value);
+}
+
+/**
+ * First manifest version that requires a permission entry for every declared
+ * capability and, in the test host, grants nothing by default instead of the
+ * legacy auto-grant. Later versions inherit the requirement; change it here
+ * only, next to {@link PLUGIN_MANIFEST_API_VERSION_RECORDS}.
+ */
+export const PLUGIN_MANIFEST_PERMISSION_COVERAGE_FIRST_VERSION: PluginManifestApiVersion = 2;
+
+/**
+ * Whether a manifest at `value` must carry a permission entry for every
+ * declared capability. Only a declared version qualifies, so an unsupported
+ * or non-numeric version never cascades into coverage issues.
+ */
+export function pluginManifestVersionRequiresPermissionCoverage(value: unknown): boolean {
+	return isPluginManifestApiVersion(value) && value >= PLUGIN_MANIFEST_PERMISSION_COVERAGE_FIRST_VERSION;
+}

@@ -12,6 +12,7 @@ import {
 	PLUGIN_MAX_STORAGE_KEYS as MAX_STORAGE_KEYS,
 	PLUGIN_MANIFEST_API_VERSIONS,
 	type PluginManifestApiVersion,
+	pluginManifestVersionRequiresPermissionCoverage,
 	PLUGIN_ROUTE_TIMEOUT_MS as ROUTE_TIMEOUT_MS,
 } from "../../common/plugin-runtime-limits";
 import type { EffectiveProfilePolicy } from "../../common/profile-policy.types";
@@ -743,10 +744,12 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		this.declaredCapabilities = declaredCapabilities === undefined ? null : new Set(declaredCapabilities);
 		// Grant simulation, server-shaped but opt-in (see PluginTestHostOptions.capabilities):
 		// an explicit granted/legacyGrant always turns enforcement on; a manifest whose
-		// resolved version is explicitly 2 grants nothing by default; every other shape
-		// (v1 or omitted manifest version, no manifest) keeps the legacy auto-grant, so
-		// existing declared-only tests keep working unchanged.
+		// resolved version explicitly requires permission coverage grants nothing by
+		// default; every other shape (v1 or omitted manifest version, no manifest)
+		// keeps the legacy auto-grant, so existing declared-only tests keep working
+		// unchanged.
 		const explicitManifestVersion = options.apiVersion ?? manifest?.apiVersion;
+		const requiresPermissionCoverage = pluginManifestVersionRequiresPermissionCoverage(explicitManifestVersion);
 		const grantOption = options.capabilities;
 		if (grantOption?.legacyGrant === true) {
 			this.legacyGrant = true;
@@ -754,7 +757,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		} else if (grantOption?.granted !== undefined || grantOption?.legacyGrant !== undefined) {
 			this.legacyGrant = false;
 			this.grantedCapabilities = new Set(grantOption.granted ?? []);
-		} else if (manifest !== undefined && explicitManifestVersion === 2) {
+		} else if (manifest !== undefined && requiresPermissionCoverage) {
 			this.legacyGrant = false;
 			this.grantedCapabilities = new Set();
 		} else {
@@ -762,8 +765,9 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			this.grantedCapabilities = null;
 		}
 		// Declared hosts: an explicit list (including []) wins, then the manifest's,
-		// then a v2 manifest's empty grant; anything else stays unrestricted.
-		const httpHosts = options.http?.hosts ?? manifest?.hosts ?? (manifest !== undefined && explicitManifestVersion === 2 ? [] : undefined);
+		// then a permission-coverage manifest's empty grant; anything else stays
+		// unrestricted.
+		const httpHosts = options.http?.hosts ?? manifest?.hosts ?? (manifest !== undefined && requiresPermissionCoverage ? [] : undefined);
 		this.httpHosts = httpHosts === undefined ? undefined : [...httpHosts];
 		const httpRequestsPerMinute = options.http?.requestsPerMinute ?? manifest?.quotas?.httpRequestsPerMinute;
 		this.httpRequestsPerMinute =

@@ -29,15 +29,22 @@ import { formatContractJson } from "./lib/format-contract-json";
 const TIMESTAMP_KEY = /timestamp|generatedAt|createdAt/i;
 
 /**
- * Literal spellings of the manifest version set in a manifest context; the
- * records in `common/plugin-runtime-limits.ts` are the only allowed source. Manifest-only
- * patterns, so unrelated unions such as a grid column count stay out of it.
+ * Literal spellings of the manifest version set in a manifest context, plus
+ * hard-coded comparisons against a version literal: the records in
+ * `common/plugin-runtime-limits.ts` are the only allowed source for both the
+ * accepted set (`PLUGIN_MANIFEST_API_VERSIONS` / `isPluginManifestApiVersion`)
+ * and the per-version semantics (`pluginManifestVersionRequiresPermissionCoverage`).
+ * Manifest-only patterns, so unrelated unions such as a grid column count stay
+ * out of it.
  */
 const MANIFEST_VERSION_LITERAL_PATTERNS = [
-	/\[\s*1\s*,\s*2\s*\]/,
+	/\[\s*1\s*,\s*2\s*(?:,\s*\d+\s*)?\]/,
 	/apiVersion[^;\n]{0,60}\b1\s*\|\s*2\b/,
 	/ApiVersion\s*=\s*[^;\n]{0,30}\b1\s*\|\s*2\b/,
 	/apiVersion[^;\n]{0,80}t\.Literal\(\s*1\s*\)[\s\S]{0,40}t\.Literal\(\s*2\s*\)/,
+	/(?:apiVersion|ManifestVersion)[^;\n]{0,40}(?:===|!==|>=|<=|>|<)\s*\d/,
+	/\b\d+\s*(?:===|!==)\s*[^;\n]{0,40}(?:apiVersion|ManifestVersion)/,
+	/[Vv]ersion[^;\n]{0,40}!==\s*\d[^\n;]{0,60}&&[^\n;]{0,40}!==\s*\d/,
 ];
 
 async function collectTypeScriptFiles(directory: string): Promise<string[]> {
@@ -107,7 +114,8 @@ describe("generated plugin contract", () => {
 		const recordsPath = join(projectRoot, "common/plugin-runtime-limits.ts");
 		const scanned = [
 			...(await collectTypeScriptFiles(join(projectRoot, "plugin"))),
-			join(projectRoot, "common/plugin-grants.ts"),
+			...(await collectTypeScriptFiles(join(projectRoot, "common"))),
+			...(await collectTypeScriptFiles(join(projectRoot, "testing"))),
 			join(projectRoot, "scripts/generate-plugin-contract.ts"),
 		].filter((path) => path !== recordsPath && !path.endsWith(".test.ts"));
 		const offenders: string[] = [];

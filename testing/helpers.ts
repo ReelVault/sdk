@@ -47,15 +47,6 @@ export async function withTimeout<T>(work: () => T | Promise<T>, timeoutMs: numb
 	}
 }
 
-/** Core publishers fire events without waiting for plugin handlers, as in production. */
-export async function detach(promise: Promise<unknown>): Promise<void> {
-	try {
-		await promise;
-	} catch {
-		// emit isolates handler failures, so there is nothing to handle here.
-	}
-}
-
 /** Turns a synchronous validation failure into the rejection the host interface promises. */
 export function asPromise<T>(work: () => T): Promise<T> {
 	try {
