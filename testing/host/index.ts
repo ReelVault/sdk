@@ -813,6 +813,11 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			gated: (capability, work) => this.gated(capability, work),
 			historyEntries: this.historyEntries,
 			requestContext: () => this.requestContext,
+			// Sequential-only: the suspension swaps one shared field, so two
+			// authorize calls overlapping in time would restore each other's
+			// context. Production isolates concurrent requests with
+			// AsyncLocalStorage; a test must await each authorize call before
+			// starting the next rather than running them concurrently.
 			runWithoutRequestContext: async (work) => {
 				const previous = this.requestContext;
 				this.requestContext = undefined;

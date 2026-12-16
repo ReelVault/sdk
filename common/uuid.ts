@@ -11,10 +11,21 @@ interface CryptoLike {
 	getRandomValues?: ((array: Uint8Array) => Uint8Array) | undefined;
 }
 
+/**
+ * The platform `crypto`, or `undefined` where the runtime has none. The
+ * declared return type says so plainly because the platform type promises
+ * `globalThis.crypto` is always present, which runtimes without it do not
+ * honour — reading its methods directly would throw a TypeError there
+ * instead of reaching the named error in `safeUuid`.
+ */
+function currentCrypto(): CryptoLike | undefined {
+	return globalThis.crypto;
+}
+
 export function safeUuid(): string {
-	const cryptoRef: CryptoLike = globalThis.crypto;
-	if (typeof cryptoRef.randomUUID === "function") return cryptoRef.randomUUID();
-	if (typeof cryptoRef.getRandomValues !== "function") {
+	const cryptoRef = currentCrypto();
+	if (typeof cryptoRef?.randomUUID === "function") return cryptoRef.randomUUID();
+	if (cryptoRef === undefined || typeof cryptoRef.getRandomValues !== "function") {
 		throw new Error("safeUuid: crypto.getRandomValues is unavailable in this environment");
 	}
 

@@ -324,6 +324,11 @@ export interface PluginTestHostLogEntry {
  * programmed `authorize` runs without the simulated request context: the
  * `setRequestContext` binding is suspended for the call and restored after it,
  * so context-scoped reads inside the authorizer refuse as background calls.
+ * The suspension is sequential-only: it swaps one shared field, so
+ * overlapping `authorize` calls can restore each other's context (production
+ * isolates concurrent requests with `AsyncLocalStorage`). Await each
+ * `authorize` call before starting the next instead of running programmed
+ * authorizers concurrently.
  * `terminateResults` are consumed in order, one per `terminate` call; once
  * exhausted, `terminate` returns to `false`.
  */

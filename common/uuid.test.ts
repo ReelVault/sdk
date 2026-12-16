@@ -64,4 +64,8 @@ describe("safeUuid", () => {
 	test("refuses when crypto offers neither randomUUID nor getRandomValues", async () => {
 		await expect(withCrypto({}, () => safeUuid())).rejects.toThrow("crypto.getRandomValues is unavailable");
 	});
+
+	test("refuses with the named error when crypto itself is absent", async () => {
+		await expect(withCrypto(undefined, () => safeUuid())).rejects.toThrow("crypto.getRandomValues is unavailable");
+	});
 });

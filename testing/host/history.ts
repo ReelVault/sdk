@@ -34,10 +34,24 @@ function pageOffset(offset: number | undefined): number {
 	return Number.isFinite(requested) ? Math.max(0, Math.trunc(requested)) : 0;
 }
 
-/** Code-unit comparison, matching SQLite's default binary collation for the production `asc(...)` tie-breaks. */
-function compareCodeUnits(left: string, right: string): -1 | 0 | 1 {
-	if (left < right) return -1;
-	if (left > right) return 1;
+const utf8Encoder = new TextEncoder();
+
+/**
+ * Byte comparison of UTF-8 encodings, matching SQLite's BINARY collation
+ * (a memcmp over the stored UTF-8 text) for the production `asc(...)`
+ * tie-breaks. This is not UTF-16 code-unit order: supplementary-plane
+ * characters (UTF-8 lead byte 0xF0…) sort after every BMP character,
+ * where their lead surrogates (0xD800–0xDBFF) would sort below U+FFFD.
+ */
+function compareUtf8Bytes(left: Uint8Array, right: Uint8Array): -1 | 0 | 1 {
+	const shared = Math.min(left.length, right.length);
+	for (let index = 0; index < shared; index += 1) {
+		const leftByte = left[index] ?? 0;
+		const rightByte = right[index] ?? 0;
+		if (leftByte !== rightByte) return leftByte < rightByte ? -1 : 1;
+	}
+
+	if (left.length !== right.length) return left.length < right.length ? -1 : 1;
 
 	return 0;
 }
@@ -114,14 +128,17 @@ export function createHistoryCapability({ gated, entries, requestContext, metada
 					genreCounts.set(genre.name, (genreCounts.get(genre.name) ?? 0) + 1);
 				}
 			}
+			// Each key is encoded once, before the sort, instead of once per comparison.
 			const topMetadataIds = [...counts.entries()]
-				.toSorted((left, right) => right[1] - left[1] || compareCodeUnits(left[0], right[0]))
+				.map(([metadataId, count]) => ({ metadataId, count, bytes: utf8Encoder.encode(metadataId) }))
+				.toSorted((left, right) => right.count - left.count || compareUtf8Bytes(left.bytes, right.bytes))
 				.slice(0, 5)
-				.map(([metadataId, count]) => ({ metadataId, count }));
+				.map(({ metadataId, count }) => ({ metadataId, count }));
 			const topGenres = [...genreCounts.entries()]
-				.toSorted((left, right) => right[1] - left[1] || compareCodeUnits(left[0], right[0]))
+				.map(([genre, count]) => ({ genre, count, bytes: utf8Encoder.encode(genre) }))
+				.toSorted((left, right) => right.count - left.count || compareUtf8Bytes(left.bytes, right.bytes))
 				.slice(0, 5)
-				.map(([genre, count]) => ({ genre, count }));
+				.map(({ genre, count }) => ({ genre, count }));
 
 			return { totalWatchTime, completedCount, topMetadataIds, topGenres };
 		});

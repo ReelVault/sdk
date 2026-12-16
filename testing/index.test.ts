@@ -3940,6 +3940,46 @@ describe("testing host matches the production contract", () => {
 		]);
 	});
 
+	test("history stats break count ties by SQLite binary (UTF-8 byte) order, not UTF-16 code-unit order", async () => {
+		const host = createPluginTestHost({ declaredCapabilities: ["historyRead"] });
+		const entry = (metadataId: string) => ({
+			mediaFileId: `mf-${metadataId}`,
+			metadataId,
+			profileId: "profile-1",
+			watchedAt: "2026-01-01T00:00:00Z",
+			position: 10,
+			duration: 100,
+			completed: false,
+		});
+		// Supplementary-plane characters (U+1F3AC, U+1F600) sort after every BMP
+		// character in UTF-8 byte order (0xF0…) but before U+FF3A/U+FFFF in UTF-16
+		// code-unit order (lead surrogates 0xD83C/0xD83D), so the fifth place in
+		// the top-5 distinguishes the two collations. The expected order is
+		// SQLite's `ORDER BY … ASC` (BINARY collation) over the same strings.
+		const ids = ["Z", "a", "z", "\u00E9", "\uFF3A", "\uFFFF", "\u{1F3AC}", "\u{1F600}"];
+		for (const id of ids) {
+			host.setMetadataItem({
+				id,
+				type: "movie",
+				title: `Title ${id}`,
+				releaseDate: "2020-01-01",
+				contentRating: null,
+				externalIds: [],
+				genres: [{ name: id }],
+			});
+		}
+		host.setHistoryEntries(ids.map(entry));
+		host.setRequestProfile("profile-1");
+
+		const history = host.history;
+		if (!history) throw new Error("history capability was not created");
+
+		const stats = await history.stats();
+		const binaryOrder = ["Z", "a", "z", "\u00E9", "\uFF3A"];
+		expect(stats.topMetadataIds).toEqual(binaryOrder.map((metadataId) => ({ metadataId, count: 1 })));
+		expect(stats.topGenres).toEqual(binaryOrder.map((genre) => ({ genre, count: 1 })));
+	});
+
 	test("profile policy rules validate their default, refuse duplicates and read back defaults", async () => {
 		const host = createPluginTestHost();
 
