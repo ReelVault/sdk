@@ -198,6 +198,11 @@ export interface RealtimeEventMap {
 		sessionId: string;
 		userId?: string | undefined;
 	};
+	/** Admin-only marker inventory change: an imported file (`import`), a manual replacement (`set`), a delete (`delete`), a plugin write (`plugin`) or an ingest/refresh worker's chapter-derived markers (`automatic`); `mediaFileId` scopes a single-file change. */
+	"media-markers:changed": {
+		mediaFileId?: string | undefined;
+		action: "import" | "set" | "delete" | "plugin" | "automatic";
+	};
 	"system.resource_alert": unknown;
 	"system.rescue_state": unknown;
 }

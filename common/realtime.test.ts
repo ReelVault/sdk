@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { type MaintenanceAction, MaintenanceActionSchema, MaintenanceStatusSchema } from "./admin-maintenance";
-import { REALTIME_SCHEMA_VERSION, type RealtimeEnvelope, type RealtimeEventMap } from "./realtime";
+import {
+	REALTIME_SCHEMA_VERSION,
+	type RealtimeEnvelope,
+	type RealtimeEventMap,
+	type RealtimeEventName,
+	type RealtimePayload,
+} from "./realtime";
 
 /**
  * Sockets opened through the SDK always negotiate `?compact=1`; the envelope
@@ -83,6 +89,31 @@ describe("maintenance progress frames", () => {
 		expect(Value.Check(MaintenanceStatusSchema, { ...terminalInstallFrame, target: "desktop" })).toBe(false);
 	});
 });
+
+// Compile-time: the admin markers page subscribes to this exact name, so it must be part of the static vocabulary.
+const _markersChangedIsDeclared: Equals<"media-markers:changed" extends RealtimeEventName ? true : false, true> = true;
+const _markersChangedActionSet: Equals<
+	RealtimePayload<"media-markers:changed">["action"],
+	"import" | "set" | "delete" | "plugin" | "automatic"
+> = true;
+
+const _markersChangedActionIsRequired: Equals<
+	undefined extends RealtimePayload<"media-markers:changed">["action"] ? true : false,
+	false
+> = true;
+const _markersChangedFileIdIsOptional: Equals<
+	Pick<RealtimePayload<"media-markers:changed">, "mediaFileId">,
+	{ mediaFileId?: string | undefined }
+> = true;
+
+// Compile-time: the file id scopes a change and may be omitted for an inventory-wide change.
+const _markersChangedFileFrame: RealtimePayload<"media-markers:changed"> = {
+	mediaFileId: "mf-1",
+	action: "import",
+};
+const _markersChangedGlobalFrame: RealtimePayload<"media-markers:changed"> = {
+	action: "import",
+};
 
 describe("realtime envelope", () => {
 	test("a compact frame carries data and timestamp", () => {
