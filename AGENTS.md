@@ -15,6 +15,7 @@ bun run lint:fix         # biome check --write .
 bun run check-types      # bun check (tsc)
 bun run deadcode         # knip
 bun run test             # bun test — accepts a file: bun test <path>.test.ts
+bun run coverage         # bun test with line coverage; fails below the 95% floor (accepts a file too)
 bun run generate:contract  # WRITE generated/plugin-contract.json (never hand-edit it)
 bun run check:contract     # verify the generated contract is up to date (~0.3s)
 bunx biome check --write <files>   # scoped lint+fix — the normal agent form

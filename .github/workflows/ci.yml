@@ -74,6 +74,14 @@ jobs:
           done
           exit "$status"
 
+      # A second suite run on purpose: the line-coverage floor lives in its own
+      # script (`bun run coverage`), also runnable on a subset locally, so the
+      # parallel run above stays untouched. It reports on pull requests and
+      # blocks on main and the merge queue.
+      - name: Coverage floor
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        run: bun run coverage
+
   # The published package is consumed from Node as well as Bun; engines.node
   # promises >=20, so the pinned Node version has to be able to import every
   # built entry in both module formats.
