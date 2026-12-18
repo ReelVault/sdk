@@ -245,9 +245,20 @@ export const CastUrlResponseSchema = t.Object(
 
 export type CastUrlResponse = typeof CastUrlResponseSchema.static;
 
+const IdempotencyKeyHeaderValueSchema = t.String({ minLength: 1, maxLength: 255 });
+
+/** Headers of a route whose `Idempotency-Key` is mandatory. */
 export const IdempotencyKeyHeadersSchema = t.Object(
 	{
-		"idempotency-key": t.String({ minLength: 1, maxLength: 255 }),
+		"idempotency-key": IdempotencyKeyHeaderValueSchema,
 	},
 	{ $id: "IdempotencyKeyHeaders" },
+);
+
+/** Headers of a route whose `Idempotency-Key` is optional, bounded by the same 1-255 rule as the mandatory one. */
+export const OptionalIdempotencyKeyHeadersSchema = t.Object(
+	{
+		"idempotency-key": t.Optional(IdempotencyKeyHeaderValueSchema),
+	},
+	{ $id: "OptionalIdempotencyKeyHeaders" },
 );

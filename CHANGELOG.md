@@ -219,6 +219,7 @@
 
 ### Fixes
 
+- **Idempotency-Key headers share one 1-255 bound** - `OptionalIdempotencyKeyHeadersSchema` is exported for routes whose `Idempotency-Key` is optional (such as `POST /playback-sessions/:sessionId/switch`), sharing the 1-255 character rule of the mandatory `IdempotencyKeyHeadersSchema` so both routes reject an empty or over-long key instead of only the create route bounding it.
 - **Subtitle requests enforce the language and label bounds** - `CreateSubtitleRequestSchema` and `UpdateSubtitleRequestSchema` require a 2-16 character `language` and cap `label` at 100 characters, matching the upload body, so an update can no longer clear a track's language.
 - **Account roles share one contract union** - `AccountRoleSchema` (`"admin" | "user"`), `AccountRole` and `ACCOUNT_ROLES` are exported from `@reelvault/sdk/common`, and `User`, `AuthUser`, the admin user schemas and the admin role filter use them instead of accepting any string.
 - **A profile PIN is set as 4-8 digits** - `ProfilePinSchema`, shared by the create, update and admin profile bodies, accepts only digits now, matching every client's PIN input. Switching keeps accepting any 4-8 characters, because a profile created with a letter PIN before this release must stay openable; a wrong PIN still answers `profile.pin_invalid`.
