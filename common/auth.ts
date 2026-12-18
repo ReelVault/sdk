@@ -4,10 +4,24 @@ import { EffectiveProfilePolicySchema } from "./profile-policy.types";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
+/**
+ * Account password length accepted by the server: registration, setup and
+ * password change require at least 8 characters, while the admin password
+ * routes, password recovery and better-auth cap it at 128. Password content
+ * is unrestricted; only the length is a contract rule.
+ */
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+
+/** True when `password` fits the server's account password length rule (8-128 characters, any content). */
+export function isValidPassword(password: string): boolean {
+	return password.length >= PASSWORD_MIN_LENGTH && password.length <= PASSWORD_MAX_LENGTH;
+}
+
 export const RegisterRequestSchema = t.Object(
 	{
 		email: t.String({ format: "email" }),
-		password: t.String({ minLength: 8 }),
+		password: t.String({ minLength: PASSWORD_MIN_LENGTH }),
 		username: t.String({ minLength: 3 }),
 	},
 	{ $id: "RegisterRequest" },
@@ -19,7 +33,7 @@ export const SetupAdminRequestSchema = t.Object(
 	{
 		name: t.String({ minLength: 1 }),
 		email: t.String({ format: "email" }),
-		password: t.String({ minLength: 8 }),
+		password: t.String({ minLength: PASSWORD_MIN_LENGTH }),
 	},
 	{ $id: "SetupAdminRequest" },
 );
@@ -114,7 +128,7 @@ export type LoginResponse = typeof LoginResponseSchema.static;
 export const ChangePasswordRequestSchema = t.Object(
 	{
 		currentPassword: t.String({ minLength: 1 }),
-		newPassword: t.String({ minLength: 8 }),
+		newPassword: t.String({ minLength: PASSWORD_MIN_LENGTH }),
 	},
 	{ $id: "ChangePasswordRequest" },
 );

@@ -1,11 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import {
+	ChangePasswordRequestSchema,
+	isValidPassword,
+	PASSWORD_MAX_LENGTH,
+	PASSWORD_MIN_LENGTH,
 	PluginAuthBeginChallengeSchema,
 	PluginAuthBeginRequestSchema,
 	PluginAuthCompleteRequestSchema,
 	PluginLoginBodySchema,
 	PluginLoginProvidersResponseSchema,
+	RegisterRequestSchema,
+	SetupAdminRequestSchema,
 } from "./auth";
 
 describe("plugin login providers", () => {
@@ -92,5 +98,28 @@ describe("plugin auth complete request", () => {
 		expect(Value.Check(PluginAuthCompleteRequestSchema, { methodId: "oidc", state: "x".repeat(513) })).toBe(false);
 		expect(Value.Check(PluginAuthCompleteRequestSchema, { methodId: "oidc", code: "x".repeat(4097) })).toBe(false);
 		expect(Value.Check(PluginAuthCompleteRequestSchema, { methodId: "oidc", deviceCode: "x".repeat(513) })).toBe(false);
+	});
+});
+
+describe("account password rules", () => {
+	test("bounds match the server's password length rule", () => {
+		expect(PASSWORD_MIN_LENGTH).toBe(8);
+		expect(PASSWORD_MAX_LENGTH).toBe(128);
+		expect(RegisterRequestSchema.properties.password.minLength).toBe(PASSWORD_MIN_LENGTH);
+		expect(SetupAdminRequestSchema.properties.password.minLength).toBe(PASSWORD_MIN_LENGTH);
+		expect(ChangePasswordRequestSchema.properties.newPassword.minLength).toBe(PASSWORD_MIN_LENGTH);
+	});
+
+	test("accepts 8-128 characters and rejects shorter, longer and empty passwords", () => {
+		expect(isValidPassword("")).toBe(false);
+		expect(isValidPassword("123")).toBe(false);
+		expect(isValidPassword("1234")).toBe(false);
+		expect(isValidPassword("1234567")).toBe(false);
+		expect(isValidPassword("12345678")).toBe(true);
+		expect(isValidPassword("123456789")).toBe(true);
+		expect(isValidPassword("hasło123")).toBe(true);
+		expect(isValidPassword(" ".repeat(PASSWORD_MIN_LENGTH))).toBe(true);
+		expect(isValidPassword("a".repeat(PASSWORD_MAX_LENGTH))).toBe(true);
+		expect(isValidPassword("a".repeat(PASSWORD_MAX_LENGTH + 1))).toBe(false);
 	});
 });

@@ -1,3 +1,4 @@
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "./auth";
 import { ResourceActionsSchema } from "./contract/actions";
 import { BulkItemResultSchema, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
 import type { SelectFields } from "./contract/fields";
@@ -111,7 +112,7 @@ export const AdminCreateUserSchema = t.Object(
 	{
 		name: t.String({ minLength: 1, maxLength: 100 }),
 		email: t.String({ format: "email" }),
-		password: t.String({ minLength: 8, maxLength: 128 }),
+		password: t.String({ minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH }),
 		role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
 	},
 	{ $id: "AdminCreateUser" },
@@ -152,7 +153,7 @@ export type AdminUpdateUserProfile = typeof AdminUpdateUserProfileSchema.static;
 
 export const AdminSetUserPasswordSchema = t.Object(
 	{
-		newPassword: t.String({ minLength: 8, maxLength: 128 }),
+		newPassword: t.String({ minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH }),
 	},
 	{ $id: "AdminSetUserPassword" },
 );
