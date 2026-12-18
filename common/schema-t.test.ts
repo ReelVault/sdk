@@ -12,13 +12,14 @@ import {
 } from "@sinclair/typebox/value";
 import { SubtitleDelayMsSchema } from "./media-chapters";
 import { MaxAgeDaysSchema } from "./next-up";
-import { EMAIL_PATTERN, t } from "./schema-t";
+import { EMAIL_PATTERN, isValidEmail, t } from "./schema-t";
 import { BoundedInteger } from "./schema-utils";
 
 describe("EMAIL_PATTERN", () => {
 	test("accepts plain, dotted, tagged and sub-domain addresses, in any case", () => {
 		for (const address of [
 			"user@example.com",
+			"user+tag@sub.example.pl",
 			"first.last+tag@mail.example.co.uk",
 			"USER@EXAMPLE.COM",
 			"user_name@my-domain.org",
@@ -35,6 +36,8 @@ describe("EMAIL_PATTERN", () => {
 			"user@",
 			"@example.com",
 			"user@example",
+			"user@localhost",
+			" user@example.com ",
 			"user..name@example.com",
 			".user@example.com",
 			"user.@example.com",
@@ -48,6 +51,24 @@ describe("EMAIL_PATTERN", () => {
 		]) {
 			expect(EMAIL_PATTERN.test(address)).toBe(false);
 		}
+	});
+});
+
+describe("isValidEmail", () => {
+	test("accepts plain and tagged sub-domain addresses", () => {
+		expect(isValidEmail("user@example.com")).toBe(true);
+		expect(isValidEmail("user+tag@sub.example.pl")).toBe(true);
+	});
+
+	test("rejects single-label domains and untrimmed whitespace like the server format", () => {
+		expect(isValidEmail("user@localhost")).toBe(false);
+		expect(isValidEmail(" user@example.com ")).toBe(false);
+		expect(isValidEmail("")).toBe(false);
+	});
+
+	test("stays stateless across repeated calls", () => {
+		expect(isValidEmail("user@example.com")).toBe(true);
+		expect(isValidEmail("user@example.com")).toBe(true);
 	});
 });
 

@@ -13,7 +13,7 @@ import {
 	type ResponseInterceptor,
 	type ValidationFieldError,
 } from "../client";
-import { BoundedInteger, EntitySchema } from "../common";
+import { BoundedInteger, EMAIL_PATTERN, EntitySchema, isValidEmail } from "../common";
 import {
 	assertJoinedPaths,
 	defineFields,
@@ -81,6 +81,8 @@ test("the root entry exposes the common contracts and error codes, not the clien
 	expect(root.API_CONTRACT_VERSION.length).toBeGreaterThan(0);
 	expect(root.ERROR_CODES.notFound).toBe("not_found");
 	expect(typeof root.defineFields).toBe("function");
+	expect(root.EMAIL_PATTERN.test("user@example.com")).toBe(true);
+	expect(root.isValidEmail("user@example.com")).toBe(true);
 	for (const clientExport of ["ReelVaultClient", "BaseResource", "HttpClient", "ReelVaultError"]) {
 		expect(Object.hasOwn(root, clientExport)).toBe(false);
 	}
@@ -94,4 +96,6 @@ test("the common entry exposes the schema helpers", () => {
 	expect(Value.Check(BoundedInteger(1, 5, 3), 3)).toBe(true);
 	expect(Value.Check(BoundedInteger(1, 5, 3), 9)).toBe(false);
 	expect(Value.Check(BoundedInteger(1, 5, 3), 0)).toBe(false);
+	expect(EMAIL_PATTERN.test("user+tag@sub.example.pl")).toBe(true);
+	expect(isValidEmail("user@localhost")).toBe(false);
 });

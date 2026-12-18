@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Email format check comes from the SDK** - `EMAIL_PATTERN` and `isValidEmail` are exported from `@reelvault/sdk/common` (and the root entry), matching the server's `email` format rule so clients validate addresses with the same pattern instead of copying it.
 - **Plugin UI empty states can carry an action** - the declarative `empty` schema node and builder accept an optional `action` button (`PluginSchemaButtonNode`), so an empty state can offer a call to action without ad hoc renderer markup.
 - **Password and profile PIN rules come from the SDK** - `PASSWORD_MIN_LENGTH` (8), `PASSWORD_MAX_LENGTH` (128) and `isValidPassword` from `@reelvault/sdk/common` mirror the server's account password length rule, while `PROFILE_PIN_MIN_LENGTH`/`PROFILE_PIN_MAX_LENGTH`, `PROFILE_UNLOCK_PIN_MIN_LENGTH`/`PROFILE_UNLOCK_PIN_MAX_LENGTH`, `isValidProfilePin` (4-8 ASCII digits for setting or changing a PIN) and `isValidProfileUnlockPin` (4-8 arbitrary characters, keeping legacy letter PINs openable) expose the `ProfilePinSchema` and `SwitchProfileSchema` rules so clients stop duplicating them; the existing auth and admin password schemas now read the same length constants without changing their accepted values.
 - **Admin markers realtime event is in the contract** - `RealtimeEventMap` and `RealtimeEventName` include `media-markers:changed` with an optional `mediaFileId` and an `action` of `"import" | "set" | "delete" | "plugin" | "automatic"`, so clients can subscribe to marker inventory changes without carving the name out locally.
