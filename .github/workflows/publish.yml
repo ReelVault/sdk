@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: startsWith(github.ref, 'refs/tags/v')
         with:
-          node-version: 24
+          node-version-file: .node-version
 
       - name: Update npm
         if: startsWith(github.ref, 'refs/tags/v')

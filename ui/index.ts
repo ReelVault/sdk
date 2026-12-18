@@ -45,6 +45,7 @@ export { PLUGIN_UI_PROTOCOL_VERSION } from "../plugin/ui-host";
 
 export type {
 	PluginSchemaAction,
+	PluginSchemaButtonNode,
 	PluginSchemaCondition,
 	PluginSchemaDataSource,
 	PluginSchemaField,

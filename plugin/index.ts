@@ -245,6 +245,7 @@ export { PLUGIN_UI_CUSTOM_ELEMENT_PATTERN, PLUGIN_UI_ID_PATTERN, PLUGIN_UI_PAGE_
 
 export type {
 	PluginSchemaAction,
+	PluginSchemaButtonNode,
 	PluginSchemaCondition,
 	PluginSchemaDataSource,
 	PluginSchemaField,

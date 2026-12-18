@@ -41,8 +41,9 @@ export type Subtitle = typeof SubtitleSchema.static;
 export const CreateSubtitleRequestSchema = t.Object(
 	{
 		mediaFileId: t.String(),
-		language: t.String(),
-		label: t.Optional(t.String()),
+		/** Language code, 2-16 characters, matching the multipart upload body and the server's rule. */
+		language: t.String({ minLength: 2, maxLength: 16 }),
+		label: t.Optional(t.String({ maxLength: 100 })),
 		format: t.String(),
 		type: t.Optional(SubtitleTypeSchema),
 		sourcePath: t.Optional(t.String({ minLength: 1 })),

@@ -101,6 +101,17 @@ export interface PluginSchemaField {
 /** A form field node. Its value is part of the surface form and is submitted by a `submit` action. */
 export type PluginSchemaFieldNode = { type: Extract<PluginSchemaNodeType, "field"> } & PluginSchemaField;
 
+/** An action button node; also the optional call to action of an `empty` node. */
+export interface PluginSchemaButtonNode {
+	type: Extract<PluginSchemaNodeType, "button">;
+	label: PluginLocalizedText;
+	icon?: string | undefined;
+	variant?: "default" | "outline" | "secondary" | "destructive" | "ghost" | undefined;
+	action: PluginSchemaAction;
+	disabledIf?: PluginSchemaCondition | undefined;
+	hiddenIf?: PluginSchemaCondition | undefined;
+}
+
 /** A single UI node. Containers nest their children. */
 export type PluginSchemaNode =
 	// Form
@@ -154,15 +165,7 @@ export type PluginSchemaNode =
 			variant?: "default" | "destructive" | undefined;
 	  }
 	// Actions
-	| {
-			type: Extract<PluginSchemaNodeType, "button">;
-			label: PluginLocalizedText;
-			icon?: string | undefined;
-			variant?: "default" | "outline" | "secondary" | "destructive" | "ghost" | undefined;
-			action: PluginSchemaAction;
-			disabledIf?: PluginSchemaCondition | undefined;
-			hiddenIf?: PluginSchemaCondition | undefined;
-	  }
+	| PluginSchemaButtonNode
 	// Data display
 	| {
 			type: Extract<PluginSchemaNodeType, "stats">;
@@ -196,6 +199,8 @@ export type PluginSchemaNode =
 			type: Extract<PluginSchemaNodeType, "empty">;
 			title?: PluginLocalizedText | undefined;
 			description?: PluginLocalizedText | undefined;
+			/** Optional call to action rendered under the message. */
+			action?: PluginSchemaButtonNode | undefined;
 	  }
 	// Control flow
 	| { type: Extract<PluginSchemaNodeType, "foreach">; source: string; item: PluginSchemaNode[] }

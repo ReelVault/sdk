@@ -1,3 +1,4 @@
+import { ACCOUNT_ROLES } from "./auth-user";
 import type { FieldsQuery } from "./contract/fields";
 import { DateRangeSchema, EnumFilterSchema, FieldsQuerySchema, IdListSchema, NameListSchema, SearchQuerySchema } from "./contract/filters";
 import { PaginationQuerySchema } from "./contract/pagination";
@@ -47,7 +48,7 @@ export const AdminUsersQuerySchema = t.Composite(
 		SearchQuerySchema,
 		SortQuerySchema,
 		t.Object({
-			role: t.Optional(EnumFilterSchema(["admin", "user"])),
+			role: t.Optional(EnumFilterSchema(ACCOUNT_ROLES)),
 			status: t.Optional(EnumFilterSchema(["active", "blocked"])),
 			sortBy: t.Optional(EnumFilterSchema(["name", "createdAt", "lastActiveAt"])),
 		}),

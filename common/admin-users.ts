@@ -1,4 +1,5 @@
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "./auth";
+import { AccountRoleSchema } from "./auth-user";
 import { ResourceActionsSchema } from "./contract/actions";
 import { BulkItemResultSchema, type BulkResult, BulkResultSchemaWith } from "./contract/bulk";
 import type { SelectFields } from "./contract/fields";
@@ -13,7 +14,7 @@ export const AdminUserSchema = t.Object(
 		id: t.String(),
 		name: t.String(),
 		email: t.String({ format: "email" }),
-		role: t.Union([t.Literal("admin"), t.Literal("user")]),
+		role: AccountRoleSchema,
 		banned: t.Boolean(),
 		banReason: t.Nullable(t.String()),
 		banExpires: t.Nullable(WireTimestamp),
@@ -86,7 +87,7 @@ export type AdminUserSessionsPage = typeof AdminUserSessionsPageSchema.static;
 export const RevokeUsersSessionsSchema = t.Object(
 	{
 		ids: t.Optional(t.Array(t.String({ minLength: 1, maxLength: 64 }), { minItems: 1, maxItems: 100 })),
-		role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
+		role: t.Optional(AccountRoleSchema),
 		banned: t.Optional(t.Boolean()),
 		inactiveDays: t.Optional(t.IntegerString({ minimum: 1, maximum: 3650 })),
 		excludeSelf: t.Optional(t.Boolean()),
@@ -113,7 +114,7 @@ export const AdminCreateUserSchema = t.Object(
 		name: t.String({ minLength: 1, maxLength: 100 }),
 		email: t.String({ format: "email" }),
 		password: t.String({ minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH }),
-		role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
+		role: t.Optional(AccountRoleSchema),
 	},
 	{ $id: "AdminCreateUser" },
 );
@@ -123,7 +124,7 @@ export type AdminCreateUser = typeof AdminCreateUserSchema.static;
 /** `PATCH /admin/users/:id` — role, block state and the per-user session policy; a null session limit inherits the server default. */
 export const AdminUpdateUserSchema = t.Object(
 	{
-		role: t.Optional(t.Union([t.Literal("admin"), t.Literal("user")])),
+		role: t.Optional(AccountRoleSchema),
 		banned: t.Optional(t.Boolean()),
 		banReason: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
 		sessionLifetimeSeconds: t.Optional(t.Nullable(t.Integer({ minimum: 60 }))),

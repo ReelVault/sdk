@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { numberField, selectField, switchField, textareaField, textField } from "./schema";
+import { button, empty, numberField, selectField, switchField, text, textareaField, textField } from "./schema";
 
 describe("ui field builders", () => {
 	test("builders stamp the input and keep the spec fields", () => {
@@ -55,5 +55,24 @@ describe("ui field builders", () => {
 		textField({ name: "title", label: "Title", rows: 3 });
 		// @ts-expect-error select fields carry no numeric bounds
 		selectField({ name: "severity", label: "Severity", options: [{ label: "Low", value: "low" }], step: 1 });
+	});
+});
+
+describe("empty state builder", () => {
+	test("keeps the title, description and optional action button", () => {
+		const action = button("Reload", { type: "refresh" }, { variant: "outline" });
+
+		expect(empty()).toEqual({ type: "empty" });
+		expect(empty({ title: "No reports", description: "Nothing has been submitted yet.", action })).toEqual({
+			type: "empty",
+			title: "No reports",
+			description: "Nothing has been submitted yet.",
+			action: { type: "button", label: "Reload", action: { type: "refresh" }, variant: "outline" },
+		});
+	});
+
+	test("only accepts a button node as the action", () => {
+		// @ts-expect-error an empty state action must be a button node
+		empty({ action: text("Not a button") });
 	});
 });

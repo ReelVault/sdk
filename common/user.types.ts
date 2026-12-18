@@ -1,4 +1,5 @@
 import { AdminUserProfileSchema, AdminUserSchema, AdminUserSessionsPageSchema } from "./admin";
+import { AccountRoleSchema } from "./auth-user";
 import { t } from "./schema-t";
 import { EntitySchema, WireTimestamp } from "./schema-utils";
 
@@ -9,7 +10,7 @@ export const UserSchema = EntitySchema(
 		email: t.String(),
 		emailVerified: t.Boolean(),
 		image: t.Nullable(t.String()),
-		role: t.String(),
+		role: AccountRoleSchema,
 		banned: t.Boolean(),
 		banReason: t.Nullable(t.String()),
 		banExpires: t.Nullable(WireTimestamp),

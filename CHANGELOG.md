@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Plugin UI empty states can carry an action** - the declarative `empty` schema node and builder accept an optional `action` button (`PluginSchemaButtonNode`), so an empty state can offer a call to action without ad hoc renderer markup.
 - **Password and profile PIN rules come from the SDK** - `PASSWORD_MIN_LENGTH` (8), `PASSWORD_MAX_LENGTH` (128) and `isValidPassword` from `@reelvault/sdk/common` mirror the server's account password length rule, while `PROFILE_PIN_MIN_LENGTH`/`PROFILE_PIN_MAX_LENGTH`, `PROFILE_UNLOCK_PIN_MIN_LENGTH`/`PROFILE_UNLOCK_PIN_MAX_LENGTH`, `isValidProfilePin` (4-8 ASCII digits for setting or changing a PIN) and `isValidProfileUnlockPin` (4-8 arbitrary characters, keeping legacy letter PINs openable) expose the `ProfilePinSchema` and `SwitchProfileSchema` rules so clients stop duplicating them; the existing auth and admin password schemas now read the same length constants without changing their accepted values.
 - **Admin markers realtime event is in the contract** - `RealtimeEventMap` and `RealtimeEventName` include `media-markers:changed` with an optional `mediaFileId` and an `action` of `"import" | "set" | "delete" | "plugin" | "automatic"`, so clients can subscribe to marker inventory changes without carving the name out locally.
 - **Plugin route callers carry display names** - `PluginHttpUser` adds optional `name` (the caller account's display name) and `profileName` (the active profile's name), and the test host forwards both on authenticated routes while keeping public routes anonymous. Plugins can record the requester from the route context instead of trusting a client-supplied name.
@@ -218,6 +219,8 @@
 
 ### Fixes
 
+- **Subtitle requests enforce the language and label bounds** - `CreateSubtitleRequestSchema` and `UpdateSubtitleRequestSchema` require a 2-16 character `language` and cap `label` at 100 characters, matching the upload body, so an update can no longer clear a track's language.
+- **Account roles share one contract union** - `AccountRoleSchema` (`"admin" | "user"`), `AccountRole` and `ACCOUNT_ROLES` are exported from `@reelvault/sdk/common`, and `User`, `AuthUser`, the admin user schemas and the admin role filter use them instead of accepting any string.
 - **A profile PIN is set as 4-8 digits** - `ProfilePinSchema`, shared by the create, update and admin profile bodies, accepts only digits now, matching every client's PIN input. Switching keeps accepting any 4-8 characters, because a profile created with a letter PIN before this release must stay openable; a wrong PIN still answers `profile.pin_invalid`.
 - **The test host serializes every storage write per key** - `set` and `delete` now take the same per-key lock as `update`, like the server, so a concurrent write can no longer interleave with an update's read-modify-write; a write re-entered on a key from inside that key's own locked write is refused with `plugin.storage.lock_reentered` instead of deadlocking. The lock bookkeeping is a true private field, so tooling that reflects over the test host only sees API namespaces.
 - **The test host serializes blob operations per plugin** - `putBlob`, `getBlob` and `deleteBlob` share one lock keyed by the plugin (not by blob key), like the server's blob queue, so a concurrent operation can no longer interleave with an in-flight put.

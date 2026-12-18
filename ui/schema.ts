@@ -20,7 +20,13 @@
  * ```
  */
 
-import type { PluginSchemaField, PluginSchemaFieldNode, PluginSchemaNode, PluginUiSchemaSurface } from "../plugin/ui-node.types";
+import type {
+	PluginSchemaButtonNode,
+	PluginSchemaField,
+	PluginSchemaFieldNode,
+	PluginSchemaNode,
+	PluginUiSchemaSurface,
+} from "../plugin/ui-node.types";
 import type { PluginLocalizedText, PluginSchemaNodeType } from "../plugin/vocabulary";
 
 export function defineSchema(surface: PluginUiSchemaSurface): PluginUiSchemaSurface {
@@ -149,7 +155,9 @@ const typedNode = <K extends PluginSchemaNode["type"]>(
 export const alert = (options: Omit<Extract<PluginSchemaNode, { type: "alert" }>, "type"> = {}): PluginSchemaNode =>
 	typedNode("alert", options);
 
-export const empty = (options: { title?: PluginLocalizedText; description?: PluginLocalizedText } = {}): PluginSchemaNode => ({
+export const empty = (
+	options: { title?: PluginLocalizedText; description?: PluginLocalizedText; action?: PluginSchemaButtonNode | undefined } = {},
+): PluginSchemaNode => ({
 	type: "empty",
 	...options,
 });
@@ -170,9 +178,9 @@ export const embed = (src: string, options: { title?: PluginLocalizedText; aspec
 
 export const button = (
 	label: PluginLocalizedText,
-	action: Extract<PluginSchemaNode, { type: "button" }>["action"],
-	options: Omit<Extract<PluginSchemaNode, { type: "button" }>, "type" | "label" | "action"> = {},
-): PluginSchemaNode => ({ type: "button", label, action, ...options });
+	action: PluginSchemaButtonNode["action"],
+	options: Omit<PluginSchemaButtonNode, "type" | "label" | "action"> = {},
+): PluginSchemaButtonNode => ({ type: "button", label, action, ...options });
 
 export const when = (
 	condition: Extract<PluginSchemaNode, { type: "if" }>["condition"],

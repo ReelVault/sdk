@@ -74,10 +74,55 @@ jobs:
           done
           exit "$status"
 
+  # The published package is consumed from Node as well as Bun; engines.node
+  # promises >=20, so the pinned Node version has to be able to import every
+  # built entry in both module formats.
+  node:
+    name: Node package smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      - name: Import the built package entries
+        run: |
+          node --input-type=module -e "
+            const entries = ['@reelvault/sdk', '@reelvault/sdk/common', '@reelvault/sdk/client', '@reelvault/sdk/plugin', '@reelvault/sdk/ui/schema', '@reelvault/sdk/testing'];
+            for (const entry of entries) await import(entry);
+            const { ERROR_CODES } = await import('@reelvault/sdk/common');
+            if (ERROR_CODES?.notFound !== 'not_found') throw new Error('unexpected common export');
+          "
+          node -e "
+            const entries = ['@reelvault/sdk', '@reelvault/sdk/common', '@reelvault/sdk/client', '@reelvault/sdk/plugin', '@reelvault/sdk/ui/schema', '@reelvault/sdk/testing'];
+            for (const entry of entries) require(entry);
+            const { ERROR_CODES } = require('@reelvault/sdk/common');
+            if (ERROR_CODES?.notFound !== 'not_found') throw new Error('unexpected common export');
+          "
+
   # A single required check name for branch protection. It stays green only when every check passed.
   quality-gate:
     name: Code quality and tests
-    needs: checks
+    needs: [checks, node]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -85,4 +130,5 @@ jobs:
       - name: Verify all checks passed
         env:
           CHECKS_RESULT: ${{ needs.checks.result }}
-        run: test "$CHECKS_RESULT" = "success"
+          NODE_RESULT: ${{ needs.node.result }}
+        run: test "$CHECKS_RESULT" = "success" && test "$NODE_RESULT" = "success"
