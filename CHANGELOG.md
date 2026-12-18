@@ -217,6 +217,8 @@
 - **Client methods share one verb vocabulary** — reads are `list`/`get`, writes are `create`/`update`/`delete`, bulk calls are `bulk<Verb>` and the rest are named action verbs, so `getAll`/`getById`/`getPage` become `list`/`get`, `remove` forms become `delete` forms, and `downloads.prepare` becomes `create`; `downloads.getDownloadStatus` returns the job and rejects with `404` for a missing one instead of resolving `null`, and the route-selecting calls are named methods (`downloads.bulkCancel`/`bulkRetry`/`bulkDelete`, `me.bulkCreateWatchedHistory`/`bulkDeleteWatchedHistory`, `libraries.getWithSiblings`), `metadata.getFacets` is one typed signature, and `DownloadBulkAction` and `WatchStateBulk` are removed. Wire routes, bodies and results are unchanged.
 - **Playlist rename is an update** — `playlists.rename` is removed; `playlists.update(id, { name })` renames a list on the same PATCH route.
 - **The e-mail pattern is exported** - `EMAIL_PATTERN` is exported from `@reelvault/sdk/common/schema-t`, the same pattern the `email` format registers, so the server and other consumers validate addresses against one source instead of copying the expression.
+- **Client requests carry a request id** - every request sends an `x-request-id` header, one id per request reused across retries and token refreshes (a caller-supplied header wins), and `ReelVaultError.requestId` falls back to it when the server echoes none, so a client-side failure can be matched to the server's logs.
+- **The dead `admin.log_not_found` code leaves the catalog** - `ERROR_CODES.adminLogNotFound` is removed; the server reports a missing admin log as `logs.file_not_found`.
 
 ### Fixes
 

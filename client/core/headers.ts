@@ -48,6 +48,18 @@ export function mergeHeaders(...sources: Array<Record<string, string>>): Record<
 }
 
 /**
+ * Reads the value of `name`, ignoring case; `undefined` when `headers` has no such header.
+ */
+export function getHeader(headers: Record<string, string>, name: string): string | undefined {
+	const lower = name.toLowerCase();
+	for (const [key, value] of Object.entries(headers)) {
+		if (key.toLowerCase() === lower) return value;
+	}
+
+	return undefined;
+}
+
+/**
  * Checks whether `headers` contains `name`, ignoring case.
  */
 export function hasHeader(headers: Record<string, string>, name: string): boolean {

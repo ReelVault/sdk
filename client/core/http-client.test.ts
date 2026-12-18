@@ -13,17 +13,28 @@ import type { ClientConfig, Fetcher, ResourceConfig } from "./types";
 
 const ORIGIN = "http://reelvault.test";
 
+// The client request-id shape the server accepts; anything else gets a server-generated id
+// (reelvault/src/utils/http/request-id.utils.ts).
+const SERVER_ACCEPTED_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/;
+
 interface Sent {
 	method: string;
 	url: string;
 	authorization: string | null;
+	requestId: string | null;
 }
 
 /** Answers each request with the next scripted response (the last one repeats). */
 function scriptedClient(responses: Array<() => Response>, config: Partial<ClientConfig> = {}) {
 	const sent: Sent[] = [];
 	const fetcher: Fetcher = (url, options) => {
-		sent.push({ method: options.method ?? "GET", url, authorization: new Headers(options.headers).get("authorization") });
+		const headers = new Headers(options.headers);
+		sent.push({
+			method: options.method ?? "GET",
+			url,
+			authorization: headers.get("authorization"),
+			requestId: headers.get("x-request-id"),
+		});
 		const next = responses[Math.min(sent.length - 1, responses.length - 1)];
 		if (!next) throw new Error("no scripted response");
 
@@ -1978,7 +1989,12 @@ describe("authorization header", () => {
 
 		await http.request({ path: "/me", headers: { authorization: "Bearer per-request" } });
 
-		expect(sent).toEqual([[["authorization", "Bearer per-request"]]]);
+		expect(sent).toEqual([
+			[
+				["authorization", "Bearer per-request"],
+				["x-request-id", expect.any(String)],
+			],
+		]);
 	});
 
 	test("header spellings that differ only in case merge into one, with the per-request value winning", async () => {
@@ -1998,6 +2014,7 @@ describe("authorization header", () => {
 		expect(sent).toEqual([
 			[
 				["authorization", "Bearer per-request"],
+				["x-request-id", expect.any(String)],
 				["x-trace", "per-request"],
 			],
 		]);
@@ -2008,7 +2025,12 @@ describe("authorization header", () => {
 
 		await http.request({ path: "/me" });
 
-		expect(sent).toEqual([[["authorization", "Bearer config-token"]]]);
+		expect(sent).toEqual([
+			[
+				["authorization", "Bearer config-token"],
+				["x-request-id", expect.any(String)],
+			],
+		]);
 	});
 
 	test("a 401 for a request with its own authorization header is not refreshed", async () => {
@@ -2562,6 +2584,129 @@ describe("deduplication", () => {
 		expect(calls).toBe(2);
 		expect(first).toEqual({ calls: 1 });
 		expect(second).toEqual({ calls: 2 });
+	});
+});
+
+describe("request ids", () => {
+	test("every request carries a server-safe x-request-id", async () => {
+		const { client, sent } = scriptedClient([ok]);
+
+		await client.catalog.getFilterOptions();
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.requestId).toMatch(SERVER_ACCEPTED_REQUEST_ID);
+	});
+
+	test("two requests carry different ids", async () => {
+		const { client, sent } = scriptedClient([ok]);
+
+		await client.catalog.getFilterOptions();
+		await client.catalog.getFilterOptions();
+
+		expect(sent).toHaveLength(2);
+		expect(sent[0]?.requestId).not.toBe(sent[1]?.requestId);
+	});
+
+	test("a retried request resends the id it started with", async () => {
+		const { client, sent } = scriptedClient([unavailable, ok]);
+
+		await client.catalog.getFilterOptions();
+
+		expect(sent).toHaveLength(2);
+		expect(sent[0]?.requestId).toMatch(SERVER_ACCEPTED_REQUEST_ID);
+		expect(sent[1]?.requestId).toBe(sent[0]?.requestId);
+	});
+
+	test("a token-refresh resend keeps the id of the request it repeats", async () => {
+		const { client, sent } = scriptedClient([unauthorized, ok], {
+			accessToken: "old-token",
+			onTokenExpired: () => "new-token",
+		});
+
+		await client.catalog.getFilterOptions();
+
+		expect(sent).toHaveLength(2);
+		expect(sent[1]?.requestId).toBe(sent[0]?.requestId);
+	});
+
+	test("a caller-supplied id is sent unchanged, per call or as a default", async () => {
+		const sentIds: Array<string | null> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			defaultHeaders: { "X-Request-Id": "default-id" },
+			fetcher: (_url, options) => {
+				sentIds.push(new Headers(options.headers).get("x-request-id"));
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		await http.request({ path: "/me", headers: { "x-request-id": "call-id" } });
+		await http.request({ path: "/me" });
+
+		expect(sentIds).toEqual(["call-id", "default-id"]);
+	});
+
+	test("an error reports the id the server echoed", async () => {
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			fetcher: () => Promise.resolve(new Response("down", { status: 503, headers: { "x-request-id": "server-id" } })),
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (failure instanceof ReelVaultError) expect(failure.requestId).toBe("server-id");
+	});
+
+	test("an error without a server id keeps the id that was sent", async () => {
+		let sentId: string | undefined;
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			fetcher: (_url, options) => {
+				sentId = new Headers(options.headers).get("x-request-id") ?? undefined;
+
+				return Promise.resolve(new Response("down", { status: 503 }));
+			},
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentId).toMatch(SERVER_ACCEPTED_REQUEST_ID);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (failure instanceof ReelVaultError) expect(failure.requestId).toBe(sentId);
+	});
+
+	test("a server that ignores the header answers exactly as before", async () => {
+		const http = new HttpClient({ ...transportConfig(), fetcher: () => Promise.resolve(Response.json({ ok: true })) });
+
+		await expect(http.request({ path: "/me" })).resolves.toEqual({ ok: true });
+	});
+
+	test("deduplicated GETs still share one send", async () => {
+		let calls = 0;
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: () => {
+				calls += 1;
+
+				return Promise.resolve(Response.json({ calls }));
+			},
+		});
+
+		const [first, second] = await Promise.all([http.request({ path: "/me" }), http.request({ path: "/me" })]);
+
+		expect(calls).toBe(1);
+		expect(first).toEqual({ calls: 1 });
+		expect(second).toEqual({ calls: 1 });
 	});
 });
 

@@ -31,7 +31,6 @@ export const ERROR_CODES = {
 	adminLastAdminProtected: "admin.last_admin_protected",
 	adminLiveActiveStreams: "admin.live_active_streams",
 	adminLiveNoStreams: "admin.live_no_streams",
-	adminLogNotFound: "admin.log_not_found",
 	adminLogPathInvalid: "admin.log_path_invalid",
 	adminMetadataOrphanPurgeInProgress: "admin.metadata.orphan_purge_in_progress",
 	adminMetadataRefreshBatchTooLarge: "admin.metadata.refresh_batch_too_large",

@@ -2,6 +2,7 @@ import { isStreamBody, shouldSetJsonContentType } from "./body";
 import { isEmptyResponse, isJsonContentType, isTextContentType, looksLikeJson } from "./content";
 import { NetworkError, NotModifiedError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./errors";
 import { hasHeader, mergeHeaders, normalizeHeaders } from "./headers";
+import { ensureRequestId } from "./request-id";
 import { createRequestKey, isReadMethod } from "./request-key";
 import { canRetry, getAbortReason, getRetryDelay, parseRetryAfter, sleep } from "./retry";
 import { TokenManager, TokenRefreshTimeoutError } from "./token-manager";
@@ -279,9 +280,9 @@ export class HttpClient {
 		const tracked: { promise?: Promise<unknown> } = {};
 		const promise = (async () => {
 			try {
-				const { response, deadline, method, attempt, url } = await this.run(spec, options.path);
+				const { response, deadline, method, attempt, url, requestId } = await this.run(spec, options.path);
 				try {
-					return await this.parseResponse<T>(response, url, deadline, method, attempt);
+					return await this.parseResponse<T>(response, url, deadline, method, attempt, requestId);
 				} finally {
 					deadline.dispose();
 				}
@@ -377,9 +378,13 @@ export class HttpClient {
 	private async run(
 		spec: ResolvedSpec,
 		path: string,
-	): Promise<{ response: Response; deadline: RequestDeadline; method: string; attempt: number; url: string }> {
+	): Promise<{ response: Response; deadline: RequestDeadline; method: string; attempt: number; url: string; requestId: string }> {
 		const maxRetries = spec.skipRetry ? 0 : this.maxRetries;
 		const timeoutMs = spec.timeout ?? this.timeout;
+		// One id per logical request, minted after the dedupe key: every retry and
+		// token-refresh resend below carries it, and the errors report it when the
+		// server echoes none back.
+		const requestId = ensureRequestId(this.config.defaultHeaders, spec.headers);
 		let refreshAttemptsLeft = this.maxTokenRefreshAttempts;
 		// The retry decision reads the headers actually sent — client defaults
 		// merged under the per-request ones, the same merge `sendOnce` makes —
@@ -453,12 +458,12 @@ export class HttpClient {
 				if (response.ok) {
 					transferred = true;
 
-					return { response, deadline, method: attemptMethod.method, attempt, url: attemptUrl.url };
+					return { response, deadline, method: attemptMethod.method, attempt, url: attemptUrl.url, requestId };
 				}
 
 				let error: ReelVaultError;
 				try {
-					error = await this.parseError(response, attemptUrl.url, attempt, deadline, attemptMethod.method);
+					error = await this.parseError(response, attemptUrl.url, attempt, deadline, attemptMethod.method, requestId);
 				} catch (bodyError) {
 					// Reading the error body ran past the deadline (or the caller aborted).
 					if (canResendBody && shouldRetry(bodyError, attempt, attemptSignal.signal, attemptMethod.method)) {
@@ -620,7 +625,14 @@ export class HttpClient {
 		}
 	}
 
-	private async parseResponse<T>(response: Response, url: string, deadline: RequestDeadline, method: string, attempt: number): Promise<T> {
+	private async parseResponse<T>(
+		response: Response,
+		url: string,
+		deadline: RequestDeadline,
+		method: string,
+		attempt: number,
+		sentRequestId: string,
+	): Promise<T> {
 		if (isEmptyResponse(response)) {
 			const empty: unknown = undefined;
 			assertResponse<T>(empty);
@@ -645,7 +657,7 @@ export class HttpClient {
 				return parsed;
 			} catch (cause) {
 				// Keep the status, URL and request id a caller logs for any other failed response.
-				const requestId = getRequestId(response);
+				const requestId = getRequestId(response) ?? sentRequestId;
 				throw new ReelVaultError(
 					response.status,
 					"Invalid JSON response",
@@ -677,6 +689,7 @@ export class HttpClient {
 		attempt: number,
 		deadline: RequestDeadline,
 		method: string,
+		sentRequestId: string,
 	): Promise<ReelVaultError> {
 		const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
 		const text = await deadline.consume(() => response.text());
@@ -694,7 +707,9 @@ export class HttpClient {
 			}
 		}
 
-		const requestId = getRequestId(response);
+		// The server's echoed id is authoritative; the id the client sent covers a
+		// server that ignores it and a cross-origin response whose header is hidden.
+		const requestId = getRequestId(response) ?? sentRequestId;
 
 		return new ReelVaultError(response.status, response.statusText, data, url, requestId, {
 			method,

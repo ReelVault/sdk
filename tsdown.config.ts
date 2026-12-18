@@ -18,6 +18,7 @@ export default defineConfig({
 		"./client/core/errors.ts",
 		"./client/core/headers.ts",
 		"./client/core/http-client.ts",
+		"./client/core/request-id.ts",
 		"./client/core/request-key.ts",
 		"./client/core/retry.ts",
 		"./client/core/token-manager.ts",
