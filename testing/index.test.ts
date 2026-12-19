@@ -6,6 +6,7 @@ import {
 	PLUGIN_MAX_BLOB_BYTES,
 	PLUGIN_MAX_JOB_TIMEOUT_MS,
 	PLUGIN_MAX_OPERATION_HANDLERS_PER_PHASE,
+	PLUGIN_MAX_STORAGE_KEYS,
 	PLUGIN_MEDIA_DEFAULT_LIMIT,
 	PLUGIN_MEDIA_MAX_LIMIT,
 	PLUGIN_METADATA_DEFAULT_LIMIT,
@@ -1659,6 +1660,29 @@ describe("testing host matches the production contract", () => {
 		).rejects.toMatchObject({
 			code: "plugin.blob.invalid_retention",
 		});
+	});
+
+	test("storage writes refuse a new key past PLUGIN_MAX_STORAGE_KEYS and keep overwrites working", async () => {
+		const host = createPluginTestHost();
+		for (let index = 0; index < PLUGIN_MAX_STORAGE_KEYS; index++) await host.storage.set(`key-${index}`, 1);
+
+		await expect(host.storage.set("one-too-many", 1)).rejects.toMatchObject({
+			category: "validation",
+			code: "plugin.storage_quota_exceeded",
+			params: { maxKeys: PLUGIN_MAX_STORAGE_KEYS },
+		});
+		await expect(host.storage.update("another-new-key", () => 1)).rejects.toMatchObject({
+			code: "plugin.storage_quota_exceeded",
+			params: { maxKeys: PLUGIN_MAX_STORAGE_KEYS },
+		});
+
+		await host.storage.set("key-0", 2);
+		expect(await host.storage.get("key-0")).toBe(2);
+		await expect(host.storage.update("key-0", () => 3)).resolves.toBe(3);
+
+		await host.storage.delete("key-0");
+		await host.storage.set("freed-key", 4);
+		expect(await host.storage.get("freed-key")).toBe(4);
 	});
 
 	test("overwriting a blob is not charged twice against the quota", async () => {

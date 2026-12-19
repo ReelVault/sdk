@@ -1,5 +1,14 @@
+import {
+	AdminUpdateInstallAllPlanSchema,
+	type IncompatibleRollbackPlugin,
+	IncompatibleRollbackPluginSchema,
+	type UpdateActionPlan,
+	UpdateActionPlanSchema,
+} from "./admin-update-plans";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
+
+export { type IncompatibleRollbackPlugin, IncompatibleRollbackPluginSchema, type UpdateActionPlan, UpdateActionPlanSchema };
 
 export const MaintenanceActionSchema = t.Union(
 	[
@@ -42,10 +51,16 @@ export const SettingsChangePlanSchema = t.Object(
 );
 export type SettingsChangePlan = typeof SettingsChangePlanSchema.static;
 
+/** The pending action's plan: a settings diff, an update install/rollback plan, or a combined install plan. */
+export const MaintenancePreviewPlanSchema = t.Union([SettingsChangePlanSchema, UpdateActionPlanSchema, AdminUpdateInstallAllPlanSchema], {
+	$id: "MaintenancePreviewPlan",
+});
+export type MaintenancePreviewPlan = typeof MaintenancePreviewPlanSchema.static;
+
 /** Opaque token plus everything the client needs to explain the pending action. */
 export const MaintenancePreviewResponseSchema = t.Object(
 	{
-		plan: t.Any(),
+		plan: MaintenancePreviewPlanSchema,
 		confirmToken: t.String({ minLength: 1 }),
 		expiresAt: WireTimestamp,
 		operationId: t.String(),

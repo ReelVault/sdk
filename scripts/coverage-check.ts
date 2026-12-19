@@ -1,8 +1,8 @@
 /**
- * `bun run coverage` - runs the suite with line coverage and fails when the
- * measured share drops below the floor. The floor is a ratchet against silent
- * erosion, not a target: the suite was measured at ~98% lines when the floor
- * was set at 95, and the number moves with the code.
+ * `bun run coverage` - runs the suite with each test file isolated and line
+ * coverage, and fails when the measured share drops below the floor. The floor
+ * is a ratchet against silent erosion, not a target: the suite was measured at
+ * ~98% lines when the floor was set at 95, and the number moves with the code.
  *
  * Extra arguments are forwarded to `bun test`, so a focused run works without
  * the whole suite: `bun run coverage common/uuid.test.ts`.
@@ -49,7 +49,15 @@ async function main(): Promise<void> {
 	const coverageDir = await mkdtemp(join(tmpdir(), "reelvault-sdk-coverage-"));
 	try {
 		const proc = Bun.spawn({
-			cmd: [process.execPath, "test", "--coverage", "--coverage-reporter=lcov", `--coverage-dir=${coverageDir}`, ...process.argv.slice(2)],
+			cmd: [
+				process.execPath,
+				"test",
+				"--isolate",
+				"--coverage",
+				"--coverage-reporter=lcov",
+				`--coverage-dir=${coverageDir}`,
+				...process.argv.slice(2),
+			],
 			stdout: "inherit",
 			stderr: "inherit",
 		});

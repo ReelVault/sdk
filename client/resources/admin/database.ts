@@ -115,7 +115,7 @@ export class AdminDatabaseClient extends BaseResource {
 			pathRemap?: Array<{ from: string; to: string }> | undefined;
 		},
 		requestOptions?: RequestOptions,
-	): Promise<AdminDatabaseRestorePreview & MaintenancePreviewResponse> {
+	): Promise<AdminDatabaseRestorePreview & Pick<MaintenancePreviewResponse, "confirmToken" | "expiresAt" | "operationId">> {
 		return this._post("/admin/database/restore", {
 			body: { ...body, dryRun: true },
 			requestOptions,

@@ -1,4 +1,5 @@
 import { MaintenancePreviewResponseSchema } from "./admin-maintenance";
+import { AdminUpdateInstallAllPlanSchema } from "./admin-update-plans";
 import { ResourceActionsSchema } from "./contract/actions";
 import type { Page } from "./contract/page";
 import { PaginationMetaSchema } from "./contract/pagination";
@@ -120,6 +121,8 @@ export const AdminUpdateHistoryEntrySchema = t.Object(
 		actorUserId: t.Nullable(t.String()),
 		startedAt: WireTimestamp,
 		finishedAt: t.Nullable(WireTimestamp),
+		/** Pre-update database backup linked to the run; null when none was taken. */
+		backupFileName: t.Optional(t.Nullable(t.String())),
 	},
 	{ $id: "AdminUpdateHistoryEntry" },
 );
@@ -157,38 +160,14 @@ export const AdminUpdateCancelResponseSchema = t.Object(
 
 export type AdminUpdateCancelResponse = typeof AdminUpdateCancelResponseSchema.static;
 
-/** One component of a combined install: the version it runs now (null when none is recorded) and the version it will run. */
-export const AdminUpdateInstallAllComponentSchema = t.Object(
-	{
-		fromVersion: t.Nullable(t.String()),
-		toVersion: t.String(),
-	},
-	{ $id: "AdminUpdateInstallAllComponent" },
-);
-export const AdminUpdateInstallAllPlanComponentsSchema = t.Object(
-	{
-		server: AdminUpdateInstallAllComponentSchema,
-		web: AdminUpdateInstallAllComponentSchema,
-	},
-	{ $id: "AdminUpdateInstallAllPlanComponents" },
-);
-
-export type AdminUpdateInstallAllPlanComponents = typeof AdminUpdateInstallAllPlanComponentsSchema.static;
-
-/** The combined plan. Both components are required, so a plan that leaves one out does not validate. */
-export const AdminUpdateInstallAllPlanSchema = t.Object(
-	{
-		components: AdminUpdateInstallAllPlanComponentsSchema,
-		/** The API contract version both components speak once the install has finished. */
-		apiContractVersion: t.String(),
-		/** Streams playing now. `force` lets the restart go ahead anyway. */
-		activeStreams: t.Integer({ minimum: 0 }),
-		force: t.Boolean(),
-	},
-	{ $id: "AdminUpdateInstallAllPlan" },
-);
-
-export type AdminUpdateInstallAllPlan = typeof AdminUpdateInstallAllPlanSchema.static;
+export {
+	type AdminUpdateInstallAllComponent,
+	AdminUpdateInstallAllComponentSchema,
+	type AdminUpdateInstallAllPlan,
+	type AdminUpdateInstallAllPlanComponents,
+	AdminUpdateInstallAllPlanComponentsSchema,
+	AdminUpdateInstallAllPlanSchema,
+} from "./admin-update-plans";
 
 export const AdminUpdateInstallAllPreviewResponseSchema = t.Object(
 	{

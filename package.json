@@ -191,7 +191,7 @@
 		"lint:fix": "biome check --write .",
 		"check-types": "bun check",
 		"deadcode": "knip",
-		"test": "bun test",
+		"test": "bun test --isolate",
 		"coverage": "bun scripts/coverage-check.ts"
 	},
 	"dependencies": {

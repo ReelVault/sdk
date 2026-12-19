@@ -20,11 +20,16 @@ export function isValidPassword(password: string): boolean {
 	return password.length >= PASSWORD_MIN_LENGTH && password.length <= PASSWORD_MAX_LENGTH;
 }
 
+/** Maximum username length on public registration and the stored account name. */
+export const USERNAME_MAX_LENGTH = 32;
+/** Maximum display-name length for an account and its public profile row. */
+export const ACCOUNT_NAME_MAX_LENGTH = 100;
+
 export const RegisterRequestSchema = t.Object(
 	{
 		email: t.String({ format: "email" }),
 		password: t.String({ minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH }),
-		username: t.String({ minLength: 3 }),
+		username: t.String({ minLength: 3, maxLength: USERNAME_MAX_LENGTH }),
 	},
 	{ $id: "RegisterRequest" },
 );
@@ -33,7 +38,7 @@ export type RegisterRequest = typeof RegisterRequestSchema.static;
 
 export const SetupAdminRequestSchema = t.Object(
 	{
-		name: t.String({ minLength: 1 }),
+		name: t.String({ minLength: 1, maxLength: ACCOUNT_NAME_MAX_LENGTH }),
 		email: t.String({ format: "email" }),
 		password: t.String({ minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH }),
 	},
@@ -90,7 +95,7 @@ export const AuthProfileSchema = t.Object(
 	{
 		id: t.String(),
 		userId: t.String(),
-		name: t.String(),
+		name: t.String({ maxLength: ACCOUNT_NAME_MAX_LENGTH }),
 		avatarUrl: t.Nullable(t.String()),
 		policyId: t.Nullable(t.String()),
 		/** The rules the server enforces for this profile, resolved from its policy. */

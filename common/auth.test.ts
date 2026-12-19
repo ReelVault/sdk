@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import {
+	ACCOUNT_NAME_MAX_LENGTH,
+	AuthProfileSchema,
 	ChangePasswordRequestSchema,
 	isValidPassword,
 	PASSWORD_MAX_LENGTH,
@@ -12,6 +14,7 @@ import {
 	PluginLoginProvidersResponseSchema,
 	RegisterRequestSchema,
 	SetupAdminRequestSchema,
+	USERNAME_MAX_LENGTH,
 } from "./auth";
 
 describe("plugin login providers", () => {
@@ -123,6 +126,34 @@ describe("account password rules", () => {
 		expect(Value.Check(SetupAdminRequestSchema, { name: "Ada", email: "ada@example.com", password: overCap })).toBe(false);
 		expect(Value.Check(ChangePasswordRequestSchema, { currentPassword: "old-password", newPassword: atCap })).toBe(true);
 		expect(Value.Check(ChangePasswordRequestSchema, { currentPassword: "old-password", newPassword: overCap })).toBe(false);
+	});
+
+	test("username and name fields declare their maximum lengths", () => {
+		expect(USERNAME_MAX_LENGTH).toBe(32);
+		expect(ACCOUNT_NAME_MAX_LENGTH).toBe(100);
+
+		const usernameAtCap = "u".repeat(USERNAME_MAX_LENGTH);
+		expect(Value.Check(RegisterRequestSchema, { email: "ada@example.com", password: "password-1", username: usernameAtCap })).toBe(true);
+		expect(
+			Value.Check(RegisterRequestSchema, {
+				email: "ada@example.com",
+				password: "password-1",
+				username: "u".repeat(USERNAME_MAX_LENGTH + 1),
+			}),
+		).toBe(false);
+
+		const nameAtCap = "n".repeat(ACCOUNT_NAME_MAX_LENGTH);
+		expect(Value.Check(SetupAdminRequestSchema, { name: nameAtCap, email: "ada@example.com", password: "password-1" })).toBe(true);
+		expect(
+			Value.Check(SetupAdminRequestSchema, {
+				name: "n".repeat(ACCOUNT_NAME_MAX_LENGTH + 1),
+				email: "ada@example.com",
+				password: "password-1",
+			}),
+		).toBe(false);
+
+		expect(Value.Check(AuthProfileSchema.properties.name, nameAtCap)).toBe(true);
+		expect(Value.Check(AuthProfileSchema.properties.name, "n".repeat(ACCOUNT_NAME_MAX_LENGTH + 1))).toBe(false);
 	});
 
 	test("accepts 8-128 characters and rejects shorter, longer and empty passwords", () => {

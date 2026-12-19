@@ -18,6 +18,16 @@ export interface CompanyMetadataQuery {
 	limit?: number;
 }
 
+/**
+ * Applies the server's `1..COMPANY_METADATA_MAX_LIMIT` clamp to an integer
+ * limit; a non-integer passes through for the server's validation refusal.
+ */
+export function clampCompanyMetadataLimit(limit: number): number {
+	if (!Number.isInteger(limit)) return limit;
+
+	return Math.min(Math.max(limit, 1), COMPANY_METADATA_MAX_LIMIT);
+}
+
 export const CompanySchema = EntitySchema(
 	t.Object({
 		id: t.String(),

@@ -1,4 +1,10 @@
-import type { Company, CompanyFilters, CompanyMetadataQuery, CompanySorting } from "@sdk/common/companies.types";
+import {
+	type Company,
+	type CompanyFilters,
+	type CompanyMetadataQuery,
+	type CompanySorting,
+	clampCompanyMetadataLimit,
+} from "@sdk/common/companies.types";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
 import type { CursorPaginationQuery } from "@sdk/common/contract/pagination";
@@ -31,8 +37,10 @@ export class CompaniesClient extends BaseResource {
 	 * clamped to `1..COMPANY_METADATA_MAX_LIMIT`; a fractional value is rejected by the server.
 	 */
 	listMetadata(companyId: string, query?: CompanyMetadataQuery, requestOptions?: RequestOptions): Promise<MetadataWithNewContent[]> {
+		const limit = query?.limit === undefined ? undefined : clampCompanyMetadataLimit(query.limit);
+
 		return this._get(`/companies/${this.segment(companyId)}/metadata`, {
-			query,
+			query: limit === undefined ? query : { ...query, limit },
 			requestOptions,
 		});
 	}

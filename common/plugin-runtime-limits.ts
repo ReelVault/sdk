@@ -5,6 +5,7 @@
 export const PLUGIN_STORAGE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 export const PLUGIN_MAX_STORAGE_KEY_LENGTH = 128;
 export const PLUGIN_MAX_STORAGE_VALUE_BYTES = 64 * 1024;
+/** Maximum stored keys per plugin: creating one more key is refused and `list` returns at most this many. */
 export const PLUGIN_MAX_STORAGE_KEYS = 10_000;
 
 export const PLUGIN_MAX_BLOB_BYTES = 20 * 1024 * 1024;

@@ -4,6 +4,7 @@ import {
 	PLUGIN_MAX_BLOB_TOTAL_BYTES as MAX_BLOB_TOTAL_BYTES,
 	PLUGIN_MAX_CONTENT_TYPE_LENGTH as MAX_CONTENT_TYPE_LENGTH,
 	PLUGIN_MAX_STORAGE_KEY_LENGTH as MAX_STORAGE_KEY_LENGTH,
+	PLUGIN_MAX_STORAGE_KEYS as MAX_STORAGE_KEYS,
 	PLUGIN_MAX_STORAGE_VALUE_BYTES as MAX_STORAGE_VALUE_BYTES,
 	PLUGIN_STORAGE_KEY_PATTERN as STORAGE_KEY_PATTERN,
 } from "../../common/plugin-runtime-limits";
@@ -73,6 +74,12 @@ function assertWithinStorageQuota(context: StorageQuotaContext | undefined, repl
 
 export function setStoredValue(values: Map<string, string>, key: string, value: unknown, quotaContext?: StorageQuotaContext): void {
 	assertStorageKey(key);
+	// Contract limit; the production server still caps only `list` (follow-up).
+	if (!values.has(key) && values.size >= MAX_STORAGE_KEYS) {
+		fail("validation", "plugin.storage_quota_exceeded", `Plugin storage must not exceed ${MAX_STORAGE_KEYS} keys`, {
+			maxKeys: MAX_STORAGE_KEYS,
+		});
+	}
 	let serialized: string | undefined;
 	try {
 		serialized = JSON.stringify(value) as string | undefined;

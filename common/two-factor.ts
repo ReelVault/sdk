@@ -20,9 +20,12 @@ export type TwoFactorMethod = typeof TwoFactorMethodSchema.static;
 
 export const TWO_FACTOR_METHODS = ["totp", "backupCode"] as const;
 
+/** Maximum length of a two-factor code (TOTP or one-time backup code). */
+export const TWO_FACTOR_CODE_MAX_LENGTH = 64;
+
 /** `POST /auth/two-factor/verify`: the code for the chosen method. */
 export const TwoFactorVerifyRequestSchema = t.Object(
-	{ method: TwoFactorMethodSchema, code: t.String({ minLength: 1 }) },
+	{ method: TwoFactorMethodSchema, code: t.String({ minLength: 1, maxLength: TWO_FACTOR_CODE_MAX_LENGTH }) },
 	{ $id: "TwoFactorVerifyRequest", additionalProperties: false },
 );
 
@@ -30,7 +33,7 @@ export type TwoFactorVerifyRequest = typeof TwoFactorVerifyRequestSchema.static;
 
 /** `POST /me/two-factor/confirm`: a 6-digit authenticator code. */
 export const TwoFactorConfirmRequestSchema = t.Object(
-	{ code: t.String({ minLength: 6 }) },
+	{ code: t.String({ minLength: 6, maxLength: TWO_FACTOR_CODE_MAX_LENGTH }) },
 	{ $id: "TwoFactorConfirmRequest", additionalProperties: false },
 );
 

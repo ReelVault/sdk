@@ -52,7 +52,7 @@ jobs:
           status=0
           bun run lint > lint.log 2>&1 & p1=$!
           bun run check-types > types.log 2>&1 & p2=$!
-          bun test --randomize --path-ignore-patterns='**/tests/package-exports.test.ts' --path-ignore-patterns='**/common/fields.test.ts' > tests.log 2>&1 & p3=$!
+          bun test --isolate --randomize --path-ignore-patterns='**/tests/package-exports.test.ts' --path-ignore-patterns='**/common/fields.test.ts' > tests.log 2>&1 & p3=$!
           bun run build > build.log 2>&1 & p4=$!
           bun run deadcode > deadcode.log 2>&1 & p5=$!
           bun run check:contract > contract.log 2>&1 & p6=$!
@@ -65,7 +65,7 @@ jobs:
           # when the build itself succeeded (a failed build already fails this step).
           logs=(lint types tests build deadcode contract)
           if [ "$build_status" -eq 0 ]; then
-            bun test tests/package-exports.test.ts common/fields.test.ts > package.log 2>&1 || status=1
+            bun test --isolate tests/package-exports.test.ts common/fields.test.ts > package.log 2>&1 || status=1
             logs+=(package)
           fi
           for f in "${logs[@]}"; do

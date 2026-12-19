@@ -66,6 +66,28 @@ describe("companies client", () => {
 
 		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata?limit=100`, body: undefined }]);
 	});
+
+	test("listMetadata clamps out-of-range integer limits into 1..100 like the server", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.companies.listMetadata("comp/1", { limit: 0 });
+		await client.companies.listMetadata("comp/1", { limit: -5 });
+		await client.companies.listMetadata("comp/1", { limit: COMPANY_METADATA_MAX_LIMIT + 50 });
+
+		expect(sent).toEqual([
+			{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata?limit=1`, body: undefined },
+			{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata?limit=1`, body: undefined },
+			{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata?limit=100`, body: undefined },
+		]);
+	});
+
+	test("listMetadata leaves a fractional limit for the server's validation refusal", async () => {
+		const { client, sent } = recordingClient();
+
+		await client.companies.listMetadata("comp/1", { limit: 1.5 });
+
+		expect(sent).toEqual([{ method: "GET", url: `${BASE_URL}/companies/comp%2F1/metadata?limit=1.5`, body: undefined }]);
+	});
 });
 
 describe("genres client", () => {
