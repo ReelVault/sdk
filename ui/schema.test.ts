@@ -1,5 +1,35 @@
 import { describe, expect, test } from "bun:test";
-import { button, empty, numberField, selectField, switchField, text, textareaField, textField } from "./schema";
+import {
+	alert,
+	badge,
+	button,
+	card,
+	checkboxField,
+	code,
+	dateField,
+	defineSchema,
+	embed,
+	empty,
+	foreach,
+	grid,
+	heading,
+	list,
+	numberField,
+	row,
+	secretField,
+	section,
+	selectField,
+	separator,
+	stack,
+	stats,
+	switchField,
+	table,
+	tabs,
+	text,
+	textareaField,
+	textField,
+	when,
+} from "./schema";
 
 describe("ui field builders", () => {
 	test("builders stamp the input and keep the spec fields", () => {
@@ -55,6 +85,129 @@ describe("ui field builders", () => {
 		textField({ name: "title", label: "Title", rows: 3 });
 		// @ts-expect-error select fields carry no numeric bounds
 		selectField({ name: "severity", label: "Severity", options: [{ label: "Low", value: "low" }], step: 1 });
+	});
+
+	test("the remaining inputs stamp their own input kind", () => {
+		expect(checkboxField({ name: "agree", label: "Agree" })).toEqual({ type: "field", input: "checkbox", name: "agree", label: "Agree" });
+		expect(secretField({ name: "token", label: "Token" })).toEqual({ type: "field", input: "secret", name: "token", label: "Token" });
+		expect(dateField({ name: "since", label: "Since" })).toEqual({ type: "field", input: "date", name: "since", label: "Since" });
+	});
+});
+
+describe("layout builders", () => {
+	const children = [text("Hello")];
+
+	test("containers keep their children and spread only their own options", () => {
+		expect(stack(children)).toEqual({ type: "stack", children });
+		expect(stack(children, { gap: 2 })).toEqual({ type: "stack", children, gap: 2 });
+		expect(row(children)).toEqual({ type: "row", children });
+		expect(row(children, { gap: 1, align: "between" })).toEqual({ type: "row", children, gap: 1, align: "between" });
+		expect(grid(children)).toEqual({ type: "grid", children });
+		expect(grid(children, { columns: 3, gap: 2 })).toEqual({ type: "grid", children, columns: 3, gap: 2 });
+	});
+
+	test("titled containers include the title and description only when given", () => {
+		expect(card(children)).toEqual({ type: "card", children });
+		expect(card(children, { title: "Details", description: "Everything about it" })).toEqual({
+			type: "card",
+			children,
+			title: "Details",
+			description: "Everything about it",
+		});
+		expect(section(children)).toEqual({ type: "section", children });
+		expect(section(children, { title: "More" })).toEqual({ type: "section", children, title: "More" });
+	});
+
+	test("a container refuses options that belong to another one", () => {
+		// @ts-expect-error only grid carries a column count
+		stack(children, { columns: 2 });
+		// @ts-expect-error only row carries an alignment
+		grid(children, { align: "center" });
+		// @ts-expect-error a card has no tab items
+		card(children, { tabs: [] });
+	});
+});
+
+describe("text and data builders", () => {
+	test("single-node builders stamp their type and defaults", () => {
+		expect(separator()).toEqual({ type: "separator" });
+		expect(heading("Title")).toEqual({ type: "heading", text: "Title", level: 2 });
+		expect(heading("Subtitle", 3)).toEqual({ type: "heading", text: "Subtitle", level: 3 });
+		expect(text("Note")).toEqual({ type: "text", text: "Note", variant: "default" });
+		expect(text("Quiet", "muted")).toEqual({ type: "text", text: "Quiet", variant: "muted" });
+		expect(code("const a = 1;")).toEqual({ type: "code", text: "const a = 1;" });
+	});
+
+	test("tabs keep their labelled items", () => {
+		const items = [
+			{ label: "General", children: [text("General settings")] },
+			{ label: "Advanced", icon: "wrench", children: [] },
+		];
+		expect(tabs(items)).toEqual({ type: "tabs", tabs: items });
+	});
+
+	test("badge and alert spread their options", () => {
+		expect(badge("New")).toEqual({ type: "badge", text: "New" });
+		expect(badge("Failed", { variant: "destructive", icon: "x" })).toEqual({
+			type: "badge",
+			text: "Failed",
+			variant: "destructive",
+			icon: "x",
+		});
+		expect(alert()).toEqual({ type: "alert" });
+		expect(alert({ title: "Heads up", description: "It failed", variant: "destructive" })).toEqual({
+			type: "alert",
+			title: "Heads up",
+			description: "It failed",
+			variant: "destructive",
+		});
+	});
+
+	test("data display builders keep their source, columns and items", () => {
+		expect(stats([{ label: "Total", value: "3" }])).toEqual({ type: "stats", items: [{ label: "Total", value: "3" }] });
+		const columns = [
+			{ label: "Name", value: "row.name" },
+			{ label: "State", value: "row.state", variant: "badge" as const },
+		];
+		expect(table({ source: "data.items", columns })).toEqual({ type: "table", source: "data.items", columns });
+		expect(list({ source: "data.items", empty: "Nothing yet", item: [text("Line")] })).toEqual({
+			type: "list",
+			source: "data.items",
+			empty: "Nothing yet",
+			item: [text("Line")],
+		});
+	});
+
+	test("control-flow and embed builders nest their content", () => {
+		const item = [text("Row")];
+		expect(foreach("data.items", item)).toEqual({ type: "foreach", source: "data.items", item });
+		expect(embed("https://example.test/embed/{{data.id}}")).toEqual({ type: "embed", src: "https://example.test/embed/{{data.id}}" });
+		expect(embed("https://example.test/embed", { title: "Trailer", aspect: "square" })).toEqual({
+			type: "embed",
+			src: "https://example.test/embed",
+			title: "Trailer",
+			aspect: "square",
+		});
+		const condition = { left: "data.total", op: "gt" as const, right: 0 };
+		expect(when(condition, item)).toEqual({ type: "if", condition, content: item });
+		expect(when(condition, item, [text("Empty")])).toEqual({ type: "if", condition, content: item, otherwise: [text("Empty")] });
+	});
+
+	test("defineSchema returns the surface it was given", () => {
+		const surface = { body: [text("Hi")] };
+		expect(defineSchema(surface)).toBe(surface);
+	});
+});
+
+describe("button builder", () => {
+	test("keeps the label, action and optional presentation", () => {
+		expect(button("Reload", { type: "refresh" })).toEqual({ type: "button", label: "Reload", action: { type: "refresh" } });
+		expect(button("Submit", { type: "submit", path: "/reports" }, { variant: "outline" })).toEqual({
+			type: "button",
+			label: "Submit",
+			action: { type: "submit", path: "/reports" },
+			variant: "outline",
+		});
 	});
 });
 

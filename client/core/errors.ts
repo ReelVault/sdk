@@ -39,10 +39,16 @@ export class ReelVaultError extends Error {
 	public readonly requestId?: string | undefined;
 	/**
 	 * The catalogued {@link ErrorCode} of the error envelope, when the server
-	 * sent one this SDK catalogues. An uncatalogued server code stays
-	 * available only in the raw `data` payload (see `common/errors`).
+	 * sent one this SDK catalogues: {@link rawCode} narrowed to the catalog
+	 * (see `common/errors`).
 	 */
 	public readonly code?: ErrorCode | undefined;
+	/**
+	 * The envelope `code` exactly as received, catalogued or not. Plugin-authored
+	 * codes are never catalogued, so this is where they surface for a UI that
+	 * wants to display or log them instead of falling back to the status.
+	 */
+	public readonly rawCode?: string | undefined;
 	/** Interpolation values for the frontend translation of `code`. */
 	public readonly params?: Record<string, string | number | boolean | null> | undefined;
 	/**
@@ -77,7 +83,8 @@ export class ReelVaultError extends Error {
 		this.data = data;
 		this.url = url;
 		this.requestId = requestId;
-		this.code = getErrorCode(data);
+		this.rawCode = getRawErrorCode(data);
+		this.code = this.rawCode !== undefined && isErrorCode(this.rawCode) ? this.rawCode : undefined;
 		this.params = getErrorParams(data);
 		this.errors = getErrorErrors(data);
 		this.method = method;
@@ -111,6 +118,7 @@ export class ReelVaultError extends Error {
 			status: this.status,
 			statusText: this.statusText,
 			code: this.code,
+			rawCode: this.rawCode,
 			params: this.params,
 			errors: this.errors,
 			requestId: this.requestId,
@@ -393,13 +401,13 @@ function getErrorMessage(statusText: string, data: unknown, status: number): str
 	return statusText || `Request failed with status ${status}`;
 }
 
-function getErrorCode(data: unknown): ErrorCode | undefined {
+/** The envelope `code` as received, before it is narrowed to the catalog. */
+function getRawErrorCode(data: unknown): string | undefined {
 	if (!isRecord(data)) return undefined;
 
 	const code = readField(data, "code");
-	if (typeof code === "string" && isErrorCode(code)) return code;
 
-	return undefined;
+	return typeof code === "string" && code.length > 0 ? code : undefined;
 }
 
 function getErrorParams(data: unknown): Record<string, string | number | boolean | null> | undefined {

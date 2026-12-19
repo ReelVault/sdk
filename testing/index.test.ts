@@ -4478,6 +4478,29 @@ describe("extension points", () => {
 		expect(await host.runBeforeUserLogin({ ...viewer, method: "password" })).toEqual({ ...viewer, method: "password" });
 	});
 
+	test("a deletion hook sees the account and its profiles, may refuse, and cannot change the candidate", async () => {
+		const host = createPluginTestHost();
+		const seen: unknown[] = [];
+		host.hooks.beforeUserDelete(({ candidate }) => {
+			seen.push({ frozen: Object.isFrozen(candidate), profiles: candidate.profiles });
+			if (candidate.userId === "user-9") rejectPluginHook("The account still owns media requests");
+		});
+
+		const victim = {
+			userId: "user-9",
+			email: viewer.email,
+			name: "Ada",
+			role: "user" as const,
+			profiles: [{ id: "profile-1", name: "Ada" }],
+		};
+		await expect(host.runBeforeUserDelete(victim)).rejects.toMatchObject({ category: "forbidden", code: "plugin.hook_rejected" });
+		expect(await host.runBeforeUserDelete({ ...victim, userId: "user-10" })).toEqual({ ...victim, userId: "user-10" });
+		expect(seen).toEqual([
+			{ frozen: true, profiles: [{ id: "profile-1", name: "Ada" }] },
+			{ frozen: true, profiles: [{ id: "profile-1", name: "Ada" }] },
+		]);
+	});
+
 	test("a stream hook may lower the bitrate and the change reaches the next hook", async () => {
 		const host = createPluginTestHost();
 		host.hooks.beforeStreamInit(({ candidate: value }) => ({ ...value, maxBitrate: 4000 }));

@@ -43,6 +43,7 @@ import type {
 	SettingsUpdateCandidate,
 	StreamInitCandidate,
 	UserCreationCandidate,
+	UserDeletionCandidate,
 	UserLoginCandidate,
 	UserRegistrationCandidate,
 } from "../../plugin/hooks";
@@ -322,6 +323,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	private readonly beforeUserRegisterHooks = new Set<BeforeUserRegisterHook>();
 	private readonly beforeUserLoginHooks = new Set<Hook<UserLoginCandidate>>();
 	private readonly beforeUserCreateHooks = new Set<BeforeUserCreateHook>();
+	private readonly beforeUserDeleteHooks = new Set<Hook<UserDeletionCandidate>>();
 	private readonly beforeProfileCreateHooks = new Set<BeforeProfileCreateHook>();
 	private readonly beforeStreamInitHooks = new Set<BeforeStreamInitHook>();
 	private readonly beforeSeekHooks = new Set<BeforeSeekHook>();
@@ -760,6 +762,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		beforeUserRegisterHooks: this.beforeUserRegisterHooks,
 		beforeUserLoginHooks: this.beforeUserLoginHooks,
 		beforeUserCreateHooks: this.beforeUserCreateHooks,
+		beforeUserDeleteHooks: this.beforeUserDeleteHooks,
 		beforeProfileCreateHooks: this.beforeProfileCreateHooks,
 		beforeStreamInitHooks: this.beforeStreamInitHooks,
 		beforeSeekHooks: this.beforeSeekHooks,
@@ -1114,6 +1117,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 			this.beforeUserRegisterHooks,
 			this.beforeUserLoginHooks,
 			this.beforeUserCreateHooks,
+			this.beforeUserDeleteHooks,
 			this.beforeProfileCreateHooks,
 			this.beforeStreamInitHooks,
 			this.beforeSeekHooks,
@@ -1379,6 +1383,10 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 
 	runBeforeUserCreate(candidate: UserCreationCandidate): Promise<UserCreationCandidate> {
 		return this.runHook("beforeUserCreate", this.beforeUserCreateHooks, candidate);
+	}
+
+	runBeforeUserDelete(candidate: UserDeletionCandidate): Promise<UserDeletionCandidate> {
+		return this.runHook("beforeUserDelete", this.beforeUserDeleteHooks, candidate);
 	}
 
 	runBeforeProfileCreate(candidate: ProfileCreationCandidate): Promise<ProfileCreationCandidate> {

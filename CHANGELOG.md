@@ -219,6 +219,8 @@
 - **The e-mail pattern is exported** - `EMAIL_PATTERN` is exported from `@reelvault/sdk/common/schema-t`, the same pattern the `email` format registers, so the server and other consumers validate addresses against one source instead of copying the expression.
 - **Client requests carry a request id** - every request sends an `x-request-id` header, one id per request reused across retries and token refreshes (a caller-supplied header wins), and `ReelVaultError.requestId` falls back to it when the server echoes none, so a client-side failure can be matched to the server's logs.
 - **The dead `admin.log_not_found` code leaves the catalog** - `ERROR_CODES.adminLogNotFound` is removed; the server reports a missing admin log as `logs.file_not_found`.
+- **Plugins can refuse account deletion** - `PluginHooks.beforeUserDelete` runs before an account and its profiles are removed with a read-only candidate carrying the account (`userId`, `email`, `name`, `role`) and every profile the cascade deletes, and can refuse through `rejectPluginHook`; the test host exposes `runBeforeUserDelete`.
+- **Errors keep the server's raw code** - `ReelVaultError.rawCode` carries the envelope's `code` exactly as received (also in `toJSON()`), while `code` stays that value narrowed to the catalog, so a plugin-authored code the catalog does not know can be shown or logged instead of surviving only inside `data`.
 
 ### Fixes
 

@@ -12,9 +12,11 @@ import type {
 	BeforeSettingsUpdateHook,
 	BeforeStreamInitHook,
 	BeforeUserCreateHook,
+	BeforeUserDeleteHook,
 	BeforeUserLoginHook,
 	BeforeUserRegisterHook,
 	PluginHooks,
+	UserDeletionCandidate,
 	UserLoginCandidate,
 } from "../../plugin/hooks";
 import { PluginHookRejection } from "../../plugin/hooks";
@@ -35,6 +37,7 @@ export interface HooksCapabilityContext {
 	beforeUserRegisterHooks: Set<BeforeUserRegisterHook>;
 	beforeUserLoginHooks: Set<Hook<UserLoginCandidate>>;
 	beforeUserCreateHooks: Set<BeforeUserCreateHook>;
+	beforeUserDeleteHooks: Set<Hook<UserDeletionCandidate>>;
 	beforeProfileCreateHooks: Set<BeforeProfileCreateHook>;
 	beforeStreamInitHooks: Set<BeforeStreamInitHook>;
 	beforeSeekHooks: Set<BeforeSeekHook>;
@@ -74,6 +77,15 @@ export function createHooksCapability(context: HooksCapabilityContext): PluginHo
 		beforeUserCreate: (handler: BeforeUserCreateHook): void => {
 			context.useCapability("eventHandler");
 			context.beforeUserCreateHooks.add(handler);
+		},
+		beforeUserDelete: (handler: BeforeUserDeleteHook): void => {
+			context.useCapability("eventHandler");
+			// A read-only hook returns nothing; the adapter hands the same candidate back, so it is unchanged.
+			context.beforeUserDeleteHooks.add(async ({ candidate }) => {
+				await handler({ candidate });
+
+				return candidate;
+			});
 		},
 		beforeProfileCreate: (handler: BeforeProfileCreateHook): void => {
 			context.useCapability("eventHandler");
@@ -151,6 +163,7 @@ const HOOK_MUTABLE_FIELDS: Readonly<Record<string, readonly string[]>> = {
 	beforeUserRegister: ["email", "name"],
 	beforeUserLogin: [],
 	beforeUserCreate: ["name", "role"],
+	beforeUserDelete: [],
 	beforeProfileCreate: ["name"],
 	beforeStreamInit: ["mode", "maxBitrate", "audioStreamIndex", "subtitleId"],
 	beforeSeek: ["position"],

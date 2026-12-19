@@ -1,3 +1,4 @@
+import type { AccountRole } from "../common/auth-user";
 import type { LibraryType } from "../common/library-type";
 import type { CatalogMediaType } from "../common/media";
 import type { MetadataCandidate } from "../common/metadata";
@@ -103,6 +104,32 @@ export interface BeforeUserCreateContext {
 export type BeforeUserCreateHook = (
 	context: BeforeUserCreateContext,
 ) => UserCreationCandidate | undefined | Promise<UserCreationCandidate | undefined>;
+
+/** One profile removed together with its account, as `beforeUserDelete` sees it. */
+export interface UserDeletionProfile {
+	id: string;
+	name: string;
+}
+
+/**
+ * Candidate for `beforeUserDelete`, before the account and its profiles are
+ * removed. `profiles` lists every profile the deletion cascade takes with the
+ * account, so a plugin can clean up profile-scoped data in the same call.
+ */
+export interface UserDeletionCandidate {
+	userId: string;
+	email: string;
+	name: string;
+	role: AccountRole;
+	profiles: UserDeletionProfile[];
+}
+
+export interface BeforeUserDeleteContext {
+	readonly candidate: Readonly<UserDeletionCandidate>;
+}
+
+/** Read-only: the hook returns nothing, so a deletion can only be refused. Throw through `rejectPluginHook` to refuse it. */
+export type BeforeUserDeleteHook = (context: BeforeUserDeleteContext) => void | Promise<void>;
 
 /** Candidate for `beforeProfileCreate`. */
 export interface ProfileCreationCandidate {
@@ -239,6 +266,8 @@ export interface PluginHooks {
 	beforeUserLogin(handler: BeforeUserLoginHook): void;
 	/** May change `name` and `role`. Throw through `rejectPluginHook` to refuse the account. */
 	beforeUserCreate(handler: BeforeUserCreateHook): void;
+	/** Read-only. Throw through `rejectPluginHook` to refuse deleting the account and its profiles. */
+	beforeUserDelete(handler: BeforeUserDeleteHook): void;
 	/** May change `name`. Throw through `rejectPluginHook` to refuse the profile. */
 	beforeProfileCreate(handler: BeforeProfileCreateHook): void;
 	/** May change `mode`, `maxBitrate`, `audioStreamIndex` and `subtitleId`. Throw through `rejectPluginHook` to refuse the stream. */

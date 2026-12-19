@@ -11,6 +11,7 @@ import type {
 	PluginStreamMode,
 	StreamInitCandidate,
 	UserCreationCandidate,
+	UserDeletionCandidate,
 	UserLoginCandidate,
 	UserRegistrationCandidate,
 } from "./hooks";
@@ -40,7 +41,13 @@ const _hookProbes: [
 	IsAssignable<{ name: string; type: "local_videos"; paths: string[] }, LibraryCreationCandidate>,
 	IsAssignable<{ name: string; type: "music"; paths: string[] }, LibraryCreationCandidate>,
 	IsAssignable<"beforeUserRegister", keyof PluginHooks>,
+	IsAssignable<"beforeUserDelete", keyof PluginHooks>,
 	IsAssignable<"beforeWhatever", keyof PluginHooks>,
+	IsAssignable<
+		{ userId: string; email: string; name: string; role: "admin"; profiles: Array<{ id: string; name: string }> },
+		UserDeletionCandidate
+	>,
+	IsAssignable<{ userId: string; email: string; name: string; role: "owner"; profiles: [] }, UserDeletionCandidate>,
 	IsAssignable<{ userId: string; method: "plugin" }, PluginEventInput<"user.logged-in">>,
 	IsAssignable<{ userId: string; method: "sso" }, PluginEventInput<"user.logged-in">>,
 	IsAssignable<{ profileId: string; playlistId: string; metadataIds: string[]; action: "cleared" }, PluginEventInput<"playlist.changed">>,
@@ -65,7 +72,10 @@ const _hookProbes: [
 	true, // library of a local_videos type
 	false, // library of an unknown type
 	true, // hook name
+	true, // deletion hook name
 	false, // unknown hook name
+	true, // deletion candidate of an admin with a profile
+	false, // "owner" is not an account role
 	true, // user.logged-in with plugin method
 	false, // user.logged-in with unknown method
 	true, // playlist cleared

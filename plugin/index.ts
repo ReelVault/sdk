@@ -54,6 +54,8 @@ export type {
 	BeforeStreamInitHook,
 	BeforeUserCreateContext,
 	BeforeUserCreateHook,
+	BeforeUserDeleteContext,
+	BeforeUserDeleteHook,
 	BeforeUserLoginContext,
 	BeforeUserLoginHook,
 	BeforeUserRegisterContext,
@@ -70,6 +72,8 @@ export type {
 	SettingsUpdateCandidate,
 	StreamInitCandidate,
 	UserCreationCandidate,
+	UserDeletionCandidate,
+	UserDeletionProfile,
 	UserLoginCandidate,
 	UserRegistrationCandidate,
 } from "./hooks";
