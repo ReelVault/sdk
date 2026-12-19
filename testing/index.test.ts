@@ -4944,6 +4944,50 @@ describe("extension points", () => {
 		});
 	});
 
+	test("http.fetch defaults to 60 requests per minute when neither options nor the manifest set a quota", async () => {
+		let current = Date.parse("2026-01-01T00:00:00.000Z");
+		const host = createPluginManifestTestHost(
+			{ apiVersion: 1, capabilities: ["httpFetch"], hosts: ["api.example.com"] },
+			{ now: () => current, http: { responders: [() => ({ status: 200, body: "ok" })] } },
+		);
+
+		for (let index = 0; index < 60; index += 1) {
+			expect((await host.http.fetch(`https://api.example.com/${index}`)).status).toBe(200);
+		}
+		await expect(host.http.fetch("https://api.example.com/over")).rejects.toMatchObject({
+			category: "too_many_requests",
+			code: "plugin.http.rate_limited",
+			params: { plugin: "test-plugin", max: 60, retryAfterSeconds: 60 },
+		});
+
+		current += 60_000;
+		expect((await host.http.fetch("https://api.example.com/next")).status).toBe(200);
+	});
+
+	test("an explicit option quota overrides the manifest HTTP quota", async () => {
+		let current = Date.parse("2026-01-01T00:00:00.000Z");
+		const host = createPluginManifestTestHost(
+			{ apiVersion: 2, capabilities: ["httpFetch"], hosts: ["api.example.com"], quotas: { httpRequestsPerMinute: 1 } },
+			{
+				capabilities: { granted: ["httpFetch"] },
+				now: () => current,
+				http: { requestsPerMinute: 3, responders: [() => ({ status: 200, body: "ok" })] },
+			},
+		);
+
+		for (let index = 0; index < 3; index += 1) {
+			expect((await host.http.fetch(`https://api.example.com/${index}`)).status).toBe(200);
+		}
+		await expect(host.http.fetch("https://api.example.com/over")).rejects.toMatchObject({
+			category: "too_many_requests",
+			code: "plugin.http.rate_limited",
+			params: { plugin: "test-plugin", max: 3, retryAfterSeconds: 60 },
+		});
+
+		current += 60_000;
+		expect((await host.http.fetch("https://api.example.com/next")).status).toBe(200);
+	});
+
 	test("the shared request context scopes profile policies and history like the server", async () => {
 		const host = createPluginTestHost({ declaredCapabilities: ["historyRead", "profilePolicy"] });
 		host.profilePolicies.defineRule({ key: "cap", type: "boolean", default: true });

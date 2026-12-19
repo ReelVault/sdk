@@ -26,6 +26,8 @@ export interface PluginOperationRegistration {
  * The manifest facts the test host derives its defaults from. A full
  * `PluginManifest` is assignable to this shape; of the quotas, `storageBytes`
  * and `httpRequestsPerMinute` are read, as are the declared HTTP `hosts`.
+ * Omitted `httpRequestsPerMinute` defaults to 60 requests per minute like the
+ * server, while omitted `storageBytes` leaves storage unbounded.
  */
 export interface PluginTestHostManifestOptions {
 	/** Manifest contract version the plugin was written against, exposed as `host.apiVersion`. */
@@ -85,7 +87,7 @@ export interface PluginTestHostLimits {
 export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfig> {
 	/** The plugin's own configuration, exposed as `host.config` and handed to providers at registration. Host options never land here. */
 	config?: Config | undefined;
-	/** Manifest facts to derive defaults from (declared capabilities, `apiVersion`, storage quota), each overridable explicitly. */
+	/** Manifest facts to derive defaults from (declared capabilities, `apiVersion`, HTTP and storage quotas), each overridable explicitly. */
 	manifest?: PluginTestHostManifestOptions | undefined;
 	/**
 	 * Declared/granted capabilities, following the server's consent model:
@@ -118,7 +120,7 @@ export interface PluginTestHostOptions<Config extends PluginConfig = PluginConfi
 				 * unrestricted); with no manifest at all fetches stay unrestricted.
 				 */
 				hosts?: readonly string[] | undefined;
-				/** Outbound requests per fixed one-minute window before `plugin.http.rate_limited`; unset (or the manifest quota) means unbounded. */
+				/** Outbound requests per fixed one-minute window before `plugin.http.rate_limited`; wins over the manifest quota and defaults to 60 when neither is set. */
 				requestsPerMinute?: number | undefined;
 		  }
 		| undefined;

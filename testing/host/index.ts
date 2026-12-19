@@ -198,6 +198,16 @@ import { wireCapabilities } from "./wiring";
 
 /** Default `runJob` budget, mirroring the production worker-pool default. */
 const JOB_TIMEOUT_MS = 5 * 60_000;
+/** HTTP requests allowed per fixed one-minute window when neither options nor the manifest set a quota, matching production. */
+const DEFAULT_HTTP_REQUESTS_PER_MINUTE = 60;
+
+function resolveHttpRequestsPerMinute(requestsPerMinute: number | undefined): number {
+	if (typeof requestsPerMinute !== "number" || !Number.isFinite(requestsPerMinute) || requestsPerMinute < 0) {
+		return DEFAULT_HTTP_REQUESTS_PER_MINUTE;
+	}
+
+	return Math.floor(requestsPerMinute);
+}
 
 /**
  * The one lock key every blob operation queues on. Production keys its blob
@@ -344,7 +354,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	private readonly legacyGrant: boolean;
 	/** Declared outbound hosts when enforced (`[]` grants none); `undefined` leaves fetches unrestricted, like a legacy v1 manifest. */
 	private readonly httpHosts: readonly string[] | undefined;
-	private readonly httpRequestsPerMinute: number | undefined;
+	private readonly httpRequestsPerMinute: number;
 	private httpQuotaWindowStart: number | undefined;
 	private httpQuotaCount = 0;
 	private disposed = false;
@@ -820,11 +830,7 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 		// unrestricted.
 		const httpHosts = options.http?.hosts ?? manifest?.hosts ?? (manifest !== undefined && requiresPermissionCoverage ? [] : undefined);
 		this.httpHosts = httpHosts === undefined ? undefined : [...httpHosts];
-		const httpRequestsPerMinute = options.http?.requestsPerMinute ?? manifest?.quotas?.httpRequestsPerMinute;
-		this.httpRequestsPerMinute =
-			typeof httpRequestsPerMinute === "number" && Number.isFinite(httpRequestsPerMinute) && httpRequestsPerMinute >= 0
-				? Math.floor(httpRequestsPerMinute)
-				: undefined;
+		this.httpRequestsPerMinute = resolveHttpRequestsPerMinute(options.http?.requestsPerMinute ?? manifest?.quotas?.httpRequestsPerMinute);
 		// An omitted manifest `apiVersion` resolves to the first version, as the
 		// server host reports it; only an explicit version reports later ones.
 		this.resolvedApiVersion = options.apiVersion ?? manifest?.apiVersion ?? PLUGIN_MANIFEST_API_VERSIONS[0] ?? 1;
@@ -1032,25 +1038,24 @@ export class PluginTestHost<Config extends PluginConfig = PluginConfig> implemen
 	/**
 	 * The HTTP gate after the capability check, in the server's order: the
 	 * per-minute quota is spent first (a fixed window on the injected clock,
-	 * refused with `plugin.http.rate_limited`), then the declared hosts decide
+	 * defaulting to 60 requests per minute and refused with
+	 * `plugin.http.rate_limited`), then the declared hosts decide
 	 * (`plugin.http.host_not_declared`). No real network is involved either way.
 	 */
 	private assertHttpRequestAllowed(capture: PluginTestHostHttpCapture): void {
-		if (this.httpRequestsPerMinute !== undefined) {
-			const now = this.now();
-			if (this.httpQuotaWindowStart === undefined || now - this.httpQuotaWindowStart >= 60_000) {
-				this.httpQuotaWindowStart = now;
-				this.httpQuotaCount = 0;
-			}
-			if (this.httpQuotaCount >= this.httpRequestsPerMinute) {
-				fail("too_many_requests", "plugin.http.rate_limited", `Plugin '${TEST_PLUGIN_ID}' exceeded its HTTP request quota`, {
-					plugin: TEST_PLUGIN_ID,
-					max: this.httpRequestsPerMinute,
-					retryAfterSeconds: Math.ceil((this.httpQuotaWindowStart + 60_000 - now) / 1000),
-				});
-			}
-			this.httpQuotaCount++;
+		const now = this.now();
+		if (this.httpQuotaWindowStart === undefined || now - this.httpQuotaWindowStart >= 60_000) {
+			this.httpQuotaWindowStart = now;
+			this.httpQuotaCount = 0;
 		}
+		if (this.httpQuotaCount >= this.httpRequestsPerMinute) {
+			fail("too_many_requests", "plugin.http.rate_limited", `Plugin '${TEST_PLUGIN_ID}' exceeded its HTTP request quota`, {
+				plugin: TEST_PLUGIN_ID,
+				max: this.httpRequestsPerMinute,
+				retryAfterSeconds: Math.ceil((this.httpQuotaWindowStart + 60_000 - now) / 1000),
+			});
+		}
+		this.httpQuotaCount++;
 		if (this.httpHosts === undefined) return;
 
 		let url: URL;
@@ -1458,12 +1463,13 @@ export function createPluginTestHost<Config extends PluginConfig = PluginConfig>
 /**
  * A test host derived from a manifest: its declared capabilities, `apiVersion`,
  * HTTP hosts/quotas and storage quota come from the manifest unless `options`
- * overrides them. Unlike {@link createPluginTestHost} without a manifest, this
- * is never permissive — a manifest that declares no capabilities gates every
- * capability-gated host method off. Grants follow the server: a v2 manifest
- * grants nothing by default (pass `capabilities: { granted }` or
- * `legacyGrant: true` to opt in), while a v1/omitted-version manifest
- * auto-grants its declarations.
+ * overrides them; omitted HTTP quotas default to 60 requests per minute as on
+ * the server, while an omitted storage quota stays unbounded. Unlike
+ * {@link createPluginTestHost} without a manifest, this is never permissive — a
+ * manifest that declares no capabilities gates every capability-gated host
+ * method off. Grants follow the server: a v2 manifest grants nothing by default
+ * (pass `capabilities: { granted }` or `legacyGrant: true` to opt in), while a
+ * v1/omitted-version manifest auto-grants its declarations.
  */
 export function createPluginManifestTestHost<Config extends PluginConfig = PluginConfig>(
 	manifest: PluginTestHostManifestOptions,

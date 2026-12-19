@@ -243,16 +243,17 @@ export interface PluginManifest {
 	/**
 	 * Per-plugin resource limits. Every given value must be finite, greater than
 	 * zero and no higher than its ceiling (storage 1 GiB, HTTP 10,000/minute,
-	 * CPU 300,000 ms/call, memory 512 MiB); omitted limits use server defaults.
-	 * `storageBytes` and `httpRequestsPerMinute` are enforced by the capability
-	 * host; `cpuMsPerCall` and `memoryBytes` are validated at install but not
-	 * yet enforced.
+	 * CPU 300,000 ms/call, memory 512 MiB). Omitted `httpRequestsPerMinute`
+	 * defaults to 60/minute at runtime, while omitted `storageBytes` has no
+	 * server default. `storageBytes` and `httpRequestsPerMinute` are enforced by
+	 * the capability host; `cpuMsPerCall` and `memoryBytes` are validated at
+	 * install but not yet enforced.
 	 */
 	quotas?:
 		| {
-				/** Combined key-value and blob budget in bytes (enforced). */
+				/** Combined key-value and blob budget in bytes (enforced; omitted means no server default). */
 				storageBytes?: number | undefined;
-				/** Outbound HTTP calls per minute (enforced). */
+				/** Outbound HTTP calls per minute (enforced; omitted defaults to 60/minute). */
 				httpRequestsPerMinute?: number | undefined;
 				/** CPU budget per capability call in milliseconds (validated, not yet enforced). */
 				cpuMsPerCall?: number | undefined;

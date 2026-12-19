@@ -153,7 +153,7 @@ export const PluginQuotaUsageSchema = t.Object(
 		storageBytes: t.Number(),
 		/** Requests consumed in the current one-minute window. */
 		httpRequests: t.Number(),
-		/** Seconds until the HTTP window resets; absent until the first request starts a window, or when no quota is declared. */
+		/** Seconds until the HTTP window resets; absent until the first request starts a window. */
 		httpResetSeconds: t.Optional(t.Number()),
 	},
 	{ $id: "PluginQuotaUsage" },
