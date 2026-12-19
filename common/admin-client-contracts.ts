@@ -2,16 +2,31 @@ import type { TSchema } from "@sinclair/typebox";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
-/** Filters of the admin audit export; the server caps the export at 10 000 entries. */
+/**
+ * Filters of the admin audit export; the server caps the export at 10 000 entries.
+ * The schema keeps wide string types: the export route applies the server's
+ * wire bounds (`AuditFilterFields`): `resourceType` up to 100 characters,
+ * `actorUserId` up to 128, `ipAddress` up to 45, `requestId` up to 128, `q`
+ * up to 200, and `from`/`to` as ISO 8601 date-time strings. The audit list
+ * route caps `ipAddress` and `requestId` at the same lengths and takes
+ * `actorUserId` as an `IdListSchema` value.
+ */
 export const AdminAuditExportQuerySchema = t.Object(
 	{
 		action: t.Optional(t.Union([t.Literal("create"), t.Literal("update"), t.Literal("delete")])),
+		/** Resource type, up to 100 characters on the export route. */
 		resourceType: t.Optional(t.String()),
+		/** Actor user id, up to 128 characters on the export route. */
 		actorUserId: t.Optional(t.String()),
+		/** Client IP, up to 45 characters on the list and export routes. */
 		ipAddress: t.Optional(t.String()),
+		/** Request id, up to 128 characters on the list and export routes. */
 		requestId: t.Optional(t.String()),
+		/** Search text, up to 200 characters on the export and list routes. */
 		q: t.Optional(t.String()),
+		/** ISO 8601 date-time lower bound. */
 		from: t.Optional(t.String()),
+		/** ISO 8601 date-time upper bound. */
 		to: t.Optional(t.String()),
 		format: t.Optional(t.Union([t.Literal("csv"), t.Literal("jsonl")])),
 	},
@@ -40,13 +55,22 @@ export const OrphanSidecarSchema = t.Object(
 
 export type OrphanSidecar = typeof OrphanSidecarSchema.static;
 
+/**
+ * Query of the admin orphan-sidecar list and export. The server route applies
+ * tighter wire bounds than this wide schema: `libraryId` up to 128 characters,
+ * `q` up to 200, and `fields` up to 2048 via `FieldsSchema`; `limit` is capped
+ * at 200 by this schema.
+ */
 export const OrphanSidecarsQuerySchema = t.Object(
 	{
 		page: t.Optional(t.IntegerString({ minimum: 1 })),
 		limit: t.Optional(t.IntegerString({ minimum: 1, maximum: 200 })),
+		/** Field projection, up to 2048 characters on the server route. */
 		fields: t.Optional(t.String()),
+		/** Library id, up to 128 characters on the server route. */
 		libraryId: t.Optional(t.String()),
 		type: t.Optional(SidecarTypeSchema),
+		/** Search text, up to 200 characters on the server route. */
 		q: t.Optional(t.String()),
 		sortBy: t.Optional(t.Union([t.Literal("path"), t.Literal("type"), t.Literal("size"), t.Literal("modifiedAt"), t.Literal("library")])),
 		sortOrder: t.Optional(t.Union([t.Literal("asc"), t.Literal("desc")])),

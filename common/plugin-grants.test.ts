@@ -1,7 +1,14 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
-import { type ApprovePluginGrantBody, ApprovePluginGrantBodySchema, PluginGrantViewSchema } from "./plugin-grants";
+import {
+	type ApprovePluginGrantBody,
+	ApprovePluginGrantBodySchema,
+	type PluginGrantScope,
+	PluginGrantScopeSchema,
+	type PluginGrantView,
+	PluginGrantViewSchema,
+} from "./plugin-grants";
 import {
 	PLUGIN_CAPABILITIES,
 	PLUGIN_MANIFEST_API_VERSIONS,
@@ -62,5 +69,38 @@ describe("plugin grant schemas", () => {
 				actions: { approve: { allowed: true }, revoke: { allowed: false, code: "plugin.consent_not_granted" } },
 			}),
 		).toBe(false);
+	});
+
+	test("the consent view carries the optional hashed manifest scope", () => {
+		const scope = {
+			hosts: ["api.example.com"],
+			quotas: { httpRequestsPerMinute: 30, storageBytes: 1024 },
+			routes: [{ method: "GET", path: "/search", access: "user" }],
+			providers: [{ id: "tmdb", kind: "metadata" }],
+			operations: [{ id: "search.query", phase: "around", priority: 10 }],
+			csp: { "img-src": ["https://cdn.example.com"], "connect-src": [] },
+		};
+		const view = {
+			pluginId: "org.example.grants",
+			apiVersion: 2,
+			capabilities: ["httpRoute", "metadataProvider"],
+			permissions: [{ name: "httpRoute", reason: "Serves the search route" }],
+			scope,
+			currentHash: "hash",
+			status: "consent_required",
+			grant: null,
+			actions: { approve: { allowed: true }, revoke: { allowed: false, code: "plugin.consent_not_granted" } },
+		};
+
+		expect(Value.Check(PluginGrantScopeSchema, scope)).toBe(true);
+		expect(Value.Check(PluginGrantViewSchema, view)).toBe(true);
+		expectTypeOf<NonNullable<PluginGrantView["scope"]>>().toEqualTypeOf<PluginGrantScope>();
+		expect(Value.Check(PluginGrantScopeSchema, { ...scope, hosts: [1] })).toBe(false);
+		expect(Value.Check(PluginGrantScopeSchema, { ...scope, quotas: { httpRequestsPerMinute: "30" } })).toBe(false);
+		expect(Value.Check(PluginGrantScopeSchema, { ...scope, routes: [{ method: "GET", path: "/search" }] })).toBe(false);
+		expect(Value.Check(PluginGrantScopeSchema, { ...scope, providers: [{ id: "tmdb" }] })).toBe(false);
+		expect(Value.Check(PluginGrantScopeSchema, { ...scope, operations: [{ id: "search.query" }] })).toBe(false);
+		expect(Value.Check(PluginGrantScopeSchema, { ...scope, csp: { "img-src": "https://cdn.example.com" } })).toBe(false);
+		expect(Value.Check(PluginGrantViewSchema, { ...view, scope: { ...scope, hosts: "api.example.com" } })).toBe(false);
 	});
 });

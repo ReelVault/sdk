@@ -66,6 +66,64 @@ export const PluginGrantViewActionsSchema = t.Object(
 
 export type PluginGrantViewActions = typeof PluginGrantViewActionsSchema.static;
 
+/** One declared route of the consent scope; the server preserves its method, path and access level. */
+export const PluginGrantScopeRouteSchema = t.Object(
+	{
+		method: t.String(),
+		path: t.String(),
+		access: t.String(),
+	},
+	{ $id: "PluginGrantScopeRoute" },
+);
+
+export type PluginGrantScopeRoute = typeof PluginGrantScopeRouteSchema.static;
+
+/** One declared provider of the consent scope. */
+export const PluginGrantScopeProviderSchema = t.Object(
+	{
+		id: t.String(),
+		kind: t.String(),
+	},
+	{ $id: "PluginGrantScopeProvider" },
+);
+
+export type PluginGrantScopeProvider = typeof PluginGrantScopeProviderSchema.static;
+
+/** One declared operation of the consent scope. */
+export const PluginGrantScopeOperationSchema = t.Object(
+	{
+		id: t.String(),
+		phase: t.String(),
+		priority: t.Optional(t.Number()),
+	},
+	{ $id: "PluginGrantScopeOperation" },
+);
+
+export type PluginGrantScopeOperation = typeof PluginGrantScopeOperationSchema.static;
+
+/**
+ * A subset of the manifest declarations beyond capabilities and permission
+ * reasons that the consent hash covers: outbound hosts, quotas, routes,
+ * providers, operations and CSP sources. The server hash also covers
+ * dependencies, conflicts, service contracts and the UI manifest path/content
+ * hash, which are not part of this scope view. The server normalizes missing
+ * lists and records to empty ones; the view carries the scope optionally so a
+ * response from a server that does not yet send it still validates.
+ */
+export const PluginGrantScopeSchema = t.Object(
+	{
+		hosts: t.Array(t.String()),
+		quotas: t.Record(t.String(), t.Number()),
+		routes: t.Array(PluginGrantScopeRouteSchema),
+		providers: t.Array(PluginGrantScopeProviderSchema),
+		operations: t.Array(PluginGrantScopeOperationSchema),
+		csp: t.Record(t.String(), t.Array(t.String())),
+	},
+	{ $id: "PluginGrantScope" },
+);
+
+export type PluginGrantScope = typeof PluginGrantScopeSchema.static;
+
 /**
  * Consent view: the declarations from the manifest, the hash they produce and
  * the stored grant. `actions` is server-owned; the client only renders it.
@@ -77,6 +135,8 @@ export const PluginGrantViewSchema = t.Object(
 		apiVersion: literalUnionSchema(PLUGIN_MANIFEST_API_VERSION_RECORDS),
 		capabilities: t.Array(t.String()),
 		permissions: t.Array(PluginGrantViewPermissionsItemSchema),
+		/** The declared hosts, quotas, routes, providers, operations and CSP the current hash covers. */
+		scope: t.Optional(PluginGrantScopeSchema),
 		currentHash: t.String(),
 		status: PluginGrantStatusSchema,
 		grant: t.Union([PluginGrantStoredSchema, t.Null()]),

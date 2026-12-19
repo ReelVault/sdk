@@ -25,7 +25,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write # required for npm provenance
+      id-token: write # required for npm provenance and GitHub attestations
+      attestations: write # required for GitHub artifact attestations
+      artifact-metadata: write # required for GitHub attestation storage records
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -65,6 +67,34 @@ jobs:
       - name: Build
         run: bun run build
 
+      # npm sbom reads npm's lockfile; resolve the npm dependency graph into a
+      # lockfile without touching the Bun-installed node_modules, then emit only
+      # the runtime tree in the SBOM without affecting the release tarball.
+      - name: Generate CycloneDX SBOM
+        run: |
+          mkdir -p artifacts
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --legacy-peer-deps
+          npm sbom --package-lock-only --sbom-format=cyclonedx --omit=dev > artifacts/sdk.cdx.json
+          rm -f package-lock.json
+
+      # The attested artefact is the exact tarball npm publishes: dist/ is
+      # already built, so skip prepack instead of rebuilding it.
+      - name: Pack release tarball
+        run: npm pack --ignore-scripts --pack-destination artifacts
+
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: artifacts/*.tgz
+
+      - name: Attest CycloneDX SBOM
+        uses: actions/attest@v4
+        with:
+          subject-path: artifacts/*.tgz
+          sbom-path: artifacts/sdk.cdx.json
+
       # Tag a release as v1.2.3 to stage @reelvault/sdk@1.2.3; approve with `npm stage approve`.
+      # The tarball was already built, packed and attested above; skipping lifecycle
+      # scripts keeps prepack from rebuilding/replacing it at publish time.
       - name: Stage on npm
-        run: npm stage publish --provenance --access public
+        run: npm stage publish --ignore-scripts --provenance --access public

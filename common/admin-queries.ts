@@ -99,7 +99,16 @@ export const AdminAuditQuerySchema = t.Composite(
 
 export type AdminAuditQuery<F extends string = string> = Omit<AdminQuery<typeof AdminAuditQuerySchema.static>, "fields"> & FieldsQuery<F>;
 
-/** `GET /admin/logs` — tail-window filters; `exclude` names levels to leave out. */
+/**
+ * `GET /admin/logs` — tail-window filters; `exclude` names levels to leave out.
+ * The server route validates this schema directly and leaves `level`/`module`
+ * wide: `level` matches a comma-separated list of pino level names (`trace`,
+ * `debug`, `info`, `warn`, `error`, `fatal`) or `errors` (warn/error/fatal),
+ * matched case-insensitively, while the literal `all` is tested before
+ * lowercasing and must be lowercase; `module` matches a log module
+ * case-insensitively; `q` is capped at 200 characters and `exclude` uses
+ * `NameListSchema` (10 names of at most 64 characters each).
+ */
 export const AdminLogsQuerySchema = t.Composite(
 	[
 		PaginationQuerySchema,
@@ -108,7 +117,9 @@ export const AdminLogsQuerySchema = t.Composite(
 		DateRangeSchema,
 		t.Object({
 			fileId: t.Optional(IdListSchema),
+			/** Comma-separated pino level names or `errors` (case-insensitive), or the lowercase literal `all`. */
 			level: t.Optional(t.String()),
+			/** Module name, matched exactly and case-insensitively. */
 			module: t.Optional(t.String()),
 			exclude: t.Optional(NameListSchema),
 		}),

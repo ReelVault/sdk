@@ -63,7 +63,12 @@ export const CopyProfilePreferencesSchema = t.Object(
 
 export type CopyProfilePreferences = typeof CopyProfilePreferencesSchema.static;
 
-/** A profile PIN being set: 4-8 digits. Every client enters digits only, so a PIN outside this rule cannot be created or changed. */
+/**
+ * A profile PIN being set: 4-8 digits. Every client enters digits only, so a
+ * PIN outside this rule cannot be created or changed. The minimum stays 4
+ * digits (not raised to 6); the server allows 10 wrong attempts per 15-minute
+ * window.
+ */
 export const ProfilePinSchema = t.String({ minLength: 4, maxLength: 8, pattern: "^[0-9]{4,8}$", $id: "ProfilePin" });
 
 export const CreateProfileSchema = t.Object(

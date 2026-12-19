@@ -10,6 +10,8 @@
  * `@reelvault/sdk/ui` (`defineSchema`, `textField`, `button`, …) and the plugin
  * build emits JSON.
  */
+
+import type { PluginConfigFieldPattern } from "./config";
 import type {
 	PluginLocalizedText,
 	PluginSchemaActionType,
@@ -93,6 +95,14 @@ export interface PluginSchemaField {
 	max?: number | undefined;
 	step?: number | undefined;
 	rows?: number | undefined;
+	/**
+	 * Text constraints the host form applies as input guidance; a plugin route
+	 * still validates the submitted value because UI validation is not a security
+	 * boundary.
+	 */
+	minLength?: number | undefined;
+	maxLength?: number | undefined;
+	pattern?: PluginConfigFieldPattern | undefined;
 	/** Grid span inside a `grid` node. */
 	colspan?: 1 | 2 | 3 | 4 | undefined;
 	hiddenIf?: PluginSchemaCondition | undefined;

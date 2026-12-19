@@ -20,6 +20,7 @@
  * ```
  */
 
+import type { PluginConfigFieldPattern } from "../plugin/config";
 import type {
 	PluginSchemaButtonNode,
 	PluginSchemaField,
@@ -36,18 +37,30 @@ export function defineSchema(surface: PluginUiSchemaSurface): PluginUiSchemaSurf
 type FieldOption = NonNullable<PluginSchemaField["options"]>[number];
 
 /** The fields every input accepts; the discriminated parts are added per builder below. */
-type BaseFieldSpec = Omit<PluginSchemaField, "input" | "options" | "min" | "max" | "step" | "rows">;
+type TextConstraintFields = "minLength" | "maxLength" | "pattern";
 
-/** A plain input: no options, numeric bounds or row count. */
+type BaseFieldSpec = Omit<PluginSchemaField, "input" | "options" | "min" | "max" | "step" | "rows" | TextConstraintFields>;
+
+/** A plain input: no options, numeric bounds, row count or text constraints. */
 type PlainFieldSpec = BaseFieldSpec & {
 	options?: undefined;
 	min?: undefined;
 	max?: undefined;
 	step?: undefined;
 	rows?: undefined;
+	minLength?: undefined;
+	maxLength?: undefined;
+	pattern?: undefined;
 };
 
-type TextareaFieldSpec = Omit<PlainFieldSpec, "rows"> & { rows?: number | undefined };
+/** Text-like inputs can constrain length and match a pattern. */
+type TextFieldSpec = Omit<PlainFieldSpec, TextConstraintFields> & {
+	minLength?: number | undefined;
+	maxLength?: number | undefined;
+	pattern?: PluginConfigFieldPattern | undefined;
+};
+
+type TextareaFieldSpec = Omit<TextFieldSpec, "rows"> & { rows?: number | undefined };
 
 type NumberFieldSpec = Omit<PlainFieldSpec, "min" | "max" | "step"> & {
 	min?: number | undefined;
@@ -58,11 +71,11 @@ type NumberFieldSpec = Omit<PlainFieldSpec, "min" | "max" | "step"> & {
 /** A select must carry at least one option, or it renders an empty dropdown. */
 type SelectFieldSpec = Omit<PlainFieldSpec, "options"> & { options: [FieldOption, ...FieldOption[]] };
 
-type FieldSpec = PlainFieldSpec | TextareaFieldSpec | NumberFieldSpec | SelectFieldSpec;
+type FieldSpec = TextFieldSpec | TextareaFieldSpec | NumberFieldSpec | SelectFieldSpec;
 
 const fieldNode = (input: PluginSchemaField["input"], field: FieldSpec): PluginSchemaFieldNode => ({ type: "field", input, ...field });
 
-export const textField = (field: PlainFieldSpec): PluginSchemaFieldNode => fieldNode("text", field);
+export const textField = (field: TextFieldSpec): PluginSchemaFieldNode => fieldNode("text", field);
 
 export const textareaField = (field: TextareaFieldSpec): PluginSchemaFieldNode => fieldNode("textarea", field);
 
@@ -74,7 +87,7 @@ export const switchField = (field: PlainFieldSpec): PluginSchemaFieldNode => fie
 
 export const checkboxField = (field: PlainFieldSpec): PluginSchemaFieldNode => fieldNode("checkbox", field);
 
-export const secretField = (field: PlainFieldSpec): PluginSchemaFieldNode => fieldNode("secret", field);
+export const secretField = (field: TextFieldSpec): PluginSchemaFieldNode => fieldNode("secret", field);
 
 export const dateField = (field: PlainFieldSpec): PluginSchemaFieldNode => fieldNode("date", field);
 

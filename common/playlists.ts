@@ -107,7 +107,16 @@ export const PLAYLIST_ITEM_INCLUDES = ["metadata", "state"] as const;
 
 export type PlaylistItemInclude = (typeof PLAYLIST_ITEM_INCLUDES)[number];
 
-/** `GET /me/playlists/:id/items`: a page of items; `include=metadata` adds each title's card (`fields` projects it; `state` together with `metadata` adds the profile's watch state to each card). The catalog filters narrow the items of any list, the default list included; `watched` is scoped to the active profile server-side. */
+/**
+ * `GET /me/playlists/:id/items`: a page of items; `include=metadata` adds each
+ * title's card (`fields` projects it; `state` together with `metadata` adds
+ * the profile's watch state to each card). The catalog filters narrow the
+ * items of any list, the default list included; `watched` is scoped to the
+ * active profile server-side. `libraryIds` and `genreIds` are comma-separated
+ * ids: the server trims blank entries and refuses a filter holding more than
+ * 500 values (`validation.filter_too_many_values`); `q` is capped at 200
+ * characters here.
+ */
 export const PlaylistItemsQuerySchema = t.Composite(
 	[
 		PaginationQuerySchema,
@@ -116,7 +125,9 @@ export const PlaylistItemsQuerySchema = t.Composite(
 		t.Object({
 			q: t.Optional(t.String({ maxLength: 200 })),
 			type: t.Optional(CatalogMediaTypeSchema),
+			/** Comma-separated library ids; the server accepts at most 500 values. */
 			libraryIds: t.Optional(t.String()),
+			/** Comma-separated genre ids; the server accepts at most 500 values. */
 			genreIds: t.Optional(t.String()),
 			yearFrom: t.Optional(t.Numeric()),
 			yearTo: t.Optional(t.Numeric()),

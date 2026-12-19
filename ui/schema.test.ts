@@ -72,6 +72,40 @@ describe("ui field builders", () => {
 		});
 	});
 
+	test("text inputs accept length and pattern constraints while other inputs reject them", () => {
+		const pattern = { source: "^[a-z]+$", flags: "" };
+
+		expect(textField({ name: "slug", label: "Slug", minLength: 2, maxLength: 32, pattern })).toEqual({
+			type: "field",
+			input: "text",
+			name: "slug",
+			label: "Slug",
+			minLength: 2,
+			maxLength: 32,
+			pattern,
+		});
+		expect(textareaField({ name: "bio", label: "Bio", maxLength: 200 })).toEqual({
+			type: "field",
+			input: "textarea",
+			name: "bio",
+			label: "Bio",
+			maxLength: 200,
+		});
+		expect(secretField({ name: "token", label: "Token", maxLength: 128 })).toEqual({
+			type: "field",
+			input: "secret",
+			name: "token",
+			label: "Token",
+			maxLength: 128,
+		});
+		// @ts-expect-error numeric inputs carry min/max, not text length
+		numberField({ name: "age", label: "Age", maxLength: 3 });
+		// @ts-expect-error selects carry no text pattern
+		selectField({ name: "severity", label: "Severity", options: [{ label: "Low", value: "low" }], pattern });
+		// @ts-expect-error switches carry no text constraints
+		switchField({ name: "enabled", label: "Enabled", maxLength: 1 });
+	});
+
 	test("select requires options and the other inputs refuse the fields that do not belong to them", () => {
 		// @ts-expect-error a select without options renders an empty dropdown
 		selectField({ name: "severity", label: "Severity" });
