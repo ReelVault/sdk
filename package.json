@@ -1,6 +1,7 @@
 {
 	"name": "@reelvault/sdk",
 	"version": "1.6.1",
+	"packageManager": "bun@1.5.0",
 	"sideEffects": false,
 	"author": "ReelVault",
 	"description": "Typed SDK for ReelVault — HTTP client, shared contracts, plugin host and UI kit.",
@@ -198,7 +199,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.9",
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"knip": "^6.50.0",
 		"oxlint": "^1.96.0",
 		"oxlint-tsgolint": "^7.0.2009",
