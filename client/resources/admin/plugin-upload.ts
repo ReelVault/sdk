@@ -2,7 +2,7 @@ import type { InstallCatalogPluginResponse } from "@sdk/common/plugin-catalog";
 import { BaseResource } from "../../core/base-resource";
 import { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "../../core/errors";
 import { hasHeader, mergeHeaders, normalizeHeaders } from "../../core/headers";
-import { normalizeCount, normalizeStandardMethod, normalizeTimeoutMs } from "../../core/http-client";
+import { DEFAULT_REQUEST_TIMEOUT_MS, normalizeCount, normalizeStandardMethod, normalizeTimeoutMs } from "../../core/http-client";
 import { getAbortReason } from "../../core/retry";
 import type { HeadersInput } from "../../core/types";
 import { buildUrl } from "../../core/url";
@@ -93,7 +93,7 @@ export class AdminPluginUploadClient extends BaseResource {
 				{ method: "POST", url },
 			);
 		}
-		const defaultTimeoutMs = Math.max(normalizeTimeoutMs(this.config.timeout, 30_000), MIN_UPLOAD_TIMEOUT_MS);
+		const defaultTimeoutMs = Math.max(normalizeTimeoutMs(this.config.timeout, DEFAULT_REQUEST_TIMEOUT_MS), MIN_UPLOAD_TIMEOUT_MS);
 		const timeoutMs = options?.timeoutMs === undefined ? defaultTimeoutMs : normalizeTimeoutMs(options.timeoutMs, defaultTimeoutMs);
 		// The one counter: decremented per resend, exactly as `run()` counts
 		// down `refreshAttemptsLeft` for fetch requests. The delegate under

@@ -31,7 +31,7 @@ import { SubtitlesClient } from "../resources/subtitles";
 import type { BaseResource } from "./base-resource";
 import { ReelVaultValidationError } from "./errors";
 import { normalizeHeaders } from "./headers";
-import { HttpClient, normalizeCount, normalizeTimeoutMs } from "./http-client";
+import { DEFAULT_REQUEST_TIMEOUT_MS, HttpClient, normalizeCount, normalizeTimeoutMs } from "./http-client";
 import type { ClientConfig, ResourceConfig } from "./types";
 
 export class ReelVaultClient {
@@ -100,7 +100,7 @@ export class ReelVaultClient {
 			// applied here so the config every resource sees already carries the
 			// bounded budgets both transports count down.
 			maxRetries: normalizeCount(config.maxRetries, 3),
-			timeout: normalizeTimeoutMs(config.timeout, 30_000),
+			timeout: normalizeTimeoutMs(config.timeout, DEFAULT_REQUEST_TIMEOUT_MS),
 			credentials: config.credentials ?? "same-origin",
 			maxTokenRefreshAttempts: normalizeCount(config.maxTokenRefreshAttempts, 1),
 		};

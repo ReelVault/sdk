@@ -45,6 +45,13 @@ export function normalizeTimeoutMs(value: unknown, fallback: number): number {
 	return value;
 }
 
+/**
+ * Per-request timeout when neither the client nor the call sets one: 60 s,
+ * long enough for the slow server operations the SDK documents (the first HLS
+ * playlist can wait ~60 s on slow storage) while still bounding a dead request.
+ */
+export const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
+
 const STANDARD_METHODS: ReadonlySet<string> = new Set(["DELETE", "GET", "HEAD", "OPTIONS", "POST", "PUT"]);
 
 /**
@@ -217,7 +224,7 @@ export class HttpClient {
 		// directly with a raw config counts down the same bounded budgets.
 		this.maxTokenRefreshAttempts = normalizeCount(config.maxTokenRefreshAttempts, 1);
 		this.maxRetries = normalizeCount(config.maxRetries, 3);
-		this.timeout = normalizeTimeoutMs(config.timeout, 30_000);
+		this.timeout = normalizeTimeoutMs(config.timeout, DEFAULT_REQUEST_TIMEOUT_MS);
 	}
 
 	getAccessToken(): string | undefined {

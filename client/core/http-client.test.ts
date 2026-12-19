@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, jest, test } from "bun:test";
 import { ReelVaultClient } from "./app-client";
 import { NetworkError, NotModifiedError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./errors";
 import { HttpClient } from "./http-client";
@@ -1963,6 +1963,37 @@ describe("numeric config normalization", () => {
 			});
 
 			await expect(http.request({ path: "/metadata/filter-options" })).resolves.toMatchObject({ statuses: [{ value: "Ended" }] });
+		}
+	});
+
+	test("the default timeout is 60 s, so the documented ~60 s playlist wait is not cut at 30 s", async () => {
+		jest.useFakeTimers();
+		try {
+			let outcome: string | undefined;
+			const client = new ReelVaultClient({
+				baseUrl: ORIGIN,
+				maxRetries: 0,
+				fetcher: (_url, options) =>
+					new Promise<Response>((_resolve, reject) => {
+						options.signal?.addEventListener("abort", () => reject(options.signal?.reason), { once: true });
+					}),
+			});
+			const request = client.catalog.getFilterOptions().then(
+				() => {
+					outcome = "resolved";
+				},
+				(error: unknown) => {
+					outcome = error instanceof TimeoutError ? `timeout ${error.timeout}` : "other";
+				},
+			);
+
+			await jest.advanceTimersByTimeAsync(30_000);
+			expect(outcome).toBeUndefined();
+			await jest.advanceTimersByTimeAsync(30_000);
+			await request;
+			expect(outcome).toBe("timeout 60000");
+		} finally {
+			jest.useRealTimers();
 		}
 	});
 

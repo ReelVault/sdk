@@ -79,9 +79,9 @@ export interface ClientConfig {
 	 */
 	maxRetries?: number | undefined;
 	/**
-	 * Per-request timeout in milliseconds. Defaults to 30000. A finite value
+	 * Per-request timeout in milliseconds. Defaults to 60000. A finite value
 	 * stands as given — `0` and negatives expire immediately; `NaN` and
-	 * `Infinity` fall back to 30000.
+	 * `Infinity` fall back to 60000.
 	 */
 	timeout?: number | undefined;
 	/**
