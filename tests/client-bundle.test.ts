@@ -34,3 +34,23 @@ describe("modules a browser reads values from", () => {
 		expect(sources.filter((source) => SERVER_ONLY_SOURCES.some((server) => source.includes(server)))).toEqual([]);
 	});
 });
+
+describe("browser boot bundle", () => {
+	test("the common barrel bundles without TypeBox's eval-based compiler", async () => {
+		const entry = "/virtual/entry.ts";
+		const result = await Bun.build({
+			entrypoints: [entry],
+			files: { [entry]: `import * as common from ${JSON.stringify(join(SDK_ROOT, "common/index.ts"))};\nconsole.log(common);` },
+			target: "browser",
+			metafile: true,
+		});
+
+		expect(result.success).toBe(true);
+		const sources = Object.keys(result.metafile?.inputs ?? {});
+		expect(sources.filter((source) => source.includes("node_modules/@sinclair/typebox/build/esm/compiler/"))).toEqual([]);
+		const code = (await Promise.all(result.outputs.map((output) => output.text()))).join("\n");
+		expect(code).not.toContain("new globalThis.Function");
+		expect(code).not.toContain("new Function");
+		expect(code).not.toContain("eval(");
+	});
+});

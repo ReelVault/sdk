@@ -3,6 +3,7 @@ import { BaseResource } from "../../core/base-resource";
 import { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "../../core/errors";
 import { hasHeader, mergeHeaders, normalizeHeaders } from "../../core/headers";
 import { DEFAULT_REQUEST_TIMEOUT_MS, normalizeCount, normalizeStandardMethod, normalizeTimeoutMs } from "../../core/http-client";
+import { ensureRequestId } from "../../core/request-id";
 import { getAbortReason } from "../../core/retry";
 import type { HeadersInput } from "../../core/types";
 import { buildUrl } from "../../core/url";
@@ -100,9 +101,12 @@ export class AdminPluginUploadClient extends BaseResource {
 		// `resendAfterUnauthorized` only forwards the same configured budget
 		// as resolveUnauthorized's gate; it does not count.
 		let refreshAttemptsLeft = normalizeCount(this.config.maxTokenRefreshAttempts, 1);
+		// One id per logical upload, chosen before the first send so a 401 resend
+		// carries the same id like the fetch transport's retry and refresh resend.
+		const requestId = ensureRequestId(this.config.defaultHeaders, normalizeHeaders(options?.headers));
 
 		for (let attempt = 0; ; attempt++) {
-			const outcome = await this.#sendArchiveOnce(file, onProgress, options, timeoutMs, attempt);
+			const outcome = await this.#sendArchiveOnce(file, onProgress, options, requestId, timeoutMs, attempt);
 			if (outcome.ok) return outcome.value;
 
 			const { error } = outcome;
@@ -127,6 +131,7 @@ export class AdminPluginUploadClient extends BaseResource {
 		file: File,
 		onProgress: ((uploadedBytes: number, totalBytes: number) => void) | undefined,
 		options: InstallPluginArchiveOptions | undefined,
+		requestId: string,
 		timeoutMs: number,
 		attempt: number,
 	): Promise<UploadAttempt> {
@@ -146,6 +151,7 @@ export class AdminPluginUploadClient extends BaseResource {
 
 		const tokenSent = this.config.accessToken;
 		const requestHeaders = mergeHeaders(this.config.defaultHeaders, normalizeHeaders(options?.headers));
+		requestHeaders["x-request-id"] = requestId;
 		const callerAuthorization = hasHeader(requestHeaders, "authorization");
 		if (tokenSent && !callerAuthorization) requestHeaders.authorization = `Bearer ${tokenSent}`;
 
@@ -207,8 +213,13 @@ export class AdminPluginUploadClient extends BaseResource {
 						if (event.lengthComputable) onProgress?.(event.loaded, event.total);
 					});
 					request.addEventListener("load", () => {
-						const requestId = request.getResponseHeader("x-request-id") ?? request.getResponseHeader("request-id") ?? undefined;
-						resolve({ status: request.status, statusText: request.statusText, responseText: request.responseText, requestId });
+						const responseRequestId = request.getResponseHeader("x-request-id") ?? request.getResponseHeader("request-id") ?? requestId;
+						resolve({
+							status: request.status,
+							statusText: request.statusText,
+							responseText: request.responseText,
+							requestId: responseRequestId,
+						});
 					});
 					request.addEventListener("error", () =>
 						reject(

@@ -21,6 +21,7 @@ class FakeXhr {
 	openedMethod = "";
 	openedUrl = "";
 	sentBody: BodyInit | null | undefined;
+	responseRequestId: string | null = "req-1";
 
 	constructor() {
 		FakeXhr.instances.push(this);
@@ -43,7 +44,7 @@ class FakeXhr {
 		this.fire("abort");
 	}
 	getResponseHeader(name: string): string | null {
-		return name === "x-request-id" ? "req-1" : null;
+		return name === "x-request-id" ? this.responseRequestId : null;
 	}
 	addEventListener(type: string, listener: () => void): void {
 		this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
@@ -54,6 +55,7 @@ class FakeXhr {
 }
 
 const ORIGIN = "http://reelvault.test";
+const SERVER_ACCEPTED_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/;
 
 const installSuccess = JSON.stringify({ pluginId: "plugin-1", version: "1.0.0", upgraded: false });
 
@@ -218,6 +220,52 @@ describe("installPluginArchive errors", () => {
 			expect(last().timeout).toBe(7_000);
 			last().fire("error");
 			await expect(pending).rejects.toBeInstanceOf(NetworkError);
+		});
+	});
+
+	test("the upload sends a server-safe x-request-id, keeps it across a resend and falls back to it when the server echoes none", async () => {
+		await withFakeXhr(
+			async (start, last) => {
+				const pending = start({ headers: { "x-request-id": "upload-id" } });
+				const first = last();
+				expect(first.headers.get("x-request-id")).toBe("upload-id");
+
+				first.status = 401;
+				first.statusText = "Unauthorized";
+				first.responseText = JSON.stringify({ message: "expired" });
+				first.fire("load");
+
+				await untilInstances(2);
+				const second = FakeXhr.instances[1] as FakeXhr;
+				expect(second.headers.get("x-request-id")).toBe("upload-id");
+				second.responseRequestId = null;
+				second.status = 503;
+				second.statusText = "Service Unavailable";
+				second.responseText = JSON.stringify({ message: "down" });
+				second.fire("load");
+
+				await expect(pending).rejects.toMatchObject({ name: "ReelVaultError", status: 503, requestId: "upload-id" });
+			},
+			{ accessToken: "old-token", onTokenExpired: () => "new-token" },
+		);
+	});
+
+	test("the upload mints a server-safe x-request-id and replaces an invalid caller id", async () => {
+		await withFakeXhr(async (start, last) => {
+			const minted = start();
+			const first = last();
+			const mintedId = first.headers.get("x-request-id");
+			expect(mintedId).toMatch(SERVER_ACCEPTED_REQUEST_ID);
+			first.fire("error");
+			await expect(minted).rejects.toBeInstanceOf(NetworkError);
+
+			const replaced = start({ headers: { "x-request-id": "" } });
+			const second = last();
+			const replacement = second.headers.get("x-request-id");
+			expect(replacement).toMatch(SERVER_ACCEPTED_REQUEST_ID);
+			expect(replacement).not.toBe("");
+			second.fire("error");
+			await expect(replaced).rejects.toBeInstanceOf(NetworkError);
 		});
 	});
 

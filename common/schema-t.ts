@@ -11,23 +11,25 @@ import {
 	type TSchema,
 	Type,
 } from "@sinclair/typebox";
-import { type TypeCheck, TypeCompiler } from "@sinclair/typebox/compiler";
-import { TransformDecodeCheckError, TransformEncodeCheckError } from "@sinclair/typebox/value";
+import { TransformDecodeCheckError, TransformEncodeCheckError, Value } from "@sinclair/typebox/value";
 
 // Throw TypeBox's typed check errors, not plain `Error`s: a framework decoding a request
 // schema (Elysia) rethrows the callback's error after unwrapping TypeBox's decode wrapper,
 // and consumers map `TransformDecodeCheckError` to a 400 validation answer — a plain
 // `Error` survives that mapping and becomes a 500.
-function throwCheckError<T extends TSchema>(compiler: TypeCheck<T>, value: unknown): never {
-	const error = compiler.Errors(value).First();
+// Validate through TypeBox's interpreter, not `TypeCompiler`: compiled checks call `new Function`
+// while schemas are built at module load, which a strict CSP (`script-src` without `'unsafe-eval'`)
+// refuses before a browser app can boot.
+function throwCheckError(schema: TSchema, value: unknown): never {
+	const error = Value.Errors(schema, value).First();
 	if (error === undefined) throw new Error("Invalid value");
-	throw new TransformDecodeCheckError(compiler.Schema(), value, error);
+	throw new TransformDecodeCheckError(schema, value, error);
 }
 
-function throwEncodeCheckError<T extends TSchema>(compiler: TypeCheck<T>, value: unknown): never {
-	const error = compiler.Errors(value).First();
+function throwEncodeCheckError(schema: TSchema, value: unknown): never {
+	const error = Value.Errors(schema, value).First();
 	if (error === undefined) throw new Error("Invalid value");
-	throw new TransformEncodeCheckError(compiler.Schema(), value, error);
+	throw new TransformEncodeCheckError(schema, value, error);
 }
 
 const isLeapYear = (year: number) => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
@@ -153,17 +155,16 @@ const Nullable = <T extends TSchema>(schema: T, options?: SchemaOptions) => Type
 
 function Numeric(property?: NumberOptions): TNumber;
 function Numeric(property?: NumberOptions): TSchema {
-	// The $id belongs to the outer transform only: a nested schema with the same $id makes the compiled
-	// check reference itself and recurse until the stack overflows.
+	// The $id belongs to the outer transform only: a nested schema with the same $id duplicates the
+	// named schema (and makes a compiled check of it reference itself).
 	const { $id: _outerId, ...inner } = property ?? {};
 	const schema = Type.Number(inner);
-	const compiler = TypeCompiler.Compile(schema);
 	return Type.Transform(Type.Union([Type.String({ format: "numeric", default: 0 }), Type.Number(inner)], property))
 		.Decode((value) => {
 			const number = +value;
 			if (Number.isNaN(number)) return value;
-			if (property && !compiler.Check(number)) {
-				throwCheckError(compiler, number);
+			if (property && !Value.Check(schema, number)) {
+				throwCheckError(schema, number);
 			}
 			return number;
 		})
@@ -174,12 +175,11 @@ function IntegerString(property?: IntegerOptions): TInteger;
 function IntegerString(property?: IntegerOptions): TSchema {
 	const { $id: _outerId, ...inner } = property ?? {};
 	const schema = Type.Integer(inner);
-	const compiler = TypeCompiler.Compile(schema);
 	return Type.Transform(Type.Union([Type.String({ format: "integer", default: 0 }), Type.Integer(inner)], property))
 		.Decode((value) => {
 			const number = +value;
-			if (!compiler.Check(number)) {
-				throwCheckError(compiler, number);
+			if (!Value.Check(schema, number)) {
+				throwCheckError(schema, number);
 			}
 			return number;
 		})
@@ -190,7 +190,6 @@ function DateType(property?: DateOptions): TDate;
 function DateType(property?: DateOptions): TSchema {
 	const { $id: _outerId, ...inner } = property ?? {};
 	const schema = Type.Date(inner);
-	const compiler = TypeCompiler.Compile(schema);
 	const defaultValue: unknown = property?.default;
 	const defaultDate =
 		typeof defaultValue === "string" || typeof defaultValue === "number" || defaultValue instanceof Date
@@ -210,18 +209,18 @@ function DateType(property?: DateOptions): TSchema {
 		.Decode((value) => {
 			if (typeof value === "number") {
 				const date = new Date(value);
-				if (!compiler.Check(date)) {
-					throwCheckError(compiler, date);
+				if (!Value.Check(schema, date)) {
+					throwCheckError(schema, date);
 				}
 				return date;
 			}
 			if (value instanceof Date) return value;
 			const date = new Date(parseDateTimeEmptySpace(value));
 			if (Number.isNaN(date.getTime())) {
-				throwCheckError(compiler, date);
+				throwCheckError(schema, date);
 			}
-			if (!compiler.Check(date)) {
-				throwCheckError(compiler, date);
+			if (!Value.Check(schema, date)) {
+				throwCheckError(schema, date);
 			}
 			return date;
 		})
@@ -230,12 +229,12 @@ function DateType(property?: DateOptions): TSchema {
 			if (typeof value === "string") {
 				const parsed = new Date(parseDateTimeEmptySpace(value));
 				if (Number.isNaN(parsed.getTime())) {
-					throwEncodeCheckError(compiler, parsed);
+					throwEncodeCheckError(schema, parsed);
 				}
 				return parsed.toISOString();
 			}
-			if (!compiler.Check(value)) {
-				throwEncodeCheckError(compiler, value);
+			if (!Value.Check(schema, value)) {
+				throwEncodeCheckError(schema, value);
 			}
 			return value;
 		});
@@ -245,13 +244,12 @@ function BooleanString(property?: SchemaOptions): TBoolean;
 function BooleanString(property?: SchemaOptions): TSchema {
 	const { $id: _outerId, ...inner } = property ?? {};
 	const schema = Type.Boolean(inner);
-	const compiler = TypeCompiler.Compile(schema);
 	return Type.Transform(Type.Union([Type.Boolean(inner), Type.String({ format: "boolean", default: false })], property))
 		.Decode((value) => {
 			if (typeof value === "string") return value === "true";
 			const rawValue: unknown = value;
-			if (rawValue !== undefined && !compiler.Check(rawValue)) {
-				throwCheckError(compiler, rawValue);
+			if (rawValue !== undefined && !Value.Check(schema, rawValue)) {
+				throwCheckError(schema, rawValue);
 			}
 			return value;
 		})

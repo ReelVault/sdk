@@ -1,7 +1,28 @@
+import type { TLiteral, TSchema, TUnion } from "@sinclair/typebox";
 import { ActionDecisionSchema } from "./contract/actions";
-import { PLUGIN_MANIFEST_API_VERSIONS } from "./plugin-runtime-limits";
+import { PLUGIN_MANIFEST_API_VERSION_RECORDS } from "./plugin-runtime-limits";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
+
+type LiteralTuple<Records extends ReadonlyArray<{ readonly value: string | number }>> = {
+	-readonly [Index in keyof Records]: TLiteral<Records[Index]["value"]>;
+};
+
+function assertLiteralUnion<Records extends ReadonlyArray<{ readonly value: string | number }>>(
+	_schema: TSchema,
+	_witness?: Records[number]["value"],
+): asserts _schema is TUnion<LiteralTuple<Records>> {
+	// Type-level narrowing of a runtime-built union of literal schemas.
+}
+
+/** A record tuple's values as a literal union, kept as a tuple in declarations instead of widening to `TLiteral<...>[]`. */
+function literalUnionSchema<const Records extends ReadonlyArray<{ readonly value: string | number }>>(
+	records: Records,
+): TUnion<LiteralTuple<Records>> {
+	const schema = t.Union(records.map((record) => t.Literal(record.value)));
+	assertLiteralUnion<Records>(schema);
+	return schema;
+}
 
 /** Storage shape of an administrator's consent decision. A null revoke date means the grant is active. */
 export const PluginGrantStoredSchema = t.Object(
@@ -52,7 +73,8 @@ export type PluginGrantViewActions = typeof PluginGrantViewActionsSchema.static;
 export const PluginGrantViewSchema = t.Object(
 	{
 		pluginId: t.String({ minLength: 1, maxLength: 128 }),
-		apiVersion: t.Union(PLUGIN_MANIFEST_API_VERSIONS.map((version) => t.Literal(version))),
+		// Derived from the version records while emitting a literal tuple in declarations.
+		apiVersion: literalUnionSchema(PLUGIN_MANIFEST_API_VERSION_RECORDS),
 		capabilities: t.Array(t.String()),
 		permissions: t.Array(PluginGrantViewPermissionsItemSchema),
 		currentHash: t.String(),
@@ -67,7 +89,8 @@ export type PluginGrantView = typeof PluginGrantViewSchema.static;
 
 // Explicit tuple, not `.map(t.Literal)`: an array union widens to `TUnion<TLiteral<...>[]>` in the
 // emitted declarations, which collapses Elysia's derived body types to `never` in consumers.
-// The parity test in plugin-grants.test.ts pins these literals to PLUGIN_CAPABILITIES.
+// The parity test in plugin-grants.test.ts pins these literals to PLUGIN_CAPABILITIES (and the
+// apiVersion tuple above to PLUGIN_MANIFEST_API_VERSIONS).
 /** The administrator may approve every declared capability or a subset of them. */
 export const ApprovePluginGrantBodySchema = t.Object(
 	{

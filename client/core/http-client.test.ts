@@ -2675,6 +2675,7 @@ describe("request ids", () => {
 		await client.catalog.getFilterOptions();
 
 		expect(sent).toHaveLength(2);
+		expect(sent[0]?.requestId).toMatch(SERVER_ACCEPTED_REQUEST_ID);
 		expect(sent[1]?.requestId).toBe(sent[0]?.requestId);
 	});
 
@@ -2694,6 +2695,116 @@ describe("request ids", () => {
 		await http.request({ path: "/me" });
 
 		expect(sentIds).toEqual(["call-id", "default-id"]);
+	});
+
+	test("a valid caller-supplied id at the 64-character limit is sent unchanged", async () => {
+		const atLimit = "a".repeat(64);
+		const sentIds: Array<string | null> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: (_url, options) => {
+				sentIds.push(new Headers(options.headers).get("x-request-id"));
+
+				return Promise.resolve(ok());
+			},
+		});
+
+		await http.request({ path: "/me", headers: { "x-request-id": atLimit } });
+
+		expect(sentIds).toEqual([atLimit]);
+	});
+
+	test("an empty or malformed caller-supplied id is replaced with a fresh server-safe id", async () => {
+		const sentIds: Array<string | null> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			defaultHeaders: { "x-request-id": "" },
+			fetcher: (_url, options) => {
+				sentIds.push(new Headers(options.headers).get("x-request-id"));
+
+				return Promise.resolve(ok());
+			},
+		});
+		const invalidIds = ["", "x".repeat(65), "bad/id", "has space", "line\nbreak"];
+
+		for (const id of invalidIds) await http.request({ path: "/me", headers: { "x-request-id": id } });
+		await http.request({ path: "/me" });
+
+		expect(sentIds).toHaveLength(invalidIds.length + 1);
+		for (const id of sentIds) expect(id).toMatch(SERVER_ACCEPTED_REQUEST_ID);
+		expect(new Set(sentIds).size).toBe(sentIds.length);
+		for (const id of invalidIds) expect(sentIds).not.toContain(id);
+	});
+
+	test("duplicate default header spellings resolve to the id that is actually sent and reported", async () => {
+		let sentId: string | undefined;
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			defaultHeaders: { "X-Request-Id": "first-id", "x-request-id": "last-id" },
+			fetcher: (_url, options) => {
+				sentId = new Headers(options.headers).get("x-request-id") ?? undefined;
+
+				return Promise.resolve(new Response("down", { status: 503 }));
+			},
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentId).toBe("last-id");
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (failure instanceof ReelVaultError) expect(failure.requestId).toBe("last-id");
+	});
+
+	test("an invalid duplicate default spelling is replaced instead of sending the earlier valid one", async () => {
+		const sentIds: Array<string | undefined> = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			defaultHeaders: { "x-request-id": "first-id", "X-Request-Id": "x".repeat(65) },
+			fetcher: (_url, options) => {
+				sentIds.push(new Headers(options.headers).get("x-request-id") ?? undefined);
+
+				return Promise.resolve(new Response("down", { status: 503 }));
+			},
+		});
+
+		const failure = await http.request({ path: "/me" }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		const sentId = sentIds[0] ?? undefined;
+		expect(sentIds).toHaveLength(1);
+		expect(sentId).toMatch(SERVER_ACCEPTED_REQUEST_ID);
+		expect(sentId).not.toBe("first-id");
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (failure instanceof ReelVaultError) expect(failure.requestId).toBe(sentId);
+	});
+
+	test("an error without a server id falls back to the replacement id when the caller id was invalid", async () => {
+		let sentId: string | undefined;
+		const http = new HttpClient({
+			...transportConfig(),
+			maxRetries: 0,
+			fetcher: (_url, options) => {
+				sentId = new Headers(options.headers).get("x-request-id") ?? undefined;
+
+				return Promise.resolve(new Response("down", { status: 503 }));
+			},
+		});
+
+		const failure = await http.request({ path: "/me", headers: { "x-request-id": "" } }).then(
+			() => null,
+			(error: unknown) => error,
+		);
+
+		expect(sentId).toMatch(SERVER_ACCEPTED_REQUEST_ID);
+		expect(failure).toBeInstanceOf(ReelVaultError);
+		if (failure instanceof ReelVaultError) expect(failure.requestId).toBe(sentId);
 	});
 
 	test("an error reports the id the server echoed", async () => {

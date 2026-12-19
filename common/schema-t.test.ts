@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import type { TSchema } from "@sinclair/typebox";
 import { TypeCompiler } from "@sinclair/typebox/compiler";
 import {
@@ -10,10 +11,13 @@ import {
 	TransformEncodeError,
 	ValueErrorType,
 } from "@sinclair/typebox/value";
+import { OrphanSidecarsQuerySchema } from "./admin-client-contracts";
 import { SubtitleDelayMsSchema } from "./media-chapters";
 import { MaxAgeDaysSchema } from "./next-up";
 import { EMAIL_PATTERN, isValidEmail, t } from "./schema-t";
 import { BoundedInteger } from "./schema-utils";
+
+const SDK_ROOT = join(import.meta.dir, "..");
 
 describe("EMAIL_PATTERN", () => {
 	test("accepts plain, dotted, tagged and sub-domain addresses, in any case", () => {
@@ -201,5 +205,40 @@ describe("t transform failures", () => {
 		expect(failure.schema).toMatchObject({ type: "Date" });
 		expect(failure.value).toBe(123);
 		expect(failure.error.message).toBe("Expected Date");
+	});
+
+	test("accepts valid values for every coercing transform", () => {
+		expect(TransformDecode(t.Numeric({ minimum: 1 }), [], "2.5")).toBe(2.5);
+		expect(TransformDecode(t.IntegerString({ minimum: 1 }), [], "2")).toBe(2);
+		expect(TransformDecode(t.BooleanString(), [], "false")).toBe(false);
+		expect(TransformDecode(t.Date(), [], "2026-01-02T03:04:05.000Z")).toEqual(new Date("2026-01-02T03:04:05.000Z"));
+	});
+
+	test("a named admin query schema decodes valid strings and rejects out-of-range values", () => {
+		expect(TransformDecode(OrphanSidecarsQuerySchema, [], { page: "2", limit: "200" })).toEqual({ page: 2, limit: 200 });
+
+		const failure = decodeFailure(OrphanSidecarsQuerySchema, { limit: "201" });
+		expect(failure.schema).toMatchObject({ type: "integer", minimum: 1, maximum: 200 });
+		expect(failure.value).toBe(201);
+		expect(failure.error.type).toBe(ValueErrorType.IntegerMaximum);
+		expect(failure.error.message).toBe("Expected integer to be less or equal to 200");
+	});
+});
+
+describe("strict CSP module evaluation", () => {
+	test("importing the SDK entry points never constructs code with the Function constructor or eval", () => {
+		const script = [
+			'globalThis.Function = function () { throw new Error("CSP blocks code generation"); };',
+			'globalThis.eval = function () { throw new Error("CSP blocks eval"); };',
+			'await import("./common/admin-client-contracts.ts");',
+			'await import("./common/index.ts");',
+			'await import("./index.ts");',
+			'console.log("imported");',
+		].join("\n");
+		const result = Bun.spawnSync([process.execPath, "--eval", script], { cwd: SDK_ROOT });
+
+		expect(result.exitCode).toBe(0);
+		expect(result.stderr.toString()).toBe("");
+		expect(result.stdout.toString()).toBe("imported\n");
 	});
 });

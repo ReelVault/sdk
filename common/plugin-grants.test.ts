@@ -24,6 +24,7 @@ describe("plugin grant schemas", () => {
 		expect(literalValues(ApprovePluginGrantBodySchema.properties.capabilities.items)).toEqual([...PLUGIN_CAPABILITIES]);
 
 		expectTypeOf<(typeof PluginGrantViewSchema.static)["apiVersion"]>().toEqualTypeOf<PluginManifestApiVersion>();
+		expectTypeOf<(typeof PluginGrantViewSchema.properties.apiVersion)["anyOf"]>().toEqualTypeOf<[TLiteral<1>, TLiteral<2>]>();
 		expectTypeOf<(typeof ApprovePluginGrantBodySchema.properties.capabilities.items)["anyOf"]>().toEqualTypeOf<CapabilityLiteralTuple>();
 		expectTypeOf<ApprovePluginGrantBody["capabilities"]>().toEqualTypeOf<PluginCapabilityName[] | undefined>();
 	});

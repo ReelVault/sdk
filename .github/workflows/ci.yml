@@ -6,7 +6,7 @@ on:
   pull_request:
   # The merge queue runs the full suite before anything reaches main.
   merge_group:
-  # The publish workflow runs this as a fallback when the tagged commit has no CI result.
+  # The publish workflow calls this before a tag release.
   workflow_call:
 
 permissions:

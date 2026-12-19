@@ -1,38 +1,51 @@
 name: publish
 
+# Tag-driven release: a v* tag runs the single CI definition once, then stages
+# @reelvault/sdk on npm with provenance. Publishing approval belongs in the
+# GitHub environment settings, not in this file.
 on:
   push:
-    branches: [main]
     tags: ["v*"]
-  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  id-token: write # required for npm provenance
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+  checks:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
 
-      - uses: oven-sh/setup-bun@v2
+  publish:
+    name: Publish to npm
+    needs: checks
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # required for npm provenance
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
 
-      - run: bun install --frozen-lockfile
-      - run: bun run check-types
-      - run: bun run deadcode
-      - run: bun run check:contract
-      - run: bun test
-      - run: bun run build
-      # The package-exports test reads the built dist/, so it must run after the
-      # build — before it, its skip guard would always skip it at publish time.
-      - run: bun test tests/package-exports.test.ts
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
 
       - name: Verify tag matches package.json version
-        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           PKG_VERSION="v$(node -p "require('./package.json').version")"
           TAG_VERSION="${GITHUB_REF#refs/tags/}"
@@ -42,21 +55,16 @@ jobs:
           fi
 
       # The package version must ship the contract in API_CONTRACT_VERSION (X.Y.Z -> X.Y.0)
-      # and the top CHANGELOG heading must name it; only meaningful when releasing.
+      # and the top CHANGELOG heading must name it.
       - name: Check release alignment
-        if: startsWith(github.ref, 'refs/tags/v')
         run: bun run check:release-alignment
 
-      - uses: actions/setup-node@v4
-        if: startsWith(github.ref, 'refs/tags/v')
-        with:
-          node-version-file: .node-version
-
       - name: Update npm
-        if: startsWith(github.ref, 'refs/tags/v')
         run: npm install -g npm@latest
+
+      - name: Build
+        run: bun run build
 
       # Tag a release as v1.2.3 to stage @reelvault/sdk@1.2.3; approve with `npm stage approve`.
       - name: Stage on npm
-        if: startsWith(github.ref, 'refs/tags/v')
         run: npm stage publish --provenance --access public
