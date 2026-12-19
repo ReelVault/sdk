@@ -209,6 +209,24 @@ describe("retries", () => {
 	});
 });
 
+describe("stream request bodies", () => {
+	test("a stream body is sent with duplex half, a byte body without it", async () => {
+		const duplexes: unknown[] = [];
+		const http = new HttpClient({
+			...transportConfig(),
+			fetcher: (_url, init) => {
+				duplexes.push(Reflect.get(init, "duplex"));
+				return Promise.resolve(ok());
+			},
+		});
+
+		await http.request({ method: "PUT", path: "/upload", body: new ReadableStream<Uint8Array>() });
+		await http.request({ method: "PUT", path: "/upload", body: new Uint8Array([1, 2, 3]) });
+
+		expect(duplexes).toEqual(["half", undefined]);
+	});
+});
+
 describe("token refresh", () => {
 	test("two requests rejected with 401 share one refresh and are resent with the new token", async () => {
 		let refreshes = 0;

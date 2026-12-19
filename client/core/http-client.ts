@@ -599,6 +599,10 @@ export class HttpClient {
 				...options,
 				signal: deadline.signal,
 				credentials: this.config.credentials,
+				// Chromium refuses a stream request body without `duplex: "half"`; runtimes
+				// that do not know the option ignore it. Safari has no stream request
+				// bodies at all, so a stream body there still fails regardless.
+				...(isStreamBody(options.body) ? { duplex: "half" } : {}),
 			});
 
 			return { response, deadline };

@@ -6,9 +6,11 @@ import { WireTimestamp } from "./schema-utils";
 
 /**
  * Account password length accepted by the server: registration, setup and
- * password change require at least 8 characters, while the admin password
- * routes, password recovery and better-auth cap it at 128. Password content
- * is unrestricted; only the length is a contract rule.
+ * password change require 8-128 characters, the same cap the admin password
+ * routes and password recovery declare, and better-auth refuses anything
+ * longer. Password content is unrestricted; only the length is a contract
+ * rule. The credential-checking fields (sign-in, the current password) stay
+ * unbounded so a password stored before the cap can still be used.
  */
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
@@ -21,7 +23,7 @@ export function isValidPassword(password: string): boolean {
 export const RegisterRequestSchema = t.Object(
 	{
 		email: t.String({ format: "email" }),
-		password: t.String({ minLength: PASSWORD_MIN_LENGTH }),
+		password: t.String({ minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH }),
 		username: t.String({ minLength: 3 }),
 	},
 	{ $id: "RegisterRequest" },
@@ -33,7 +35,7 @@ export const SetupAdminRequestSchema = t.Object(
 	{
 		name: t.String({ minLength: 1 }),
 		email: t.String({ format: "email" }),
-		password: t.String({ minLength: PASSWORD_MIN_LENGTH }),
+		password: t.String({ minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH }),
 	},
 	{ $id: "SetupAdminRequest" },
 );
@@ -128,7 +130,7 @@ export type LoginResponse = typeof LoginResponseSchema.static;
 export const ChangePasswordRequestSchema = t.Object(
 	{
 		currentPassword: t.String({ minLength: 1 }),
-		newPassword: t.String({ minLength: PASSWORD_MIN_LENGTH }),
+		newPassword: t.String({ minLength: PASSWORD_MIN_LENGTH, maxLength: PASSWORD_MAX_LENGTH }),
 	},
 	{ $id: "ChangePasswordRequest" },
 );

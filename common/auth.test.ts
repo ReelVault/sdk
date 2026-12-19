@@ -106,8 +106,23 @@ describe("account password rules", () => {
 		expect(PASSWORD_MIN_LENGTH).toBe(8);
 		expect(PASSWORD_MAX_LENGTH).toBe(128);
 		expect(RegisterRequestSchema.properties.password.minLength).toBe(PASSWORD_MIN_LENGTH);
+		expect(RegisterRequestSchema.properties.password.maxLength).toBe(PASSWORD_MAX_LENGTH);
 		expect(SetupAdminRequestSchema.properties.password.minLength).toBe(PASSWORD_MIN_LENGTH);
+		expect(SetupAdminRequestSchema.properties.password.maxLength).toBe(PASSWORD_MAX_LENGTH);
 		expect(ChangePasswordRequestSchema.properties.newPassword.minLength).toBe(PASSWORD_MIN_LENGTH);
+		expect(ChangePasswordRequestSchema.properties.newPassword.maxLength).toBe(PASSWORD_MAX_LENGTH);
+	});
+
+	test("the 128-character cap is enforced where a password is set, and 128 is still accepted", () => {
+		const atCap = "a".repeat(PASSWORD_MAX_LENGTH);
+		const overCap = "a".repeat(PASSWORD_MAX_LENGTH + 1);
+
+		expect(Value.Check(RegisterRequestSchema, { email: "ada@example.com", password: atCap, username: "ada" })).toBe(true);
+		expect(Value.Check(RegisterRequestSchema, { email: "ada@example.com", password: overCap, username: "ada" })).toBe(false);
+		expect(Value.Check(SetupAdminRequestSchema, { name: "Ada", email: "ada@example.com", password: atCap })).toBe(true);
+		expect(Value.Check(SetupAdminRequestSchema, { name: "Ada", email: "ada@example.com", password: overCap })).toBe(false);
+		expect(Value.Check(ChangePasswordRequestSchema, { currentPassword: "old-password", newPassword: atCap })).toBe(true);
+		expect(Value.Check(ChangePasswordRequestSchema, { currentPassword: "old-password", newPassword: overCap })).toBe(false);
 	});
 
 	test("accepts 8-128 characters and rejects shorter, longer and empty passwords", () => {
