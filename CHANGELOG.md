@@ -224,6 +224,7 @@
 
 ### Fixes
 
+- **Plugin event ids also work on a plain-HTTP origin** - `createPluginEventPayload` mints `eventId` and `correlationId` with the shared `safeUuid` helper instead of `crypto.randomUUID`, so building an event in a browser on an insecure LAN origin no longer throws a `TypeError`; the ids are unchanged wherever `crypto.randomUUID` exists, and an explicit `correlationId` is still kept.
 - **Idempotency-Key headers share one 1-255 bound** - `OptionalIdempotencyKeyHeadersSchema` is exported for routes whose `Idempotency-Key` is optional (such as `POST /playback-sessions/:sessionId/switch`), sharing the 1-255 character rule of the mandatory `IdempotencyKeyHeadersSchema` so both routes reject an empty or over-long key instead of only the create route bounding it.
 - **Subtitle requests enforce the language and label bounds** - `CreateSubtitleRequestSchema` and `UpdateSubtitleRequestSchema` require a 2-16 character `language` and cap `label` at 100 characters, matching the upload body, so an update can no longer clear a track's language.
 - **Account roles share one contract union** - `AccountRoleSchema` (`"admin" | "user"`), `AccountRole` and `ACCOUNT_ROLES` are exported from `@reelvault/sdk/common`, and `User`, `AuthUser`, the admin user schemas and the admin role filter use them instead of accepting any string.

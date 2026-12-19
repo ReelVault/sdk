@@ -1,6 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import { createPluginEventPayload, type PluginEventInput } from "./events";
 
+const realCrypto = globalThis.crypto;
+
+const V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** Runs `work` with `globalThis.crypto` replaced, restoring the real one afterwards. */
+async function withCrypto<T>(value: unknown, work: () => Promise<T> | T): Promise<T> {
+	Object.defineProperty(globalThis, "crypto", { value, configurable: true, writable: true });
+	try {
+		return await work();
+	} finally {
+		Object.defineProperty(globalThis, "crypto", { value: realCrypto, configurable: true, writable: true });
+	}
+}
+
 describe("createPluginEventPayload", () => {
 	test("freezes the payload deeply, nested objects and arrays included", () => {
 		const payload = createPluginEventPayload<"notification.created">({
@@ -106,5 +120,35 @@ describe("createPluginEventPayload", () => {
 			nested.count = 99;
 		}).toThrow(TypeError);
 		expect(nested.count).toBe(1);
+	});
+
+	test("generates the envelope ids without crypto.randomUUID, as on a plain-HTTP origin", async () => {
+		let calls = 0;
+		const payload = await withCrypto(
+			{
+				getRandomValues: (target: Uint8Array) => {
+					calls += 1;
+					target.fill(calls);
+					return target;
+				},
+			},
+			() => createPluginEventPayload<"notification.created">({ notificationId: "n-1", userId: "user-1", type: "playlist", title: "Saved" }),
+		);
+
+		expect(payload.eventId).toMatch(V4_PATTERN);
+		expect(payload.correlationId).toMatch(V4_PATTERN);
+		expect(payload.eventId).not.toBe(payload.correlationId);
+	});
+
+	test("keeps an explicit correlationId instead of generating one", () => {
+		const payload = createPluginEventPayload<"notification.created">({
+			notificationId: "n-1",
+			userId: "user-1",
+			type: "playlist",
+			title: "Saved",
+			correlationId: "job-42",
+		});
+
+		expect(payload.correlationId).toBe("job-42");
 	});
 });

@@ -1,3 +1,4 @@
+import { safeUuid } from "../common/uuid";
 import type { PluginLoginMethod } from "./hooks";
 
 export interface PluginEventEnvelope {
@@ -211,10 +212,10 @@ export function createPluginEventPayload<TEvent extends PluginEventName>(
 	now = new Date(),
 ): PluginEventPayload<TEvent> {
 	const envelope: PluginEventEnvelope = {
-		eventId: crypto.randomUUID(),
+		eventId: safeUuid(),
 		payloadVersion: 1,
 		occurredAt: now.toISOString(),
-		correlationId: payload.correlationId ?? crypto.randomUUID(),
+		correlationId: payload.correlationId ?? safeUuid(),
 	};
 	// Handlers share the payload, so clone the caller's data first: a handler
 	// cannot mutate what another handler sees, and the caller's own object
