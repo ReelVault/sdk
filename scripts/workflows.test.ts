@@ -48,23 +48,8 @@ describe("GitHub workflow hardening", () => {
 		expect(unpinned).toEqual([]);
 	});
 
-	test("dependabot checks GitHub Actions weekly", async () => {
-		const dependabot = await parseYamlFile(join(GITHUB_DIR, "dependabot.yml"));
-		expect(dependabot.version).toBe(2);
-
-		const updates = dependabot.updates;
-		expect(Array.isArray(updates)).toBe(true);
-		const match = Array.isArray(updates)
-			? updates.find(
-					(entry) =>
-						isRecord(entry) &&
-						entry["package-ecosystem"] === "github-actions" &&
-						entry.directory === "/" &&
-						isRecord(entry.schedule) &&
-						entry.schedule.interval === "weekly",
-				)
-			: undefined;
-		expect(match).toBeDefined();
+	test("dependabot version updates are not configured in the repo", async () => {
+		expect(await Bun.file(join(GITHUB_DIR, "dependabot.yml")).exists()).toBe(false);
 	});
 
 	test("the nightly workflow is independently scheduled and runs randomized isolated tests", async () => {
