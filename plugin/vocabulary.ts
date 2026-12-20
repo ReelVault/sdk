@@ -63,7 +63,7 @@ export type PluginSlotName = (typeof PLUGIN_SLOT_NAMES)[number];
  * Places of the web UI a seasonal event may decorate. The host marks each one in its own markup; a plugin
  * only names them and never queries the DOM.
  */
-export const PLUGIN_DECORATION_ANCHORS = ["page", "navbar", "logo", "hero", "section-heading", "card"] as const;
+export const PLUGIN_DECORATION_ANCHORS = ["page", "navbar", "logo", "hero", "section-heading", "card", "sidebar", "footer"] as const;
 
 export type PluginDecorationAnchor = (typeof PLUGIN_DECORATION_ANCHORS)[number];
 

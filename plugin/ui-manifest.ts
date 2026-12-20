@@ -218,6 +218,12 @@ export interface PluginUiManifest {
 	 * into `seasonalEvents`, so clients never see this field.
 	 */
 	seasonalEventFiles?: string[] | undefined;
+	/**
+	 * Name of a string field of the plugin configuration that overrides which seasonal event runs: `auto` follows
+	 * each event's date range, `none` hides every event, and any other value is the id of the event offered every
+	 * day. Useful for previewing a look outside its dates. Must match the plugin UI id pattern.
+	 */
+	seasonalEventOverrideField?: string | undefined;
 	/** Plugin display name. */
 	name: string;
 	/** Plugin version. */
