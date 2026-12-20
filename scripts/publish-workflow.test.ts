@@ -92,8 +92,8 @@ describe("SDK publish workflow SBOM and attestations", () => {
 		const sbomStep = stepByName(steps, "Attest CycloneDX SBOM");
 
 		expect(packed).toContain("npm pack --ignore-scripts --pack-destination artifacts");
-		expect(provenanceStep.uses).toBe("actions/attest@v4");
-		expect(sbomStep.uses).toBe("actions/attest@v4");
+		expect(provenanceStep.uses).toBe("actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6");
+		expect(sbomStep.uses).toBe("actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6");
 
 		const provenanceWith = mapping(provenanceStep.with, "provenance.with");
 		expect(provenanceWith["subject-path"]).toBe("artifacts/*.tgz");
@@ -108,5 +108,15 @@ describe("SDK publish workflow SBOM and attestations", () => {
 		const stage = stepByName(publishSteps(await loadPublishWorkflow()), "Stage on npm");
 
 		expect(stringField(stage, "run", "stage")).toBe("npm stage publish --ignore-scripts --provenance --access public");
+	});
+
+	test("tag-triggered publishes refuse commits that are not on main", async () => {
+		const steps = publishSteps(await loadPublishWorkflow());
+		const checkoutWith = mapping(stepByName(steps, "Checkout repository").with, "checkout.with");
+		const ancestry = stringField(stepByName(steps, "Confirm tagged commit is on main"), "run", "ancestry");
+
+		expect(checkoutWith["fetch-depth"]).toBe(0);
+		expect(ancestry).toContain('git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"');
+		expect(ancestry).toContain("git merge-base --is-ancestor HEAD origin/main");
 	});
 });
