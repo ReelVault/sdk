@@ -8,7 +8,7 @@
  */
 
 import type { ApiProblemError } from "@sdk/common/api";
-import { type ErrorCode, isErrorCode } from "@sdk/common/errors";
+import { type ErrorCode, isErrorCode } from "@sdk/common/errors.constants";
 import { isRecord } from "@sdk/common/type.utils";
 
 export { ReelVaultValidationError, type ValidationFieldError } from "@sdk/common/validation-error";

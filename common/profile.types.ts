@@ -1,8 +1,24 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
 import type { FieldsQuery, SelectFields } from "./contract/fields";
+import {
+	PROFILE_PIN_MAX_LENGTH,
+	PROFILE_PIN_MIN_LENGTH,
+	PROFILE_PIN_PATTERN,
+	PROFILE_UNLOCK_PIN_MAX_LENGTH,
+	PROFILE_UNLOCK_PIN_MIN_LENGTH,
+} from "./profile.constants";
 import { type ProfilePreferences, ProfilePreferencesSchema } from "./profile-preferences.types";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
+
+export {
+	isValidProfilePin,
+	isValidProfileUnlockPin,
+	PROFILE_PIN_MAX_LENGTH,
+	PROFILE_PIN_MIN_LENGTH,
+	PROFILE_UNLOCK_PIN_MAX_LENGTH,
+	PROFILE_UNLOCK_PIN_MIN_LENGTH,
+} from "./profile.constants";
 
 /**
  * The profile core a client needs to draw a profile row and decide whether a
@@ -69,7 +85,12 @@ export type CopyProfilePreferences = typeof CopyProfilePreferencesSchema.static;
  * digits (not raised to 6); the server allows 10 wrong attempts per 15-minute
  * window.
  */
-export const ProfilePinSchema = t.String({ minLength: 4, maxLength: 8, pattern: "^[0-9]{4,8}$", $id: "ProfilePin" });
+export const ProfilePinSchema = t.String({
+	minLength: PROFILE_PIN_MIN_LENGTH,
+	maxLength: PROFILE_PIN_MAX_LENGTH,
+	pattern: PROFILE_PIN_PATTERN,
+	$id: "ProfilePin",
+});
 
 export const CreateProfileSchema = t.Object(
 	{
@@ -111,40 +132,12 @@ export type UpdateProfile = typeof UpdateProfileSchema.static;
 export const SwitchProfileSchema = t.Object(
 	{
 		profileId: t.String(),
-		pin: t.Optional(t.String({ minLength: 4, maxLength: 8 })),
+		pin: t.Optional(t.String({ minLength: PROFILE_UNLOCK_PIN_MIN_LENGTH, maxLength: PROFILE_UNLOCK_PIN_MAX_LENGTH })),
 	},
 	{ $id: "SwitchProfile" },
 );
 
 export type SwitchProfile = typeof SwitchProfileSchema.static;
-
-/** Length bounds of a PIN when setting or changing it, from `ProfilePinSchema`: 4-8 ASCII digits. */
-export const PROFILE_PIN_MIN_LENGTH = ProfilePinSchema.minLength ?? 4;
-export const PROFILE_PIN_MAX_LENGTH = ProfilePinSchema.maxLength ?? 8;
-
-/** Length bounds of a PIN when unlocking a profile, from `SwitchProfileSchema`: 4-8 arbitrary characters. */
-export const PROFILE_UNLOCK_PIN_MIN_LENGTH = SwitchProfileSchema.properties.pin.minLength ?? 4;
-export const PROFILE_UNLOCK_PIN_MAX_LENGTH = SwitchProfileSchema.properties.pin.maxLength ?? 8;
-
-const PROFILE_PIN_PATTERN = new RegExp(ProfilePinSchema.pattern ?? "^[0-9]{4,8}$");
-
-/**
- * True when a PIN can be set or changed: 4-8 ASCII digits, matching
- * `ProfilePinSchema`. The PIN is optional in profile forms, but an empty
- * string is not a valid PIN; callers handle "no PIN" separately.
- */
-export function isValidProfilePin(pin: string): boolean {
-	return PROFILE_PIN_PATTERN.test(pin);
-}
-
-/**
- * True when a PIN can unlock a profile: 4-8 characters of any kind, matching
- * `SwitchProfileSchema`. Profiles created before the digit-only rule can hold
- * a letter PIN, so unlocking must not apply the digit rule.
- */
-export function isValidProfileUnlockPin(pin: string): boolean {
-	return pin.length >= PROFILE_UNLOCK_PIN_MIN_LENGTH && pin.length <= PROFILE_UNLOCK_PIN_MAX_LENGTH;
-}
 
 export const ProfileFiltersSchema = t.Object(
 	{

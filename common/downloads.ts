@@ -7,8 +7,7 @@ import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 
-/** Lifecycle of an offline download job. */
-export const DOWNLOAD_STATUSES = ["pending", "processing", "completed", "failed", "cancelled"] as const;
+export { DOWNLOAD_STATUSES, type DownloadStatus } from "./downloads.constants";
 
 // Explicit tuple, not `.map(t.Literal)`: an array union widens to `TUnion<TLiteral<...>[]>` in the
 // emitted declarations, which collapses Elysia's derived types to `never` in consumers.
@@ -17,8 +16,6 @@ export const DownloadStatusSchema = t.Union(
 	[t.Literal("pending"), t.Literal("processing"), t.Literal("completed"), t.Literal("failed"), t.Literal("cancelled")],
 	{ $id: "DownloadStatus" },
 );
-
-export type DownloadStatus = (typeof DOWNLOAD_STATUSES)[number];
 
 export const DownloadJobSchema = t.Object(
 	{

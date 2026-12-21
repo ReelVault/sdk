@@ -1,10 +1,5 @@
-import {
-	type Company,
-	type CompanyFilters,
-	type CompanyMetadataQuery,
-	type CompanySorting,
-	clampCompanyMetadataLimit,
-} from "@sdk/common/companies.types";
+import { type CompanyMetadataQuery, clampCompanyMetadataLimit } from "@sdk/common/companies.constants";
+import type { Company, CompanyFilters, CompanySorting } from "@sdk/common/companies.types";
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
 import type { CursorPaginationQuery } from "@sdk/common/contract/pagination";
