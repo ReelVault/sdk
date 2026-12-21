@@ -86,6 +86,12 @@ Rules:
   (check with `git tag --list 'v*' --sort=-v:refname | head -1` and
   `git log --oneline <last-tag>..HEAD`); a fix for code new in the unreleased
   version folds into its Features entry.
+- **Never log a fix or optimization for functionality added in the same
+  unreleased version** - fold it into that feature's entry or drop it. Write for
+  a reader who does not know the codebase: one outcome per entry, 1-2 short
+  sentences, result first; no root causes, benchmark-harness details or
+  intermediate measurements, and a performance entry keeps only its headline
+  Before → After numbers.
 
 ## Publication
 
