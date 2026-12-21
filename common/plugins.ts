@@ -82,6 +82,13 @@ export const PluginAdminStatusSchema = t.Object(
 		pinned: t.Optional(t.Boolean()),
 		/** An enabled catalog offers a newer version of this plugin. */
 		updateAvailable: t.Boolean(),
+		/**
+		 * Successful reloads since server start. Bun's ESM cache never releases a plugin's module graph,
+		 * so every reload retains memory until the process restarts.
+		 */
+		reloadCount: t.Integer({ minimum: 0 }),
+		/** Server-owned policy: the retained module graphs of this plugin justify a restart. A client only displays it. */
+		restartRecommended: t.Boolean(),
 		/** Server-owned policy for manage/install/rollback; `state` already carries the lifecycle state. */
 		actions: t.Optional(ResourceActionsSchema),
 	},

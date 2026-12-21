@@ -22,6 +22,7 @@ import type {
 	ResetPluginConfigBody,
 	UpdatePluginUiSettingsBody,
 } from "@sdk/common/plugins";
+
 import { BaseResource } from "../../core/base-resource";
 import type { RequestOptions } from "../../core/types";
 

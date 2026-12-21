@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { ReelVaultClient } from "./app-client";
 
 describe("ReelVaultClient access token", () => {

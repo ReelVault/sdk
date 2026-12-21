@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { ProfilePreferences } from "../../common/profile-preferences.types";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 

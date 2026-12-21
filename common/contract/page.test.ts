@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import type { Static } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+
 import { type MetadataFilters, MetadataFiltersSchema, type MetadataSorting, MetadataSortingSchema } from "../metadata.types";
 import { t } from "../schema-t";
 import {

@@ -1,4 +1,5 @@
 import type { InstallCatalogPluginResponse } from "@sdk/common/plugin-catalog";
+
 import { BaseResource } from "../../core/base-resource";
 import { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "../../core/errors";
 import { hasHeader, mergeHeaders, normalizeHeaders } from "../../core/headers";

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { isRecord } from "./type.utils";
 
 describe("isRecord", () => {

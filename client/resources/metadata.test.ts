@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
-import type { MetadataWithRelation } from "@sdk/common/metadata.types";
+
 import type { MetadataState } from "@sdk/common/metadata-state";
+import type { MetadataWithRelation } from "@sdk/common/metadata.types";
+
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 /**

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { LINE_COVERAGE_FLOOR, lineCoverage, meetsFloor, parseLcov } from "./coverage-check";
 
 describe("lcov line coverage", () => {

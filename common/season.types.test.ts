@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import { SeasonByIdResponseSchema, SeasonListItemSchema, SeasonProgressSchema } from "./season.types";
 
 /** The season core row the server sends without any `include` fragment. */

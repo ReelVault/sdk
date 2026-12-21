@@ -1,5 +1,5 @@
-import { ACCOUNT_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, USERNAME_MAX_LENGTH } from "./auth.constants";
 import { AuthUserSchema } from "./auth-user";
+import { ACCOUNT_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, USERNAME_MAX_LENGTH } from "./auth.constants";
 import { PageResponseSchema } from "./contract/page";
 import { EffectiveProfilePolicySchema } from "./profile-policy.types";
 import { t } from "./schema-t";

@@ -7,6 +7,8 @@ import type { FacetResults, Page } from "@sdk/common/contract/page";
 import type { CursorPaginationQuery, PaginationQuery } from "@sdk/common/contract/pagination";
 import type { DiscoverMetadata } from "@sdk/common/discover.types";
 import type { UpNextResponse } from "@sdk/common/episode-navigation";
+import type { MetadataImageOption, MetadataImageType, SelectMetadataImage } from "@sdk/common/metadata-images";
+import type { MetadataState } from "@sdk/common/metadata-state";
 import type {
 	CreateMetadata,
 	MetadataByIdQuery,
@@ -21,9 +23,8 @@ import type {
 	MetadataSorting,
 	UpdateMetadata,
 } from "@sdk/common/metadata.types";
-import type { MetadataImageOption, MetadataImageType, SelectMetadataImage } from "@sdk/common/metadata-images";
-import type { MetadataState } from "@sdk/common/metadata-state";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

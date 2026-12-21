@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { DownloadStatus } from "../../common/downloads";
 import type { WorkerJob, WorkerJobState, WorkerSummary } from "../../common/workers";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";

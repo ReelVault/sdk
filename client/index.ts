@@ -16,12 +16,7 @@ export type { MetadataSplitBody } from "@sdk/common/admin-merge-split";
 export type { ProgressTransferCounts, SeriesProgressTransferBody as ProgressTransferBody } from "@sdk/common/admin-progress-transfer";
 export type { BulkItemResult as DownloadItemResult } from "@sdk/common/contract/bulk";
 export type { DiscoverCard, RandomPick, RandomPickQuery, Top10Window, UpcomingQuery } from "@sdk/common/discover.types";
-export type {
-	DownloadsListItem,
-	DownloadsListQuery,
-	SmartDownloadBody,
-	SmartDownloadPlan,
-} from "@sdk/common/downloads";
+export type { DownloadsListItem, DownloadsListQuery, SmartDownloadBody, SmartDownloadPlan } from "@sdk/common/downloads";
 export type {
 	EpisodeNeighborsResponse as EpisodeNeighbors,
 	EpisodeSummary as EpisodeReference,

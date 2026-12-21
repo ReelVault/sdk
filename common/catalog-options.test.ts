@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
-import { CatalogFilterOptionSchema, type CatalogFilterOptions, CatalogFilterOptionsSchema } from "./catalog-options";
+
+import { type CatalogFilterOptions, CatalogFilterOptionSchema, CatalogFilterOptionsSchema } from "./catalog-options";
 
 /** `GET /metadata/filter-options`: a literal example exercises every field. */
 

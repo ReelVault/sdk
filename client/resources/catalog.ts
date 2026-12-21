@@ -1,4 +1,5 @@
 import type { CatalogFilterOptions, CatalogFilterOptionsQuery } from "@sdk/common/catalog-options";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

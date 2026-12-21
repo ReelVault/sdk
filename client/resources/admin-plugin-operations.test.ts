@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+
 import type { PluginOperationStatsView } from "@sdk/common";
+
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 const view: PluginOperationStatsView = {

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import {
 	SEARCH_RESULT_TYPES,
 	type SearchResult,

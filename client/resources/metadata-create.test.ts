@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 
 describe("metadata create client", () => {

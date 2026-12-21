@@ -1,5 +1,6 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
+import type { LibraryScanAllResponse, LibraryScanCancelResponse } from "@sdk/common/library-scan";
 import type {
 	CreateLibrary,
 	IgnoredSidecarAsset,
@@ -12,9 +13,9 @@ import type {
 	LibraryWithRelations,
 	UpdateLibrary,
 } from "@sdk/common/library.types";
-import type { LibraryScanAllResponse, LibraryScanCancelResponse } from "@sdk/common/library-scan";
 import type { LibraryIconResponse } from "@sdk/common/operation-results";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

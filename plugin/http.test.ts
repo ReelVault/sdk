@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import { Type as t } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+
 import { ApiErrorResponseSchema } from "../common/api";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import type { PluginHttpMethod, PluginHttpRequest, PluginHttpStream, PluginHttpUser, PluginRoutePathSegment } from "./http";
@@ -9,10 +11,10 @@ import {
 	matchPluginRouteSegments,
 	normalizePluginRouteRequestPath,
 	ok,
+	parsePluginRoutePath,
 	PLUGIN_HTTP_METHODS,
 	PLUGIN_ROUTE_PARAMETER_NAME_PATTERN,
 	PLUGIN_ROUTE_PATH_SEGMENT_PATTERN,
-	parsePluginRoutePath,
 	pluginRouteSegmentsConflict,
 	route,
 	sse,

@@ -1,10 +1,11 @@
 import type { TSchema } from "@sinclair/typebox";
+
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { BooleanFilterSchema, FieldsQuerySchema, IncludeQuerySchema } from "./contract/filters";
 import { type FacetResults, type Page, PageResponseSchema } from "./contract/page";
 import { PaginationQuerySchema } from "./contract/pagination";
-import { MetadataWithRelationSchema } from "./metadata.types";
 import { MetadataStateSchema } from "./metadata-state";
+import { MetadataWithRelationSchema } from "./metadata.types";
 import { PLAYLIST_REORDER_MAX_ITEMS } from "./playlists.constants";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";

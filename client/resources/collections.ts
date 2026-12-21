@@ -6,11 +6,11 @@ import type {
 	CollectionWithRelations,
 	UpdateCollection,
 } from "@sdk/common/collection.types";
-
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
 import type { CursorPaginationQuery } from "@sdk/common/contract/pagination";
 import type { SortQuery } from "@sdk/common/contract/sorting";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

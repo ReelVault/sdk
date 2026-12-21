@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+
 import { BulkResultSchema } from "./contract/bulk";
 import {
 	AdminDownloadStatusCountsSchema,
@@ -8,11 +10,11 @@ import {
 	BulkDownloadsBodySchema,
 	DOWNLOAD_STATUSES,
 	DownloadPlanQuerySchema,
-	type DownloadStatus,
-	DownloadStatusSchema,
 	DownloadsListItemSchema,
 	DownloadsListQuerySchema,
 	DownloadsListResponseSchema,
+	type DownloadStatus,
+	DownloadStatusSchema,
 	PinDownloadBodySchema,
 	PinDownloadResultSchema,
 	SmartDownloadBodySchema,

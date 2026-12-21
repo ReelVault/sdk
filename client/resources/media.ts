@@ -22,6 +22,7 @@ import type {
 import type { MediaFileScanResult } from "@sdk/common/operation-results";
 import type { PlaybackArtifact } from "@sdk/common/playback-artifacts";
 import type { OperationQueuedResponse } from "@sdk/common/workers";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

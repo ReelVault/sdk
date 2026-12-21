@@ -1,11 +1,12 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import {
 	CreateMediaMarkerSchema,
 	isMediaMarkerType,
 	MediaMarkerSchema,
 	type MediaMarkerSource,
-	type MediaMarkerType,
 	mediaMarkerSources,
+	type MediaMarkerType,
 	mediaMarkerTypes,
 	validatePluginMarkers,
 } from "./media-markers";

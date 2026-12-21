@@ -11,6 +11,7 @@ import type {
 	UpcomingQuery,
 } from "@sdk/common/discover.types";
 import type { MetadataImageTypesQuery } from "@sdk/common/metadata-images";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

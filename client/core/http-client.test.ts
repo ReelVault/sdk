@@ -1,4 +1,5 @@
 import { describe, expect, jest, test } from "bun:test";
+
 import { ReelVaultClient } from "./app-client";
 import { NetworkError, NotModifiedError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "./errors";
 import { HttpClient } from "./http-client";

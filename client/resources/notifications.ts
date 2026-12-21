@@ -9,6 +9,7 @@ import type {
 	RegisterPushDeviceRequest,
 } from "@sdk/common/notification.types";
 import type { DeletedCountResponse, UnreadNotificationCount } from "@sdk/common/operation-results";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

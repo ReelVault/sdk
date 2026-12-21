@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import { CreateSubtitleRequestSchema, UpdateSubtitleRequestSchema } from "./subtitles";
 
 describe("subtitle request language and label limits", () => {

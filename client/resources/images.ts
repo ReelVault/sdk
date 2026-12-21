@@ -1,4 +1,5 @@
 import type { ImageQuery } from "@sdk/common/images";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 import { appendQueryParams, encodePathSegment } from "../core/url";

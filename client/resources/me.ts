@@ -44,6 +44,7 @@ import type {
 	UserRatingSorting,
 } from "@sdk/common/user-ratings.types";
 import type { CreateWatchedHistory, WatchedHistoryListItem, WatchedHistoryListQuery } from "@sdk/common/watched-history.types";
+
 import { BaseResource } from "../core/base-resource";
 import { parseDownloadFilename } from "../core/content";
 import type { RequestOptions } from "../core/types";

@@ -1,5 +1,7 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { SearchResult } from "@sdk/common/search";
+
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient } from "../index";
 

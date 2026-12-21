@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import type { PluginGrantView } from "../common/plugin-grants";
 import {
 	PLUGIN_MAX_HTTP_ROUTES,

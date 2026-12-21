@@ -1,4 +1,5 @@
 import type { Announcement } from "@sdk/common/announcement";
+
 import { BaseResource } from "../core/base-resource";
 import { ReelVaultError } from "../core/errors";
 import type { RequestOptions } from "../core/types";

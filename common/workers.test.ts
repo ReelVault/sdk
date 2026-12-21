@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+
 import { WORKER_JOB_STATES as WORKER_JOB_STATES_BARREL } from "./index";
 import {
 	WORKER_JOB_STATES,

@@ -1,4 +1,5 @@
 import { safeUuid } from "@sdk/common/uuid";
+
 import { getHeader, mergeHeaders } from "./headers";
 
 const REQUEST_ID_HEADER = "x-request-id";

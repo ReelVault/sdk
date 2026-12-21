@@ -2,8 +2,9 @@ import type { RefreshScope } from "@sdk/common/catalog-refresh";
 import type { BulkResult } from "@sdk/common/contract/bulk";
 import type { SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
-import type { EpisodeByIdQuery, EpisodeByIdResponse, EpisodeListQuery, EpisodeWithRelations } from "@sdk/common/episode.types";
 import type { EpisodeNeighborsResponse } from "@sdk/common/episode-navigation";
+import type { EpisodeByIdQuery, EpisodeByIdResponse, EpisodeListQuery, EpisodeWithRelations } from "@sdk/common/episode.types";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

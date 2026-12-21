@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { MaintenanceConfirmBody } from "../../common/admin-maintenance";
 import type { ImportSystemSettings, ResetSystemSettings } from "../../common/settings";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { BaseResource } from "./base-resource";
 import { TimeoutError } from "./errors";
 import type { Fetcher, HeadersInput, RequestOptions, ResourceConfig } from "./types";

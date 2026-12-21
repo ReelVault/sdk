@@ -2,6 +2,8 @@ import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { Page } from "@sdk/common/contract/page";
 import type { PaginationQuery } from "@sdk/common/contract/pagination";
 import type { ProfileAvatarResponse, SwitchProfileResponse } from "@sdk/common/operation-results";
+import type { ProfilePolicy } from "@sdk/common/profile-policy.types";
+import type { ProfilePreferenceDefaults, ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
 import type {
 	CreateProfile,
 	Profile,
@@ -12,8 +14,7 @@ import type {
 	SwitchProfile,
 	UpdateProfile,
 } from "@sdk/common/profile.types";
-import type { ProfilePolicy } from "@sdk/common/profile-policy.types";
-import type { ProfilePreferenceDefaults, ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

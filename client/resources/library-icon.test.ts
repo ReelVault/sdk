@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { BASE_URL, ORIGIN, recordingClient } from "../../tests/helpers/recording-client";
 import { ReelVaultClient } from "../index";
 

@@ -2,9 +2,9 @@ import type { ErrorCode } from "../../common/errors";
 import type { PlaybackArtifact, PlaybackArtifactWrite } from "../../common/playback";
 import { playbackArtifactKinds } from "../../common/playback.constants";
 import {
+	PLUGIN_ALLOWED_ARTIFACT_CONTENT_TYPES,
 	PLUGIN_MAX_ARTIFACT_BYTES as MAX_ARTIFACT_BYTES,
 	PLUGIN_MAX_ARTIFACT_TOTAL_BYTES as MAX_ARTIFACT_TOTAL_BYTES,
-	PLUGIN_ALLOWED_ARTIFACT_CONTENT_TYPES,
 } from "../../common/plugin-runtime-limits";
 import type { ArtifactCreationCandidate } from "../../plugin/hooks";
 import { fail } from "../errors";

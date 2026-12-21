@@ -1,5 +1,6 @@
 import type { FieldsQuery } from "@sdk/common/contract/fields";
 import type { SearchResponse, UniversalSearchFilters } from "@sdk/common/search";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

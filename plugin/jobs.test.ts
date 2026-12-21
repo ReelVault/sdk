@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { computePluginJobRetryDelay, PLUGIN_BACKOFF_TYPE_SET, PLUGIN_BACKOFF_TYPES, type PluginJobBackoff } from "./jobs";
 
 describe("plugin job backoff vocabulary", () => {

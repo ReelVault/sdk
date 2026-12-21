@@ -1,4 +1,5 @@
 import type { TLiteral, TSchema, TUnion } from "@sinclair/typebox";
+
 import { ActionDecisionSchema } from "./contract/actions";
 import { PLUGIN_MANIFEST_API_VERSION_RECORDS } from "./plugin-runtime-limits";
 import { t } from "./schema-t";

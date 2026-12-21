@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { COMPANY_METADATA_DEFAULT_LIMIT, COMPANY_METADATA_MAX_LIMIT, clampCompanyMetadataLimit } from "./companies.types";
+
+import { clampCompanyMetadataLimit, COMPANY_METADATA_DEFAULT_LIMIT, COMPANY_METADATA_MAX_LIMIT } from "./companies.types";
 import {
 	clampCompanyMetadataLimit as barrelClampLimit,
 	COMPANY_METADATA_DEFAULT_LIMIT as barrelDefaultLimit,

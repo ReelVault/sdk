@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { parseQuickConnectPayload, type QuickConnectKind, type QuickConnectPayload } from "../common/quick-connect";
 import fixtures from "./fixtures/quick-connect-payloads.json";
 

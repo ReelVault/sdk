@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { BASE_URL, recordingClient, type SentRequest } from "../tests/helpers/recording-client";
 import { ReelVaultValidationError } from "./index";
 

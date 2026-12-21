@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import { type TitleHistoryResponse, TitleHistoryResponseSchema } from "../../common";
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient, ReelVaultError } from "../index";

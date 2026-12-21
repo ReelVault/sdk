@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { ERROR_CODES } from "@sdk/common/errors.constants";
+
 import { ReelVaultError } from "./errors";
 
 describe("ReelVaultError code catalog", () => {

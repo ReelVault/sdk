@@ -1,4 +1,5 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
+
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 import { SubtitleTrackFlagProperties } from "./subtitle-entity.types";

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import { defineConfig, field } from "../plugin/config";
 import { AdminAnalyticsSchema } from "./activity";
 import { AdminUpdateEnvironmentSchema, DatabaseIntegritySchema, TrickplayDeleteResultSchema } from "./admin";
@@ -11,8 +13,8 @@ import { LibraryHealthResponseSchema } from "./library.types";
 import { MediaMarkerFiltersSchema } from "./media-markers";
 import { PluginCatalogResultSchema } from "./plugin-catalog";
 import { PluginAdminStatusSchema, PluginConfigFieldSchema, PluginUiSettingsSchema } from "./plugins";
-import { ProfileSchema } from "./profile.types";
 import { ProfilePreferenceDefaultsSchema, ProfilePreferencesSchema, UpdateProfilePreferencesSchema } from "./profile-preferences.types";
+import { ProfileSchema } from "./profile.types";
 import { SystemSettingItemViewSchema } from "./settings";
 import { SubtitleFiltersSchema } from "./subtitles";
 import { PurgeWorkerHistoryResponseSchema } from "./workers";
@@ -227,6 +229,8 @@ describe("plugin administration", () => {
 		jobs: 0,
 		capabilities: ["metadata.read"],
 		updateAvailable: false,
+		reloadCount: 0,
+		restartRecommended: false,
 	};
 
 	test("the package details carry the capabilities, and when and from where it was installed", () => {
@@ -240,6 +244,11 @@ describe("plugin administration", () => {
 	test("an unreadable configuration file is reported by its stable code", () => {
 		expect(Value.Check(PluginAdminStatusSchema, { ...status, configReadError: "plugin.config_unreadable" })).toBe(true);
 		expect(Value.Check(PluginAdminStatusSchema, { ...status, configReadError: 7 })).toBe(false);
+	});
+
+	test("the reload counter is a non-negative server-owned count next to its restart hint", () => {
+		expect(Value.Check(PluginAdminStatusSchema, { ...status, reloadCount: 3, restartRecommended: true })).toBe(true);
+		expect(Value.Check(PluginAdminStatusSchema, { ...status, reloadCount: -1 })).toBe(false);
 	});
 
 	test("each interface switch has a stable key, the surface it belongs to and whether it is on", () => {

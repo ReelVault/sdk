@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { DownloadPlanQuery } from "../../common/downloads";
 import type { SentRequest } from "../../tests/helpers/recording-client";
 import type { Fetcher } from "../core/types";

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import type { LoginResponse, PluginAuthBeginChallenge } from "../../common/auth";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 

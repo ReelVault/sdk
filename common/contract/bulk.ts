@@ -1,4 +1,5 @@
 import type { Static, TSchema } from "@sinclair/typebox";
+
 import { type ErrorCode, ErrorCodeSchema } from "../errors";
 import { t } from "../schema-t";
 

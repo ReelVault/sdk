@@ -1,5 +1,6 @@
 import type { ServerCapabilities } from "@sdk/common/capabilities";
 import type { ServerInclude, ServerInfo } from "@sdk/common/contract/actions";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

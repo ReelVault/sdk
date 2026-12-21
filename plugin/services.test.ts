@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { ERROR_CODES } from "../common/errors";
 import type { PluginServiceErrorCode } from "./services";
 import {
@@ -7,8 +8,8 @@ import {
 	isValidServiceRange,
 	isValidServiceVersion,
 	matchesServiceRange,
-	PluginServiceError,
 	parseServiceVersion,
+	PluginServiceError,
 } from "./services";
 
 describe("service contract ids", () => {

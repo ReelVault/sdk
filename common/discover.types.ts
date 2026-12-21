@@ -1,6 +1,7 @@
 import type { SelectFields } from "./contract/fields";
 import { FieldsQuerySchema } from "./contract/filters";
 import { PageResponseSchema } from "./contract/page";
+import { MetadataImageTypesQuerySchema } from "./metadata-images";
 import {
 	type MetadataListItem,
 	MetadataListItemSchema,
@@ -10,7 +11,6 @@ import {
 	type MetadataWithRelation,
 	MetadataWithRelationSchema,
 } from "./metadata.types";
-import { MetadataImageTypesQuerySchema } from "./metadata-images";
 import { t } from "./schema-t";
 import { BoundedInteger, WireTimestamp } from "./schema-utils";
 

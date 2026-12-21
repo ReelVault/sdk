@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+
 import {
 	type ApprovePluginGrantBody,
 	ApprovePluginGrantBodySchema,

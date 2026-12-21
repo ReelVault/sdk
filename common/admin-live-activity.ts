@@ -1,4 +1,5 @@
 import type { Static } from "@sinclair/typebox";
+
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { ErrorCodeSchema } from "./errors";
 import { t } from "./schema-t";

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import type { PluginSchemaAction, PluginSchemaCondition, PluginSchemaField, PluginSchemaNode } from "./ui-node.types";
 import {

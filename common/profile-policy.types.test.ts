@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import { CORE_POLICY_RULE_KEYS, type CorePolicyRuleKey, PROFILE_POLICY_RULE_KEY_PATTERN } from "./profile-policy.types";
 

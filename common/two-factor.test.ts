@@ -1,5 +1,7 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import {
 	TWO_FACTOR_CODE_MAX_LENGTH,
 	TWO_FACTOR_METHODS,

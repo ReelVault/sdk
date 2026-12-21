@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import type { RealtimeEventName, RealtimePayload } from "../common/realtime";
 import type { PluginUiHost } from "./ui-host";
 

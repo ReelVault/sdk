@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { IsAssignable } from "../tests/helpers/is-assignable";
-import { createWebhookVerifier, type WebhookVerifyErrorCode, webhookSignatureInput } from "./webhook";
+import { createWebhookVerifier, webhookSignatureInput, type WebhookVerifyErrorCode } from "./webhook";
 
 // Checked by `bun run check-types`; no runtime assertion can fail independently.
 const _webhookProbes: [IsAssignable<"replay_detected", WebhookVerifyErrorCode>, IsAssignable<"replay", WebhookVerifyErrorCode>] = [

@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { TLiteral } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+
 import type { ServerInclude as ClientServerInclude } from "../client/resources/server";
 import { COLLECTION_INCLUDES, type CollectionInclude } from "./collection.types";
 import { SERVER_INCLUDES, type ServerInclude } from "./contract/actions";
@@ -38,8 +40,8 @@ import { PLAYLIST_ITEM_INCLUDES, type PlaylistItemInclude } from "./playlists";
 import { PLUGIN_INCLUDES, type PluginInclude } from "./plugins";
 import { PROFILE_INCLUDES, type ProfileInclude } from "./profile.types";
 import { SEASON_INCLUDES, SEASON_LIST_INCLUDES, type SeasonInclude, type SeasonListInclude } from "./season.types";
-import { USER_INCLUDES, type UserInclude } from "./user.types";
 import { USER_RATING_INCLUDES, type UserRatingInclude } from "./user-ratings.types";
+import { USER_INCLUDES, type UserInclude } from "./user.types";
 import { WATCHED_HISTORY_INCLUDES, type WatchedHistoryInclude } from "./watched-history.types";
 
 type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

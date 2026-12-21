@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import { Type as t } from "@sinclair/typebox";
+
+import { createPluginManifestTestHost, createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 import type { MediaMarker } from "../common";
 import {
 	PLUGIN_CAPABILITIES,
@@ -23,7 +26,6 @@ import { rejectPluginOperation } from "../plugin/operations";
 import type { MetadataProvider, MetadataProviderContext, ProviderImageResult } from "../plugin/providers";
 import { PluginServiceError } from "../plugin/services";
 import type { SubtitleProvider, SubtitleProviderContext } from "../plugin/subtitle-providers";
-import { createPluginManifestTestHost, createPluginTestHost, PluginTestHostError, readRouteStream } from ".";
 import { type OperationHandlerTables, registerOperationHandler, runOperation } from "./host/operations";
 import type { PluginOperationRegistration, PluginTestHostPlaybackOptions } from "./types";
 

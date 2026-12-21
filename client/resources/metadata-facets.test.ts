@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import { FacetResultsSchema } from "../../common/contract/page";
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient } from "../index";

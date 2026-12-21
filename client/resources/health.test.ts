@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import { API_CONTRACT_VERSION } from "@sdk/common";
 import type { HealthStatus } from "@sdk/common/health";
+
 import { ReelVaultClient } from "../index";
 
 const ORIGIN = "http://reelvault.test";

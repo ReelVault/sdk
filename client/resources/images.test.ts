@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { BASE_URL, binaryClient, recordingClient } from "../../tests/helpers/recording-client";
 import { imageUrl, ReelVaultClient, ReelVaultValidationError } from "../index";
 

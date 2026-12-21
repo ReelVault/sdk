@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { PluginGrantView } from "../../common/plugin-grants";
 import type { PluginConfigDetails, PluginContributionsView } from "../../common/plugins";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";

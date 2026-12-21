@@ -26,6 +26,7 @@ import type {
 	WorkerSummary,
 	WorkerWatchdogState,
 } from "@sdk/common/workers";
+
 import { BaseResource } from "../../core/base-resource";
 import type { RequestOptions } from "../../core/types";
 

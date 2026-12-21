@@ -1,4 +1,5 @@
 import type { Static, TSchema } from "@sinclair/typebox";
+
 import type { ErrorCode } from "../common/errors";
 import type { PluginValidationRefusal } from "./validation";
 

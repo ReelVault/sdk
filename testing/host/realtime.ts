@@ -176,14 +176,12 @@ function createRoomCapability(context: RealtimeCapabilityContext): PluginRealtim
 						const room = liveRoom(id);
 						room.lastActiveAt = context.now();
 
-						return [...room.members.values()].map(
-							(member): PluginRoomMember => ({
-								userId: member.userId,
-								...(member.profileId === undefined ? {} : { profileId: member.profileId }),
-								joinedAt: member.joinedAt,
-								online: context.onlineUsers.has(member.userId),
-							}),
-						);
+						return [...room.members.values()].map((member): PluginRoomMember => ({
+							userId: member.userId,
+							...(member.profileId === undefined ? {} : { profileId: member.profileId }),
+							joinedAt: member.joinedAt,
+							online: context.onlineUsers.has(member.userId),
+						}));
 					},
 					send: (type, payload) => {
 						context.useCapability("realtimeRooms");

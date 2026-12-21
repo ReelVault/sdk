@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+
 import { checkPropertyAsync, custom } from "../../tests/helpers/property.helper";
 import { TimeoutError } from "./errors";
 import { TokenManager, TokenRefreshTimeoutError } from "./token-manager";

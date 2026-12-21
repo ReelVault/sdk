@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { type ClientConfig, NetworkError, ReelVaultClient, ReelVaultError, ReelVaultValidationError, TimeoutError } from "../index";
 import type { InstallPluginArchiveOptions } from "./admin/plugin-upload";
 

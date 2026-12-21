@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import {
 	BaseResource,
 	type HeadersInput,

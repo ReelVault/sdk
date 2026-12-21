@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { SidecarRebuildBody } from "../../common/admin-client-contracts";
 import type { MetadataSplitBody } from "../../common/admin-merge-split";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";

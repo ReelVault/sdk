@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { progressDurationFits, selectCompatibleProgress } from "./playback-progress.utils";
 
 describe("progressDurationFits", () => {

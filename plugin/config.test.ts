@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { createPluginTestHost } from "../testing";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import { checkProperty, custom } from "../tests/helpers/property.helper";

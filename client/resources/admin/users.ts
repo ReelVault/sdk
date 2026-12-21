@@ -32,6 +32,7 @@ import type {
 } from "@sdk/common/profile-policy.types";
 import type { ProfilePreferences, UpdateProfilePreferences } from "@sdk/common/profile-preferences.types";
 import type { UserByIdQuery, UserByIdResponse } from "@sdk/common/user.types";
+
 import { BaseResource } from "../../core/base-resource";
 import type { RequestOptions } from "../../core/types";
 

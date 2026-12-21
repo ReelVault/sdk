@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { ReelVaultClient, ReelVaultValidationError } from "../index";
 
 // The WebSocket URL is the handshake that carries the resync cursor. A wrong

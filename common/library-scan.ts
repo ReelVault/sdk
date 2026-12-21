@@ -1,4 +1,5 @@
 import type { Static } from "@sinclair/typebox";
+
 import { t } from "./schema-t";
 export const LibraryScanAllResponseQueuedItemSchema = t.Object(
 	{ libraryId: t.String(), operationId: t.String() },

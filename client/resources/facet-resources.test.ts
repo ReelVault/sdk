@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { EpisodeByIdResponse } from "@sdk/common/episode.types";
 import type { SeasonListItem, SeasonProgress } from "@sdk/common/season.types";
+
 import { COMPANY_METADATA_MAX_LIMIT } from "../../common/companies.types";
 import { BASE_URL, recordingClient } from "../../tests/helpers/recording-client";
 

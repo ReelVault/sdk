@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import { AdminUpdateStatusSchema, AdminUserSchema } from "./admin";
 import { CollectionSchema, type CollectionWithRelations, CollectionWithRelationsSchema } from "./collection.types";
 import { type ResourceActions, ResourceActionsSchema } from "./contract/actions";
@@ -135,6 +137,8 @@ const pluginAdminStatusBase = {
 	jobs: 0,
 	capabilities: ["metadata.read"],
 	updateAvailable: false,
+	reloadCount: 0,
+	restartRecommended: false,
 };
 
 const downloadJobBase = {

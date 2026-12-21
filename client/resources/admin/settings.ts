@@ -29,6 +29,7 @@ import type {
 	SystemSettingsGrouped,
 	UpdateSystemSettings,
 } from "@sdk/common/settings";
+
 import { BaseResource } from "../../core/base-resource";
 import type { RequestOptions } from "../../core/types";
 

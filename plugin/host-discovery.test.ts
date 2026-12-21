@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import type { MetadataItem } from "../common";
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import type { PluginHistory, PluginHistoryEntry, PluginHistoryReadOptions, PluginHistoryStats, PluginHost } from "./types";

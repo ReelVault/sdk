@@ -1,4 +1,5 @@
 import { expect, expectTypeOf, test } from "bun:test";
+
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient } from "../index";
 

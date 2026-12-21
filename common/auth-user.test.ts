@@ -1,5 +1,7 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import { AdminUserSchema } from "./admin-users";
 import { ACCOUNT_ROLES, type AccountRole, AccountRoleSchema, type AuthUser, AuthUserSchema } from "./auth-user";
 import { type User, UserSchema } from "./user.types";

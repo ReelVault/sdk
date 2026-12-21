@@ -29,11 +29,11 @@ import type { PluginAuthProvider } from "../../plugin/auth-providers";
 import type { PluginEventHandler, PluginEventName } from "../../plugin/events";
 import type { NotificationCreationCandidate } from "../../plugin/hooks";
 import {
+	parsePluginRoutePath,
 	PLUGIN_HTTP_METHODS,
 	PLUGIN_ROUTE_ACCESS_LEVEL_SET,
 	type PluginHttpRoute,
 	type PluginRoutePathSegment,
-	parsePluginRoutePath,
 	pluginRouteSegmentsConflict,
 } from "../../plugin/http";
 import type { MediaAnalyzer } from "../../plugin/media-analysis";

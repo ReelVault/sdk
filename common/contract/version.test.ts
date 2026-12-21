@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import { API_CONTRACT_VERSION as PUBLIC_API_CONTRACT_VERSION } from "@sdk/common";
 import { Value } from "@sinclair/typebox/value";
+
 import { HealthResponseSchema } from "../health";
 import { ServerInfoSchema } from "./actions";
 import { API_CONTRACT_VERSION } from "./version";

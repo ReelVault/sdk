@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import { checkProperty, stringOf } from "../tests/helpers/property.helper";
 import {
 	CreateProfileSchema,

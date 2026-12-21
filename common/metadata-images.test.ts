@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import {
 	isMetadataImageKind,
 	METADATA_IMAGE_KINDS,

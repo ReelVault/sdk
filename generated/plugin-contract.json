@@ -1,6 +1,9 @@
 {
 	"manifestApiVersions": [1, 2],
-	"manifestApiVersionRecords": [{ "value": 1, "since": "1.0.0" }, { "value": 2, "since": "1.4.0" }],
+	"manifestApiVersionRecords": [
+		{ "value": 1, "since": "1.0.0" },
+		{ "value": 2, "since": "1.4.0" }
+	],
 	"providerKinds": ["metadata", "subtitle", "analyzer", "search", "discovery", "auth", "notification"],
 	"providerKindRecords": [
 		{ "value": "metadata", "since": "1.4.0" },

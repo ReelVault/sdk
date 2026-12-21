@@ -1,5 +1,7 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
+
 import type { FieldsQuery, SelectFields } from "./contract/fields";
+import { type ProfilePreferences, ProfilePreferencesSchema } from "./profile-preferences.types";
 import {
 	PROFILE_PIN_MAX_LENGTH,
 	PROFILE_PIN_MIN_LENGTH,
@@ -7,7 +9,6 @@ import {
 	PROFILE_UNLOCK_PIN_MAX_LENGTH,
 	PROFILE_UNLOCK_PIN_MIN_LENGTH,
 } from "./profile.constants";
-import { type ProfilePreferences, ProfilePreferencesSchema } from "./profile-preferences.types";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 

@@ -1,4 +1,5 @@
 import { SortQuerySchema } from "@sdk/common/contract/sorting";
+
 import { CatalogMediaTypeSchema } from "./catalog-media-type";
 import { RefreshScopeSchema } from "./catalog-refresh";
 import { CollectionSchema, CollectionWithRelationsSchema } from "./collection.types";

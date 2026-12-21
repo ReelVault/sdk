@@ -16,6 +16,7 @@ import type {
 	SmartDownloadPlan,
 	SmartDownloadQueueResponse,
 } from "@sdk/common/downloads";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

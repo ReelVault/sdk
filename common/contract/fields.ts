@@ -47,9 +47,8 @@ type ParseFields<T, Paths extends string> =
 									? never
 									: V
 								: never
-							:
-									| ParseFields<T[K] extends infer V ? (V extends undefined ? never : V) : unknown, SubPath<Paths, K & string>>
-									| (null extends T[K] ? null : never);
+							: | ParseFields<T[K] extends infer V ? (V extends undefined ? never : V) : unknown, SubPath<Paths, K & string>>
+								| (null extends T[K] ? null : never);
 				}
 			: T;
 

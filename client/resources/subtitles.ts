@@ -12,6 +12,7 @@ import type {
 	SubtitleSorting,
 	UpdateSubtitleRequest,
 } from "@sdk/common/subtitles";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

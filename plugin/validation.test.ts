@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import {
 	PLUGIN_AUTH_PROVIDER_ID_PATTERN,
 	PLUGIN_AUTH_PROVIDER_MAX_DISPLAY_NAME_LENGTH,

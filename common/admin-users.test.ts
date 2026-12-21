@@ -1,5 +1,7 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import { Value } from "@sinclair/typebox/value";
+
 import { type AdminUpdateUser, AdminUpdateUserSchema } from "./admin-users";
 
 describe("admin update user contract", () => {

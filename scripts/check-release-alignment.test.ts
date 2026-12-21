@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { API_CONTRACT_VERSION } from "../common/contract/version";
 import { changelogContractError, releaseAlignmentError } from "./check-release-alignment";
 

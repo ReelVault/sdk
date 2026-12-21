@@ -1,4 +1,5 @@
 import type { TSchema } from "@sinclair/typebox";
+
 import { type FacetResults, type Page, PageResponseSchema } from "./contract/page";
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";

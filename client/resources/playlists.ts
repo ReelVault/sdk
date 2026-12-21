@@ -1,7 +1,7 @@
 import type { FieldsQuery, SelectFields } from "@sdk/common/contract/fields";
 import type { PaginationQuery } from "@sdk/common/contract/pagination";
-import type { MetadataWithRelation } from "@sdk/common/metadata.types";
 import type { MetadataState } from "@sdk/common/metadata-state";
+import type { MetadataWithRelation } from "@sdk/common/metadata.types";
 import type { DefaultListMembership } from "@sdk/common/operation-results";
 import type {
 	AddPlaylistItemRequest,
@@ -17,6 +17,7 @@ import type {
 	ReorderPlaylistItemsRequest,
 	UpdatePlaylistRequest,
 } from "@sdk/common/playlists";
+
 import { BaseResource } from "../core/base-resource";
 import type { RequestOptions } from "../core/types";
 

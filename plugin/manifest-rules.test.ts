@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import {
 	PLUGIN_CONTRIBUTION_LIMITS,

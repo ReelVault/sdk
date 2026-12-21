@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { binaryClient, type SentRequest } from "../../tests/helpers/recording-client";
 import type { Fetcher } from "../core/types";
 import { ReelVaultClient, ReelVaultError, TimeoutError } from "../index";

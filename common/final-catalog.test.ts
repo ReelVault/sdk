@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import {
 	MetadataFiltersSchema,
 	type MetadataGroupBy,
@@ -9,6 +10,7 @@ import {
 	MetadataSortingSchema,
 } from "@sdk/common";
 import { Value } from "@sinclair/typebox/value";
+
 import {
 	FACET_NAMES,
 	type FacetName,

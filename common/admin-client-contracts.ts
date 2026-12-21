@@ -1,4 +1,5 @@
 import type { TSchema } from "@sinclair/typebox";
+
 import { t } from "./schema-t";
 import { WireTimestamp } from "./schema-utils";
 

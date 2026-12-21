@@ -1,5 +1,7 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { MetadataListItem, RecommendationReason } from "@sdk/common";
+
 import type { Fetcher } from "./core/types";
 import { ReelVaultClient } from "./index";
 

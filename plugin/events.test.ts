@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { createPluginEventPayload, type PluginEventInput } from "./events";
 
 const realCrypto = globalThis.crypto;

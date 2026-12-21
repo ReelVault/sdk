@@ -1,5 +1,7 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
+
 import type { TLiteral } from "@sinclair/typebox";
+
 import { CollectionSchema } from "./collection.types";
 import { CompanySchema } from "./companies.types";
 import { EpisodeSchema } from "./episode.types";
@@ -14,12 +16,12 @@ import { MovieSchema } from "./movie.types";
 import { NotificationSchema } from "./notification.types";
 import { PersonSchema } from "./people.types";
 import { ProfileSchema } from "./profile.types";
-import { type ProviderEntityType, ProviderEntityTypeSchema, ProviderSchema, providerEntityTypes } from "./provider-entity.types";
+import { type ProviderEntityType, providerEntityTypes, ProviderEntityTypeSchema, ProviderSchema } from "./provider-entity.types";
 import { SeasonSchema } from "./season.types";
 import { SessionSchema } from "./session.types";
 import { SubtitleEntitySchema } from "./subtitle-entity.types";
-import { UserSchema } from "./user.types";
 import { UserRatingSchema } from "./user-ratings.types";
+import { UserSchema } from "./user.types";
 import { WatchedHistorySchema } from "./watched-history.types";
 
 /**

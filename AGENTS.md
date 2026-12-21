@@ -10,16 +10,16 @@ Load the `karpathy-guidelines` skill before starting; if unavailable, ask.
 ```sh
 bun install
 bun run build            # tsdown → dist/ (never edit dist/ by hand)
-bun run lint             # biome check . && oxlint --type-aware
-bun run lint:fix         # biome check --write .
+bun run lint             # bun lint (reads .oxlintrc.json + bunfig.toml [lint])
+bun run lint:fix         # bun lint --fix + bun fmt
 bun run check-types      # bun check (tsc)
 bun run deadcode         # knip
 bun run test             # bun test — accepts a file: bun test <path>.test.ts
 bun run coverage         # bun test with line coverage; fails below the 95% floor (accepts a file too)
 bun run generate:contract  # WRITE generated/plugin-contract.json (never hand-edit it)
 bun run check:contract     # verify the generated contract is up to date (~0.3s)
-bunx biome check --write <files>   # scoped lint+fix — the normal agent form
-bunx oxlint --type-aware <files>   # scoped oxlint
+bun fmt <files>                   # scoped format
+bun lint --no-script --fix <files> # scoped lint+fix
 ```
 
 ## Verification — proportional to the diff
@@ -29,7 +29,7 @@ Classify **your** changes (`git status --porcelain`); unrelated WIP is not yours
 | Tier              | Diff                                                                                                                          | Run                                                                                                                                                                                                                                                                    |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0 Docs only       | `README.md`, comments                                                                                                         | Nothing. No build/lint/types/test. Verify any link/path/command name you touched exists.                                                                                                                                                                               |
-| 1 Isolated        | one module + its co-located `*.test.ts`                                                                                       | `bun test <that test file>` + `bunx biome check --write <changed>` + `bunx oxlint --type-aware <changed>`                                                                                                                                                              |
+| 1 Isolated        | one module + its co-located `*.test.ts`                                                                                       | `bun test <that test file>` + `bun fmt <changed>` + `bun lint --no-script <changed>`                                                                                                                                                                                   |
 | 2 Behavior        | a resource client, schema family, or plugin-vocabulary change confined to one area                                            | Tier 1 for the area + `bun run check-types` + (plugin contract surface touched → `bun run generate:contract`, then `bun run check:contract`; commit the regenerated JSON, never hand-edit it)                                                                          |
 | 3 Shared/breaking | entry points or `exports` in `package.json`, `common/contract`, error shapes, version bump, anything consumers import broadly | Full gate: `bun run build` + `bun run lint` + `bun run check-types` + `bun run deadcode` + `bun test` + `bun run check:contract`. Report the exact consumer version bumps due in `reelvault/`, `website/`, `app/`, `plugins/`; do not perform them or publish unasked. |
 

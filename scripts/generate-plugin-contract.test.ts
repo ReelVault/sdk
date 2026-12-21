@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
+
 import {
 	PLUGIN_MANIFEST_API_VERSION_RECORDS,
 	PLUGIN_MANIFEST_API_VERSIONS,

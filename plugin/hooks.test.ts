@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import type { IsAssignable } from "../tests/helpers/is-assignable";
 import type { PluginAccessContext } from "./access";
 import { PLUGIN_EVENT_NAMES, type PluginEventInput, type PluginEventName } from "./events";

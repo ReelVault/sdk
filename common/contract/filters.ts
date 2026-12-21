@@ -1,4 +1,5 @@
 import type { Static, TLiteral, TSchema, TUnion } from "@sinclair/typebox";
+
 import { t } from "../schema-t";
 import { WireTimestamp } from "../schema-utils";
 import { METADATA_RESOLUTION_VALUES } from "./filter-values";
