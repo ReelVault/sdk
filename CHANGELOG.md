@@ -2,6 +2,7 @@
 
 ### Features
 
+- **TypeBox is a peer dependency** - `@sinclair/typebox` is declared as a `peerDependencies` (and `devDependencies`) entry instead of a runtime dependency, so clients and the server share one copy and one format registry instead of a second nested copy.
 - **Plugin consent views can carry a hashed scope subset** - `PluginGrantViewSchema` gains an optional `scope` (`PluginGrantScope`: `hosts`, `quotas`, `routes`, `providers`, `operations` and `csp`, with the route/provider/operation item schemas) so an administrator can review those manifest declarations the permissions hash covers instead of only capabilities and reasons; the hash also covers dependencies, conflicts, service contracts and the UI manifest, and a response without `scope` still validates while servers begin sending it.
 - **Plugin UI form fields can declare text constraints** - `PluginSchemaField` and the `@reelvault/sdk/ui/schema` text, textarea and secret builders accept `minLength`, `maxLength` and a serialisable `pattern`, so host forms can enforce length and format guidance on plugin fields; the constraints are UI guidance and a plugin route still validates its request.
 - **Admin resource alerts declare only the fields the server emits** - `AdminResourceAlertSchema` drops the never-populated `metric`, `threshold` and `workerId` optional fields, matching the server's alert rows (`type`, `code`, `params`, `severity` and `timestamp`).
