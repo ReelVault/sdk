@@ -36,6 +36,14 @@ export const PluginLoadPhaseSchema = t.Union(
 
 export type PluginLoadPhase = typeof PluginLoadPhaseSchema.static;
 
+/**
+ * How a plugin's code is hosted at runtime: in the server process, or in a
+ * killable Worker of its own. A server-owned fact, not a client preference.
+ */
+export const PluginRuntimeModeSchema = t.Union([t.Literal("in-process"), t.Literal("worker")], { $id: "PluginRuntimeMode" });
+
+export type PluginRuntimeMode = typeof PluginRuntimeModeSchema.static;
+
 /** A safe administrative view of one plugin runtime, with no configuration values. */
 export const PluginRuntimeStatusSchema = t.Object(
 	{
@@ -47,6 +55,8 @@ export const PluginRuntimeStatusSchema = t.Object(
 		providers: t.Integer({ minimum: 0 }),
 		subtitleProviders: t.Integer({ minimum: 0 }),
 		jobs: t.Integer({ minimum: 0 }),
+		/** How the plugin's code is hosted; absent while the plugin has no runtime (never loaded, disabled, failed before import). */
+		runtimeMode: t.Optional(PluginRuntimeModeSchema),
 		/** Stable code of the failure (for example `plugin.manifest_invalid`); translate this, not a message. */
 		errorCode: t.Optional(ErrorCodeSchema),
 		failurePhase: t.Optional(PluginLoadPhaseSchema),

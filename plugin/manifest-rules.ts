@@ -8,6 +8,7 @@ import {
 	PLUGIN_CSP_SOURCE_PATTERN,
 	PLUGIN_HOST_NAME_PATTERN,
 	PLUGIN_ID_PATTERN,
+	PLUGIN_ISOLATION_MODE_SET,
 	PLUGIN_MANIFEST_MAX_CONFLICTS,
 	PLUGIN_MANIFEST_MAX_DEPENDENCIES,
 	PLUGIN_MANIFEST_MAX_HOST_LENGTH,
@@ -271,7 +272,8 @@ function validateCsp(value: unknown, issues: ManifestIssue[]): void {
 function validateManifestV2Fields(value: Record<string, unknown>, issues: ManifestIssue[]): void {
 	if (value.apiVersion !== undefined && !isPluginManifestApiVersion(value.apiVersion))
 		addIssue(issues, "manifest.api_version_unsupported", "apiVersion");
-	if (value.isolation !== undefined && value.isolation !== "in-process") addIssue(issues, "manifest.isolation_unsupported", "isolation");
+	if (value.isolation !== undefined && (typeof value.isolation !== "string" || !PLUGIN_ISOLATION_MODE_SET.has(value.isolation)))
+		addIssue(issues, "manifest.isolation_unsupported", "isolation");
 
 	validatePermissions(value.permissions, issues);
 	validatePermissionCoverage(value, issues);

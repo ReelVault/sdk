@@ -153,6 +153,10 @@ describe("validateManifestDocument acceptance", () => {
 		expect(rulesOf(value)).toEqual([]);
 	});
 
+	test("accepts a manifest that opts into worker isolation", () => {
+		expect(rulesOf(withBase({ isolation: "worker" }))).toEqual([]);
+	});
+
 	test("does not mutate the document it validates", () => {
 		const value = fullValidManifest();
 

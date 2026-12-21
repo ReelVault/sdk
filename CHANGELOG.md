@@ -2,6 +2,8 @@
 
 ### Features
 
+- **Plugin admin status counts reloads** - `PluginAdminStatus` gains `reloadCount` and `restartRecommended`, so an admin client can show how often a plugin was reloaded since the server started and whether a restart is recommended.
+- **Plugin manifests can request worker isolation** - `PluginManifest.isolation` accepts `"worker"` (`PLUGIN_ISOLATION_MODES`) and `PluginAdminStatus` carries the server-owned `runtimeMode` (`in-process` or `worker`), so a client can show where a plugin's code is hosted.
 - **TypeBox is a peer dependency** - `@sinclair/typebox` is now a peer (and dev) dependency instead of a runtime one, so clients and the server share one copy and one format registry.
 - **Plugin consent views can carry a hashed scope subset** - `PluginGrantViewSchema` gains an optional `scope` (`PluginGrantScope`) covering the manifest's hosts, quotas, routes, providers, operations and CSP, so an administrator can review what the permissions hash covers; a response without `scope` still validates.
 - **Plugin UI form fields can declare text constraints** - `PluginSchemaField` and the `@reelvault/sdk/ui/schema` text, textarea and secret builders accept `minLength`, `maxLength` and a serialisable `pattern`, so host forms can enforce length and format; the plugin route still validates.

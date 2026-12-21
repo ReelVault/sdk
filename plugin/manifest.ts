@@ -48,6 +48,18 @@ export const PLUGIN_CSP_SOURCE_PATTERN =
 /** Hard cap on CSP sources across all directives: a malformed manifest cannot bloat the CSP header on every response. */
 export const PLUGIN_CSP_MAX_SOURCES = 50;
 
+/**
+ * Isolation modes a manifest may declare: in the server process (the default)
+ * or in a killable Worker of its own. A host that cannot run Workers refuses a
+ * `"worker"` plugin instead of loading it in process.
+ */
+export const PLUGIN_ISOLATION_MODES = ["in-process", "worker"] as const;
+
+/** Membership test for untrusted manifest values; the type narrows the same list. */
+export const PLUGIN_ISOLATION_MODE_SET: ReadonlySet<string> = new Set(PLUGIN_ISOLATION_MODES);
+
+export type PluginIsolationMode = (typeof PLUGIN_ISOLATION_MODES)[number];
+
 /** Quota ceilings of one manifest, enforced identically by the server and the author checker. */
 export const PLUGIN_QUOTA_MAX_STORAGE_BYTES = 1024 * 1024 * 1024;
 export const PLUGIN_QUOTA_MAX_HTTP_REQUESTS_PER_MINUTE = 10_000;
@@ -216,11 +228,13 @@ export interface PluginManifest {
 	/** Manifest contract version (see `PLUGIN_MANIFEST_API_VERSIONS`). Omitted means the first version; plugins written for 1.4.0 declare the second. */
 	apiVersion?: PluginManifestApiVersion | undefined;
 	/**
-	 * Isolation mode the plugin is authored for. 1.4.0 ships only the hardened
-	 * in-process model, so an omitted value (or `"in-process"`) is the default;
-	 * `"process"` and `"wasm"` are reserved for later optional hardening.
+	 * Isolation mode the plugin is authored for. An omitted value (or
+	 * `"in-process"`) runs it in the server process; `"worker"` asks the host to
+	 * run it in a killable Worker of its own, which a host may refuse.
+	 * `"process"` and `"wasm"` are reserved for later optional hardening and are
+	 * refused today. See `PLUGIN_ISOLATION_MODES` for the values a host accepts.
 	 */
-	isolation?: "in-process" | "process" | "wasm" | undefined;
+	isolation?: PluginIsolationMode | "process" | "wasm" | undefined;
 	/** Capability permissions that require explicit administrator consent before the plugin is enabled. */
 	permissions?: PluginPermission[] | undefined;
 	/** Declarative contributions validated against the runtime registrations. */

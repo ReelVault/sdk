@@ -21,6 +21,7 @@ export type {
 	PluginLoadPhase,
 	PluginModule,
 	PluginRuntime,
+	PluginRuntimeMode,
 	PluginStatus,
 	ProviderStatus,
 	ReelVaultPlugin,

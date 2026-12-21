@@ -6,7 +6,7 @@ import type { MetadataItem } from "../common/metadata";
 import type { MetadataProviderStatus } from "../common/metadata-providers";
 import type { PlaybackArtifact, PlaybackArtifactWrite } from "../common/playback";
 import type { PluginManifestApiVersion } from "../common/plugin-runtime-limits";
-import type { PluginLifecycleState, PluginLoadPhase } from "../common/plugins";
+import type { PluginLifecycleState, PluginLoadPhase, PluginRuntimeMode } from "../common/plugins";
 import type { PluginAccess } from "./access";
 import type { PluginAuthProviders } from "./auth-providers";
 import type { ConfigDefinition, ConfigField, InferConfig, PluginConfig, PluginConfigShape } from "./config";
@@ -288,7 +288,7 @@ export interface PluginModule {
 
 // Plugin lifecycle naming lives in the shared contract (`common/plugins`) —
 // re-exported here so the plugin surface keeps a single source of truth.
-export type { PluginLifecycleState, PluginLoadPhase } from "../common/plugins";
+export type { PluginLifecycleState, PluginLoadPhase, PluginRuntimeMode } from "../common/plugins";
 
 export type { SubtitleProviderStatus } from "../common/subtitles";
 
@@ -318,6 +318,8 @@ export interface PluginStatus {
 	subtitleProviders: number;
 	/** Registered worker jobs, including scheduled tasks. */
 	jobs: number;
+	/** How the plugin's code is hosted (in the server process or a Worker), once its runtime began. */
+	runtimeMode?: PluginRuntimeMode;
 	error?: string;
 	errorCode?: ErrorCode;
 	failurePhase?: PluginLoadPhase;

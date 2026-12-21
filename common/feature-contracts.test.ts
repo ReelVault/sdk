@@ -247,8 +247,19 @@ describe("plugin administration", () => {
 	});
 
 	test("the reload counter is a non-negative server-owned count next to its restart hint", () => {
-		expect(Value.Check(PluginAdminStatusSchema, { ...status, reloadCount: 3, restartRecommended: true })).toBe(true);
+		expect(Value.Check(PluginAdminStatusSchema, { ...status, reloadCount: 10, restartRecommended: true })).toBe(true);
 		expect(Value.Check(PluginAdminStatusSchema, { ...status, reloadCount: -1 })).toBe(false);
+
+		const { reloadCount: _reloadCount, ...withoutReloadCount } = status;
+		expect(Value.Check(PluginAdminStatusSchema, withoutReloadCount)).toBe(false);
+		const { restartRecommended: _restartRecommended, ...withoutRestartHint } = status;
+		expect(Value.Check(PluginAdminStatusSchema, withoutRestartHint)).toBe(false);
+	});
+
+	test("the hosting mode is an optional server-owned fact with two values", () => {
+		expect(Value.Check(PluginAdminStatusSchema, { ...status, runtimeMode: "worker" })).toBe(true);
+		expect(Value.Check(PluginAdminStatusSchema, { ...status, runtimeMode: "in-process" })).toBe(true);
+		expect(Value.Check(PluginAdminStatusSchema, { ...status, runtimeMode: "thread" })).toBe(false);
 	});
 
 	test("each interface switch has a stable key, the surface it belongs to and whether it is on", () => {

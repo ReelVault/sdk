@@ -94,6 +94,7 @@ const EXPECTED_OPTIONAL_PROPERTIES: Record<string, readonly string[]> = {
 		"installedAt",
 		"integrityOk",
 		"pinned",
+		"runtimeMode",
 		"source",
 	],
 	ProfileByIdResponseSchema: ["policyId", "preferences"],
