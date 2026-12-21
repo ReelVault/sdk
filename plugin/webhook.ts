@@ -50,8 +50,7 @@ export function webhookSignatureInput(timestamp: number, body: WebhookBody): Uin
 
 /** Header containers accepted by {@link WebhookVerifier.verify}. */
 export type WebhookHeaderSource =
-	| Readonly<Record<string, string | readonly string[] | undefined>>
-	| { get(name: string): string | null | undefined };
+	Readonly<Record<string, string | readonly string[] | undefined>> | { get(name: string): string | null | undefined };
 
 /** Raw request bytes; strings are encoded as UTF-8 before hashing. */
 export type WebhookBody = string | Uint8Array | ArrayBuffer;

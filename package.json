@@ -195,14 +195,14 @@
 		"coverage": "bun scripts/coverage-check.ts"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.9",
+		"@biomejs/biome": "^2.6.11",
 		"@sinclair/typebox": "^0.34.52",
 		"@types/bun": "^1.5.0",
-		"knip": "^6.50.0",
-		"oxlint": "^1.96.0",
-		"oxlint-tsgolint": "^7.0.2009",
-		"tsdown": "^0.23.8",
-		"typescript": "7.1.1-rc"
+		"knip": "^6.57.0",
+		"oxlint": "^1.98.0",
+		"oxlint-tsgolint": "^7.1.2000",
+		"tsdown": "^0.23.11",
+		"typescript": "7.1.2"
 	},
 	"peerDependencies": {
 		"@sinclair/typebox": "^0.34.52"

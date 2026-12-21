@@ -21,5 +21,6 @@ export async function readStream(stream: PluginHttpStream): Promise<string> {
 
 /** Reads the stream from a `callRoute` result; returns an empty string when there is none. */
 export function readRouteStream(result: PluginTestHostRouteResponse): Promise<string> {
-	return result.stream === undefined ? Promise.resolve("") : readStream(result.stream);
+	if (result.stream === undefined) return Promise.resolve("");
+	return readStream(result.stream);
 }

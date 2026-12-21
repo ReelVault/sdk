@@ -161,8 +161,7 @@ function authProviderRefusal(code: ErrorCode, message: string): PluginAuthProvid
 }
 
 type CheckedAuthProviderMethods =
-	| { readonly ok: true; readonly methods: readonly PluginAuthMethod[] }
-	| { readonly ok: false; readonly refusal: PluginValidationRefusal };
+	{ readonly ok: true; readonly methods: readonly PluginAuthMethod[] } | { readonly ok: false; readonly refusal: PluginValidationRefusal };
 
 function methodsRefusal(message: string): CheckedAuthProviderMethods {
 	return { ok: false, refusal: { code: "plugin.auth_provider_methods_invalid", message } };

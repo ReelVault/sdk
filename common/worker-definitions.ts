@@ -22,15 +22,7 @@ export interface WorkerHandlerContext<TData = unknown> {
 }
 
 export type WorkerCategory =
-	| "library"
-	| "media"
-	| "stream"
-	| "sync"
-	| "system"
-	| "plugins"
-	| "application"
-	| "database_optimization"
-	| "file_cleanup";
+	"library" | "media" | "stream" | "sync" | "system" | "plugins" | "application" | "database_optimization" | "file_cleanup";
 
 export interface WorkerDefinition<TData = unknown, TResult = unknown> {
 	id: string;
