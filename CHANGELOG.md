@@ -2,6 +2,8 @@
 
 ### Features
 
+- **Notification unread count schema** - `NotificationUnreadCountSchema` and its type are exported from `@reelvault/sdk/common`, so a client can type the `{ count }` answer of the unread-count route.
+- **Playlist items query carries sort options** - `PlaylistItemsQuery` gains optional `sortBy` (`position` or `addedAt`) and `sortOrder`, so a client can ask for a list's save-time order instead of its stored order.
 - **Plugin admin status counts reloads** - `PluginAdminStatus` gains `reloadCount` and `restartRecommended`, so an admin client can show how often a plugin was reloaded since the server started and whether a restart is recommended.
 - **Plugin manifests can request worker isolation** - `PluginManifest.isolation` accepts `"worker"` (`PLUGIN_ISOLATION_MODES`) and `PluginAdminStatus` carries the server-owned `runtimeMode` (`in-process` or `worker`), so a client can show where a plugin's code is hosted.
 - **TypeBox is a peer dependency** - `@sinclair/typebox` is now a peer (and dev) dependency instead of a runtime one, so clients and the server share one copy and one format registry.

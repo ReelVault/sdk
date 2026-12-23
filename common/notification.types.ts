@@ -23,6 +23,10 @@ export const NotificationTypesResponseSchema = t.Object({ types: t.Array(t.Strin
 
 export type NotificationTypesResponse = typeof NotificationTypesResponseSchema.static;
 
+export const NotificationUnreadCountSchema = t.Object({ count: t.Integer({ minimum: 0 }) }, { $id: "NotificationUnreadCount" });
+
+export type NotificationUnreadCount = typeof NotificationUnreadCountSchema.static;
+
 export const CreateNotificationSchema = t.Object(
 	{
 		userId: t.String(),

@@ -116,7 +116,9 @@ export type PlaylistItemInclude = (typeof PLAYLIST_ITEM_INCLUDES)[number];
  * active profile server-side. `libraryIds` and `genreIds` are comma-separated
  * ids: the server trims blank entries and refuses a filter holding more than
  * 500 values (`validation.filter_too_many_values`); `q` is capped at 200
- * characters here.
+ * characters here. `sortBy` defaults to the list's own order (`position`);
+ * `addedAt` orders by when a title was put on the list, with `sortOrder`
+ * (default `asc`) choosing the direction.
  */
 export const PlaylistItemsQuerySchema = t.Composite(
 	[
@@ -133,6 +135,8 @@ export const PlaylistItemsQuerySchema = t.Composite(
 			yearFrom: t.Optional(t.Numeric()),
 			yearTo: t.Optional(t.Numeric()),
 			watched: t.Optional(BooleanFilterSchema),
+			sortBy: t.Optional(t.Union([t.Literal("position"), t.Literal("addedAt")])),
+			sortOrder: t.Optional(t.Union([t.Literal("asc"), t.Literal("desc")])),
 		}),
 	],
 	{
