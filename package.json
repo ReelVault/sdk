@@ -1,6 +1,6 @@
 {
 	"name": "@reelvault/sdk",
-	"version": "1.6.1",
+	"version": "1.7.0",
 	"packageManager": "bun@1.5.0",
 	"sideEffects": false,
 	"author": "ReelVault",
@@ -29,7 +29,7 @@
 		"provenance": true
 	},
 	"engines": {
-		"bun": ">=1.4.3",
+		"bun": ">=1.5.0",
 		"node": ">=20"
 	},
 	"files": [
