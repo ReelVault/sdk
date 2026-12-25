@@ -197,8 +197,8 @@
 	"devDependencies": {
 		"@sinclair/typebox": "^0.34.52",
 		"@types/bun": "^1.5.0",
-		"knip": "^6.57.0",
-		"tsdown": "^0.23.11",
+		"knip": "^6.58.0",
+		"tsdown": "^0.23.12",
 		"typescript": "7.1.2"
 	},
 	"peerDependencies": {
